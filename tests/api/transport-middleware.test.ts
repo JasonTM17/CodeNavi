@@ -387,6 +387,19 @@ test('staticController serves the internal design-system page at its own URL onl
     // The SPA entry is not served under the sample page's path.
     const nested = makeEdgeState('/codenavi/design-system/src/../index.html');
     assert.equal(await controller(nested.state), false, 'no nested path escapes the fixed page map');
+
+    // Outside devLocal, the internal design-system sample page is not served.
+    const prodController = createStaticController({
+        frontendDir,
+        frontendSrcDir: resolve(frontendDir, 'src'),
+        frontendDistDir: resolve(frontendDir, 'dist'),
+        devLocal: false,
+        secureCookies: true,
+    });
+    for (const pathname of ['/codenavi/design-system', '/codenavi/design-system.html']) {
+        const page = makeEdgeState(pathname);
+        assert.equal(await prodController(page.state), false, `${pathname} is gated behind devLocal`);
+    }
 });
 
 test('httpErrorHandlerMiddleware catches uncaught errors and returns sanitized 500 JSON', async () => {

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AuthUser } from '../../../domain/constants.ts';
-import type { SubmissionRecordReadPort } from '../../../platform/contracts/ports.ts';
+import type { ContestRecordReadPort } from '../../../platform/contracts/ports.ts';
 import type { Store } from '../../../platform/store.ts';
 import { ContestRepository } from '../repository/contest-repository.ts';
 import domain, { contest as contestDomain } from '../../../domain/bridge.ts';
@@ -83,7 +83,7 @@ export interface ContestDeps {
     getProblemDoc(domainId: string, problemId: number): Promise<any>;
     canViewProblem(pdoc: any, user: AuthUser | null): boolean;
     activeRevision(domainId: string, problemId: number): Promise<any>;
-    records: SubmissionRecordReadPort;
+    records: ContestRecordReadPort;
     log(domainId: string, uid: number, action: string, subject: string): Promise<unknown>;
 }
 

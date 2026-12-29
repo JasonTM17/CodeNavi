@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../../apps/api/src/app.ts';
 import { MemoryStore, ObjectId } from '../../apps/api/src/platform/store.ts';
+import { MetricsRegistry } from '../../apps/api/src/platform/observability/index.ts';
 import { buildUser, STATUS, type AuthUser } from '../../apps/api/src/domain/constants.ts';
 
 const API = '/codenavi/api/v1';
@@ -610,6 +611,110 @@ test('post-commit onPublicationChanged hook receives the decoupled event and fai
         });
         assert.equal(pointerAtHook[0].revisionId, rev1, 'pointer is already committed before the hook runs');
         assert.equal(pointerAtHook[0].publicationVersion, 1);
+    } finally {
+        await app.close();
+    }
+});
+
+test('default wired onPublicationChanged records metrics/logs and preserves service-level override', async () => {
+    const store = new MemoryStore();
+    const metrics = new MetricsRegistry(Date.now());
+    const logs: Array<{ level: string; event: string; payload: Record<string, unknown> }> = [];
+    const logger = {
+        log(level: string, event: string, payload: Record<string, unknown> = {}) {
+            logs.push({ level, event, payload });
+        },
+        info(event: string, payload: Record<string, unknown> = {}) {
+            logs.push({ level: 'info', event, payload });
+        },
+        warn(event: string, payload: Record<string, unknown> = {}) {
+            logs.push({ level: 'warn', event, payload });
+        },
+        error(event: string, payload: Record<string, unknown> = {}) {
+            logs.push({ level: 'error', event, payload });
+        },
+    } as any;
+    const app = createApp({
+        store,
+        domainId: DOMAIN,
+        devLocal: false,
+        port: 0,
+        worker: false,
+        seedProblems: false,
+        judgeRoster: false,
+        authenticate: identityFor,
+        metrics,
+        logger,
+    });
+    installExecutor(app);
+    const info = await app.start();
+    try {
+        const author = new ClientJar(info.origin);
+        await author.session();
+        const created = await createProblem(author, manifest(1));
+        const pid = created.problemId;
+        const rev1 = created.revisionId;
+        assert.equal((await validateRevision(author, pid, rev1)).status, 200);
+        assert.equal(typeof app.service.onPublicationChanged, 'function');
+
+        const published = await publishRevision(
+            author,
+            pid,
+            rev1,
+            { expectedVersion: 0 },
+            { ...AUTHOR, 'X-Request-Id': 'phase41-default-hook-1' },
+        );
+        assert.equal(published.status, 200, published.text);
+        const archived = await archiveRevision(
+            author,
+            pid,
+            rev1,
+            { expectedVersion: 1 },
+            { ...AUTHOR, 'X-Request-Id': 'phase41-default-hook-2' },
+        );
+        assert.equal(archived.status, 200, archived.text);
+
+        const pubLogs = logs.filter((entry) => entry.event === 'authoring.publication.changed');
+        assert.equal(pubLogs.length, 2);
+        assert.deepEqual(pubLogs[0].payload, {
+            problemId: pid,
+            revisionId: rev1,
+            publicationVersion: 1,
+            status: 'published',
+            requestId: 'phase41-default-hook-1',
+        });
+        assert.deepEqual(pubLogs[1].payload, {
+            problemId: pid,
+            revisionId: rev1,
+            publicationVersion: 2,
+            status: 'archived',
+            requestId: 'phase41-default-hook-2',
+        });
+        const serializedLogs = JSON.stringify(pubLogs);
+        for (const sentinel of PRIVATE_SENTINELS) {
+            assert.equal(serializedLogs.includes(sentinel), false, `publication log leaks ${sentinel}`);
+        }
+        const exposition = metrics.renderPrometheus();
+        assert.match(exposition, /codenavi_publication_changes_total\{status="published"\} 1/);
+        assert.match(exposition, /codenavi_publication_changes_total\{status="archived"\} 1/);
+
+        // Caller override on CodeNaviService replaces the default listener cleanly.
+        const overridden: any[] = [];
+        app.service.onPublicationChanged = (event) => {
+            overridden.push(event);
+        };
+        const restored = await restoreRevision(
+            author,
+            pid,
+            rev1,
+            { expectedVersion: 2 },
+            { ...AUTHOR, 'X-Request-Id': 'phase41-default-hook-3' },
+        );
+        assert.equal(restored.status, 200, restored.text);
+        assert.equal(overridden.length, 1);
+        assert.equal(overridden[0].status, 'validated');
+        assert.equal(overridden[0].publicationVersion, 3);
+        assert.equal(logs.filter((entry) => entry.event === 'authoring.publication.changed').length, 2);
     } finally {
         await app.close();
     }

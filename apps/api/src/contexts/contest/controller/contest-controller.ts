@@ -63,9 +63,10 @@ function sendScoreboard(
     payload: any,
     includeFrozenOut: boolean,
     pagination: ContestPaginationQueryDto | null,
+    contentDisposition?: string,
 ): void {
     const etag = scoreboardEtag(payload, pagination);
-    const headers = {
+    const headers: Record<string, string> = {
         'Cache-Control': includeFrozenOut ? 'private, no-store' : 'private, no-cache',
         Vary: 'Cookie, Authorization',
         ETag: etag,
@@ -74,6 +75,9 @@ function sendScoreboard(
     if (ifNoneMatchMatches(ifNoneMatch, etag)) {
         ctx.sendJson(304, null, headers);
         return;
+    }
+    if (contentDisposition) {
+        headers['Content-Disposition'] = contentDisposition;
     }
     ctx.sendJson(200, payload, headers);
 }
@@ -125,11 +129,14 @@ export const handleContestHttpApi: ApiRouteHandler = async (ctx: ApiContext) => 
             ctx.requirePerm(ctx.user.permissions.rejudge || contest.createdBy === ctx.user.id);
         }
         const board = await ctx.service.contestScoreboard(ctx.domainId, match[1], includeFrozenOut);
+        const safeContestId = String(contest._id || match[1]).replace(/[^a-zA-Z0-9._-]/g, '');
+        const disposition = `attachment; filename="codenavi-contest-${safeContestId}-${includeFrozenOut ? 'staff' : 'public'}.json"`;
         sendScoreboard(
             ctx,
             pagination ? paginateScoreboard(board, pagination) : board,
             includeFrozenOut,
             pagination,
+            disposition,
         );
         return true;
     }

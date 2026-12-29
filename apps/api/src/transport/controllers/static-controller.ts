@@ -144,6 +144,7 @@ export function createStaticController(deps: StaticControllerDeps): HttpEdgeCont
 
         const page = STATIC_PAGES[pathname];
         if (page) {
+            if (!deps.devLocal) return false;
             await serveStaticFile(res, resolve(deps.frontendDir, page), 'no-store', { hsts: deps.secureCookies });
             return true;
         }

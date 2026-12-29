@@ -468,15 +468,24 @@ test('Phase 40: freezeVersion/ETag are audience-distinct, pagination-aware, 304-
         assert.match(adminFull.headers.get('vary') || '', /Cookie/i);
         assert.match(adminFull.headers.get('vary') || '', /Authorization/i);
 
-        // Export shares the projection ETag and supports conditional 304.
+        // Export shares the projection ETag, sends an attachment Content-Disposition, and supports conditional 304.
+        assert.equal(publicBoard.headers.get('content-disposition'), null);
         const publicExport = await guest.req('GET', exportPath);
         assert.equal(publicExport.status, 200);
         assert.equal(publicExport.json.freezeVersion, publicVersion);
         assert.equal(publicExport.headers.get('etag'), publicEtag);
+        assert.equal(
+            publicExport.headers.get('content-disposition'),
+            `attachment; filename="codenavi-contest-${CONTEST_ID}-public.json"`,
+        );
         const adminExport = await admin.req('GET', `${exportPath}?full=true`);
         assert.equal(adminExport.status, 200);
         assert.equal(adminExport.json.freezeVersion, adminFull.json.freezeVersion);
         assert.equal(adminExport.headers.get('etag'), adminFull.headers.get('etag'));
+        assert.equal(
+            adminExport.headers.get('content-disposition'),
+            `attachment; filename="codenavi-contest-${CONTEST_ID}-staff.json"`,
+        );
 
         // If-None-Match matches both exact and weak forms -> 304 cleanly.
         const notModified = await guest.req('GET', scoreboardPath, undefined, { 'If-None-Match': publicEtag });
@@ -488,6 +497,7 @@ test('Phase 40: freezeVersion/ETag are audience-distinct, pagination-aware, 304-
             'If-None-Match': `W/${publicEtag}`,
         });
         assert.equal(weakNotModified.status, 304);
+        assert.equal(weakNotModified.headers.get('content-disposition'), null);
         const stale = await guest.req('GET', scoreboardPath, undefined, { 'If-None-Match': '"stale-etag"' });
         assert.equal(stale.status, 200);
 

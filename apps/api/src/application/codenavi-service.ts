@@ -12,7 +12,7 @@ import type {
 } from '../platform/contracts/ports.ts';
 import { AuditService } from '../contexts/audit/service/audit-service.ts';
 import { CatalogService } from '../contexts/catalog/service/catalog-service.ts';
-import { AuthoringContext } from '../contexts/authoring/service/authoring-context.ts';
+import { AuthoringContext, type PublicationChangedHook } from '../contexts/authoring/service/authoring-context.ts';
 import { SubmissionContext } from '../contexts/submission/service/submission-context.ts';
 import { JudgingContext } from '../contexts/judging/service/judging-context.ts';
 import { LeaderboardService } from '../contexts/leaderboard/service/leaderboard-service.ts';
@@ -53,6 +53,11 @@ export interface CoreConfig {
      * processes and fixtures that do not own identity.
      */
     assertSessionActive?: (domainId: string, sid: string, uid: number) => Promise<boolean>;
+    /**
+     * Post-commit authoring publication listener (publish/archive/restore).
+     * Failures never roll back or block a committed publication write.
+     */
+    onPublicationChanged?: PublicationChangedHook;
     telemetry?: CoreTelemetry;
 }
 
@@ -89,6 +94,13 @@ export class CodeNaviService {
      */
     public materializeOperation: (operation: any) => Promise<any>;
 
+    /**
+     * Post-commit authoring publication hook forwarded from `AuthoringContext`.
+     * Defaults to `config.onPublicationChanged` and can be replaced per instance
+     * without reaching into the private authoring context.
+     */
+    public onPublicationChanged?: PublicationChangedHook;
+
     private readonly auditContext: AuditService;
     private readonly catalogContext: CatalogService;
     private readonly authoringContext: AuthoringContext;
@@ -124,10 +136,14 @@ export class CodeNaviService {
                 this.judgingContext.controllers.delete(key);
             },
         };
+        this.onPublicationChanged = config.onPublicationChanged;
         this.authoringContext = new AuthoringContext(store, {
             judge: judgePort,
             catalog: this.catalogContext,
             audit: this.auditContext,
+            onPublicationChanged: (event) => {
+                this.onPublicationChanged?.(event);
+            },
         });
         const pipelinePort: PipelinePort = {
             capabilityMap: (certificate) => this.judgingContext.sharedCapabilityMap(certificate),

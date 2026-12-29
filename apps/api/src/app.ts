@@ -138,6 +138,24 @@ export function createApp(options: AppOptions = {}) {
         },
         problemsDir,
         campaignFile: options.campaignFile || resolve(rootDir, 'content/game/campaign.json'),
+        onPublicationChanged: (event) => {
+            const status =
+                event.status === 'published' || event.status === 'archived' || event.status === 'validated'
+                    ? event.status
+                    : 'other';
+            metrics.defineCounter(
+                'codenavi_publication_changes_total',
+                'Post-commit authoring publication state changes grouped by status.',
+            );
+            metrics.incCounter('codenavi_publication_changes_total', { status });
+            logger.log('info', 'authoring.publication.changed', {
+                problemId: event.problemId,
+                revisionId: event.revisionId,
+                publicationVersion: event.publicationVersion,
+                status,
+                ...(event.requestId ? { requestId: event.requestId } : {}),
+            });
+        },
         telemetry: {
             onAdmission: (event) => {
                 metrics.incCounter('codenavi_submission_admissions_total', {
