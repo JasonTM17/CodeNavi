@@ -839,10 +839,10 @@
       "noDeployWorkflow": true,
       "permissionsContentsRead": true,
       "persistCredentialsFalseCount": 10,
-      "pinnedUsesReferenceCount": 31,
+      "pinnedUsesReferenceCount": 32,
       "secretReferenceCount": 0,
       "unpinnedUsesReferenceCount": 0,
-      "usesReferenceCount": 31,
+      "usesReferenceCount": 32,
       "writePermissionPresent": false
     },
     "compose": {

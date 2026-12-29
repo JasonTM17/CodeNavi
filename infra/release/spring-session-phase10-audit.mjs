@@ -43,6 +43,7 @@ export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
     'JudgingController',
     'LeaderboardController',
     'SubmissionController',
+    'SupportController',
     'SystemController',
     'TutorController',
 ]);
@@ -97,14 +98,14 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.run': 202,
 });
 export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 46,
-    testFilesWithMethods: 45,
-    testMethodsTotal: 123,
+    testSourceFiles: 49,
+    testFilesWithMethods: 48,
+    testMethodsTotal: 134,
     suites: Object.freeze({
         architecture: Object.freeze({ files: 2, testFiles: 2, methods: 16 }),
         contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
-        integration: Object.freeze({ files: 23, testFiles: 22, methods: 58 }),
-        unit: Object.freeze({ files: 18, testFiles: 18, methods: 41 }),
+        integration: Object.freeze({ files: 24, testFiles: 23, methods: 60 }),
+        unit: Object.freeze({ files: 20, testFiles: 20, methods: 50 }),
     }),
 });
 
@@ -731,9 +732,9 @@ export function computeInvariants(evidence) {
             p12.androidRealDeviceSync === 'NOT_RUN' &&
             p15.declaredRouteGroupsCount === 11 &&
             sameArray(p15.declaredRouteGroups, EXPECTED_DECLARED_ROUTE_GROUPS) &&
-            p15.httpControllerCount === 13 &&
+            p15.httpControllerCount === 14 &&
             sameArray(p15.httpControllers, EXPECTED_HTTP_CONTROLLERS) &&
-            p15.publicApiControllerCount === 11 &&
+            p15.publicApiControllerCount === 12 &&
             p15.internalWorkerControllerCount === 2 &&
             sameArray(p15.internalWorkerControllers, EXPECTED_INTERNAL_WORKER_CONTROLLERS) &&
             sameArray(p15.publicApiControllers, EXPECTED_PUBLIC_API_CONTROLLERS) &&
