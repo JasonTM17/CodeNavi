@@ -1,0 +1,13 @@
+{
+    auto_https off
+}
+:8080 {
+    redir / /codenavi 302
+    reverse_proxy /codenavi/api/* spring-server:8080
+    reverse_proxy /system/* spring-server:8080
+    reverse_proxy /healthz spring-server:8080
+    reverse_proxy /readyz spring-server:8080
+    reverse_proxy spring-server:8080
+    header X-Content-Type-Options nosniff
+    header Referrer-Policy same-origin
+}
