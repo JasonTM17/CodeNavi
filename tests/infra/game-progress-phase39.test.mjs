@@ -591,7 +591,8 @@ test('Phase 39 audit: clean-HEAD runAudit matches committed canonical evidence a
     assert.equal(projection.unlockRuleProof.world2Unlocked, true);
     assert.equal(projection.unlockRuleProof.world3ThresholdStars, 21);
     assert.equal(projection.unlockRuleProof.world3Unlocked, false);
-    assert.equal(projection.unlockRuleProof.patternsCreationalUnlocked, false);
+    assert.equal(projection.unlockRuleProof.patternsCreationalUnlocked, true);
+    assert.equal(projection.unlockRuleProof.patternsBehavioralUnlocked, false);
     assert.equal(projection.unlockRuleProof.algorithmWorld2Unlocked, false);
     assert.equal(projection.unlockRuleProof.sqlWorld1Unlocked, true);
     assert.equal(projection.unlockRuleProof.sqlWorld2Unlocked, false);

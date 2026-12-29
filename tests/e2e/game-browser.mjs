@@ -14,7 +14,7 @@ import { createApp } from '../../apps/api/src/app.ts';
 import { ObjectId } from '../../apps/api/src/platform/store.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const artifacts = resolve(root, 'artifacts/ui');
+const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
 const algorithmReference = JSON.parse(
     readFileSync(resolve(root, 'content/problems/algorithms/01-warehouse-totals/problem.json'), 'utf8'),
 ).referenceSolutions.javascript;

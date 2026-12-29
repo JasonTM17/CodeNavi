@@ -1006,11 +1006,12 @@ async function runProjectionScenario({
             world3Earned: worldById.get('world-3-chaos').earned,
             world3Unlocked: worldById.get('world-3-chaos').unlocked,
             patternsCreationalUnlocked: worldById.get('patterns-creational').unlocked,
+            patternsBehavioralUnlocked: worldById.get('patterns-behavioral').unlocked,
             algorithmWorld2Unlocked: worldById.get('algo-2-advanced').unlocked,
             sqlWorld1Unlocked: worldById.get('sql-1-analytics').unlocked,
             sqlWorld2Unlocked: worldById.get('sql-2-advanced').unlocked,
             firstWorldsOfEachPillarUnlocked:
-                ['world-1-surge', 'patterns-behavioral', 'algo-1-foundations', 'sql-1-analytics'].every(
+                ['world-1-surge', 'patterns-creational', 'algo-1-foundations', 'sql-1-analytics'].every(
                     (id) => worldById.get(id).unlocked === true,
                 ),
             expectedUnlocked: computedUnlockedBefore,

@@ -319,7 +319,7 @@
           "levelId": "53",
           "stars": 3,
           "worldId": "patterns-creational",
-          "worldUnlocked": false
+          "worldUnlocked": true
         },
         {
           "levelId": "92",
@@ -333,14 +333,15 @@
         "algorithmWorld2Unlocked": false,
         "expectedUnlocked": [
           "algo-1-foundations",
-          "patterns-behavioral",
+          "patterns-creational",
           "sql-1-analytics",
           "world-1-surge",
           "world-2-bottleneck"
         ],
         "firstWorldsOfEachPillarUnlocked": true,
         "liveUnlockedMatchesExpected": true,
-        "patternsCreationalUnlocked": false,
+        "patternsBehavioralUnlocked": false,
+        "patternsCreationalUnlocked": true,
         "ratio": 0.7,
         "sqlWorld1Unlocked": true,
         "sqlWorld2Unlocked": false,
@@ -380,7 +381,7 @@
           "levels": 5,
           "maxStars": 15,
           "pillar": "design_pattern",
-          "unlocked": true
+          "unlocked": false
         },
         {
           "cleared": 1,
@@ -389,7 +390,7 @@
           "levels": 4,
           "maxStars": 12,
           "pillar": "design_pattern",
-          "unlocked": false
+          "unlocked": true
         },
         {
           "cleared": 0,

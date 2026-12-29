@@ -38,28 +38,28 @@
       "maxStars": 15
     },
     {
-      "id": "patterns-behavioral",
-      "pillar": "design_pattern",
-      "title": "Design Patterns · Behavioral",
-      "maxStars": 15
-    },
-    {
       "id": "patterns-creational",
       "pillar": "design_pattern",
       "title": "Design Patterns · Creational",
       "maxStars": 12
     },
     {
-      "id": "patterns-resilience",
-      "pillar": "design_pattern",
-      "title": "Design Patterns · Resilience",
-      "maxStars": 3
-    },
-    {
       "id": "patterns-structural",
       "pillar": "design_pattern",
       "title": "Design Patterns · Structural",
       "maxStars": 15
+    },
+    {
+      "id": "patterns-behavioral",
+      "pillar": "design_pattern",
+      "title": "Design Patterns · Behavioral",
+      "maxStars": 15
+    },
+    {
+      "id": "patterns-resilience",
+      "pillar": "design_pattern",
+      "title": "Design Patterns · Resilience",
+      "maxStars": 3
     },
     {
       "id": "algo-1-foundations",
@@ -527,106 +527,6 @@
       "isBoss": true
     },
     {
-      "levelId": "62",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "10-strategy-dynamic-pricing",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Strategy: Động cơ tính giá linh hoạt",
-      "difficulty": "easy",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "63",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "11-observer-market-ticker",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
-      "difficulty": "medium",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "64",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "12-command-transactional-editor",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
-      "difficulty": "hard",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "65",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "13-state-order-lifecycle",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
-      "difficulty": "hard",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": false
-    },
-    {
-      "levelId": "66",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "14-chain-middleware-guard",
-      "worldId": "patterns-behavioral",
-      "chapterId": "patterns-behavioral-c01",
-      "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
-      "difficulty": "medium",
-      "topics": [
-        "behavioral"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": true
-    },
-    {
       "levelId": "53",
       "pillar": "design_pattern",
       "track": "design-patterns",
@@ -697,26 +597,6 @@
       "difficulty": "medium",
       "topics": [
         "creational"
-      ],
-      "budget": {
-        "hard": null,
-        "silver": null,
-        "gold": null
-      },
-      "status": "published",
-      "isBoss": true
-    },
-    {
-      "levelId": "67",
-      "pillar": "design_pattern",
-      "track": "design-patterns",
-      "slug": "15-circuit-breaker-resilience",
-      "worldId": "patterns-resilience",
-      "chapterId": "patterns-resilience-c01",
-      "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
-      "difficulty": "hard",
-      "topics": [
-        "resilience"
       ],
       "budget": {
         "hard": null,
@@ -817,6 +697,126 @@
       "difficulty": "easy",
       "topics": [
         "structural"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "62",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "10-strategy-dynamic-pricing",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Strategy: Động cơ tính giá linh hoạt",
+      "difficulty": "easy",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "63",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "11-observer-market-ticker",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Observer: Bảng giá thị trường an toàn khi hủy đăng ký giữa sự kiện",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "64",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "12-command-transactional-editor",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Command: Trình soạn thảo giao dịch với Undo/Redo",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "65",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "13-state-order-lifecycle",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "State: Vòng đời đơn hàng với máy trạng thái đa hình",
+      "difficulty": "hard",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": false
+    },
+    {
+      "levelId": "66",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "14-chain-middleware-guard",
+      "worldId": "patterns-behavioral",
+      "chapterId": "patterns-behavioral-c01",
+      "title": "Chain of Responsibility: Đường ống Middleware bảo vệ API",
+      "difficulty": "medium",
+      "topics": [
+        "behavioral"
+      ],
+      "budget": {
+        "hard": null,
+        "silver": null,
+        "gold": null
+      },
+      "status": "published",
+      "isBoss": true
+    },
+    {
+      "levelId": "67",
+      "pillar": "design_pattern",
+      "track": "design-patterns",
+      "slug": "15-circuit-breaker-resilience",
+      "worldId": "patterns-resilience",
+      "chapterId": "patterns-resilience-c01",
+      "title": "Circuit Breaker: Bộ ngắt mạch bảo vệ dịch vụ thượng nguồn",
+      "difficulty": "hard",
+      "topics": [
+        "resilience"
       ],
       "budget": {
         "hard": null,

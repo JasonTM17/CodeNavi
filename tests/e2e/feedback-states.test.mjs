@@ -238,8 +238,8 @@ test('unlock text appears only for a locked world, using the real campaign rule'
     assert.equal(pillarIsolated.locked, true, 'Design Pattern stars must not unlock a System Design world');
     assert.equal(pillarIsolated.earnedStars, 0);
 
-    const patternsFirst = unlockCriteria(campaign.levels.find((level) => level.worldId === 'patterns-behavioral'), { campaign });
-    assert.equal(patternsFirst, null, 'no same-pillar world precedes patterns-behavioral');
+    const patternsFirst = unlockCriteria(campaign.levels.find((level) => level.worldId === 'patterns-creational'), { campaign });
+    assert.equal(patternsFirst, null, 'no same-pillar world precedes patterns-creational');
 
     const hinted = unlockCriteria(worldTwoLevel, { campaign, bestStarsByLevel: { 41: 3, 42: 3, 43: 3, 92: 3, '92:hints': ['solution'] } });
     assert.equal(hinted.earnedStars, 10, 'an opened solution tier caps one level at one star');

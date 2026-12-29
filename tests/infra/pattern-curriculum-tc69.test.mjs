@@ -258,39 +258,39 @@ test('TC-69 offline curriculum audit on 15 patterns x 4 runtimes (local toolchai
         const d = report.resilienceWorldDomainAudit;
         assert.equal(d.hasNaNOrDivisionByZero, false);
         assert.equal(d.worldUnlockRatioRule, 0.7);
-        assert.equal(d.predecessorUnlockThresholdCeil, Math.ceil(0.7 * 27)); // 19
-        assert.equal(d.nextWorldUnlockThresholdCeil, Math.ceil(0.7 * 30)); // 21
+        assert.equal(d.predecessorUnlockThresholdCeil, Math.ceil(0.7 * 42)); // 30
+        assert.equal(d.nextWorldUnlockThresholdCeil, Math.ceil(0.7 * 45)); // 32
         assert.equal(d.matrix.length, 16);
         for (const r of d.matrix) {
             assert.equal(r.consistentWithUnlockedWorldIds, true);
             assert.equal(r.finiteCheckViolations, 0);
         }
-        const at19 = d.matrix.filter((r) => r.predecessorEarnedStars === 19);
-        const byStar = Object.fromEntries(at19.map((r) => [r.level67EngineStars, r]));
+        const at30 = d.matrix.filter((r) => r.predecessorEarnedStars === 30);
+        const byStar = Object.fromEntries(at30.map((r) => [r.level67EngineStars, r]));
         assert.equal(byStar[0].resilienceUnlocked, true);
         assert.equal(byStar[0].bossCleared, false);
         assert.deepEqual(byStar[0].resilienceBadges, []);
-        assert.equal(byStar[0].structuralNextWorldUnlocked, false);
+        assert.equal(byStar[0].structuralNextWorldUnlocked, true);
 
         assert.equal(byStar[1].resilienceUnlocked, true);
         assert.equal(byStar[1].bossCleared, true);
         assert.deepEqual(byStar[1].resilienceBadges, ['bronze', 'boss']);
-        assert.equal(byStar[1].structuralNextWorldUnlocked, false);
+        assert.equal(byStar[1].structuralNextWorldUnlocked, true);
 
         assert.equal(byStar[2].resilienceUnlocked, true);
         assert.equal(byStar[2].bossCleared, true);
         assert.deepEqual(byStar[2].resilienceBadges, ['bronze', 'silver', 'boss']);
-        assert.equal(byStar[2].structuralNextWorldUnlocked, true); // 19 + 2 = 21 >= ceil(30*0.7)
+        assert.equal(byStar[2].structuralNextWorldUnlocked, true);
 
         assert.equal(byStar[3].bossCleared, true);
         assert.deepEqual(byStar[3].resilienceBadges, ['bronze', 'silver', 'gold', 'legend', 'boss']);
         assert.equal(byStar[3].structuralNextWorldUnlocked, true);
         assert.equal(byStar[3].standaloneCeil70Of3, 3); // ceil(2.1) = 3 if standalone 70% of 3
 
-        // Below predecessor threshold (18 < 19), resilience stays locked even at 3 stars on level 67.
-        const at18s3 = d.matrix.find((r) => r.predecessorEarnedStars === 18 && r.level67EngineStars === 3);
-        assert.equal(at18s3.resilienceUnlocked, false);
-        // With 1 star on 67 + solution hint cap: effective stars drops to 1 (still clears boss since >0).
+        // Below predecessor threshold (29 < 30), resilience stays locked even at 3 stars on level 67.
+        const at29s3 = d.matrix.find((r) => r.predecessorEarnedStars === 29 && r.level67EngineStars === 3);
+        assert.equal(at29s3.resilienceUnlocked, false);
+        // With 3 stars on 67 + solution hint cap: effective stars drops to 1 (still clears boss since >0).
         assert.equal(d.solutionHintCapCase.level67EngineStars, 3);
         assert.equal(d.solutionHintCapCase.level67EffectiveStars, 1);
         assert.equal(d.solutionHintCapCase.bossCleared, true);

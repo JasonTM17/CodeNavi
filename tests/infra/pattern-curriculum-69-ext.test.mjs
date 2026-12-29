@@ -102,11 +102,11 @@ test('curriculum-exploration.mjs is a pure zero-import leaf and scoped draft key
         assert.equal(re.test(codeOnly), false, `domain module code must not match ${re}`);
     }
 
-    // Extract pure draft key helpers from clean level-view.mjs without importing the DOM-bound view module.
-    const lvSrc = readRepoText('apps/web/src/features/game/level-view.mjs');
+    // Extract pure draft key helpers from level-drafts.mjs (re-exported by level-view.mjs) without importing DOM-bound code.
+    const lvSrc = readRepoText('apps/web/src/features/game/level-drafts.mjs');
     const startIdx = lvSrc.indexOf('function draftPart(value)');
     const codeKeyEnd = lvSrc.indexOf('function resolveDraftStorage');
-    assert.ok(startIdx >= 0 && codeKeyEnd > startIdx, 'pure draft key helpers present in level-view.mjs');
+    assert.ok(startIdx >= 0 && codeKeyEnd > startIdx, 'pure draft key helpers present in level-drafts.mjs');
     const snippet = 'const GAME_DRAFT_KEY_VERSION = 2; const GAME_CODE_DRAFT_PREFIX = "codenavi:game:code:draft"; const GAME_DRAFT_PREFIX = "codenavi:game:draft";\n'
         + lvSrc.slice(startIdx, codeKeyEnd).replace(/export /g, '')
         + '\n;({ gameCodeDraftKey, gameDraftKey });';
