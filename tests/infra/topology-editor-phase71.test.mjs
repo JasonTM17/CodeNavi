@@ -4,6 +4,7 @@ import { resolve, dirname, join, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 import { runGraphEditorPhase71Audit, canonicalJson, EVIDENCE_REL } from '../../infra/release/graph-editor-phase71-audit.mjs';
 
@@ -16,14 +17,7 @@ function loadPlaywright() {
 }
 
 function chromePath() {
-    for (const p of [
-        process.env.CODENAVI_CHROME_PATH,
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    ].filter(Boolean)) {
-        try { readFileSync(p); return p; } catch { /* next */ }
-    }
-    return undefined;
+    return detectBrowserExecutable();
 }
 
 test('Phase 71 pure domain: copy/paste, delete/undo/redo, undoable safe legacy import, keyboard mapping, camera independence', async () => {

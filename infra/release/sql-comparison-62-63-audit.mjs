@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { detectBrowserExecutable } from '../../tests/e2e/browser-setup.mjs';
 
 import {
     buildSqlComparisonExplanation,
@@ -1043,13 +1044,8 @@ function loadPlaywrightChromium() {
 }
 
 function findChromiumExecutable() {
-    if (process.env.CODENAVI_CHROMIUM && fs.existsSync(process.env.CODENAVI_CHROMIUM)) return process.env.CODENAVI_CHROMIUM;
-    const candidates = [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome\\Application\\chrome.exe'),
-    ];
-    for (const p of candidates) if (fs.existsSync(p)) return p;
+    const detected = detectBrowserExecutable();
+    if (detected && fs.existsSync(detected)) return detected;
     const cacheRoot = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'ms-playwright') : null;
     if (cacheRoot && fs.existsSync(cacheRoot)) {
         for (const entry of fs.readdirSync(cacheRoot).filter((n) => n.startsWith('chromium_headless_shell-')).sort().reverse()) {

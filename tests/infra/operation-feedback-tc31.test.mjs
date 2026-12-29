@@ -4,6 +4,7 @@ import { resolve, dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WEB = join(ROOT, 'apps/web');
@@ -14,15 +15,7 @@ function loadPlaywright() {
 }
 
 function chromeExecutable() {
-    const candidates = [
-        process.env.CODENAVI_CHROME_PATH,
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    ].filter(Boolean);
-    for (const p of candidates) {
-        try { readFileSync(p); return p; } catch { /* next */ }
-    }
-    return undefined;
+    return detectBrowserExecutable();
 }
 
 const MIME = {

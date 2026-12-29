@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, describe, before, after } from 'node:test';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 import {
     HIDDEN_DATA_FORBIDDEN,
@@ -100,12 +101,7 @@ function resolvePlaywrightChromium() {
 }
 
 function detectChromeExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const candidates = [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    ];
-    return candidates.find((p) => existsSync(p));
+    return detectBrowserExecutable();
 }
 
 async function blurActive(page) {

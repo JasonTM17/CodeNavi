@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -53,20 +54,6 @@ async function resolvePlaywright() {
         } catch {}
     }
     throw new Error('Playwright module not found. Set CODENAVI_PLAYWRIGHT_MODULE.');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
-    const local = process.env.LOCALAPPDATA || '';
-    return [
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-        join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    ].find((c) => c && existsSync(c));
 }
 
 function writeReport(name, payload) {
