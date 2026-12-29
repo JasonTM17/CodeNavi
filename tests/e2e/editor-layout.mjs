@@ -11,6 +11,7 @@ try {
     browser = await chromium.launch(process.env.CODENAVI_CHROMIUM
         ? { executablePath: process.env.CODENAVI_CHROMIUM }
         : { channel: 'chrome' });
+    let testedWidths = 0;
     for (const width of [1440, 820, 375]) {
         const page = await browser.newPage({ viewport: { width, height: 844 } });
         page.setDefaultTimeout(7000);
@@ -54,10 +55,10 @@ try {
             document.querySelector('.cn-editor-column').scrollWidth <= document.querySelector('.cn-editor-column').clientWidth + 1));
         await page.close();
         console.log('PASS', width);
+        testedWidths += 1;
     }
     assert.deepEqual(errors, []);
-    const totalTests = [1440, 1024, 390].length;
-    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
+    console.log(`# tests ${testedWidths}\n# pass ${testedWidths}\n# fail 0`);
 } finally {
     await browser?.close();
     await app.close();
