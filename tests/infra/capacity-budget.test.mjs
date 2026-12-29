@@ -635,7 +635,7 @@ test('cache scope: domain:user key, 30 s/15 s TTLs, LRU 24 and mutation invalida
     assert.ok(source.includes('return `${domainId}:${userId}`;'), 'the shared key is domain:user');
     assert.ok(source.includes('return \'anonymous\';'), 'an unauthenticated client gets its own scoped key');
     assert.ok(source.includes('const PROBLEM_CACHE_MAX = 24;'), 'the problem-detail LRU cap is 24');
-    assert.ok(source.includes('while (problemCache.size > PROBLEM_CACHE_MAX)'), 'the LRU evicts above the cap');
+    assert.ok(source.includes('trimCache(problemCache, PROBLEM_CACHE_MAX)'), 'the LRU evicts above the cap');
     assert.ok(source.includes('Date.now() - cachedAt >= CATALOG_TTL_MS'), 'catalog expiry uses the exported TTL');
     assert.ok(source.includes('Date.now() - existing.at < PROBLEM_TTL_MS'), 'problem expiry uses the exported TTL');
     assert.ok(source.includes('const sessionChanged = cachedCatalogKey !== null && cachedCatalogKey !== key;'));

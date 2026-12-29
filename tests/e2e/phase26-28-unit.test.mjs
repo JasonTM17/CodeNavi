@@ -208,7 +208,7 @@ test('Phase 28: tooltip() handles hover, gap-crossing grace delay, focus, Escape
 
 test('Phase 28: z-index primitive tokens are strictly ascending and replace raw collisions', () => {
     const primitives = read('apps/web/src/styles/design-system/tokens/primitives.css');
-    const names = ['--z-sticky', '--z-dropdown', '--z-drawer', '--z-modal', '--z-toast', '--z-tour'];
+    const names = ['--z-sticky', '--z-dropdown', '--z-drawer', '--z-modal', '--z-toast', '--z-tooltip', '--z-tour'];
     const values = names.map((name) => {
         const m = new RegExp(`${name}:\\s*(\\d+)\\s*;`).exec(primitives);
         assert.ok(m, `missing token ${name} in primitives.css`);
@@ -222,7 +222,7 @@ test('Phase 28: z-index primitive tokens are strictly ascending and replace raw 
     const overlays = read('apps/web/src/styles/design-system/components/overlays.css');
     assert.match(overlays, /\.cn-overlay\s*\{[^}]*z-index:\s*var\(--z-modal\);/s);
     assert.match(overlays, /\.cn-drawer-overlay\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
-    assert.match(overlays, /\.cn-tooltip\s*\{[^}]*z-index:\s*var\(--z-toast\);/s);
+    assert.match(overlays, /\.cn-tooltip\s*\{[^}]*z-index:\s*var\(--z-tooltip\);/s);
 
     const onboarding = read('apps/web/src/styles/design-system/components/onboarding.css');
     assert.match(onboarding, /\.cn-tour-card\s*\{[^}]*z-index:\s*var\(--z-tour\);/s);

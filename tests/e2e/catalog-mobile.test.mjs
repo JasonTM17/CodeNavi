@@ -62,11 +62,13 @@ test('mobile catalog rows stack instead of squeezing the desktop template', () =
 
     const metaCell = rule(stackBlock, '.cn-app .cn-catalog .cn-table td:nth-child(3)');
     assert.ok(metaCell, 'difficulty joins the metadata line');
-    assert.match(metaCell, /grid-area:\s*2 \/ 2/);
+    assert.match(metaCell, /grid-area:\s*2 \/ 3/);
 
-    const blankHeader = rule(stackBlock, '.cn-app .cn-catalog .cn-table thead th:nth-child(1)');
-    assert.ok(blankHeader, 'the empty leading header cell is dropped');
-    assert.match(blankHeader, /display:\s*none/);
+    assert.match(
+        stackBlock,
+        /\.cn-app \.cn-catalog \.cn-table thead th:nth-child\(1\)[^{]*\{[^}]*display:\s*none/s,
+        'the empty leading header cell is dropped',
+    );
 
     // The mobile block stays token-driven: no raw hex colours and no outline reset.
     assert.doesNotMatch(stackBlock, /#[0-9a-fA-F]{3,8}\b/, 'mobile rules use design tokens, not hex colours');

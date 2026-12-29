@@ -95,7 +95,7 @@ test('optional judge dependencies and healthchecks cover both Node roles and bot
         assert.match(block, /sql-worker: \{condition: service_healthy, required: false\}/, name);
         assert.match(block, /healthcheck:/, name);
     }
-    assert.match(serviceBlock('sandbox'), /healthcheck:[\s\S]*127\.0\.0\.1:5050\/version/);
+    assert.match(serviceBlock('sandbox'), /healthcheck:[\s\S]*\/sandbox\/healthcheck\.mjs/);
     const sql = serviceBlock('sql-worker');
     assert.match(sql, /healthcheck:[\s\S]*127\.0\.0\.1:8110\/healthz/);
     assert.match(sql, /Authorization':'Bearer '\+token/);
