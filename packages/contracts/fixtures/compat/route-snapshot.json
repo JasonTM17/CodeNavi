@@ -2893,7 +2893,7 @@
       "routeKey": "GET /codenavi/api/v1/contests",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 90,
+      "sourceLine": 94,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -2965,7 +2965,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 97,
+      "sourceLine": 101,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3037,7 +3037,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 179,
+      "sourceLine": 186,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -3115,7 +3115,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 167,
+      "sourceLine": 174,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3185,7 +3185,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param/clarifications",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 145,
+      "sourceLine": 152,
       "stableErrorCodes": [
         "INTERNAL_ERROR"
       ],
@@ -3260,7 +3260,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 150,
+      "sourceLine": 157,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3348,7 +3348,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 157,
+      "sourceLine": 164,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3432,7 +3432,7 @@
         "cookieAuth",
         "csrfHeader"
       ],
-      "sourceLine": 137,
+      "sourceLine": 144,
       "stableErrorCodes": [
         "AUTHENTICATION_REQUIRED",
         "CSRF",
@@ -3532,7 +3532,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 105,
+      "sourceLine": 109,
       "stableErrorCodes": [
         "INTERNAL_ERROR",
         "PERMISSION_DENIED"
@@ -3625,7 +3625,7 @@
       "routeKey": "GET /codenavi/api/v1/contests/:param/scoreboard/export",
       "routeRole": "canonical",
       "securitySchemes": [],
-      "sourceLine": 121,
+      "sourceLine": 125,
       "stableErrorCodes": [
         "INTERNAL_ERROR",
         "PERMISSION_DENIED"
@@ -5360,7 +5360,8 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/transport-middleware.test.ts"
+        "tests/api/transport-middleware.test.ts",
+        "tests/infra/edge-compression.test.mjs"
       ],
       "handler": "createSystemController (apps/api/src/transport/controllers/system-controller.ts)",
       "handlerModule": "apps/api/src/transport/controllers/system-controller.ts",
