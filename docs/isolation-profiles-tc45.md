@@ -65,7 +65,7 @@ Test đọc block YAML của hai service trong `infra/docker/compose.yaml` và c
 
 | Service | Dòng hiện trạng trong compose | Lý do bị từ chối |
 |---|---|---|
-| `sandbox` | `:130–132` — `privileged: true`, `cgroup: host`, mount `"/sys/fs/cgroup:/sys/fs/cgroup:rw"` | `compose-privileged-true`, `compose-cgroup-host`, `compose-cgroup-rw-mount` |
+| `sandbox` | `privileged: true`, `cgroup: private`, không gắn thư mục cgroup của host | `compose-privileged-true` |
 | `sql-worker` | `:143` `group_add` nhóm docker socket và `:156` mount `/var/run/docker.sock:/var/run/docker.sock` | `compose-docker-socket-group-add`, `compose-docker-socket-mount` |
 
 Lưu ý tích cực: `sql-worker` đã có sẵn các cờ tốt ở `:162–167` (`read_only: true`, `tmpfs` `/tmp` giới hạn, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `pids_limit: 128`, `mem_limit: 1g`), nhưng quyền truy cập `docker.sock` tương đương root trên host daemon khiến các lớp phòng thủ container đó **không đủ**. File `compose.yaml` không bị sửa trong đợt này vì việc vá hạ tầng chạy thuộc Phase 04/16 cùng nhánh Linux thật; cấu hình remediated đầu vào tương ứng đã được test chứng minh qua được cổng khi đầy đủ attestation.
@@ -96,4 +96,4 @@ node --test tests/infra/isolation-profiles-tc45.test.mjs tests/contracts/job-v1-
 - **go-judge trên host Linux thật** chạy mã learner có ý đồ vượt trần CPU/RAM/tiến trình (fork bomb dưới `pidsLimit` thật, `RLIMIT_FSIZE` kernel thật) và kiểm chứng escape seccomp/cgroups (`JUDGE-001` / `S4`) — `NOT_RUN_EXTERNAL_SANDBOX`.
 - **Attestation host thật** từ agent trên VM chuyên dụng và chữ ký attestation do Spring kiểm — mới kiểm hợp đồng và logic cổng từ chối bằng đối tượng attestation kiểm thử, chưa có chữ ký khóa dịch vụ thật.
 - **Kata và Firecracker** cold-start/RAM: chưa triển khai chạy trên host nào (`NOT_RUN_EXTERNAL_SANDBOX`); các con số ở bảng 1 là ước lượng tài liệu, không dùng để nghiệm thu số đo.
-- Vá `infra/docker/compose.yaml` (`sandbox` bỏ `privileged`/`cgroup: host` và `sql-worker` chuyển sang socket-proxy thay `docker.sock`) và chạy lại stack compose thật — phụ thuộc Phase 04/16 trên Linux.
+- Hai bản Compose local dùng cgroup riêng. TC-45 vẫn kiểm tra từ chối cấu hình cũ dùng cgroup host và mount ghi bằng dữ liệu thử. Còn phải bỏ `privileged`, chuyển `sql-worker` sang socket-proxy và kiểm lại cả stack trên Linux.
