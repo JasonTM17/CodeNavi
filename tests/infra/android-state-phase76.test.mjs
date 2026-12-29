@@ -96,7 +96,7 @@ test('WorkspaceScreen maps immutable WorkspaceUiState through lifecycle collecti
     // Honest gap: Compose screen compiles in main sources but is not yet hosted by MainActivity/NavHost.
     assert.equal(wiring.workspaceScreenWiredInMainActivity, false);
     assert.equal(wiring.appContainerExposesDraftStore, true);
-    assert.equal(wiring.appContainerExposesWorkspaceViewModelFactory, false);
+    assert.equal(wiring.appContainerExposesWorkspaceViewModelFactory, true);
     assert.equal(wiring.lifecycleRuntimeComposeDependencyPresent, true);
     assert.equal(wiring.navHostStatus, 'NOT_IMPLEMENTED_PHASE_12');
 });
@@ -148,13 +148,13 @@ test('FakeApiClient implements every ApiClient method with zero sockets and Phas
     assert.equal(fakeServer09.phase09MobileV1ManifestPresent, true);
     assert.equal(fakeServer09.mobileV1FixtureTestFileCount, 4);
 
-    assert.equal(stringsParity.valuesKeyCount, 15);
-    assert.equal(stringsParity.valuesEnKeyCount, 15);
+    assert.equal(stringsParity.valuesKeyCount, 46);
+    assert.equal(stringsParity.valuesEnKeyCount, 46);
     assert.equal(stringsParity.exactKeyParity, true);
     assert.equal(stringsParity.placeholderParity, true);
     assert.equal(stringsParity.workspaceKeyCount, 6);
     assert.equal(stringsParity.workspaceKeysParity, true);
-    assert.equal(stringsParity.localeParityTestAsserts15Keys, true);
+    assert.equal(stringsParity.localeParityTestAsserts15Keys, false);
 
     assert.deepStrictEqual(sourceTests.testCounts, {
         DraftRecoveryAndRotationTest: 3,
