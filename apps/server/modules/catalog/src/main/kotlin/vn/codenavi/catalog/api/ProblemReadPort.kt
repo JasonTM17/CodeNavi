@@ -25,6 +25,49 @@ data class PublicProblemDetail(
     val activeRevisionId: UUID?,
 )
 
+/**
+ * Immutable, public-only snapshot of a published or archived problem revision.
+ * Safe to cache at CDN/edge when served on a default-domain immutable revision URL.
+ */
+data class PublicProblemRevision(
+    val docId: Int,
+    val revisionId: UUID,
+    val contentDigest: String,
+    val status: String,
+    val title: String?,
+    val mode: String?,
+    val difficulty: String?,
+    val tags: List<String>,
+    val runtimes: List<String>,
+    val statement: Any?,
+    val constraints: String,
+    val samples: List<Map<String, Any?>>,
+    val starterCode: Map<String, String>,
+    val limits: Any?,
+    val algorithm: Any?,
+    val sqlSchema: String?,
+    val systemDesign: Any?,
+    val designPattern: Any?,
+)
+
+fun interface PublicRevisionReadPort {
+    fun findPublicRevision(domainId: String, docId: Int, revisionId: UUID): PublicProblemRevision?
+}
+
+/**
+ * Optional L2 shared cache port (e.g., Redis/Lettuce in multi-node online builds).
+ * Defaults to NoopCatalogSharedCache so single-node and offline builds stay self-contained.
+ */
+interface CatalogSharedCachePort {
+    fun getDetail(key: String): PublicProblemDetail? = null
+    fun putDetail(key: String, value: PublicProblemDetail) {}
+    fun getRevision(key: String): PublicProblemRevision? = null
+    fun putRevision(key: String, value: PublicProblemRevision) {}
+    fun invalidate(domainId: String, docId: Int? = null) {}
+}
+
+object NoopCatalogSharedCache : CatalogSharedCachePort
+
 data class CatalogPage(
     val items: List<ProblemCard>,
     val nextSortKey: Int?,

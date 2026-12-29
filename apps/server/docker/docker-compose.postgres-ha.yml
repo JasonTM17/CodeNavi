@@ -64,8 +64,68 @@ services:
     networks:
       - codenavi_backend_only
 
+  # Optional Tier 4 async read replica (enable with --profile replica).
+  # Keep hot_standby_feedback=off so long analytics/export reads never bloat primary MVCC.
+  postgres-replica:
+    profiles: ["replica"]
+    image: postgres:17-alpine
+    container_name: codenavi-pg17-replica
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${CODENAVI_PG_REPL_PASSWORD:-${CODENAVI_PG_PASSWORD:?Set CODENAVI_PG_PASSWORD in a local non-committed override}}
+      POSTGRES_DB: codenavi
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+          pg_basebackup -h postgres-primary -p 5432 -U codenavi_migrator -D /var/lib/postgresql/data -Fp -Xs -P -R
+          chmod 700 /var/lib/postgresql/data
+        fi
+        exec postgres -c hot_standby=on -c hot_standby_feedback=off -c max_standby_streaming_delay=30s -c max_connections=120
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - codenavi_pg17_replica_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codenavi_migrator -d codenavi"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks:
+      - codenavi_backend_only
+
+  # Optional Tier 4 ephemeral L2 cache (enable with --profile redis).
+  # Strictly non-authoritative: losing Redis falls back seamlessly to PostgreSQL 17.
+  redis-cache:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: codenavi-redis-cache
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - codenavi_backend_only
+
 volumes:
   codenavi_pg17_data:
+  codenavi_pg17_replica_data:
 
 networks:
   # Isolated from SQL judge sandbox networks (workers/sql)

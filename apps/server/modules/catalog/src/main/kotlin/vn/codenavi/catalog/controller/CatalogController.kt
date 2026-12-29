@@ -14,12 +14,15 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vn.codenavi.catalog.api.CatalogPage
 import vn.codenavi.catalog.api.PublicProblemDetail
+import vn.codenavi.catalog.api.PublicProblemRevision
 import vn.codenavi.catalog.dto.SetBookmarkRequest
 import vn.codenavi.catalog.service.CatalogService
+import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
 import java.security.MessageDigest
 import java.time.Clock
+import java.util.UUID
 
 @RestController
 class CatalogController(
@@ -51,6 +54,49 @@ class CatalogController(
         return cachedResponse(request, body)
     }
 
+    /**
+     * CDN/edge-cacheable immutable public problem revision endpoint.
+     * Default-domain revisions are strictly public and immutable (1 year);
+     * non-default tenant domains emit private immutable headers to prevent cross-tenant CDN caching.
+     */
+    @GetMapping(
+        "/codenavi/api/v1/catalog/problems/{problemId}/revisions/{revisionId}",
+        "/codenavi/api/v1/problems/{problemId}/revisions/{revisionId}",
+    )
+    fun immutableRevision(
+        request: HttpServletRequest,
+        @PathVariable problemId: Int,
+        @PathVariable revisionId: String,
+    ): ResponseEntity<PublicProblemRevision> {
+        val domainId = (request.getAttribute("codenavi.principal") as? Principal)?.domainId ?: "default"
+        val revUuid = try {
+            UUID.fromString(revisionId)
+        } catch (_: IllegalArgumentException) {
+            throw NotFoundError("REVISION_NOT_FOUND")
+        }
+        val body = catalogService.getImmutablePublicRevision(domainId, problemId, revUuid)
+        // Weak ETag (RFC 9110 §8.8.3.2) allows Tomcat/proxies to apply gzip/zstd compression
+        // while still supporting conditional If-None-Match -> 304 Not Modified revalidation.
+        val etag = "W/\"rev-${body.revisionId}-${body.contentDigest.take(16)}\""
+        val isDefaultDomain = domainId == "default"
+        val headers = HttpHeaders().apply {
+            set(
+                HttpHeaders.CACHE_CONTROL,
+                if (isDefaultDomain) "public, max-age=31536000, immutable" else "private, max-age=31536000, immutable",
+            )
+            set(
+                HttpHeaders.VARY,
+                if (isDefaultDomain) "Accept-Encoding" else "Cookie, Authorization, Accept-Encoding",
+            )
+            set(HttpHeaders.ETAG, etag)
+        }
+        val ifNoneMatch = request.getHeaders(HttpHeaders.IF_NONE_MATCH)?.toList()?.joinToString(",")
+        if (ifNoneMatchMatches(ifNoneMatch, etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build()
+        }
+        return ResponseEntity.ok().headers(headers).body(body)
+    }
+
     @PostMapping(
         "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
         "/codenavi/api/v1/problems/{problemId}/bookmark",
@@ -69,7 +115,9 @@ class CatalogController(
         val bytes = canonicalMapper.writeValueAsBytes(body)
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         val hex = digest.joinToString("") { "%02x".format(it) }
-        val etag = "\"$hex\""
+        // Weak ETag (RFC 9110 §8.8.3.2) allows Tomcat/proxies to apply gzip/zstd compression
+        // while still supporting conditional If-None-Match -> 304 Not Modified revalidation.
+        val etag = "W/\"$hex\""
         val headers = HttpHeaders().apply {
             set(HttpHeaders.CACHE_CONTROL, "private, max-age=30, stale-while-revalidate=60")
             set(HttpHeaders.VARY, "Cookie, Authorization")

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.Order
@@ -32,6 +33,9 @@ class SecurityConfig {
         clock: Clock,
         mapper: ObjectMapper,
         environment: Environment,
+        @Value("\${codenavi.rate-limit.enabled:true}") rateLimitEnabled: Boolean,
+        @Value("\${codenavi.rate-limit.max-requests:120}") rateLimitMaxRequests: Int,
+        @Value("\${codenavi.rate-limit.window-seconds:60}") rateLimitWindowSeconds: Long,
     ): SecurityFilterChain {
         val allowPublicPrometheus = environment.activeProfiles.any { it.lowercase() in DEV_OR_TEST_PROFILES }
         return http
@@ -45,6 +49,16 @@ class SecurityConfig {
             .addFilterAfter(
                 SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus),
                 RequestIdFilter::class.java,
+            )
+            .addFilterAfter(
+                WriteRateLimitFilter(
+                    enabled = rateLimitEnabled,
+                    maxRequests = rateLimitMaxRequests,
+                    windowSeconds = rateLimitWindowSeconds,
+                    clock = clock,
+                    mapper = mapper,
+                ),
+                SessionAndCsrfFilter::class.java,
             )
             .authorizeHttpRequests { it.anyRequest().permitAll() }
             .build()

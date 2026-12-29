@@ -18,6 +18,7 @@ import vn.codenavi.submission.api.ContestSubmissionChangedEvent
 class DomainEventListeners(
     private val catalogService: CatalogService,
     private val contestService: ContestService,
+    private val cacheInvalidationBus: CatalogCacheInvalidationBus,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -25,6 +26,7 @@ class DomainEventListeners(
     fun onPublicationChanged(event: PublicationChangedEvent) {
         try {
             catalogService.invalidateDetailCache(event.domainId, event.problemId)
+            cacheInvalidationBus.publish(event.domainId, event.problemId)
         } catch (ex: Exception) {
             // Fail-open post-commit hook: cache invalidation never fails a committed authoring mutation.
             log.warn(

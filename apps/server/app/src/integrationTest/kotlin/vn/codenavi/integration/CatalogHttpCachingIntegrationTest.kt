@@ -49,14 +49,14 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
         )
         assertThat(first.statusCode()).isEqualTo(200)
         val etag = first.headers().firstValue(HttpHeaders.ETAG).orElse("")
-        assertThat(etag).startsWith("\"").endsWith("\"")
+        assertThat(etag).startsWith("W/\"").endsWith("\"")
+        assertThat(first.headers().firstValue(HttpHeaders.CONTENT_ENCODING)).contains("gzip")
         assertThat(first.headers().firstValue(HttpHeaders.CACHE_CONTROL))
             .contains("private, max-age=30, stale-while-revalidate=60")
-        assertThat(first.headers().firstValue(HttpHeaders.VARY))
-            .contains("Cookie, Authorization")
+        val vary = first.headers().firstValue(HttpHeaders.VARY).orElse("").lowercase()
+        assertThat(vary).contains("cookie").contains("authorization").contains("accept-encoding")
 
-        // Tomcat skips compression when a strong ETag is present on the response (BZ 52121 / RFC 9110 strong ETag semantics).
-        // Verify server.compression.enabled=true + min-response-size=1024 compresses >=1KB JSON endpoints without strong ETag (e.g. /codenavi/api/v1/game/map).
+        // Verify server.compression.enabled=true + min-response-size=1024 also compresses non-ETag JSON endpoints (/codenavi/api/v1/game/map).
         val gameMap = client.send(
             HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/game/map"))
                 .header(HttpHeaders.ACCEPT_ENCODING, "gzip")

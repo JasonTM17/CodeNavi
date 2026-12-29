@@ -14,6 +14,7 @@ import vn.codenavi.audit.infrastructure.postgres.PostgresAuditRepository
 import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.authoring.infrastructure.postgres.PostgresAuthoringRepository
 import vn.codenavi.catalog.api.ProblemReadPort
+import vn.codenavi.catalog.api.PublicRevisionReadPort
 import vn.codenavi.catalog.infrastructure.postgres.PostgresCatalogRepository
 import vn.codenavi.catalog.service.CatalogService
 import vn.codenavi.contest.api.ContestApi
@@ -69,8 +70,38 @@ class AppConfiguration {
         PostgresCatalogRepository(jdbc, mapper)
 
     @Bean
-    fun catalogService(problemReadPort: ProblemReadPort): CatalogService =
-        CatalogService(problemReadPort)
+    fun publicRevisionReadPort(authoringApi: AuthoringApi): PublicRevisionReadPort =
+        PublicRevisionReadAdapter(authoringApi)
+
+    @Bean
+    fun catalogService(
+        problemReadPort: ProblemReadPort,
+        publicRevisionReadPort: PublicRevisionReadPort,
+    ): CatalogService =
+        CatalogService(problemReadPort, publicRevisionReadPort)
+
+    @Bean
+    fun catalogCacheInvalidationBus(
+        jdbc: JdbcClient,
+        catalogService: CatalogService,
+        mapper: ObjectMapper,
+        @Value("\${spring.datasource.url}") pgUrl: String,
+        @Value("\${spring.datasource.username}") pgUser: String,
+        @Value("\${spring.datasource.password:}") pgPassword: String,
+        @Value("\${codenavi.cache.notify.channel:codenavi_cache_invalidate}") channel: String,
+        @Value("\${codenavi.cache.notify.enabled:false}") enabled: Boolean,
+        @Value("\${codenavi.cache.notify.reconnect-delay-ms:1000}") reconnectDelayMs: Long,
+    ): CatalogCacheInvalidationBus = CatalogCacheInvalidationBus(
+        jdbc = jdbc,
+        catalogService = catalogService,
+        objectMapper = mapper,
+        pgUrl = pgUrl,
+        pgUser = pgUser,
+        pgPassword = pgPassword,
+        channel = channel,
+        enabled = enabled,
+        reconnectDelayMs = reconnectDelayMs,
+    )
 
     @Bean
     fun authoringApi(

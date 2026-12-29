@@ -1,14 +1,22 @@
 package vn.codenavi.catalog.service
 
+import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.catalog.api.CatalogPage
+import vn.codenavi.catalog.api.CatalogSharedCachePort
+import vn.codenavi.catalog.api.NoopCatalogSharedCache
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.PublicProblemDetail
+import vn.codenavi.catalog.api.PublicProblemRevision
+import vn.codenavi.catalog.api.PublicRevisionReadPort
 import vn.codenavi.platform.domain.NotFoundError
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
-class CatalogService(
+open class CatalogService(
     private val problemReadPort: ProblemReadPort,
+    private val publicRevisionReadPort: PublicRevisionReadPort = PublicRevisionReadPort { _, _, _ -> null },
+    private val sharedCache: CatalogSharedCachePort = NoopCatalogSharedCache,
 ) {
     /**
      * Visibility-scoped caches keyed strictly by (domainId, scope, ...) so guest,
@@ -22,8 +30,13 @@ class CatalogService(
         maxSize = 1024,
         ttl = Duration.ofSeconds(300),
     )
+    private val revisionCache = BoundedSingleFlightCache<String, PublicProblemRevision>(
+        maxSize = 2048,
+        ttl = Duration.ofHours(6),
+    )
 
-    fun browse(domainId: String, afterSortKey: Int?, afterDocId: Int?, limit: Int, pillar: String?): CatalogPage {
+    @Transactional(readOnly = true)
+    open fun browse(domainId: String, afterSortKey: Int?, afterDocId: Int?, limit: Int, pillar: String?): CatalogPage {
         val safeLimit = limit.coerceIn(1, 100)
         val cacheKey = "$domainId|public|${pillar.orEmpty()}|$afterSortKey|$afterDocId|$safeLimit"
         return browseCache.get(cacheKey) {
@@ -31,23 +44,43 @@ class CatalogService(
         }
     }
 
-    fun getPublicDetail(domainId: String, docId: Int, visibilityScope: String = "public"): PublicProblemDetail {
+    @Transactional(readOnly = true)
+    open fun getPublicDetail(domainId: String, docId: Int, visibilityScope: String = "public"): PublicProblemDetail {
         val cacheKey = "$domainId|$visibilityScope|$docId"
         return detailCache.get(cacheKey) {
-            problemReadPort.findPublishedByDocId(domainId, docId) ?: throw NotFoundError("PROBLEM_NOT_FOUND")
+            sharedCache.getDetail(cacheKey)?.let { return@get it }
+            val loaded = problemReadPort.findPublishedByDocId(domainId, docId)
+                ?: throw NotFoundError("PROBLEM_NOT_FOUND")
+            sharedCache.putDetail(cacheKey, loaded)
+            loaded
         }
     }
 
-    fun invalidateDetailCache(domainId: String, docId: Int? = null) {
+    @Transactional(readOnly = true)
+    open fun getImmutablePublicRevision(domainId: String, docId: Int, revisionId: UUID): PublicProblemRevision {
+        val cacheKey = "$domainId|$docId|$revisionId"
+        return revisionCache.get(cacheKey) {
+            sharedCache.getRevision(cacheKey)?.let { return@get it }
+            val loaded = publicRevisionReadPort.findPublicRevision(domainId, docId, revisionId)
+                ?: throw NotFoundError("REVISION_NOT_FOUND")
+            sharedCache.putRevision(cacheKey, loaded)
+            loaded
+        }
+    }
+
+    open fun invalidateDetailCache(domainId: String, docId: Int? = null) {
         browseCache.invalidate { it.startsWith("$domainId|") }
         if (docId == null) {
             detailCache.invalidate { it.startsWith("$domainId|") }
+            revisionCache.invalidate { it.startsWith("$domainId|") }
         } else {
             detailCache.invalidate { it.startsWith("$domainId|") && it.endsWith("|$docId") }
+            revisionCache.invalidate { it.startsWith("$domainId|$docId|") }
         }
+        sharedCache.invalidate(domainId, docId)
     }
 
-    fun toggleBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant): Boolean {
+    open fun toggleBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant): Boolean {
         if (!problemReadPort.isAccessible(domainId, docId, includeDrafts = false)) {
             throw NotFoundError("PROBLEM_NOT_FOUND")
         }
