@@ -35,18 +35,40 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus
+        include: health,info
   endpoint:
     health:
       show-details: never
 
 codenavi:
   role: ${CODENAVI_ROLE:all}
-  session-secret: ${CODENAVI_SESSION_SECRET:dev-only-change-in-production-not-a-real-secret-0123456789}
+  session-secret: ${CODENAVI_SESSION_SECRET:}
+  worker-token: ${CODENAVI_WORKER_TOKEN:}
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}
   attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
+  outbox:
+    enabled: ${CODENAVI_OUTBOX_ENABLED:false}
+    batch-size: ${CODENAVI_OUTBOX_BATCH_SIZE:50}
+    initial-delay-ms: ${CODENAVI_OUTBOX_INITIAL_DELAY_MS:5000}
+    interval-ms: ${CODENAVI_OUTBOX_INTERVAL_MS:2000}
   judging:
     requeue-scheduler:
       enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}
       initial-delay-ms: ${CODENAVI_REQUEUE_SCHEDULER_INITIAL_DELAY_MS:5000}
       interval-ms: ${CODENAVI_REQUEUE_SCHEDULER_INTERVAL_MS:5000}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev | test | local
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+codenavi:
+  session-secret: ${CODENAVI_SESSION_SECRET:dev-only-change-in-production-not-a-real-secret-0123456789}
+  worker-token: ${CODENAVI_WORKER_TOKEN:dev-worker-token-change-me}

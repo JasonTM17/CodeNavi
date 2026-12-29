@@ -20,12 +20,28 @@ class ModuleFolderStructureTest {
 
     private val expectedModules = setOf(
         "audit", "authoring", "catalog", "contest", "game",
-        "identity", "judging", "leaderboard", "submission", "tutor",
+        "identity", "judging", "leaderboard", "learning", "submission", "support", "tutor",
     )
 
     /** Modules that own pure domain policy/rules and must keep a dedicated `domain/` package. */
     private val modulesWithDomainPolicy = setOf(
-        "audit", "contest", "game", "judging", "leaderboard", "tutor",
+        "audit", "contest", "game", "judging", "leaderboard", "support", "tutor",
+    )
+
+    /** Extracted internal modules that do not expose HTTP controllers directly yet. */
+    private val modulesWithoutHttpController = setOf("learning", "support")
+
+    private val knownDbSchemas = expectedModules + "platform"
+
+    // Temporary baseline for legacy cross-schema SQL reads removed by server-arch.
+    private val legacyCrossSchemaSqlBaseline = setOf(
+        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> submission.records",
+        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> identity.users",
+        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> leaderboard.user_profiles",
+        "modules/judging/src/main/kotlin/vn/codenavi/judging/infrastructure/postgres/PostgresJudgingRepository.kt -> submission.records",
+        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> submission.records",
+        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> catalog.problems",
+        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> identity.users",
     )
 
     private val excludedDirs = setOf("build", ".gradle", ".kotlin")
@@ -143,7 +159,11 @@ class ModuleFolderStructureTest {
                 violations += "$module: missing build.gradle.kts"
             }
             val root = moduleKotlinRoot(module)
-            val requiredLayers = listOf("api", "controller", "dto", "service", "infrastructure/postgres")
+            val requiredLayers = if (module in modulesWithoutHttpController) {
+                listOf("api", "dto", "service", "infrastructure/postgres")
+            } else {
+                listOf("api", "controller", "dto", "service", "infrastructure/postgres")
+            }
             for (layer in requiredLayers) {
                 val dir = root.resolve(layer)
                 if (!Files.isDirectory(dir)) {
@@ -152,11 +172,13 @@ class ModuleFolderStructureTest {
                     violations += "$module: folder modules/$module/src/main/kotlin/vn/codenavi/$module/$layer has no .kt files"
                 }
             }
-            val controllerDir = root.resolve("controller")
-            if (Files.isDirectory(controllerDir) &&
-                kotlinFiles(controllerDir).none { readText(it).contains("@RestController") }
-            ) {
-                violations += "$module: controller/ has no @RestController source file"
+            if (module !in modulesWithoutHttpController) {
+                val controllerDir = root.resolve("controller")
+                if (Files.isDirectory(controllerDir) &&
+                    kotlinFiles(controllerDir).none { readText(it).contains("@RestController") }
+                ) {
+                    violations += "$module: controller/ has no @RestController source file"
+                }
             }
             if (module in modulesWithDomainPolicy) {
                 val domainDir = root.resolve("domain")
@@ -310,6 +332,7 @@ class ModuleFolderStructureTest {
         }
 
         val appRoot = serverRoot.resolve("app/src/main/kotlin/vn/codenavi/app")
+        // app/support remains as a temporary deprecated facade over :modules:learning and :modules:support
         if (!Files.isDirectory(appRoot)) {
             violations += "missing app source root: apps/server/app/src/main/kotlin/vn/codenavi/app"
         } else {
@@ -402,5 +425,56 @@ class ModuleFolderStructureTest {
         assertThat(violations)
             .describedAs("Module dependency declaration violations: ${violations.joinToString("; ")}")
             .isEmpty()
+    }
+
+    @Test
+    fun `modulesDoNotExecuteCrossSchemaSqlOutsideBaseline`() {
+        val violations = mutableListOf<String>()
+        for (module in businessModules()) {
+            for (file in kotlinFiles(moduleRoot(module).resolve("src/main/kotlin"))) {
+                val rel = relativePath(file)
+                for (ref in findCrossSchemaSqlRefs(module, readText(file))) {
+                    val key = "$rel -> $ref"
+                    if (key !in legacyCrossSchemaSqlBaseline) {
+                        violations += key
+                    }
+                }
+            }
+        }
+        assertThat(violations)
+            .describedAs("Unauthorized cross-schema SQL references: ${violations.joinToString("; ")}")
+            .isEmpty()
+    }
+
+    @Test
+    fun `negativeFixtureDetectsCrossSchemaSqlReference`() {
+        val sample = """
+            val sql = ${"\"\"\""}
+                SELECT id FROM submission.records WHERE domain_id = :d
+                JOIN platform.erasure_tombstones t ON true
+            ${"\"\"\""}
+            val own = "SELECT id FROM learning.drafts"
+        """.trimIndent()
+        assertThat(findCrossSchemaSqlRefs("learning", sample)).containsExactly("submission.records")
+    }
+
+    private fun findCrossSchemaSqlRefs(owningModule: String, source: String): Set<String> {
+        val code = stripComments(source)
+        val stringLiterals = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\])*\"").findAll(code)
+            .map { it.value }
+        val sqlSchemaPattern = Regex(
+            """\b(?:FROM|JOIN|INTO|UPDATE|TABLE|ON)\s+(${knownDbSchemas.joinToString("|")})\.([a-z_][a-z0-9_]*)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        val refs = linkedSetOf<String>()
+        for (literal in stringLiterals) {
+            for (match in sqlSchemaPattern.findAll(literal)) {
+                val schema = match.groupValues[1].lowercase()
+                val table = match.groupValues[2].lowercase()
+                if (schema == owningModule || schema == "platform") continue
+                refs += "$schema.$table"
+            }
+        }
+        return refs
     }
 }

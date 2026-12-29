@@ -87,7 +87,7 @@ class InternalJudgingWorkerController(
     private val clock: Clock,
     private val localJudge: ObjectProvider<LocalJudgeWorkflow>,
     private val objectMapper: ObjectMapper,
-    @Value("\${codenavi.worker-token:dev-worker-token-change-me}")
+    @Value("\${codenavi.worker-token:}")
     private val expectedToken: String,
 ) {
     private fun unauthorizedIfInvalid(request: HttpServletRequest): ResponseEntity<Any>? {
@@ -242,8 +242,9 @@ class InternalJudgingWorkerController(
             ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
         val revisionId = runCatching { UUID.fromString(rawRev) }.getOrNull()
             ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
-        val headerKey = request.getHeader("Idempotency-Key")?.trim()?.takeIf { it.isNotEmpty() }
-        if (headerKey != null && headerKey.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+        val rawHeaderKey = request.getHeader("Idempotency-Key")
+        val headerKey = rawHeaderKey?.trim()
+        if (headerKey != null && (headerKey.isEmpty() || headerKey.length > MAX_IDEMPOTENCY_KEY_LENGTH)) {
             return error(request, HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY")
         }
         val cmd = when (
@@ -282,6 +283,15 @@ class InternalJudgingWorkerController(
         }
         if (body.generation != null && body.generation < 1) {
             return error(request, HttpStatus.BAD_REQUEST, "INVALID_GENERATION")
+        }
+        if (body.stars != null && body.stars !in 0..3) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_RESULT")
+        }
+        if (body.score != null && !body.score.toDouble().isFinite()) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_RESULT")
+        }
+        if (!allNumbersFinite(body.publicResult) || !allNumbersFinite(body.privateResult)) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_RESULT")
         }
         val infraErrorCode = body.infraErrorCode?.trim()?.takeIf { it.isNotEmpty() }
         if (infraErrorCode != null) {
@@ -339,6 +349,16 @@ class InternalJudgingWorkerController(
         val value = (raw as? Number)?.toDouble() ?: return null
         if (!value.isFinite() || value < 0.0) return null
         return value
+    }
+
+    private fun allNumbersFinite(raw: Any?): Boolean = when (raw) {
+        null -> true
+        is Double -> raw.isFinite()
+        is Float -> raw.isFinite()
+        is Number -> raw.toDouble().isFinite()
+        is Map<*, *> -> raw.values.all(::allNumbersFinite)
+        is Iterable<*> -> raw.all(::allNumbersFinite)
+        else -> true
     }
 
     companion object {

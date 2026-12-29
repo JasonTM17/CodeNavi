@@ -6,9 +6,15 @@ import org.springframework.dao.CannotAcquireLockException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.HttpMediaTypeNotSupportedException
+import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.servlet.NoHandlerFoundException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 import vn.codenavi.platform.domain.DomainError
 import vn.codenavi.platform.http.ErrorBody
 import vn.codenavi.platform.http.ErrorEnvelope
@@ -31,10 +37,33 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorEnvelope(ErrorBody("INVALID_JSON", reqId)))
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ExceptionHandler(
+        MethodArgumentNotValidException::class,
+        MethodArgumentTypeMismatchException::class,
+        MissingServletRequestParameterException::class,
+    )
     fun handleValidation(request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
         val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorEnvelope(ErrorBody("INVALID_INPUT", reqId)))
+    }
+
+    @ExceptionHandler(NoHandlerFoundException::class, NoResourceFoundException::class)
+    fun handleNotFound(request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorEnvelope(ErrorBody("NOT_FOUND", reqId)))
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
+    fun handleMethodNotAllowed(request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ErrorEnvelope(ErrorBody("METHOD_NOT_ALLOWED", reqId)))
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun handleUnsupportedMediaType(request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ErrorEnvelope(ErrorBody("UNSUPPORTED_MEDIA_TYPE", reqId)))
     }
 
     @ExceptionHandler(CannotAcquireLockException::class)

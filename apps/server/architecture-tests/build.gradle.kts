@@ -11,6 +11,8 @@ dependencies {
     testImplementation(project(":modules:game"))
     testImplementation(project(":modules:contest"))
     testImplementation(project(":modules:leaderboard"))
+    testImplementation(project(":modules:learning"))
+    testImplementation(project(":modules:support"))
     testImplementation(project(":modules:tutor"))
     testImplementation(project(":app"))
     testImplementation("com.tngtech.archunit:archunit-junit5:$archUnitVersion")

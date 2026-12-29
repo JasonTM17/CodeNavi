@@ -65,21 +65,48 @@ class ArchitectureBoundaryTest {
     fun `cross module calls may only target api packages`() {
         val modules = listOf(
             "audit", "identity", "catalog", "authoring", "submission",
-            "judging", "game", "contest", "leaderboard", "tutor",
+            "judging", "game", "contest", "leaderboard", "learning", "support", "tutor",
         )
+        // Temporary baseline until server-arch moves ContestService onto leaderboard.api.
+        val temporaryBaseline = setOf(
+            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestProjectionSpec",
+            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestRecordInput",
+            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestRegistrationInput",
+            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestStandingsProjection",
+            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ProjectedStanding",
+        )
+
+        val violations = linkedSetOf<String>()
         for (mod in modules) {
-            noClasses()
-                .that().resideOutsideOfPackages("vn.codenavi.$mod..", "vn.codenavi.app..")
-                .should().dependOnClassesThat()
-                .resideInAnyPackage(
-                    "vn.codenavi.$mod.infrastructure..",
-                    "vn.codenavi.$mod.repository..",
-                    "vn.codenavi.$mod.service..",
-                    "vn.codenavi.$mod.controller..",
-                )
-                .allowEmptyShould(true)
-                .check(classes)
+            val forbiddenPrefixes = listOf(
+                "vn.codenavi.$mod.infrastructure.",
+                "vn.codenavi.$mod.repository.",
+                "vn.codenavi.$mod.service.",
+                "vn.codenavi.$mod.controller.",
+                "vn.codenavi.$mod.domain.",
+                "vn.codenavi.$mod.dto.",
+            )
+            for (javaClass in classes) {
+                val originPkg = javaClass.packageName
+                if (originPkg == "vn.codenavi.$mod" || originPkg.startsWith("vn.codenavi.$mod.") ||
+                    originPkg == "vn.codenavi.app" || originPkg.startsWith("vn.codenavi.app.")
+                ) {
+                    continue
+                }
+                for (dep in javaClass.directDependenciesFromSelf) {
+                    val targetName = dep.targetClass.name
+                    if (forbiddenPrefixes.any { targetName.startsWith(it) }) {
+                        val edge = "${javaClass.name} -> $targetName"
+                        if (edge !in temporaryBaseline) {
+                            violations += edge
+                        }
+                    }
+                }
+            }
         }
+        assertThat(violations)
+            .describedAs("Forbidden cross-module imports outside api/: ${violations.joinToString("; ")}")
+            .isEmpty()
     }
 
     @Test

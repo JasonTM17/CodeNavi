@@ -7,11 +7,13 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.Order
+import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.util.UrlPathHelper
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.http.ErrorBody
@@ -29,7 +31,9 @@ class SecurityConfig {
         identityApi: IdentityApi,
         clock: Clock,
         mapper: ObjectMapper,
+        environment: Environment,
     ): SecurityFilterChain {
+        val allowPublicPrometheus = environment.activeProfiles.any { it.lowercase() in DEV_OR_TEST_PROFILES }
         return http
             .csrf { it.disable() } // Custom constant-time X-CodeNavi-CSRF filter matches Node contract.
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
@@ -38,9 +42,16 @@ class SecurityConfig {
                 headers.contentTypeOptions { }
             }
             .addFilterBefore(RequestIdFilter(), UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterAfter(SessionAndCsrfFilter(identityApi, clock, mapper), RequestIdFilter::class.java)
+            .addFilterAfter(
+                SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus),
+                RequestIdFilter::class.java,
+            )
             .authorizeHttpRequests { it.anyRequest().permitAll() }
             .build()
+    }
+
+    companion object {
+        private val DEV_OR_TEST_PROFILES = setOf("dev", "test", "local")
     }
 }
 
@@ -48,13 +59,17 @@ class SessionAndCsrfFilter(
     private val identityApi: IdentityApi,
     private val clock: Clock,
     private val mapper: ObjectMapper,
+    private val allowPublicPrometheus: Boolean = false,
 ) : OncePerRequestFilter() {
+
+    private val urlPathHelper = UrlPathHelper()
 
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
+        val appPath = normalizedPath(request)
         val authHeader = request.getHeader("Authorization")
         val hasBearer = !authHeader.isNullOrBlank() && authHeader.startsWith("Bearer ", ignoreCase = true)
         if (hasBearer) {
@@ -69,6 +84,10 @@ class SessionAndCsrfFilter(
                 return
             }
             request.setAttribute("codenavi.principal", principal)
+            if (!allowPublicPrometheus && isPrometheusPath(appPath) && !principal.isStaff()) {
+                writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "PERMISSION_DENIED")
+                return
+            }
             filterChain.doFilter(request, response)
             return
         }
@@ -83,8 +102,15 @@ class SessionAndCsrfFilter(
             request.setAttribute("codenavi.principal", cookiePrincipal)
         }
 
+        if (!allowPublicPrometheus && isPrometheusPath(appPath) && (cookiePrincipal == null || !cookiePrincipal.isStaff())) {
+            val status = if (cookiePrincipal == null) HttpServletResponse.SC_UNAUTHORIZED else HttpServletResponse.SC_FORBIDDEN
+            val code = if (cookiePrincipal == null) "AUTHENTICATION_REQUIRED" else "PERMISSION_DENIED"
+            writeJsonError(request, response, status, code)
+            return
+        }
+
         val method = request.method.uppercase()
-        val isUnsafe = method !in SAFE_METHODS && request.requestURI.startsWith("/codenavi/api/v1/")
+        val isUnsafe = method !in SAFE_METHODS && appPath.startsWith("/codenavi/api/v1/")
         // CSRF applies to established cookie sessions only: a fresh login/register
         // (or a stale/revoked sid cookie) cannot mutate an authenticated session,
         // while any cookie-authenticated unsafe request (including logout and
@@ -95,16 +121,34 @@ class SessionAndCsrfFilter(
             if (csrfHeader.isNullOrBlank() || csrfCookie.isNullOrBlank() ||
                 !CryptoDigest.constantTimeEquals(csrfHeader, csrfCookie)
             ) {
-                val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-                response.status = HttpServletResponse.SC_FORBIDDEN
-                response.contentType = "application/json; charset=utf-8"
-                response.setHeader("Cache-Control", "no-store")
-                response.writer.write(mapper.writeValueAsString(ErrorEnvelope(ErrorBody("CSRF_INVALID", reqId))))
+                writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "CSRF_INVALID")
                 return
             }
         }
 
         filterChain.doFilter(request, response)
+    }
+
+    private fun normalizedPath(request: HttpServletRequest): String {
+        val raw = urlPathHelper.getPathWithinApplication(request)
+        if (raw.isBlank()) return "/"
+        return raw.replace(Regex("/+"), "/")
+    }
+
+    private fun isPrometheusPath(path: String): Boolean =
+        path == "/actuator/prometheus" || path.startsWith("/actuator/prometheus/")
+
+    private fun writeJsonError(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        status: Int,
+        code: String,
+    ) {
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        response.status = status
+        response.contentType = "application/json; charset=utf-8"
+        response.setHeader("Cache-Control", "no-store")
+        response.writer.write(mapper.writeValueAsString(ErrorEnvelope(ErrorBody(code, reqId))))
     }
 
     companion object {
