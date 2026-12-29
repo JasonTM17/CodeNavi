@@ -281,10 +281,17 @@ test('contest HTTP API enforces RBAC, registration, scoreboard projection, SPA r
         });
         assert.equal(announced.status, 201);
         assert.equal(announced.json.kind, 'announcement');
-        const clarifications = await bob.req('GET', `/codenavi/api/v1/contests/${contestId}/clarifications`);
-        assert.equal(clarifications.status, 200);
-        assert.equal(clarifications.json.items.length, 2);
-        assert.equal(clarifications.json.items.some((item: any) => item.answer), true);
+        const bobClarifications = await bob.req('GET', `/codenavi/api/v1/contests/${contestId}/clarifications`);
+        assert.equal(bobClarifications.status, 200);
+        assert.equal(bobClarifications.json.items.length, 1);
+        assert.equal(bobClarifications.json.items[0].kind, 'announcement');
+        const aliceClarifications = await alice.req('GET', `/codenavi/api/v1/contests/${contestId}/clarifications`);
+        assert.equal(aliceClarifications.status, 200);
+        assert.equal(aliceClarifications.json.items.length, 2);
+        assert.equal(aliceClarifications.json.items.some((item: any) => item.kind === 'question' && item.answer), true);
+        const adminClarifications = await admin.req('GET', `/codenavi/api/v1/contests/${contestId}/clarifications`);
+        assert.equal(adminClarifications.status, 200);
+        assert.equal(adminClarifications.json.items.length, 2);
 
         const leaderboard = await alice.req('GET', '/codenavi/api/v1/leaderboard');
         assert.equal(leaderboard.status, 200);

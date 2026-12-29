@@ -175,7 +175,7 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
         if (oidcProviders && !publicBaseUrl) {
             throw new Error('OIDC providers in production require CODENAVI_PUBLIC_BASE_URL so redirect_uri never derives from the Host header');
         }
-        if (publicBaseUrl && !/^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[^\s]*)?$/.test(publicBaseUrl)) {
+        if (publicBaseUrl && !/^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[^\s?#]*)?$/.test(publicBaseUrl)) {
             throw new Error('Production CODENAVI_PUBLIC_BASE_URL must be a valid https URL');
         }
     }

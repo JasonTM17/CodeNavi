@@ -139,6 +139,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             job, _, _ = parse_job(payload)
             key = identity_key(job["identity"])
+            with self.server.active_lock:
+                if key in self.server.active:
+                    self._send(409, {"error": "ATTEMPT_ALREADY_RUNNING"})
+                    return
             if not self.server.capacity.acquire(blocking=False):
                 self._send(429, {"error": "WORKER_CAPACITY_EXCEEDED"})
                 return

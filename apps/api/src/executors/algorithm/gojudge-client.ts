@@ -292,7 +292,14 @@ export class GoJudgeClient {
     async run(artifact: Artifact, input: string, limits: ExecutionLimits, signal: AbortSignal): Promise<SandboxOutcome> {
         const args = [...artifact.plan.runArgv];
         if (artifact.plan.runtime === 'java') {
-            args[2] = `-Xmx${Math.max(16, Math.floor(limits.memoryMb * 0.6))}m`;
+            const xmxArg = `-Xmx${Math.max(16, Math.floor(limits.memoryMb * 0.6))}m`;
+            const xmxIdx = args.findIndex((arg) => arg.startsWith('-Xmx'));
+            if (xmxIdx >= 0) {
+                args[xmxIdx] = xmxArg;
+            } else {
+                const insertIdx = Math.max(1, args.findIndex((arg) => arg === '-jar' || arg === '-cp' || arg === '-classpath'));
+                args.splice(insertIdx, 0, xmxArg);
+            }
         }
         const result = await this.runCommand(
             args,

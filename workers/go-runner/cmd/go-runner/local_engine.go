@@ -56,10 +56,40 @@ func (e localEngine) probe(ctx context.Context) error {
 	return nil
 }
 
+const (
+	localEngineWaitDelay  = 12 * time.Second
+	defaultCleanupTimeout = localEngineWaitDelay + 3*time.Second
+	maxLocalResultBytes   = 256 * 1024
+)
+
+func resolveLocalCleanupTimeout(configured time.Duration) time.Duration {
+	if configured == 0 {
+		return defaultCleanupTimeout
+	}
+	if configured > 0 && configured < localEngineWaitDelay {
+		return localEngineWaitDelay
+	}
+	return configured
+}
+
+func taskSystemErrorResult(task springclient.ClaimedTask) springclient.ResultPayload {
+	revisionID, _ := task.JobPayload["revisionId"].(string)
+	return springclient.ResultPayload{
+		TaskID:        task.TaskID,
+		Attempt:       task.Attempt,
+		LeaseHash:     task.LeaseHash,
+		Generation:    task.Generation,
+		RevisionID:    revisionID,
+		Verdict:       "SE",
+		PublicResult:  map[string]any{"reasonCode": "LOCAL_ENGINE_ERROR"},
+		PrivateResult: map[string]any{},
+	}
+}
+
 type boundedResult struct{ buffer bytes.Buffer }
 
 func (b *boundedResult) Write(p []byte) (int, error) {
-	if b.buffer.Len()+len(p) > 16*1024 {
+	if b.buffer.Len()+len(p) > maxLocalResultBytes {
 		return 0, errors.New("local judge result exceeded its size limit")
 	}
 	return b.buffer.Write(p)
@@ -79,12 +109,11 @@ func (e localEngine) execute(ctx context.Context, task springclient.ClaimedTask)
 		return result, err
 	}
 	// EOF signals cancellation to the adapter, which first cleans up the engine.
-	// WaitDelay (12s) exceeds SQL /v1/cancel's 5s timeout, while
-	// springclient.DefaultCleanupTimeout is 2s. Operators running slow SQL
-	// cancellations should pass -cleanup-timeout (or CODENAVI_CLEANUP_TIMEOUT)
-	// above the adapter's cleanup window to avoid premature slot quarantine.
+	// WaitDelay (12s) exceeds SQL /v1/cancel's 5s timeout, and
+	// resolveLocalCleanupTimeout keeps CleanupTimeout >= WaitDelay (default 15s)
+	// so graceful cleanup completes before slot quarantine.
 	cmd.Cancel = input.Close
-	cmd.WaitDelay = 12 * time.Second
+	cmd.WaitDelay = localEngineWaitDelay
 	var output boundedResult
 	cmd.Stdout = &output
 	if err := cmd.Start(); err != nil {

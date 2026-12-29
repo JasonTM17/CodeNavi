@@ -15,6 +15,8 @@ const SCRYPT_N = 16384;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const KEY_LEN = 32;
+const MAX_PASSWORD_CHARS = 256;
+const MAX_PASSWORD_BYTES = 512;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const LAST_SEEN_WRITE_INTERVAL_MS = 60 * 1000;
 const DUMMY_PASSWORD_HASH = 'scrypt$16384$8$1$94HeFW/E4u46RwiGo5uAwQ==$Mn58sWHwV/PZRXB3dw+G77AiAKpbW8Zx9I3mLjp22Mw=';
@@ -44,8 +46,12 @@ function validateUsername(username: unknown): string {
     return normalized;
 }
 
+function isWithinPasswordBound(password: unknown): password is string {
+    return typeof password === 'string' && password.length <= MAX_PASSWORD_CHARS && Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES;
+}
+
 function validatePassword(password: unknown): string {
-    if (typeof password !== 'string' || password.length < 12 || password.length > 256 || Buffer.byteLength(password) > 512) {
+    if (!isWithinPasswordBound(password) || password.length < 12) {
         fail('INVALID_PASSWORD_POLICY', 400);
     }
     return password;
@@ -58,10 +64,12 @@ async function passwordHash(password: string): Promise<string> {
 }
 
 async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+    if (!isWithinPasswordBound(password)) return false;
     const parts = encoded.split('$');
     if (parts.length !== 6 || parts[0] !== 'scrypt' || Number(parts[1]) !== SCRYPT_N || Number(parts[2]) !== SCRYPT_R || Number(parts[3]) !== SCRYPT_P) return false;
     const [, n, r, p, saltText, expectedText] = parts;
     const expected = Buffer.from(expectedText, 'base64');
+    if (expected.length !== KEY_LEN) return false;
     const actual = (await scrypt(password, Buffer.from(saltText, 'base64'), expected.length)) as Buffer;
     return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
@@ -174,7 +182,7 @@ export class AuthService {
 
     async authenticate(domainId: string, input: any): Promise<AuthUser> {
         const username = validateUsername(input?.username);
-        if (typeof input?.password !== 'string') fail('INVALID_CREDENTIALS', 401);
+        if (!isWithinPasswordBound(input?.password)) fail('INVALID_CREDENTIALS', 401);
         const user = await this.users.findByUsername(domainId, username);
         const passwordOk = await verifyPassword(input.password, user ? String(user.passwordHash || '') : DUMMY_PASSWORD_HASH);
         if (!user || user.status !== 'active' || !passwordOk) fail('INVALID_CREDENTIALS', 401);
@@ -415,6 +423,7 @@ export class AuthService {
 
     async changePassword(domainId: string, uid: number, currentPassword: string, newPassword: string) {
         validatePassword(newPassword);
+        if (!isWithinPasswordBound(currentPassword)) fail('INVALID_CREDENTIALS', 401);
         const account = await this.users.findByUid(domainId, uid);
         if (!account || !(await verifyPassword(currentPassword, String(account.passwordHash || '')))) {
             fail('INVALID_CREDENTIALS', 401);

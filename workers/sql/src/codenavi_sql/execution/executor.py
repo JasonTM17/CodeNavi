@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import importlib
 import json
+import re
 import secrets
 import sys
 import threading
@@ -87,9 +88,16 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     started = time.monotonic()
     deadline = started + spec.limits.total_ms / 1000
     deadline_exceeded = threading.Event()
+    verdict_lock = threading.Lock()
+    finalized = False
+
     def expire() -> None:
-        deadline_exceeded.set()
-        cancel.set()
+        with verdict_lock:
+            if finalized:
+                return
+            deadline_exceeded.set()
+            cancel.set()
+
     deadline_timer = threading.Timer(spec.limits.total_ms / 1000, expire)
     deadline_timer.daemon = True
     deadline_timer.start()
@@ -97,8 +105,15 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     feedback_bytes = 0
     current_visibility = "hidden"
     try:
-        if job.get("runtimeImageDigest") and job["runtimeImageDigest"] != config.images.get(spec.dialect, "").split("@")[-1]:
-            raise ConfigurationError("RUNTIME_DIGEST_MISMATCH")
+        if "runtimeImageDigest" in job:
+            pinned_digest = config.images.get(spec.dialect, "").split("@")[-1]
+            req_digest = job["runtimeImageDigest"]
+            if (
+                not isinstance(req_digest, str)
+                or not re.fullmatch(r"sha256:[a-f0-9]{64}", req_digest)
+                or req_digest != pinned_digest
+            ):
+                raise ConfigurationError("RUNTIME_DIGEST_MISMATCH")
         step = time.monotonic()
         validate_sql(job["source"], spec.dialect, spec.tables, spec.limits)
         for dataset in datasets:
@@ -166,8 +181,10 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     except Exception:
         # Never stringify driver/parser errors: they can contain hidden cells.
         result.update(verdict="SE", reasonCode="WORKER_INTERNAL_ERROR")
+    with verdict_lock:
+        finalized = True
     deadline_timer.cancel()
-    if deadline_exceeded.is_set():
+    if deadline_exceeded.is_set() and result["verdict"] == "SE" and result["lifecycle"] != "canceled":
         result.update(lifecycle="finished", verdict="SE", reasonCode="SUBMISSION_DEADLINE_EXCEEDED")
     if result["verdict"] not in VERDICTS:
         result.update(verdict="SE", reasonCode="UNSUPPORTED_WORKER_VERDICT")

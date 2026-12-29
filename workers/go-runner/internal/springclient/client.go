@@ -43,6 +43,7 @@ var (
 	ErrStaleRejected      = errors.New("STALE_REJECTED")
 	ErrResultConflict     = errors.New("RESULT_CONFLICT")
 	ErrInvalidGeneration  = errors.New("INVALID_GENERATION")
+	ErrBadRequest         = errors.New("BAD_REQUEST")
 	ErrTaskNotCancellable = errors.New("TASK_NOT_CANCELLABLE")
 	ErrTaskNotFound       = errors.New("TASK_NOT_FOUND")
 )
@@ -373,6 +374,11 @@ func decodeResultOutcome(status int, body []byte, label string) (ResultOutcome, 
 	switch status {
 	case http.StatusUnauthorized:
 		return ResultOutcome{}, ErrUnauthorized
+	case http.StatusBadRequest:
+		if code := errorCodeOf(body); code != "" {
+			return ResultOutcome{}, fmt.Errorf("%w: %s", ErrBadRequest, code)
+		}
+		return ResultOutcome{}, ErrBadRequest
 	case http.StatusConflict:
 		switch errorCodeOf(body) {
 		case "RESULT_CONFLICT":
@@ -720,8 +726,14 @@ func isRetryableReportErr(err error) bool {
 		!errors.Is(err, ErrStaleRejected) &&
 		!errors.Is(err, ErrResultConflict) &&
 		!errors.Is(err, ErrInvalidGeneration) &&
+		!errors.Is(err, ErrBadRequest) &&
 		!errors.Is(err, ErrUnauthorized)
 }
+
+const (
+	maxReportRetries     = 3
+	maxReportBackoffTime = 2 * time.Second
+)
 
 // reportOutcome delivers a judging result with a deterministic idempotencyKey
 // so a retry after a lost ACK resolves as IDEMPOTENT_REPLAY rather than
@@ -730,13 +742,23 @@ func isRetryableReportErr(err error) bool {
 func (w *WorkerLoop) reportOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
 	res = ensureResultIdempotencyKey(res)
 	out, err := w.client.ReportResultOutcome(ctx, res)
-	if isRetryableReportErr(err) && ctx.Err() == nil {
+	backoff := w.client.cfg.PollInterval
+	if backoff <= 0 {
+		backoff = 50 * time.Millisecond
+	}
+	for attempt := 0; attempt < maxReportRetries && isRetryableReportErr(err) && ctx.Err() == nil; attempt++ {
+		if backoff > maxReportBackoffTime {
+			backoff = maxReportBackoffTime
+		}
+		timer := time.NewTimer(backoff)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return ResultOutcome{}, ctx.Err()
-		case <-time.After(w.client.cfg.PollInterval):
+		case <-timer.C:
 			out, err = w.client.ReportResultOutcome(ctx, res)
 		}
+		backoff *= 2
 	}
 	if err != nil {
 		if errors.Is(err, ErrStaleRejected) {

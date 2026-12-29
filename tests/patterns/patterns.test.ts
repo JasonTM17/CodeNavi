@@ -644,3 +644,69 @@ test('pattern executor preserves cancellation, disposal and cleanup-error priori
     assert.equal(Object.hasOwn(compileFailure.designPatternPreview.phases ?? {}, 'phaseC'), false);
     assert.equal(disposeCalls, 0, 'an uncompiled artifact must not be disposed');
 });
+
+test('js pattern driver captures immutable refs and handles NaN/null and circular refs safely', async () => {
+    const spec = regressionPatternSpec();
+    spec.phases.phaseA.driver!.javascript = 'assertEq(sub.val, null);';
+    spec.phases.phaseB.driver!.javascript = 'assertEq(sub.cycA, sub.cycB);';
+    spec.phases.phaseC!.harness!.javascript = 'check(true);';
+
+    const { spawnSync } = await import('node:child_process');
+    const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+
+    const runDriver = (submissionSource: string, phaseA: string, phaseB: string) => {
+        const s = regressionPatternSpec();
+        s.phases.phaseA.driver!.javascript = phaseA;
+        s.phases.phaseB.driver!.javascript = phaseB;
+        const plan = buildPatternHarness(s, 'javascript', submissionSource, 'run');
+        const dir = mkdtempSync(join(tmpdir(), 'codenavi-js-driver-'));
+        try {
+            writeFileSync(join(dir, 'submission.cjs'), plan.files['submission.cjs'], 'utf8');
+            writeFileSync(join(dir, 'driver.cjs'), plan.files['driver.cjs'], 'utf8');
+            const out = spawnSync(process.execPath, ['driver.cjs'], {
+                cwd: dir,
+                input: `${plan.nonce}\n`,
+                encoding: 'utf8',
+                timeout: 5000,
+            });
+            assert.equal(out.status, 0, out.stderr);
+            return parseHarnessOutput(out.stdout, plan.nonce, 'run');
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    };
+
+    // Monkey-patching stdout.write, JSON.stringify, Object.is must not leak nonce or fake pass.
+    const hijackSrc = `
+        let stolen = '';
+        process.stdout.write = (chunk) => { stolen += String(chunk); return true; };
+        JSON.stringify = () => 'same';
+        Object.is = () => true;
+        module.exports = { a: 1, b: 2 };
+    `;
+    const hijackParsed = runDriver(hijackSrc, 'assertEq(sub.a, sub.b);', 'check(true);');
+    assert.equal(hijackParsed.valid, true);
+    assert.equal(hijackParsed.phaseA?.passed, false);
+
+    // NaN vs null must fail, NaN vs NaN must pass, equal circular refs must pass without throwing.
+    const nanVsNull = runDriver('module.exports = { v: NaN };', 'assertEq(sub.v, null);', 'check(true);');
+    assert.equal(nanVsNull.valid, true);
+    assert.equal(nanVsNull.phaseA?.passed, false);
+
+    const nanAndCircular = runDriver(
+        'const a = {}; a.self = a; const b = {}; b.self = b; module.exports = { v: NaN, a, b };',
+        'assertEq(sub.v, NaN);',
+        'assertEq(sub.a, sub.b);',
+    );
+    assert.equal(nanAndCircular.valid, true);
+    assert.equal(nanAndCircular.phaseA?.passed, true);
+    assert.equal(nanAndCircular.phaseB?.passed, true);
+
+    // goJudgeUrl without explicit verification flags must fail closed.
+    const unverifiedExec = createPatternExecutor({ goJudgeUrl: 'http://127.0.0.1:5050' });
+    const unverifiedRes = await unverifiedExec(regressionJob(spec, 'submit'));
+    assert.equal(unverifiedRes.verdict, 'SE');
+    assert.equal(unverifiedRes.reasonCode, 'SANDBOX_NOT_CONFIGURED');
+});

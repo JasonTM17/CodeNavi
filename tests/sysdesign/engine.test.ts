@@ -884,3 +884,50 @@ test('extracted simulation primitives preserve cost, fault-window, timeline, and
     );
     assert.equal(clamp(5, 0, 1), 1);
 });
+
+test('load balancer records incoming demand RPS rather than post-drop RPS and gateway shed counts originStaticLeak', () => {
+    const spec = baseSpec({
+        sla: { maxP95Ms: 500, maxP99Ms: 1000, maxErrorRate: 0.99, minAvailability: 0.01, hardBudgetUsd: 50000 },
+        publicWaves: [{ id: 'w-lb', title: 'Overload', visibility: 'public', durationTicks: 2, rps: 20000, readRatio: 0.5, staticRatio: 0.5 }],
+        hiddenWaves: [],
+        starterTopology: {
+            nodes: [
+                { id: 'ingress', type: 'client_ingress' },
+                { id: 'gw', type: 'api_gateway', tier: 't4_enterprise', replicas: 1 },
+                { id: 'lb', type: 'load_balancer', tier: 't1_starter', replicas: 1 },
+                { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+            ],
+            edges: [
+                { from: 'ingress', to: 'gw' },
+                { from: 'gw', to: 'lb' },
+                { from: 'lb', to: 'app' },
+            ],
+        },
+    });
+    const result = simulateArchitecture(spec, spec.starterTopology, { purpose: 'submit' });
+    const lbMetric = result.systemDesignPreview.nodeLoad.find((n: any) => n.nodeId === 'lb');
+    assert.ok(lbMetric, 'lb node metric must exist');
+    assert.ok(lbMetric.peakRps > lbMetric.capacityRps, `LB peakRps (${lbMetric.peakRps}) must reflect incoming demand > capacity (${lbMetric.capacityRps})`);
+    assert.ok(lbMetric.droppedRpsTotal > 0, 'LB must record dropped RPS when demand exceeds capacity');
+
+    // Verify gateway shed includes originStaticLeak in legitShare: with 100% static traffic and 0 dynamic traffic,
+    // shedding at api_gateway must still count dropped requests against tick errorRate / dropped metrics.
+    const staticSpec = baseSpec({
+        sla: { maxP95Ms: 500, maxP99Ms: 1000, maxErrorRate: 0.99, minAvailability: 0.01, hardBudgetUsd: 50000 },
+        publicWaves: [{ id: 'w-static', title: 'Static Overload', visibility: 'public', durationTicks: 1, rps: 10000, readRatio: 1.0, staticRatio: 1.0 }],
+        hiddenWaves: [],
+        starterTopology: {
+            nodes: [
+                { id: 'ingress', type: 'client_ingress' },
+                { id: 'gw', type: 'api_gateway', tier: 't1_starter', replicas: 1 },
+                { id: 'app', type: 'app_server', tier: 't4_enterprise', replicas: 1 },
+            ],
+            edges: [
+                { from: 'ingress', to: 'gw' },
+                { from: 'gw', to: 'app' },
+            ],
+        },
+    });
+    const staticRes = simulateArchitecture(staticSpec, staticSpec.starterTopology, { purpose: 'submit' });
+    assert.ok(staticRes.systemDesignPreview.summary.errorRate > 0, `expected gateway static shed to affect errorRate, got ${staticRes.systemDesignPreview.summary.errorRate}`);
+});

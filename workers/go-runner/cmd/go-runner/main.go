@@ -11,7 +11,6 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -59,7 +58,7 @@ func main() {
 	runBudget := flag.Int64("run-budget-weight", envInt64("CODENAVI_RUN_BUDGET_WEIGHT", 0), "Weighted run-budget capacity (0 uses slots)")
 	taskWeight := flag.Int64("task-weight", envInt64("CODENAVI_TASK_WEIGHT", 0), "Weighted run-budget weight per task (0 uses 1)")
 	taskDeadline := flag.Duration("task-deadline", envDuration("CODENAVI_TASK_DEADLINE", 0), "Per-task execution deadline (0 uses bounded default)")
-	cleanupTimeout := flag.Duration("cleanup-timeout", envDuration("CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses 2s default; raise above local WaitDelay 12s / SQL cancel 5s to avoid premature quarantine)")
+	cleanupTimeout := flag.Duration("cleanup-timeout", envDuration("CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses local engine default 15s, above adapter WaitDelay 12s / SQL cancel 5s)")
 	flag.Parse()
 
 	if *leaseTTL < 2 || *leaseTTL > 120 {
@@ -79,6 +78,7 @@ func main() {
 		os.Exit(2)
 	}
 
+	resolvedCleanupTimeout := resolveLocalCleanupTimeout(*cleanupTimeout)
 	client, err := springclient.NewClient(springclient.Config{
 		BaseURL:              *springURL,
 		Token:                *token,
@@ -95,7 +95,7 @@ func main() {
 		RunBudget:            *runBudget,
 		TaskRunWeight:        *taskWeight,
 		TaskDeadline:         *taskDeadline,
-		CleanupTimeout:       *cleanupTimeout,
+		CleanupTimeout:       resolvedCleanupTimeout,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "go-runner config error: %v\n", err)
@@ -109,21 +109,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	var engineFailed atomic.Bool
 	loop := springclient.NewWorkerLoop(client, func(ctx context.Context, task springclient.ClaimedTask) (springclient.ResultPayload, error) {
 		result, err := engine.execute(ctx, task)
 		if err != nil && ctx.Err() == nil {
-			engineFailed.Store(true)
 			fmt.Fprintln(os.Stderr, err)
-			stop()
+			return taskSystemErrorResult(task), nil
 		}
 		return result, err
 	})
 	if err := loop.Run(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "go-runner exited with error: %v\n", err)
-		os.Exit(1)
-	}
-	if engineFailed.Load() {
 		os.Exit(1)
 	}
 }

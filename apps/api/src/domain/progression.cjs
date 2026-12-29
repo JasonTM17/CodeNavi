@@ -395,7 +395,7 @@ function weeklyBoardOf(records, now = new Date(), options = {}) {
 function mapPosition(campaign, bestStarsByLevel) {
     let position = null;
     for (const level of campaign.levels) {
-        if (!effectiveStars(bestStarsByLevel[level.levelId] || 0, bestStarsByLevel[`${level.levelId}:hints`] || [])) {
+        if (!effectiveStarsFor(campaign, bestStarsByLevel[level.levelId] || 0, bestStarsByLevel[`${level.levelId}:hints`] || [])) {
             position = { levelId: level.levelId, worldId: level.worldId, chapterId: level.chapterId };
             break;
         }

@@ -229,5 +229,24 @@ class TransportTests(unittest.TestCase):
             self.server.capacity.release()
             self.server.capacity.release()
 
+    def test_duplicate_running_key_returns_409_before_429_when_full(self):
+        from codenavi_sql.transport.server import identity_key
+
+        payload = request()
+        key = identity_key(payload['identity'])
+        self.server.capacity.acquire()
+        self.server.capacity.acquire()
+        with self.server.active_lock:
+            self.server.active[key] = threading.Event()
+        try:
+            status, value = self.send('POST', '/v1/execute', payload)
+            self.assertEqual(status, 409)
+            self.assertEqual(value['error'], 'ATTEMPT_ALREADY_RUNNING')
+        finally:
+            with self.server.active_lock:
+                self.server.active.pop(key, None)
+            self.server.capacity.release()
+            self.server.capacity.release()
+
 if __name__ == '__main__':
     unittest.main()

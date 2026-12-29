@@ -32,6 +32,12 @@ _RESULT_REQUIRED = frozenset({
 _RESULT_ALLOWED = _RESULT_REQUIRED | {"domainId", "timeMs", "memoryKiB", "passed", "total"}
 _TIMING_PHASES = ("compile", "run", "check", "cleanup")
 _TIMING_ALLOWED = frozenset(_TIMING_PHASES) | {"total"}
+_LIMITS_REQUIRED = frozenset({
+    "cpuQuotaMs", "wallMs", "memoryLimitBytes", "pidsLimit",
+    "fsizeBytes", "nofile", "network",
+})
+_LIMITS_ALLOWED = _LIMITS_REQUIRED | {"readonlyRootfs"}
+_LIMITS_INT_KEYS = ("cpuQuotaMs", "wallMs", "memoryLimitBytes", "pidsLimit", "fsizeBytes", "nofile")
 
 _SQL_RUNTIMES = frozenset({"postgresql", "mysql"})
 _VALID_PURPOSES = frozenset({"run", "submit"})
@@ -122,6 +128,19 @@ def validate_sql_job_v1(job: Any) -> dict[str, Any]:
         raise ConfigurationError("ERR_INVALID_FIELD")
     if "deadlineAt" in job and (not isinstance(job["deadlineAt"], str) or not _RE_DEADLINE.fullmatch(job["deadlineAt"])):
         raise ConfigurationError("ERR_INVALID_FIELD")
+    if "limits" in job:
+        limits = job["limits"]
+        if not isinstance(limits, dict):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if set(limits.keys()) - _LIMITS_ALLOWED or _LIMITS_REQUIRED - set(limits.keys()):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        for key in _LIMITS_INT_KEYS:
+            if not _is_safe_int(limits[key], minimum=1):
+                raise ConfigurationError("ERR_INVALID_FIELD")
+        if limits["network"] != "none":
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if "readonlyRootfs" in limits and type(limits["readonlyRootfs"]) is not bool:
+            raise ConfigurationError("ERR_INVALID_FIELD")
     return job
 
 
@@ -140,7 +159,7 @@ def validate_result_v1(res: Any) -> dict[str, Any]:
         raise ConfigurationError("ERR_INVALID_FIELD")
     if not isinstance(res["recordId"], str) or not _RE_ID.fullmatch(res["recordId"]):
         raise ConfigurationError("ERR_INVALID_FIELD")
-    if "domainId" in res and (not isinstance(res["domainId"], str) or not _RE_DOMAIN.fullmatch(res["domainId"])):
+    if "domainId" in res and (not isinstance(res["domainId"], str) or not (1 <= len(res["domainId"]) <= 160) or not _RE_DOMAIN.fullmatch(res["domainId"])):
         raise ConfigurationError("ERR_INVALID_FIELD")
     if not isinstance(res["attemptId"], str) or not (16 <= len(res["attemptId"]) <= 128) or not _RE_TOKEN.fullmatch(res["attemptId"]):
         raise ConfigurationError("ERR_INVALID_FIELD")

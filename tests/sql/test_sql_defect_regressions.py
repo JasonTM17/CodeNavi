@@ -227,6 +227,130 @@ class SqlDefectPureRegressionTests(unittest.TestCase):
         self.assertEqual(pg_caught.exception.code, "SQL_DISK_SPACE_EXHAUSTED")
         self.assertEqual(pg_caught.exception.verdict, "SE")
 
+    def test_execute_job_rejects_empty_or_malformed_runtime_image_digest(self):
+        columns = [{"name": "value", "type": "integer", "nullable": True}]
+        spec = {"dialect": "postgresql", "tables": ["numbers"], "columns": columns, "comparison": {"mode": "bag"}, "limits": {}}
+        dataset = {
+            "id": "d1",
+            "visibility": "hidden",
+            "schema": ["CREATE TABLE numbers (value BIGINT)"],
+            "seed": ["INSERT INTO numbers(value) VALUES (1)"],
+            "expected": {"columns": columns, "rows": [[{"type": "integer", "value": "1"}]]},
+        }
+        config = SlotConfig(Path(tempfile.gettempdir()) / "unused-digest-unit", {"postgresql": PINNED_IMAGES["postgresql"], "mysql": ""})
+        for bad_digest in ("", "sha256:short", "not-a-digest"):
+            payload = make_job(spec, "SELECT value FROM numbers", [dataset], "submit")
+            payload["runtimeImageDigest"] = bad_digest
+            result = executor.execute_job(payload, config)
+            self.assertEqual(result["verdict"], "SE")
+            self.assertEqual(result["reasonCode"], "RUNTIME_DIGEST_MISMATCH")
+
+    def test_deadline_timer_does_not_overwrite_finalized_ac_verdict(self):
+        from codenavi_sql.contracts.codec import parse_table
+
+        columns = [{"name": "value", "type": "integer", "nullable": True}]
+        spec = {"dialect": "postgresql", "tables": ["numbers"], "columns": columns, "comparison": {"mode": "bag"}, "limits": {"total_ms": 50}}
+        dataset = {
+            "id": "d1",
+            "visibility": "hidden",
+            "schema": ["CREATE TABLE numbers (value BIGINT)"],
+            "seed": ["INSERT INTO numbers(value) VALUES (1)"],
+            "expected": {"columns": columns, "rows": [[{"type": "integer", "value": "1"}]]},
+        }
+        payload = make_job(spec, "SELECT value FROM numbers", [dataset], "submit")
+        config = SlotConfig(Path(tempfile.gettempdir()) / "unused-deadline-unit", {"postgresql": PINNED_IMAGES["postgresql"], "mysql": ""})
+
+        class FakeSlot:
+            def __init__(self, *_args) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return None
+
+        fake_driver = type("FakeDriver", (), {})()
+        fake_driver.provision = lambda *_a: {"dialect": "postgresql"}
+        fake_driver.execute = lambda *_a: parse_table(dataset["expected"], Limits(), oracle=True)
+
+        class FiringTimer:
+            def __init__(self, _interval, fn):
+                self._fn = fn
+                self.daemon = False
+
+            def start(self):
+                pass
+
+            def cancel(self):
+                # Simulate timer callback racing right as execution finishes.
+                self._fn()
+
+        with (
+            patch.object(executor, "validate_sql", return_value={"nodeCount": 5}),
+            patch.object(executor.importlib, "import_module", return_value=fake_driver),
+            patch.object(executor, "Slot", FakeSlot),
+            patch.object(executor.threading, "Timer", FiringTimer),
+        ):
+            result = executor.execute_job(payload, config)
+        self.assertEqual(result["verdict"], "AC")
+        self.assertEqual(result["reasonCode"], "ACCEPTED")
+
+    def test_readonly_guard_cleanup_terminates_active_readers_before_drop(self):
+        from codenavi_sql.execution.readonly_guard import ReadonlyGuard, ReadonlyTarget
+
+        class RecordingCursor:
+            def __init__(self, log, responses):
+                self.log = log
+                self.responses = list(responses)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return None
+
+            def execute(self, query, params=None):
+                self.log.append(str(query))
+
+            def fetchone(self):
+                return self.responses.pop(0)
+
+            def fetchall(self):
+                return [(42,)]
+
+        class RecordingConn:
+            def __init__(self, log, responses):
+                self.log = log
+                self.responses = responses
+
+            def cursor(self):
+                return RecordingCursor(self.log, self.responses)
+
+            def close(self):
+                pass
+
+        pg_log = []
+        pg_guard = ReadonlyGuard(ReadonlyTarget("postgresql", "127.0.0.1", 5432, "admin", "pw", "codenavi"), "job-pg")
+        with patch.object(pg_guard, "_admin_connection", return_value=RecordingConn(pg_log, [(True,), (True,)])):
+            res = pg_guard.cleanup()
+        self.assertEqual(res, {"roleRemoved": True, "schemaRemoved": True})
+        term_idx = next(i for i, q in enumerate(pg_log) if "pg_terminate_backend" in q)
+        drop_idx = next(i for i, q in enumerate(pg_log) if "DROP ROLE" in q)
+        self.assertLess(term_idx, drop_idx)
+
+        mysql_log = []
+        mysql_guard = ReadonlyGuard(ReadonlyTarget("mysql", "127.0.0.1", 3306, "admin", "pw", "codenavi"), "job-my")
+        with patch.object(mysql_guard, "_admin_connection", return_value=RecordingConn(mysql_log, [(1,), (1,)])):
+            res_my = mysql_guard.cleanup()
+        self.assertEqual(res_my, {"roleRemoved": True, "schemaRemoved": True})
+        kill_indices = [i for i, q in enumerate(mysql_log) if q.startswith("KILL 42")]
+        drop_user_idx = next(i for i, q in enumerate(mysql_log) if "DROP USER" in q)
+        drop_db_idx = next(i for i, q in enumerate(mysql_log) if "DROP DATABASE" in q)
+        self.assertEqual(len(kill_indices), 2)
+        self.assertLess(kill_indices[0], drop_user_idx)
+        self.assertLess(kill_indices[1], drop_db_idx)
+
 
 @unittest.skipUnless(os.environ.get("CODENAVI_SQL_FIX_DOCKER") == "1", "SQL defect fix real Docker opt-in (CODENAVI_SQL_FIX_DOCKER=1)")
 class SqlDefectDockerIntegrationTests(unittest.TestCase):

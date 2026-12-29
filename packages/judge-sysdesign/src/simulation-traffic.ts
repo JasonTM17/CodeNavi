@@ -146,7 +146,7 @@ export function runTrafficStages(tick: TickContext): void {
         const shed = Math.max(0, gwDemand - effectiveCap);
         if (shed > 0) {
             // Shed hits bots proportionally first if rate limiter is active, or legit if overloaded
-            const legitShare = legitDynamicRps / Math.max(1, gwDemand);
+            const legitShare = (legitDynamicRps + originStaticLeak) / Math.max(1, gwDemand);
             tickDropped += shed * legitShare;
             postEdgeDynamicRps = effectiveCap;
         }
@@ -165,11 +165,12 @@ export function runTrafficStages(tick: TickContext): void {
         const latLb = convexQueueLatencyMs(getTierSpec('load_balancer', lbs[0].tier).baseLatencyMs, rhoLb);
         tickLatencySum += latLb;
         tickMaxUtil = Math.max(tickMaxUtil, rhoLb);
-        const lbDrop = Math.max(0, postEdgeDynamicRps - lbCap);
+        const lbDemand = postEdgeDynamicRps;
+        const lbDrop = Math.max(0, lbDemand - lbCap);
         tickDropped += lbDrop;
-        postEdgeDynamicRps = Math.max(0, postEdgeDynamicRps - lbDrop);
+        postEdgeDynamicRps = Math.max(0, lbDemand - lbDrop);
         for (const r of lbs) {
-            recordNodeMetric(r, postEdgeDynamicRps / lbs.length, rhoLb, lbDrop / lbs.length, latLb);
+            recordNodeMetric(r, lbDemand / lbs.length, rhoLb, lbDrop / lbs.length, latLb);
         }
     }
 
