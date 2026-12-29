@@ -2,7 +2,13 @@
     auto_https off
 }
 :8080 {
+    encode zstd gzip
     redir / /codenavi 302
+    @static_assets {
+        not path /codenavi/api/* /system/* /healthz /readyz
+        path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.woff *.ico *.wasm
+    }
+    header @static_assets Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
     reverse_proxy web:8888
     header X-Content-Type-Options nosniff
     header Referrer-Policy same-origin
