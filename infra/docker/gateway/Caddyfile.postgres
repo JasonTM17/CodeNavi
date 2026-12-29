@@ -28,12 +28,12 @@
     reverse_proxy /readyz spring-server:8080
     reverse_proxy spring-server:8080
     header {
-        X-Robots-Tag "noai, noimageai"
-        Content-Signal "search=yes, ai-train=no, ai-input=no"
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "no-referrer"
+        ?X-Robots-Tag "noai, noimageai"
+        ?Content-Signal "search=yes, ai-train=no, ai-input=no"
+        ?X-Content-Type-Options "nosniff"
+        ?X-Frame-Options "DENY"
+        ?Referrer-Policy "no-referrer"
     }
     @api_noindex path /codenavi/api/* /system/*
-    header @api_noindex X-Robots-Tag "noindex, nofollow, noai, noimageai"
+    header @api_noindex ?X-Robots-Tag "noindex, nofollow, noai, noimageai"
 }
