@@ -99,7 +99,7 @@ CLAIM_SQL = """
            acl_scope, pillar, owner, license, attribution, approved_by, expires_at,
            payload, attempts
     FROM tutor.embedding_queue
-    WHERE status = 'pending'
+    WHERE status = 'pending' AND expires_at > now()
     ORDER BY id ASC
     FOR UPDATE SKIP LOCKED
     LIMIT 1

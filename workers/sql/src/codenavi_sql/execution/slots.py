@@ -66,7 +66,8 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
         info = json.loads(_docker(config, ["info", "--format", "{{json .}}"], timeout=5).stdout)
         if info.get("OSType") != "linux" or not info.get("MemoryLimit") or not info.get("PidsLimit") or not (info.get("CPUCfsQuota") or info.get("CpuCfsQuota")):
             raise ConfigurationError("LINUX_RESOURCE_ISOLATION_REQUIRED")
-        if not any("seccomp" in option for option in info.get("SecurityOptions", [])):
+        sec_opts = [str(o).lower() for o in info.get("SecurityOptions", [])]
+        if not any("seccomp" in option and "unconfined" not in option for option in sec_opts):
             raise ConfigurationError("SECCOMP_REQUIRED")
         image_info = json.loads(_docker(config, ["image", "inspect", image], timeout=5).stdout)[0]
         digest = image.split("@", 1)[1]

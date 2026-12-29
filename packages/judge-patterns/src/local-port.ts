@@ -25,7 +25,11 @@ function execChild(
             return;
         }
         const started = performance.now();
-        const child = spawn(cmd, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+        const env: NodeJS.ProcessEnv = {};
+        for (const key of ['PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'SystemDrive', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LOCALAPPDATA', 'LANG', 'LC_ALL']) {
+            if (process.env[key] !== undefined) env[key] = process.env[key];
+        }
+        const child = spawn(cmd, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
         const stdoutChunks: Buffer[] = [];
         const stderrChunks: Buffer[] = [];
         let stdoutBytes = 0;
@@ -121,6 +125,9 @@ export function createLocalPatternPort(): PatternSandboxPort {
             const dir = mkdtempSync(join(tmpdir(), 'codenavi-pattern-'));
             try {
                 for (const [name, content] of Object.entries(plan.files)) {
+                    if (!/^[A-Za-z0-9._-]+$/.test(name) || name === '.' || name === '..') {
+                        throw new PatternSandboxExecutionError('SE', `Invalid harness filename: ${name}`);
+                    }
                     writeFileSync(join(dir, name), content, 'utf8');
                 }
                 if (plan.runtime === 'cpp') {

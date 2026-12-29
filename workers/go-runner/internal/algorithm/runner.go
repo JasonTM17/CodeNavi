@@ -214,14 +214,22 @@ func (r *Runner) TranslateApprovedArgv(approvedArgv []string, workspace string) 
 }
 
 func copyEnvWithPythonNoBytecode() []string {
+	allow := map[string]bool{
+		"PATH": true, "PATHEXT": true, "SYSTEMROOT": true, "WINDIR": true,
+		"SYSTEMDRIVE": true, "COMSPEC": true, "TEMP": true, "TMP": true,
+		"TMPDIR": true, "HOME": true, "USERPROFILE": true, "LOCALAPPDATA": true,
+		"LANG": true, "LC_ALL": true, "LC_CTYPE": true,
+	}
 	env := os.Environ()
-	out := make([]string, 0, len(env)+2)
+	out := make([]string, 0, len(allow)+1)
 	for _, entry := range env {
-		upper := strings.ToUpper(entry)
-		if strings.HasPrefix(upper, "PYTHONDONTWRITEBYTECODE=") {
+		eq := strings.IndexByte(entry, '=')
+		if eq <= 0 {
 			continue
 		}
-		out = append(out, entry)
+		if allow[strings.ToUpper(entry[:eq])] {
+			out = append(out, entry)
+		}
 	}
 	out = append(out, "PYTHONDONTWRITEBYTECODE=1")
 	return out

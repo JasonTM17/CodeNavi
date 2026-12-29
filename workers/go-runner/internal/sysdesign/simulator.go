@@ -709,8 +709,12 @@ func validateTopology(topologyJSON string, spec *Spec) (*Topology, *ValidationEr
 				if err := json.Unmarshal(rawConfig, cfg); err != nil {
 					return nil, vErr("INVALID_CONFIG", nf+".config", "")
 				}
-				if rawBool, ok := knownCfg["singleflightLock"]; ok && json.Unmarshal(rawBool, &cfg.SingleflightLock) != nil {
-					return nil, vErr("INVALID_CONFIG", nf+".config.singleflightLock", "")
+				if rawBool, ok := knownCfg["singleflightLock"]; ok {
+					b := (*bool)(nil)
+					if json.Unmarshal(rawBool, &b) != nil || b == nil {
+						return nil, vErr("INVALID_CONFIG", nf+".config.singleflightLock", "")
+					}
+					cfg.SingleflightLock = b
 				}
 				if rawBool, ok := knownCfg["circuitBreaker"]; ok {
 					b := (*bool)(nil)

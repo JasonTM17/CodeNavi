@@ -734,7 +734,7 @@ func (l *LocalSandbox) RunPhase(ctx context.Context, workspace string, approvedA
 
 	cmd := exec.CommandContext(pctx, cmdArgv[0], cmdArgv[1:]...)
 	cmd.Dir = workspace
-	cmd.Env = append(os.Environ(), "CODENAVI_SANDBOX_HELPER=1")
+	cmd.Env = append(minimalChildEnv(), "CODENAVI_SANDBOX_HELPER=1")
 
 	limitExceeded := &atomic.Bool{}
 	var killOnce sync.Once

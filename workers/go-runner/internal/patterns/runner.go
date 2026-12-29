@@ -181,13 +181,22 @@ func (w *cappedWriter) String() string {
 }
 
 func childEnv() []string {
+	allow := map[string]bool{
+		"PATH": true, "PATHEXT": true, "SYSTEMROOT": true, "WINDIR": true,
+		"SYSTEMDRIVE": true, "COMSPEC": true, "TEMP": true, "TMP": true,
+		"TMPDIR": true, "HOME": true, "USERPROFILE": true, "LOCALAPPDATA": true,
+		"LANG": true, "LC_ALL": true, "LC_CTYPE": true,
+	}
 	env := os.Environ()
-	out := make([]string, 0, len(env)+1)
+	out := make([]string, 0, len(allow)+1)
 	for _, entry := range env {
-		if strings.HasPrefix(strings.ToUpper(entry), "PYTHONDONTWRITEBYTECODE=") {
+		eq := strings.IndexByte(entry, '=')
+		if eq <= 0 {
 			continue
 		}
-		out = append(out, entry)
+		if allow[strings.ToUpper(entry[:eq])] {
+			out = append(out, entry)
+		}
 	}
 	out = append(out, "PYTHONDONTWRITEBYTECODE=1")
 	return out

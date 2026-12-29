@@ -113,7 +113,7 @@ export function createPatternExecutor(options: PatternExecutorOptions = {}) {
         const analysis = analyzeDesignPatternStructure(job.source, job.runtimeId, spec.structuralRules);
         if (!analysis.passed) {
             const structPassed = analysis.checks.filter((c) => c.passed).length;
-            const totalChecks = analysis.checks.length + (purpose === 'run' ? 2 : 3);
+            const totalChecks = analysis.checks.length + (purpose === 'run' ? 2 : (spec.phases.phaseC ? 3 : 2));
             return {
                 verdict: 'WA',
                 reasonCode: analysis.reasonCode || 'STRUCTURAL_RULE_FAILED',
