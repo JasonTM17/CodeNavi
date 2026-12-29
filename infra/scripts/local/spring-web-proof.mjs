@@ -15,9 +15,10 @@ assert.ok(process.env.CODENAVI_WORKER_TOKEN && worker && isAbsolute(worker));
 const actualEngine = fileURLToPath(new URL('./spring-judge-engine.mjs', import.meta.url));
 const webRoot = fileURLToPath(new URL('../../../apps/web/', import.meta.url));
 
-async function startWorker(mode, runtimeId, { engine = actualEngine, name = 'web-' + mode, ttl = 30, deadline } = {}) {
+async function startWorker(mode, runtimeId, { engine = actualEngine, name = 'web-' + mode, ttl = 30, deadline, springUrl = spring } = {}) {
     const child = spawn(worker, [
         '-node', process.execPath, '-local-engine', engine, '-worker-id', name,
+        '-spring-url', springUrl,
         '-capability', mode + ':' + runtimeId, '-lease-ttl-seconds', String(ttl),
         ...(deadline ? ['-task-deadline', deadline] : []),
     ], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
@@ -150,7 +151,10 @@ async function recoverLease(page) {
 
 const proxy = await startSpringWebProxy({ spring, webRoot });
 try {
-    if (process.argv.includes('--ide')) {
+    if (process.argv.includes('--runtime-load')) {
+        const { runRuntimeLoad } = await import('./spring-runtime-load.mjs');
+        await runRuntimeLoad({ spring, startWorker });
+    } else if (process.argv.includes('--ide')) {
         const { runIde } = await import('./spring-ide-browser.mjs');
         await withPracticeBrowser({ url: proxy.url }, page => runIde({ page, spring, startWorker }));
     } else {

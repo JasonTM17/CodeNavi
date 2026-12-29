@@ -42,6 +42,7 @@ export async function checkpoint(prefix, resume) {
     }
     // Ensure the old result arrives while the next lease is active, before AC.
     await waitForFile(prefix + '.release', 12_000);
+    await unlink(prefix + '.release');
     if (input.closed) return;
     const child = spawn(process.execPath, [fileURLToPath(adapter), 'execute', process.argv[3]], {
         stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
@@ -137,7 +138,8 @@ async function exercise(context, dir, fault) {
         await verify(page, first.recordId, 'AC', () => { visibleMs = Math.round(performance.now() - stopped); });
         const reloadMs = Math.round(performance.now() - stopped);
         return { fault, eofMs, stopMs, claimMs, visibleMs, reloadMs, attempts: [first.attempt, second.attempt],
-            staleResult: 409, verdict: 'AC', browserReload: 'PASS' };
+            staleResult: 409, verdict: 'AC',
+            ...(context.measurement?.transport === 'http' ? { httpReread: 'PASS' } : { browserReload: 'PASS' }) };
     } finally {
         await next.stop();
     }
@@ -156,11 +158,7 @@ async function removeTempDir(dir, parent, prefix) {
     await rm(resolved, { recursive: true, force: true });
 }
 
-export async function runFaults(context, repeat = 0) {
-    const origin = new URL(context.spring);
-    assert.ok(origin.protocol === 'http:' && origin.hostname === '127.0.0.1' && origin.port);
-    assert.ok(process.env.CODENAVI_WORKER_TOKEN);
-    assert.equal(context.fixture.mode, repeat ? 'stdin_stdout' : 'system_design');
+async function withCheckpointDir(run) {
     const temp = await realpath(tmpdir());
     const checkout = await realpath(fileURLToPath(new URL('../../..', import.meta.url)));
     const rel = relative(checkout, temp);
@@ -169,6 +167,39 @@ export async function runFaults(context, repeat = 0) {
     const dir = await mkdtemp(join(temp, prefix));
     try {
         assert.equal(await realpath(dir), dir);
+        return await run(dir);
+    } finally {
+        await removeTempDir(dir, temp, prefix);
+    }
+}
+
+export function withLoadWorkers(lanes, startWorker, run) {
+    return withCheckpointDir(async dir => {
+        const workers = [];
+        try {
+            for (const { fixture, name } of lanes) {
+                workers.push(await launch({ startWorker, fixture }, dir, 'load-' + name, true));
+            }
+            await run(async ids => {
+                const claims = await Promise.all(workers.map(worker => worker.claim()));
+                assert.deepEqual(claims.map(c => c.recordId), ids);
+                assert.equal(new Set(claims.map(c => c.taskId)).size, ids.length);
+                assert.equal(new Set(claims.map(c => c.leaseHash)).size, ids.length);
+                assert.ok(claims.every(c => c.attempt === 1));
+                await Promise.all(workers.map(worker => worker.release()));
+            });
+        } finally {
+            await Promise.all(workers.map(worker => worker.stop()));
+        }
+    });
+}
+
+export async function runFaults(context, repeat = 0) {
+    const origin = new URL(context.spring);
+    assert.ok(origin.protocol === 'http:' && origin.hostname === '127.0.0.1' && origin.port);
+    assert.ok(process.env.CODENAVI_WORKER_TOKEN);
+    if (!repeat) assert.equal(context.fixture.mode, 'system_design');
+    return withCheckpointDir(async dir => {
         const results = [];
         if (repeat) {
             assert.ok(Number.isInteger(repeat) && repeat >= 30 && repeat <= 100);
@@ -176,9 +207,11 @@ export async function runFaults(context, repeat = 0) {
                 const sample = await exercise(context, await mkdtemp(join(dir, 'sample-')), 'stop');
                 assert.ok(Number.isFinite(sample.visibleMs));
                 results.push(sample);
-                console.log(JSON.stringify({ sample: i, ...sample }));
+                console.log(JSON.stringify({ sample: i, mode: context.fixture.mode,
+                    runtime: context.fixture.runtimeId, ...sample, ...context.measurement }));
             }
-            const summary = { mode: context.fixture.mode, count: results.length, leaseSeconds: 5, method: 'nearest-rank' };
+            const summary = { mode: context.fixture.mode, runtime: context.fixture.runtimeId,
+                count: results.length, leaseSeconds: 5, method: 'nearest-rank', ...context.measurement };
             for (const field of ['stopMs', 'claimMs', 'visibleMs', 'reloadMs']) {
                 const sorted = results.map(r => r[field]).sort((a, b) => a - b);
                 const rank = p => sorted[Math.ceil(p * sorted.length) - 1];
@@ -193,7 +226,5 @@ export async function runFaults(context, repeat = 0) {
             results.push(result);
         }
         return results;
-    } finally {
-        await removeTempDir(dir, temp, prefix);
-    }
+    });
 }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkLocalSandbox } from './spring-sandbox-check.mjs';
 import { once } from 'node:events';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -68,9 +69,14 @@ async function openEngine(capability, probeOnly) {
     const endpoint = loopback(process.env.GO_JUDGE_URL);
     const isAlgorithm = capability.startsWith('stdin_stdout:');
     const client = isAlgorithm ? new GoJudgeClient(endpoint) : new GoJudgePatternClient(endpoint);
-    await client.inspect();
-    // Enable execution on the inspected loopback sandbox for this local adapter.
-    const port = client.port({ cancellationVerified: true, resourceLimitsVerified: true });
+    let port;
+    try {
+        await client.inspect();
+        port = client.port(await checkLocalSandbox(client));
+    } catch (error) {
+        await client.close();
+        throw error;
+    }
     return {
         execute: isAlgorithm ? createAlgorithmExecutor(port) : createPatternExecutor({ port }),
         close: () => client.close(),
@@ -162,6 +168,8 @@ async function main() {
     }
 }
 
-main().catch(() => {
+main().catch((error) => {
+    const message = error instanceof Error ? error.message : 'local judge engine failed';
+    process.stderr.write(`spring-judge-engine: ${message}\n`);
     process.exitCode = 1;
 });
