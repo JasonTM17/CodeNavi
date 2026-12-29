@@ -13,6 +13,7 @@ globalThis.location = {
 };
 
 const { setSession } = await import('../../apps/web/src/core/state/state.mjs');
+const { api, clearEtagCache, ETAG_CACHE_MAX } = await import('../../apps/web/src/core/http/api.mjs');
 const {
     fetchAllProblems,
     fetchProblemCached,
@@ -20,6 +21,8 @@ const {
     invalidateProblem,
     getCatalogVersion,
     updateCatalogItem,
+    loadCatalogPage,
+    normalizeCatalogQuery,
     CATALOG_TTL_MS,
 } = await import('../../apps/web/src/core/http/catalog-cache.mjs');
 
@@ -142,4 +145,120 @@ test('fetchProblemCached dedupes reads, honors invalidation, and bounds LRU size
     const beforeEvictCheck = seen.length;
     await fetchProblemCached(1);
     assert.equal(seen.length, beforeEvictCheck + 1, 'LRU evicted oldest entry after exceeding cap');
+});
+
+test('ETag revalidation: stores on 200, sends If-None-Match, returns cached JSON on 304', async () => {
+    setSession({ domainId: 'd1', user: { id: 10 }, csrfToken: 'tok-10' });
+    clearEtagCache();
+    const seenHeaders = [];
+    let callCount = 0;
+    globalThis.fetch = async (_url, init) => {
+        callCount += 1;
+        seenHeaders.push(init?.headers || {});
+        if (callCount === 1) {
+            return new Response(JSON.stringify({ ok: true, value: 42 }), {
+                status: 200,
+                headers: {
+                    'content-type': 'application/json; charset=utf-8',
+                    etag: '"v1"',
+                },
+            });
+        }
+        return new Response(null, { status: 304 });
+    };
+
+    const first = await api('/etag-test');
+    assert.deepEqual(first, { ok: true, value: 42 });
+    assert.equal(seenHeaders[0]['If-None-Match'], undefined);
+
+    const second = await api('/etag-test');
+    assert.deepEqual(second, { ok: true, value: 42 });
+    assert.equal(seenHeaders[1]['If-None-Match'], '"v1"');
+});
+
+test('ETag cache clears on account switch and invalidation, and never caches POST mutations', async () => {
+    setSession({ domainId: 'd1', user: { id: 11 }, csrfToken: 'tok-11' });
+    clearEtagCache();
+    const seen = [];
+    globalThis.fetch = async (url, init) => {
+        seen.push({ url: String(url), method: init?.method, ifNoneMatch: init?.headers?.['If-None-Match'] });
+        return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: {
+                'content-type': 'application/json; charset=utf-8',
+                etag: '"v-acc"',
+            },
+        });
+    };
+
+    await api('/etag-account');
+    await api('/etag-account');
+    assert.equal(seen[1].ifNoneMatch, '"v-acc"');
+
+    // Account switch clears ETags
+    setSession({ domainId: 'd1', user: { id: 12 }, csrfToken: 'tok-12' });
+    await api('/etag-account');
+    assert.equal(seen[2].ifNoneMatch, undefined, 'account switch must clear previous ETags');
+
+    // Explicit invalidation clears ETags
+    await api('/etag-account');
+    assert.equal(seen[3].ifNoneMatch, '"v-acc"');
+    clearEtagCache();
+    await api('/etag-account');
+    assert.equal(seen[4].ifNoneMatch, undefined, 'clearEtagCache must clear stored ETags');
+
+    // POST mutations are never cached and never send If-None-Match
+    await api('/etag-account', { action: 'mutate' });
+    await api('/etag-account', { action: 'mutate' });
+    assert.equal(seen[5].method, 'POST');
+    assert.equal(seen[5].ifNoneMatch, undefined);
+    assert.equal(seen[6].method, 'POST');
+    assert.equal(seen[6].ifNoneMatch, undefined);
+});
+
+test('ETag cache bounds LRU entries to ETAG_CACHE_MAX', async () => {
+    setSession({ domainId: 'd1', user: { id: 13 } });
+    clearEtagCache();
+    const seenIfNoneMatch = new Map();
+    globalThis.fetch = async (url, init) => {
+        const path = new URL(String(url), 'http://localhost').pathname;
+        seenIfNoneMatch.set(path, init?.headers?.['If-None-Match']);
+        return new Response(JSON.stringify({ path }), {
+            status: 200,
+            headers: {
+                'content-type': 'application/json; charset=utf-8',
+                etag: `"etag-${path}"`,
+            },
+        });
+    };
+
+    for (let i = 0; i <= ETAG_CACHE_MAX; i += 1) {
+        await api(`/lru-item-${i}`);
+    }
+    await api('/lru-item-0');
+    assert.equal(
+        seenIfNoneMatch.get('/codenavi/api/v1/lru-item-0'),
+        undefined,
+        'oldest ETag entry should be evicted once ETAG_CACHE_MAX is exceeded',
+    );
+});
+
+test('normalizeCatalogQuery and loadCatalogPage normalize keyset params', async () => {
+    setSession({ domainId: 'd1', user: { id: 14 } });
+    invalidateCatalog();
+    assert.equal(
+        normalizeCatalogQuery({ limit: 20, afterDocId: '99', afterSortKey: 'k1', empty: '' }),
+        normalizeCatalogQuery({ afterSortKey: 'k1', afterDocId: '99', limit: 20 }),
+    );
+
+    const calls = [];
+    globalThis.fetch = async (url) => {
+        calls.push(String(url));
+        return jsonResponse({ items: [{ problemId: 100 }], nextCursor: null });
+    };
+
+    const p1 = await loadCatalogPage({ limit: 20, afterSortKey: 'k1', afterDocId: '99' });
+    const p2 = await loadCatalogPage({ afterDocId: '99', afterSortKey: 'k1', limit: 20 });
+    assert.equal(p1, p2, 'equivalent keyset params in different key order share cache entry');
+    assert.equal(calls.length, 1);
 });

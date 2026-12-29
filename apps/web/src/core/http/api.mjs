@@ -19,6 +19,32 @@ export const clientState = getClientState();
 // S3: fetch timeouts — short for mutations, longer for (poll) GETs.
 export const API_TIMEOUTS = Object.freeze({ mutation: 20000, read: 45000 });
 
+export const ETAG_CACHE_MAX = 64;
+const etagCache = new Map();
+let lastEtagSessionKey = null;
+
+function etagSessionKey() {
+    const session = clientState.session;
+    const domainId = session?.domainId;
+    const userId = session?.user?.id;
+    if ((typeof domainId === 'string' || typeof domainId === 'number') && Number.isSafeInteger(Number(userId))) {
+        return `${domainId}:${userId}`;
+    }
+    return 'anonymous';
+}
+
+export function clearEtagCache() {
+    etagCache.clear();
+}
+
+function trimEtagCache() {
+    while (etagCache.size > ETAG_CACHE_MAX) {
+        const oldest = etagCache.keys().next().value;
+        if (oldest === undefined) break;
+        etagCache.delete(oldest);
+    }
+}
+
 export async function api(path, body, options) {
     if (globalThis.location?.hostname === '127.0.0.1' &&
         globalThis.document?.querySelector?.('meta[name="cn-local-spring"]')?.content === '1') {
@@ -29,34 +55,50 @@ export async function api(path, body, options) {
 }
 
 async function request(path, body, { timeoutMs, signal } = {}) {
+    const isGet = body === undefined;
+    const currentSessionKey = etagSessionKey();
+    if (lastEtagSessionKey !== null && lastEtagSessionKey !== currentSessionKey) {
+        etagCache.clear();
+    }
+    lastEtagSessionKey = currentSessionKey;
+    const etagKey = `${currentSessionKey}:${path}`;
+    const cachedEtag = isGet ? etagCache.get(etagKey) : undefined;
+
     const timeout = AbortSignal.timeout(
-        timeoutMs ?? (body === undefined ? API_TIMEOUTS.read : API_TIMEOUTS.mutation),
+        timeoutMs ?? (isGet ? API_TIMEOUTS.read : API_TIMEOUTS.mutation),
     );
     const effective =
         signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([timeout, signal]) : (signal || timeout);
     let response;
     try {
         response = await fetch(`${base}/api/v1${path}`, {
-            method: body === undefined ? 'GET' : 'POST',
+            method: isGet ? 'GET' : 'POST',
             credentials: 'same-origin',
             redirect: 'error',
             signal: effective,
             headers: {
                 Accept: 'application/json',
-                ...(body === undefined
-                    ? {}
+                ...(isGet
+                    ? cachedEtag?.etag
+                        ? { 'If-None-Match': cachedEtag.etag }
+                        : {}
                     : {
                           'Content-Type': 'application/json',
                           'X-CodeNavi-CSRF': clientState.session?.csrfToken || '',
                       }),
             },
-            ...(body === undefined ? {} : { body: stringifyJson(body) }),
+            ...(isGet ? {} : { body: stringifyJson(body) }),
         });
     } catch (e) {
         if (e?.name === 'TimeoutError') {
             throw Object.assign(new Error('Request timed out'), { code: 'TIMEOUT' });
         }
         throw e;
+    }
+    if (isGet && response.status === 304 && cachedEtag) {
+        etagCache.delete(etagKey);
+        etagCache.set(etagKey, cachedEtag);
+        return cachedEtag.data;
     }
     if (!response.headers.get('content-type')?.includes('json')) {
         // S4: only 401/419 mean session trouble; any other non-JSON body (e.g. a
@@ -71,6 +113,14 @@ async function request(path, body, { timeoutMs, signal } = {}) {
             code: data.error?.code || `HTTP_${response.status}`,
         });
     }
+    if (isGet && response.status === 200) {
+        const etag = response.headers.get('etag');
+        if (etag) {
+            etagCache.delete(etagKey);
+            etagCache.set(etagKey, { etag, data });
+            trimEtagCache();
+        }
+    }
     return data;
 }
 
@@ -81,6 +131,7 @@ export async function freshSession(main) {
     const fresh = await api('/session');
     if (!sameSession(clientState.session, fresh)) {
         invalidateSession(fresh);
+        clearEtagCache();
         if (main) {
             main.replaceChildren(
                 empty(
