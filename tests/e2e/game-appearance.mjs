@@ -7,30 +7,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
 
+import { detectBrowserExecutable, resolvePlaywright } from './browser-setup.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
-const require = createRequire(import.meta.url);
-
-async function resolvePlaywright() {
-    for (const candidate of ['playwright', 'playwright-core', pathToFileURL(require.resolve('playwright-core')).href]) {
-        try {
-            const mod = await import(candidate);
-            const pw = mod?.chromium ? mod : mod?.default?.chromium ? mod.default : null;
-            if (pw) return pw;
-        } catch {}
-    }
-    throw new Error('Playwright module not found');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    const local = process.env.LOCALAPPDATA || '';
-    return [
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    ].find((path) => existsSync(path));
-}
 
 process.env.CODENAVI_DEV_LOCAL = '1';
 const app = createApp({ devLocal: true, port: 0, worker: true, seedProblems: true });
