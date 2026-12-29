@@ -4,11 +4,13 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.tutor.api.TutorApi
 import vn.codenavi.tutor.api.TutorChunkHit
+import vn.codenavi.tutor.api.TutorConsentRecord
 import java.math.BigDecimal
 import java.sql.Date
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 
 open class PostgresTutorRepository(
     private val jdbc: JdbcClient,
@@ -209,5 +211,119 @@ open class PostgresTutorRepository(
             return false
         }
         return true
+    }
+
+    override fun upsertLearnerContext(
+        domainId: String,
+        uid: Long,
+        problemId: Int,
+        consentState: String,
+        draftQuestion: String?,
+        codeSelectionOptIn: String?,
+        expiresAt: Instant?,
+        now: Instant,
+    ): TutorConsentRecord {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.learner_context_records (
+                domain_id, uid, problem_id, consent_state, draft_question, code_selection_opt_in,
+                expires_at, erased_at, updated_at
+            ) VALUES (
+                :domainId, :uid, :problemId, :consentState, :draftQuestion, :codeSelection,
+                :expiresAt, NULL, :now
+            )
+            ON CONFLICT (domain_id, uid, problem_id) DO UPDATE
+            SET consent_state = EXCLUDED.consent_state,
+                draft_question = EXCLUDED.draft_question,
+                code_selection_opt_in = EXCLUDED.code_selection_opt_in,
+                expires_at = EXCLUDED.expires_at,
+                erased_at = NULL,
+                updated_at = EXCLUDED.updated_at
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .param("consentState", consentState)
+            .param("draftQuestion", draftQuestion)
+            .param("codeSelection", codeSelectionOptIn)
+            .param("expiresAt", expiresAt?.let { Timestamp.from(it) })
+            .param("now", Timestamp.from(now))
+            .update()
+        return TutorConsentRecord(
+            domainId = domainId,
+            uid = uid,
+            problemId = problemId,
+            consentState = consentState,
+            hasDraftQuestion = draftQuestion != null,
+            hasCodeSelectionOptIn = codeSelectionOptIn != null,
+            expiresAt = expiresAt,
+            updatedAt = now,
+        )
+    }
+
+    override fun findConsentState(domainId: String, uid: Long, problemId: Int): String? =
+        jdbc.sql(
+            """
+            SELECT consent_state FROM tutor.learner_context_records
+            WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+
+    @Transactional
+    override fun eraseLearnerContextFields(domainId: String, uid: Long, now: Instant): Int =
+        jdbc.sql(
+            """
+            UPDATE tutor.learner_context_records
+            SET consent_state = 'revoked',
+                draft_question = NULL,
+                code_selection_opt_in = NULL,
+                expires_at = :now,
+                erased_at = :now,
+                updated_at = :now
+            WHERE domain_id = :domainId AND uid = :uid
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("now", Timestamp.from(now))
+            .update()
+
+    override fun recordErasureRun(
+        runId: UUID,
+        domainId: String,
+        subjectHash: String,
+        requestedByUid: Long,
+        erasedRowCount: Int,
+        tombstoneId: Long,
+        reason: String,
+        executedAt: Instant,
+    ) {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.erasure_runs (
+                run_id, domain_id, subject_hash, requested_by_uid, erased_row_count,
+                tombstone_id, reason, executed_at
+            ) VALUES (
+                :runId, :domainId, :subjectHash, :requestedByUid, :erasedRowCount,
+                :tombstoneId, :reason, :executedAt
+            )
+            """.trimIndent(),
+        )
+            .param("runId", runId)
+            .param("domainId", domainId)
+            .param("subjectHash", subjectHash)
+            .param("requestedByUid", requestedByUid)
+            .param("erasedRowCount", erasedRowCount)
+            .param("tombstoneId", tombstoneId)
+            .param("reason", reason)
+            .param("executedAt", Timestamp.from(executedAt))
+            .update()
     }
 }

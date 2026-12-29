@@ -4,12 +4,12 @@ Hạ tầng truy hồi từ vựng tiếng Việt cho AI Tutor (mặc định t�
 
 ## Sở hữu dữ liệu
 
-- Schema `tutor` (migration `V0011`): `tutor.index_snapshots`, `tutor.chunks`, `tutor.tombstones`, `tutor.daily_budgets`, `tutor.usage_ledger`; khóa ngoại nội schema (`chunks.snapshot_id → index_snapshots.snapshot_id`).
+- Schema `tutor` (migration `V0011`, `V0017`): `tutor.index_snapshots`, `tutor.chunks`, `tutor.tombstones`, `tutor.daily_budgets`, `tutor.usage_ledger`, `tutor.learner_context_records`, `tutor.erasure_runs`; khóa ngoại nội schema (`chunks.snapshot_id → index_snapshots.snapshot_id`).
 
 ## Hợp đồng & mã nguồn
 
-- API: `TutorApi` (`api/TutorApi.kt`); domain `TutorSearchPolicy` (`domain/`); repository `PostgresTutorRepository` (`infrastructure/postgres/`) — lọc snapshot `active`, loại chunk có tombstone, so khớp dấu/không dấu bằng `platform.immutable_unaccent` và token chính xác; reserve budget dùng giao dịch tuần tự.
-- Service/Controller/DTO: `TutorService` (`service/`), `TutorController` (`controller/`), `TutorDtos.kt` (`dto/`) — `GET /codenavi/api/v1/tutor/capabilities`, `POST /codenavi/api/v1/tutor/search`.
+- API: `TutorApi`, `TutorPolicyContextProvider`, `TutorErasureTombstonePort` (`api/`); domain `TutorSearchPolicy`, `TutorContextPolicy` (`domain/`); repository `PostgresTutorRepository` (`infrastructure/postgres/`) — lọc snapshot `active`, loại chunk có tombstone, so khớp dấu/không dấu bằng `platform.immutable_unaccent` và token chính xác; reserve budget dùng giao dịch tuần tự; quản lý `learner_context_records` và `erasure_runs` (`V0017`).
+- Service/Controller/DTO: `TutorService` (`service/`), `TutorController` (`controller/`), `TutorDtos.kt` (`dto/`) — `GET /codenavi/api/v1/tutor/capabilities`, `POST /search` (chặn khi có contest đang chạy), `POST /policy/evaluate` (PDP 6 chiều, khóa `llmDispatchAllowed=false` theo sign-off `6=B`), `POST /privacy/consent`, `POST /privacy/erase` (xóa mức trường + ghi `platform.erasure_tombstones` & `tutor.erasure_runs`).
 - Lớp hiện có: `api/`, `domain/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên
