@@ -59,14 +59,14 @@ export function renderTickTableHtml(tickModel) {
 export function renderStarTiersHtml(starTiers) {
     if (!starTiers) return `<p id="star-tiers-unavailable">Không có dữ liệu hạng sao khi simulator CE.</p>`;
     const b = starTiers.budgets;
-    const cards = starTiers.tiers.map((t) => `<article class="star-tier-card" data-star-tier="${t.star}" data-pass="${t.thresholdMet}" data-achieved="${t.achievedExactly}" style="border:1px solid #cbd5e1;padding:8px;margin:6px 0;">`
-        + `<h4>${t.label} — ngưỡng chi phí <= ${t.thresholdCostUsd} USD/tháng (data-pass = đạt ngưỡng hạng, data-achieved = đúng số sao engine hiện tại)</h4>`
-        + `<ul>${t.criteria.map((c) => `<li data-criterion="${c.id}" data-met="${c.met}">${escapeHtml(c.labelVi)}: hiện tại <span data-field="currentValue">${escapeHtml(c.currentValue)}</span>${c.unit ? ` ${escapeHtml(c.unit)}` : ''} — ngưỡng ${c.comparator} <span data-field="thresholdValue">${escapeHtml(c.thresholdValue)}</span> — ${c.met ? 'Đạt' : 'Chưa đạt'}</li>`).join('')}</ul>`
+    const cards = starTiers.tiers.map((t) => `<article class="star-tier-card" data-star-tier="${escapeHtml(t.star)}" data-pass="${escapeHtml(t.thresholdMet)}" data-achieved="${escapeHtml(t.achievedExactly)}" style="border:1px solid #cbd5e1;padding:8px;margin:6px 0;">`
+        + `<h4>${escapeHtml(t.label)} — ngưỡng chi phí <= ${escapeHtml(t.thresholdCostUsd)} USD/tháng (data-pass = đạt ngưỡng hạng, data-achieved = đúng số sao engine hiện tại)</h4>`
+        + `<ul>${t.criteria.map((c) => `<li data-criterion="${escapeHtml(c.id)}" data-met="${escapeHtml(c.met)}">${escapeHtml(c.labelVi)}: hiện tại <span data-field="currentValue">${escapeHtml(c.currentValue)}</span>${c.unit ? ` ${escapeHtml(c.unit)}` : ''} — ngưỡng ${escapeHtml(c.comparator)} <span data-field="thresholdValue">${escapeHtml(c.thresholdValue)}</span> — ${c.met ? 'Đạt' : 'Chưa đạt'}</li>`).join('')}</ul>`
         + `</article>`).join('');
-    const slaRef = starTiers.slaReference.map((s) => `<li data-sla-ref="${s.id}" data-met="${s.met}">${escapeHtml(s.labelVi)}: hiện tại <span data-field="slaCurrent">${escapeHtml(s.currentValue ?? 'N/A')}</span> / ngưỡng <span data-field="slaTarget">${escapeHtml(s.thresholdValue ?? 'N/A')}</span> ${escapeHtml(s.unit)}</li>`).join('');
-    return `<section id="star-tiers" data-engine-stars="${starTiers.engineStars}">`
+    const slaRef = starTiers.slaReference.map((s) => `<li data-sla-ref="${escapeHtml(s.id)}" data-met="${escapeHtml(s.met)}">${escapeHtml(s.labelVi)}: hiện tại <span data-field="slaCurrent">${escapeHtml(s.currentValue ?? 'N/A')}</span> / ngưỡng <span data-field="slaTarget">${escapeHtml(s.thresholdValue ?? 'N/A')}</span> ${escapeHtml(s.unit)}</li>`).join('');
+    return `<section id="star-tiers" data-engine-stars="${escapeHtml(starTiers.engineStars)}">`
         + `<h3>Điều kiện từng hạng sao từ cấu hình đề (sla budgets)</h3>`
-        + `<p id="star-budgets-summary">hardBudgetUsd = <span data-budget="hard">${b.hardBudgetUsd}</span> USD/tháng, silverBudgetUsd = <span data-budget="silver">${b.silverBudgetUsd}</span> USD/tháng, goldBudgetUsd = <span data-budget="gold">${b.goldBudgetUsd}</span> USD/tháng. Số sao engine hiện tại: <span data-field="engineStars">${starTiers.engineStars}</span> (verdict ${escapeHtml(starTiers.verdict)}).</p>`
+        + `<p id="star-budgets-summary">hardBudgetUsd = <span data-budget="hard">${escapeHtml(b.hardBudgetUsd)}</span> USD/tháng, silverBudgetUsd = <span data-budget="silver">${escapeHtml(b.silverBudgetUsd)}</span> USD/tháng, goldBudgetUsd = <span data-budget="gold">${escapeHtml(b.goldBudgetUsd)}</span> USD/tháng. Số sao engine hiện tại: <span data-field="engineStars">${escapeHtml(starTiers.engineStars)}</span> (verdict ${escapeHtml(starTiers.verdict)}).</p>`
         + cards
         + `<ul class="sla-reference">${slaRef}</ul></section>`;
 }
@@ -205,16 +205,16 @@ export function renderLoadQueueChartHtml(chartModel) {
 export function renderRedundancyCostTableHtml(redundancyModel) {
     const rows = redundancyModel.rows.map((r) => `<tr data-config-row="${escapeHtml(r.id)}" data-status="${escapeHtml(r.status)}">`
         + `<td data-field="labelVi">${escapeHtml(r.labelVi)}</td>`
-        + `<td data-field="monthlyCostUsd" data-unit="USD/tháng">${r.monthlyCostUsd}</td>`
-        + `<td data-field="costDeltaUsd" data-unit="USD/tháng">${r.costDeltaUsd}</td>`
+        + `<td data-field="monthlyCostUsd" data-unit="USD/tháng">${escapeHtml(r.monthlyCostUsd)}</td>`
+        + `<td data-field="costDeltaUsd" data-unit="USD/tháng">${escapeHtml(r.costDeltaUsd)}</td>`
         + `<td data-field="costChangeDisplay">${escapeHtml(r.costChangeDisplay)}</td>`
-        + `<td data-field="availability">${r.availability} (mục tiêu >= ${r.availabilityTarget})</td>`
-        + `<td data-field="peakQueueDepth">${r.peakQueueDepth}</td>`
-        + `<td data-field="rtoMeasuredDrainTicks">${r.rtoMeasuredDrainTicks}</td>`
-        + `<td data-field="rtoObjectiveDrainTicks">${r.rtoObjectiveDrainTicks}</td>`
-        + `<td data-field="rtoMet">${r.rtoMet}</td>`
+        + `<td data-field="availability">${escapeHtml(r.availability)} (mục tiêu >= ${escapeHtml(r.availabilityTarget)})</td>`
+        + `<td data-field="peakQueueDepth">${escapeHtml(r.peakQueueDepth)}</td>`
+        + `<td data-field="rtoMeasuredDrainTicks">${escapeHtml(r.rtoMeasuredDrainTicks)}</td>`
+        + `<td data-field="rtoObjectiveDrainTicks">${escapeHtml(r.rtoObjectiveDrainTicks)}</td>`
+        + `<td data-field="rtoMet">${escapeHtml(r.rtoMet)}</td>`
         + `<td data-field="verdict">${escapeHtml(r.verdict)}</td>`
-        + `<td data-field="stars">${r.stars}</td>`
+        + `<td data-field="stars">${escapeHtml(r.stars)}</td>`
         + `<td data-field="status">${escapeHtml(r.status)}</td>`
         + `</tr>`).join('');
     return `<table id="redundancy-cost-table" border="1" cellspacing="0" cellpadding="4">`
@@ -304,7 +304,8 @@ export function mountSimulationLabs(root, options = {}) {
     // P73-1 hypothesis-first gates: validate first, run real simulator only when valid.
     const runScenario = options.runScenario;
     for (const s of scenarios) {
-        const section = root.querySelector(`[data-hyp-section="${s.id}"]`);
+        const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(s.id)) : String(s.id).replace(/"/g, '\\"');
+        const section = root.querySelector(`[data-hyp-section="${escapedId}"]`);
         if (!section) continue;
         const form = section.querySelector('.hypothesis-form');
         const textarea = form.querySelector('.hypothesis-statement');
@@ -314,7 +315,7 @@ export function mountSimulationLabs(root, options = {}) {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             if (busy) return;
-            const selected = form.querySelector(`input[name="outcome-${s.id}"]:checked`);
+            const selected = form.querySelector(`input[name="outcome-${escapedId}"]:checked`);
             const predictedOutcome = selected ? selected.value : null;
             const check = validateHypothesisSubmission({ statement: textarea.value, predictedOutcome });
             if (!check.ok) {

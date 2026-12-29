@@ -90,12 +90,14 @@ export interface SystemDesignTimelineTick {
     cacheHitRate?: number;
     cpuUtilization?: number;
     circuitOpen?: boolean;
+    overloadedNodeIds?: readonly string[];
 }
 export interface SystemDesignPreview {
     stars?: number;
     monthlyCostUsd?: number;
     sloMet?: boolean;
     bottleneckNodeId?: string | null;
+    nodeLoad?: Readonly<Record<string, unknown>>;
     summary?: {
         p50LatencyMs?: number;
         p95LatencyMs?: number;

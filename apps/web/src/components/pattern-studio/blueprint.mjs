@@ -118,6 +118,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     );
 
     // Drag empty UML space to pan.
+    let activeDragCleanup = null;
     umlBox.addEventListener('pointerdown', (ev) => {
         if (ev.button !== 0) return;
         if (ev.target.closest('.cn-ps-uml-node')) return;
@@ -139,7 +140,10 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         const onUp = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            if (activeDragCleanup === onUp) activeDragCleanup = null;
         };
+        activeDragCleanup?.();
+        activeDragCleanup = onUp;
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
     });
@@ -147,6 +151,9 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     // Re-fit the viewBox to the real container width once the box is laid out
     // (first render happens before attachment, when clientWidth is 0).
     let resizeObserver = null;
+    let lastUmlWidth = -1;
+    let lastUmlHeight = -1;
+    let umlResizeRaf = 0;
     if (typeof ResizeObserver === 'function') {
         resizeObserver = new ResizeObserver(() => {
             if (!umlBox.isConnected) {
@@ -154,7 +161,16 @@ export function createPatternBlueprint(problem, getLocaleFn) {
                 resizeObserver = null;
                 return;
             }
-            renderUml();
+            const w = umlBox.clientWidth;
+            const h = umlBox.clientHeight;
+            if (w === lastUmlWidth && h === lastUmlHeight) return;
+            lastUmlWidth = w;
+            lastUmlHeight = h;
+            if (umlResizeRaf) return;
+            umlResizeRaf = requestAnimationFrame(() => {
+                umlResizeRaf = 0;
+                if (umlBox.isConnected) renderUml();
+            });
         });
         resizeObserver.observe(umlBox);
     }
@@ -480,6 +496,12 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     // Preserve the element return shape used by workspace-view while exposing
     // explicit cleanup for callers that dispose tab content.
     explorer.dispose = () => {
+        activeDragCleanup?.();
+        activeDragCleanup = null;
+        if (umlResizeRaf) {
+            cancelAnimationFrame(umlResizeRaf);
+            umlResizeRaf = 0;
+        }
         resizeObserver?.disconnect();
         resizeObserver = null;
         stopPlay?.();

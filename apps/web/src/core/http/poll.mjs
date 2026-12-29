@@ -29,7 +29,10 @@ export async function pollRecord(recordId, { onUpdate, signal, intervalMs = 800,
                 signal,
                 timeoutMs: 45000,
             });
-            const next = applyPolledRecord(current, recordId, incoming);
+            const next =
+                current === null && incoming?.recordId === recordId
+                    ? incoming
+                    : applyPolledRecord(current, recordId, incoming);
             if (next !== current) {
                 current = next;
                 lost = 0;

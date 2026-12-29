@@ -545,7 +545,8 @@ export function createSysDesignCanvas({
         if (hoveredTargetId === nodeId) return;
         clearWireTargetHighlight();
         if (nodeId) {
-            const card = nodesLayer.querySelector(`[data-node-id="${nodeId}"]`);
+            const safeNodeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(nodeId)) : String(nodeId).replace(/"/g, '\\"');
+            const card = nodesLayer.querySelector(`[data-node-id="${safeNodeId}"]`);
             if (card) card.classList.add('is-wire-target');
             hoveredTargetId = nodeId;
         }

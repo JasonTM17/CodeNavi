@@ -186,6 +186,18 @@ export function errorMessage(e) {
             'Phiên làm việc đã thay đổi. Hãy tải lại trang.',
             'Your session changed. Reload this page.',
         ),
+        CSRF_INVALID: t(
+            'Phiên làm việc đã thay đổi. Hãy tải lại trang.',
+            'Your session changed. Reload this page.',
+        ),
+        TOKEN_INVALID: t(
+            'Mã xác thực không hợp lệ hoặc đã hết hạn.',
+            'Authentication token is invalid or expired.',
+        ),
+        INVALID_INPUT: t('Dữ liệu đầu vào không hợp lệ.', 'Invalid input.'),
+        NOT_FOUND: t('Không tìm thấy tài nguyên yêu cầu.', 'Requested resource was not found.'),
+        METHOD_NOT_ALLOWED: t('Phương thức yêu cầu không được hỗ trợ.', 'HTTP method is not allowed.'),
+        UNSUPPORTED_MEDIA_TYPE: t('Định dạng dữ liệu gửi lên không được hỗ trợ.', 'Unsupported content type.'),
         CUSTOM_INPUT_NOT_CERTIFIED: t(
             'Máy chấm chưa sẵn sàng cho dữ liệu tùy chọn. Bạn vẫn có thể lưu bản nháp.',
             'Custom execution is not available yet. You can still save your draft.',
