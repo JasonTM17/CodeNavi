@@ -22,6 +22,8 @@ import { createApp } from '../../apps/api/src/app.ts';
 
 import { STATUS } from '../../apps/api/src/domain/constants.ts';
 
+import { detectBrowserExecutable, resolvePlaywright } from './browser-setup.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const artifacts = resolve(root, 'artifacts/ui');
@@ -29,37 +31,6 @@ const artifacts = resolve(root, 'artifacts/ui');
 const require = createRequire(import.meta.url);
 
 const domain = require('../../apps/api/src/domain/validation.cjs');
-
-async function resolvePlaywright() {
-    for (const candidate of ['playwright', 'playwright-core']) {
-        try {
-            const mod = await import(candidate);
-            const pw = mod?.chromium ? mod : mod?.default?.chromium ? mod.default : null;
-            if (pw) return pw;
-        } catch {}
-        try {
-            const href = pathToFileURL(require.resolve(candidate)).href;
-            const mod = await import(href);
-            const pw = mod?.chromium ? mod : mod?.default?.chromium ? mod.default : null;
-            if (pw) return pw;
-        } catch {}
-    }
-    throw new Error('Playwright module not found');
-}
-
-function detectBrowserExecutable() {
-    if (process.env.CODENAVI_CHROMIUM) return process.env.CODENAVI_CHROMIUM;
-    const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-    const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
-    const local = process.env.LOCALAPPDATA || '';
-    return [
-        join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-        join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-        join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    ].find((path) => existsSync(path));
-}
 
 /** datetime-local input value in Vietnam wall time (the view parses it as UTC+7). */
 function wallInput(date) {
