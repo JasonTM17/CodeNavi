@@ -1331,7 +1331,7 @@
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 32,
+        "internalDependencyCount": 36,
         "publicApiCount": 29,
         "regressionTestCount": 23,
         "rollbackStepCount": 4,
@@ -1340,7 +1340,7 @@
       {
         "fileCount": 8,
         "id": "u16-c-studio-shared",
-        "internalDependencyCount": 27,
+        "internalDependencyCount": 28,
         "publicApiCount": 18,
         "regressionTestCount": 15,
         "rollbackStepCount": 3,
@@ -1349,7 +1349,7 @@
       {
         "fileCount": 6,
         "id": "u16-d-catalog-authoring-contest",
-        "internalDependencyCount": 22,
+        "internalDependencyCount": 23,
         "publicApiCount": 7,
         "regressionTestCount": 12,
         "rollbackStepCount": 3,
@@ -1367,7 +1367,7 @@
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 29,
+        "internalDependencyCount": 31,
         "publicApiCount": 125,
         "regressionTestCount": 29,
         "rollbackStepCount": 2,
