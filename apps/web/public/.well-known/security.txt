@@ -1,0 +1,10 @@
+# Security contact for codenavi.vn (RFC 9116)
+# Report vulnerabilities privately; please do not open public issues.
+# Public security overview: https://codenavi.vn/security.md
+# AI-agent access policy: https://codenavi.vn/ai-policy.md
+Contact: https://github.com/JasonTM17/CodeNavi/security/advisories/new
+Expires: 2027-12-28T23:59:59Z
+Preferred-Languages: vi, en
+Canonical: https://codenavi.vn/.well-known/security.txt
+Policy: https://github.com/JasonTM17/CodeNavi/blob/main/SECURITY.md
+Acknowledgments: https://github.com/JasonTM17/CodeNavi/security/advisories

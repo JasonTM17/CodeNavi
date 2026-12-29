@@ -1,0 +1,16 @@
+# ai.txt — AI and automated-agent access policy for codenavi.vn
+# Effective 2026-12-29. AI crawlers, assistants, coding agents and automated
+# browsing agents are not authorized to access, scrape, index, train on, or
+# interact with this site or its content. All paths are opted out.
+# Full AI policy (Tiếng Việt / English): https://codenavi.vn/ai-policy.md
+# Policy details: https://codenavi.vn/robots.txt
+#                 https://codenavi.vn/llms.txt
+# Security overview: https://codenavi.vn/security.md
+# Security contact: https://codenavi.vn/.well-known/security.txt
+# Enforcement: Edge WAF AI Bots managed ruleset + custom AI agent/crawler
+# rule + scanner/probe path deny + session endpoint rate limit.
+# Trap paths such as /agent-trap/ and /bot-trap/ are never used by legitimate
+# visitors and are denied at the edge.
+
+User-agent: *
+Disallow: /

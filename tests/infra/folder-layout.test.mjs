@@ -292,7 +292,7 @@ const SQL_WORKER_LAYER_DEPENDENCIES = {
 
 const DOCKER_LAYOUT = {
     app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
-    gateway: ['Caddyfile'],
+    gateway: ['Caddyfile', 'Caddyfile.postgres'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
     sandbox: ['Dockerfile.sandbox', 'sandbox-mount.yaml'],
     sql: ['sql-entrypoint.py'],
@@ -332,6 +332,8 @@ const INFRA_SCRIPT_GROUPS = {
         'capacity-budget.mjs',
         'mongo-integration.mjs',
         'ops-data.cjs',
+        'pg-backup.sh',
+        'pg-restore.sh',
         'reconcile-checks.mjs',
         'reconcile-data.mjs',
         'restore-acceptance.mjs',
@@ -681,7 +683,7 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     const entries = directoryEntries(dockerRoot);
     assert.deepEqual(
         entries.map((entry) => entry.name).sort(),
-        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
+        ['app', 'compose.postgres.yaml', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
         'infra/docker/ root may hold only compose.yaml, images.lock.json and service folders',
     );
     for (const [group, files] of Object.entries(DOCKER_LAYOUT)) {

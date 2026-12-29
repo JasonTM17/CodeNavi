@@ -1,0 +1,57 @@
+name: Anti-AI Policy & Security Contact Check
+
+on:
+  push:
+    paths:
+      - "apps/web/public/**"
+      - "apps/server/app/src/main/resources/denied-agent-products.txt"
+      - "infra/docker/gateway/Caddyfile*"
+      - "tests/infra/anti-ai-policy.test.mjs"
+      - ".github/workflows/anti-ai-policy-check.yml"
+  pull_request:
+    paths:
+      - "apps/web/public/**"
+      - "apps/server/app/src/main/resources/denied-agent-products.txt"
+      - "infra/docker/gateway/Caddyfile*"
+      - "tests/infra/anti-ai-policy.test.mjs"
+      - ".github/workflows/anti-ai-policy-check.yml"
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-policy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_DIR: ./apps/web/public
+      DENIED_PRODUCTS_FILE: ./apps/server/app/src/main/resources/denied-agent-products.txt
+      SECURITY_TXT_MIN_DAYS: "45"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Verify anti-AI policy files, parity, and Caddy rules
+        run: node --test tests/infra/anti-ai-policy.test.mjs
+      - name: Check RFC 9116 security.txt expiry (>= 45 days remaining)
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          site_dir = Path(os.environ["SITE_DIR"])
+          min_days = int(os.environ.get("SECURITY_TXT_MIN_DAYS", "45"))
+          sec = (site_dir / ".well-known" / "security.txt").read_text(encoding="utf-8")
+          m = re.search(r"(?im)^Expires:\s*(.+?)\s*$", sec)
+          if not m:
+              sys.exit("FAIL: Expires field missing in .well-known/security.txt")
+          dt = datetime.fromisoformat(m.group(1).strip().replace("Z", "+00:00"))
+          days = (dt - datetime.now(timezone.utc)).days
+          print(f"security.txt expires in {days} day(s) (minimum required: {min_days})")
+          if days < min_days:
+              sys.exit(f"FAIL: security.txt expires in {days} days (< {min_days}); please renew both copies.")
+          PY
