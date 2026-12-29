@@ -209,8 +209,8 @@
       "exitCode": 0,
       "failed": 0,
       "ok": true,
-      "passed": 102,
-      "ran": 110,
+      "passed": 112,
+      "ran": 120,
       "skipped": 8,
       "skippedScope": "Docker opt-in integration classes gated by CODENAVI_SQL_*_DOCKER flags (unset by audit)",
       "suites": [
@@ -238,8 +238,8 @@
         {
           "failed": 0,
           "module": "test_contract_transport",
-          "passed": 18,
-          "ran": 18,
+          "passed": 20,
+          "ran": 20,
           "skipped": 0
         },
         {
@@ -273,6 +273,13 @@
         {
           "failed": 0,
           "module": "test_slots",
+          "passed": 5,
+          "ran": 5,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_spring_bridge",
           "passed": 4,
           "ran": 4,
           "skipped": 0
@@ -280,8 +287,8 @@
         {
           "failed": 0,
           "module": "test_sql_defect_regressions",
-          "passed": 5,
-          "ran": 8,
+          "passed": 8,
+          "ran": 11,
           "skipped": 3
         },
         {

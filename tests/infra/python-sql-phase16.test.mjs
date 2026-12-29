@@ -39,12 +39,12 @@ test('Python SQL unit suites normalize contracts, policy, comparator and cleanup
     const unit = liveEvidence.python.unitDiscovery;
     assert.equal(unit.exitCode, 0);
     assert.equal(unit.ok, true);
-    assert.equal(unit.ran, 110);
-    assert.equal(unit.passed, 102);
+    assert.equal(unit.ran, 120);
+    assert.equal(unit.passed, 112);
     assert.equal(unit.skipped, 8);
     assert.equal(unit.failed, 0);
     assert.equal(unit.errors, 0);
-    assert.equal(unit.suites.length, 12);
+    assert.equal(unit.suites.length, 13);
     for (const suite of unit.suites) {
         assert.equal(suite.failed, 0, `${suite.module} has no failures`);
         assert.ok(suite.ran > 0);
@@ -53,9 +53,11 @@ test('Python SQL unit suites normalize contracts, policy, comparator and cleanup
     const byModule = new Map(unit.suites.map((suite) => [suite.module, suite]));
     assert.equal(byModule.get('test_comparator').passed, 35);
     assert.equal(byModule.get('test_policy').passed, 18);
-    assert.equal(byModule.get('test_contract_transport').passed, 18);
+    assert.equal(byModule.get('test_contract_transport').passed, 20);
     assert.equal(byModule.get('test_phase49_cleanup_edges').passed, 2);
-    assert.equal(byModule.get('test_sql_defect_regressions').passed, 5);
+    assert.equal(byModule.get('test_slots').passed, 5);
+    assert.equal(byModule.get('test_spring_bridge').passed, 4);
+    assert.equal(byModule.get('test_sql_defect_regressions').passed, 8);
     assert.equal(byModule.get('test_sql_defect_regressions').skipped, 3);
     assert.equal(byModule.get('test_tc49_single_use_integration').passed, 3);
     assert.equal(byModule.get('test_tc49_single_use_integration').skipped, 4);

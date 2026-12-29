@@ -813,12 +813,22 @@ test('TC-20: field-ownership manifest in the dictionary has exactly one writer p
 test('Phase 20: three ambiguity dispositions remain verified against live source files', () => {
     const seederSrc = readFileSync(new URL('../../apps/api/src/bootstrap/content/problem-seeder.ts', import.meta.url), 'utf8');
     const directUpdateOneReceivers = [...seederSrc.matchAll(/service\.([A-Za-z]+)\.updateOne\(/g)].map((m) => m[1]);
-    // Live count verified: still 4 direct updateOne calls today (documented target owners: authoring + catalog).
-    assert.equal(directUpdateOneReceivers.length, 4, 'live problem-seeder direct updateOne count');
-    assert.deepEqual(directUpdateOneReceivers, ['revisions', 'revisions', 'publications', 'problems']);
-    assert.equal([...seederSrc.matchAll(/\.updateOne\(/g)].length, 4, 'no additional updateOne on other receivers in seeder');
-    // Seeder still uses the proper use cases on the primary validation path.
-    for (const useCase of ['createProblemDoc', 'createDraft', 'validateDraft', 'publish']) {
+    // Refactored in Phase 3 (D8/D9): zero direct collection updateOne calls remain in the seeder.
+    assert.equal(directUpdateOneReceivers.length, 0, 'live problem-seeder direct updateOne count');
+    assert.deepEqual(directUpdateOneReceivers, []);
+    assert.equal([...seederSrc.matchAll(/\.updateOne\(/g)].length, 0, 'no updateOne on any receiver in seeder');
+    // Seeder routes lookups and writes through the authoring/catalog use-case ports.
+    for (const useCase of [
+        'createProblemDoc',
+        'createDraft',
+        'validateDraft',
+        'publish',
+        'findRevisionById',
+        'findPublication',
+        'ensurePublishedRevision',
+        'upsertPublication',
+        'setProblemVisibility',
+    ]) {
         assert.ok(seederSrc.includes(`service.${useCase}(`), `seeder calls authoring/catalog use case ${useCase}`);
     }
 

@@ -683,20 +683,20 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 123,
+        "colorsInJson": 126,
         "combination": "light-vi",
         "focusedButtonSample": {
-          "boxShadow": "none",
+          "boxShadow": "rgb(4, 120, 87) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
           "outlineColor": "rgb(255, 255, 255)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
         "lang": "vi",
-        "matchedColorTokens": 122,
+        "matchedColorTokens": 125,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 122,
+        "pureColorTokenCount": 125,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -888,20 +888,20 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 123,
+        "colorsInJson": 126,
         "combination": "light-en",
         "focusedButtonSample": {
-          "boxShadow": "none",
+          "boxShadow": "rgb(4, 120, 87) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
           "outlineColor": "rgb(255, 255, 255)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
         "lang": "en",
-        "matchedColorTokens": 122,
+        "matchedColorTokens": 125,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 122,
+        "pureColorTokenCount": 125,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1093,20 +1093,20 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 123,
+        "colorsInJson": 126,
         "combination": "dark-vi",
         "focusedButtonSample": {
-          "boxShadow": "none",
+          "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
           "outlineColor": "rgb(4, 23, 15)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
         "lang": "vi",
-        "matchedColorTokens": 122,
+        "matchedColorTokens": 125,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 122,
+        "pureColorTokenCount": 125,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1298,20 +1298,20 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 123,
+        "colorsInJson": 126,
         "combination": "dark-en",
         "focusedButtonSample": {
-          "boxShadow": "none",
+          "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
           "outlineColor": "rgb(4, 23, 15)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
         "lang": "en",
-        "matchedColorTokens": 122,
+        "matchedColorTokens": 125,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 122,
+        "pureColorTokenCount": 125,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1835,7 +1835,7 @@
     "protocolModel": "normative-protocol-model-from-plan-phase-25-34-and-u15",
     "screenReaderAssistiveTechConclusion": "NOT_RUN"
   },
-  "payloadSha256": "2458976b4aded710b244969c73593647449eecb097f7b028df0c8992a8d6e46c",
+  "payloadSha256": "98bcf419fc4a7f9617cea59ff8930fb919d750a83b23443f76a186247c1186b3",
   "protocol": {
     "abandonInactivityLimitMs": 300000,
     "deviceClasses": [
