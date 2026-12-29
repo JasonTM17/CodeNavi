@@ -937,7 +937,7 @@
         flex: 0 0 auto;
         width: 100%;
         max-width: none;
-        max-height: min(36%, 248px);
+        max-height: min(46%, 304px);
         margin: 0;
         overflow-y: auto;
         scroll-padding-bottom: 18px;
@@ -963,23 +963,44 @@
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock-bar {
-        padding: 6px 12px;
+        padding: 5px 12px;
         border-bottom: 1px solid var(--game-line);
         background: var(--game-popover);
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock .cn-game-result {
-        padding: 12px 14px 18px;
+        padding: 10px 14px 14px;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-verdict-banner {
+        gap: 6px;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-verdict-copy {
+        gap: 3px;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-crash-numbers {
+        margin-top: 2px;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-crash-actions {
+        margin-top: 8px;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-crash-actions .cn-button {
+        min-height: 32px;
+        padding: 0 12px;
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-kpis {
         grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 6px;
-        margin-top: 10px;
+        margin-top: 8px;
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock:not(.is-expanded) .cn-sd-kpi {
-        padding: 7px 8px;
+        padding: 6px 8px;
         gap: 2px;
     }
 
@@ -1350,8 +1371,8 @@
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-orphan-pill {
-        top: -10px;
-        left: 10px;
+        top: -20px;
+        left: 8px;
         padding: 1px 7px;
         border: 1px solid var(--game-gold);
         border-radius: 999px;
@@ -1362,9 +1383,9 @@
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-crash-pill {
-        top: -10px;
-        left: 10px;
-        padding: 2px 8px;
+        top: -22px;
+        left: 8px;
+        padding: 1px 8px;
         border: 1.5px solid var(--game-coral-strong);
         border-radius: 6px;
         background: var(--game-popover);
@@ -1372,7 +1393,12 @@
         font-family: var(--font-display);
         font-size: 11px;
         font-weight: 700;
+        line-height: 1.35;
         letter-spacing: 0.08em;
+    }
+
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node:is(.bottleneck, .is-tick-overloaded) .cn-sd-node-actions {
+        top: -54px;
     }
 
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port {
