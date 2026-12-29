@@ -23,6 +23,7 @@ import vn.codenavi.submission.api.GameRecordReadPort
 import vn.codenavi.submission.api.LeaderboardRecordReadPort
 import vn.codenavi.submission.api.PracticeSubmissionRecord
 import vn.codenavi.submission.api.ProblemBestStars
+import vn.codenavi.submission.api.RejudgeSourceInput
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionCountReadPort
 import vn.codenavi.submission.api.SubmissionJudgeInput
@@ -270,6 +271,37 @@ open class PostgresSubmissionRepository(
             .optional()
             .orElse(null)
 
+    override fun findJudgeInputForRejudge(domainId: String, recordId: UUID, generation: Int): RejudgeSourceInput? =
+        jdbc.sql(
+            """
+            SELECT r.uid, r.pid, r.revision_id, r.mode, r.runtime_id, r.purpose, p.source_code, p.custom_input
+            FROM submission.records r
+            JOIN submission.record_payloads p ON p.record_id = r.id
+            WHERE r.id = :recordId AND r.domain_id = :domainId AND r.generation = :generation
+              AND r.lifecycle IN ('finished', 'cancelled', 'failed_infra')
+              AND p.erased_at IS NULL AND p.source_code IS NOT NULL
+            """.trimIndent(),
+        )
+            .param("recordId", recordId)
+            .param("domainId", domainId)
+            .param("generation", generation)
+            .query { rs, _ ->
+                RejudgeSourceInput(
+                    uid = rs.getLong("uid"),
+                    input = SubmissionJudgeInput(
+                        problemId = rs.getInt("pid"),
+                        revisionId = rs.getObject("revision_id", UUID::class.java),
+                        mode = rs.getString("mode"),
+                        runtimeId = rs.getString("runtime_id"),
+                        purpose = rs.getString("purpose"),
+                        source = rs.getString("source_code"),
+                        customInput = rs.getString("custom_input"),
+                    ),
+                )
+            }
+            .optional()
+            .orElse(null)
+
     @Transactional
     override fun finalizeRecord(command: FinalizeRecordCommand): Boolean {
         val updatedRow = jdbc.sql(
@@ -396,8 +428,27 @@ open class PostgresSubmissionRepository(
     }
 
     @Transactional
-    override fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? {
-        val updatedRow = jdbc.sql(
+    override fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? =
+        prepareRejudgeInternal(domainId, recordId, newRevisionId, expectedGeneration = null, now = now)
+
+    @Transactional
+    override fun prepareRejudge(
+        domainId: String,
+        recordId: UUID,
+        newRevisionId: UUID,
+        expectedGeneration: Int,
+        now: Instant,
+    ): Int? = prepareRejudgeInternal(domainId, recordId, newRevisionId, expectedGeneration = expectedGeneration, now = now)
+
+    private fun prepareRejudgeInternal(
+        domainId: String,
+        recordId: UUID,
+        newRevisionId: UUID,
+        expectedGeneration: Int?,
+        now: Instant,
+    ): Int? {
+        val genPredicate = if (expectedGeneration != null) "AND generation = :expectedGen" else ""
+        val stmt = jdbc.sql(
             """
             UPDATE submission.records
             SET lifecycle = 'queued',
@@ -411,12 +462,15 @@ open class PostgresSubmissionRepository(
             WHERE id = :recordId
               AND domain_id = :domainId
               AND lifecycle IN ('finished', 'cancelled', 'failed_infra')
+              $genPredicate
             RETURNING generation, contest_id, purpose
             """.trimIndent(),
         )
             .param("revId", newRevisionId)
             .param("recordId", recordId)
             .param("domainId", domainId)
+        val bound = if (expectedGeneration != null) stmt.param("expectedGen", expectedGeneration) else stmt
+        val updatedRow = bound
             .query { rs, _ ->
                 UpdatedRecord(
                     generation = rs.getInt("generation"),

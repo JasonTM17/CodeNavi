@@ -1,10 +1,10 @@
 # Architecture Decision Records (ADR)
 
-Chỉ mục 18 ADR của CodeNavi. ADR 0001–0014 là hồ sơ hiện có (giữ nguyên nội dung, trạng thái gốc và banner bổ sung lịch sử của từng tệp); ADR 0015–0018 là bộ quyết định nền tảng mới cho mục tiêu Spring Boot Kotlin + PostgreSQL 17 HA thuần, worker Go/Python, Android Kotlin native và trợ giảng AI RAG tùy chọn, theo Phase 24 và plan.md.
+Chỉ mục 19 ADR của CodeNavi. ADR 0001–0014 là hồ sơ hiện có (giữ nguyên nội dung, trạng thái gốc và banner bổ sung lịch sử của từng tệp); ADR 0015–0018 là bộ quyết định nền tảng mới cho mục tiêu Spring Boot Kotlin + PostgreSQL 17 HA thuần, worker Go/Python, Android Kotlin native và trợ giảng AI RAG tùy chọn, theo Phase 24 và plan.md; ADR 0019 mở rộng đọc polyglot (Redis 7 L2 + MongoDB 8.0 read projection không có thẩm quyền OLTP).
 
 Liên hệ tài liệu liên quan: [docs/README.md](../README.md), [dependency-rules-spring-map.md](../dependency-rules-spring-map.md), [architecture-journey-flows.md](../architecture-journey-flows.md), [api-compatibility-policy.md](../api-compatibility-policy.md), [data-ownership-erasure.md](../data-ownership-erasure.md). Đặc tả PostgreSQL 17 chi tiết (ADR 0015 v2): postgresql-backend-architecture.md (báo cáo đó có runtime verification `NOT_RUN`; kiểm chứng chạy thật là gate riêng).
 
-## Danh mục 18 ADR
+## Danh mục 19 ADR
 
 | ADR | Tệp | Tiêu đề ngắn | Trạng thái ghi trong tệp | Quan hệ thay thế / mở rộng |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@ Liên hệ tài liệu liên quan: [docs/README.md](../README.md), [dependency-r
 | 0016 | [0016-go-runner-isolation-profiles-and-judge-protocol.md](0016-go-runner-isolation-profiles-and-judge-protocol.md) | Go runner, isolation profiles and judge protocol boundary | `accepted` | Nối tiếp ADR 0003, 0006, 0007, 0009, 0011, 0015 |
 | 0017 | [0017-android-native-auth-room-skin-scope.md](0017-android-native-auth-room-skin-scope.md) | Android native auth, offline-first Room and Soft/Sketch skin scope | `accepted` | Nối tiếp ADR 0009, 0010, 0014, 0015 |
 | 0018 | [0018-ai-tutor-rag-three-gate-boundary.md](0018-ai-tutor-rag-three-gate-boundary.md) | AI Tutor RAG three-gate boundary and kill-switch on PostgreSQL 17 | `accepted` | Nối tiếp ADR 0009, 0003, 0006, 0015, 0016 |
+| 0019 | [0019-polyglot-sql-nosql-read-scaling.md](0019-polyglot-sql-nosql-read-scaling.md) | Polyglot SQL + NoSQL read scaling (PG17 + Redis 7 L2 + MongoDB 8.0 projection) | `accepted` | Mở rộng ADR 0015 (giữ PostgreSQL 17 là nguồn OLTP duy nhất) |
 
 ## ADR 0015–0018: chi tiết duyệt, chủ trì, giả định mở và khóa 09
 

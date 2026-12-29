@@ -23,6 +23,7 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
 
     private val ttlNanos: Long = ttl.toNanos()
     private val lock = ReentrantLock()
+    private var invalidationEpoch: Long = 0L
     private val entries = object : LinkedHashMap<K, CacheEntry<V>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, CacheEntry<V>>): Boolean =
             size > maxSize
@@ -32,12 +33,14 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
     fun get(key: K, loader: () -> V): V {
         var leaderFuture: CompletableFuture<V>? = null
         var followerFuture: CompletableFuture<V>? = null
+        var startEpoch = 0L
 
         lock.withLock {
             val now = ticker()
             val cached = entries[key]
             if (cached != null) {
-                if (now < cached.expiresAtNanos) {
+                // Wrap-safe comparison for System.nanoTime() monotonicity.
+                if (now - cached.expiresAtNanos < 0L) {
                     return cached.value
                 }
                 entries.remove(key)
@@ -46,6 +49,7 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
             if (existing != null) {
                 followerFuture = existing
             } else {
+                startEpoch = invalidationEpoch
                 leaderFuture = CompletableFuture<V>().also { inFlight[key] = it }
             }
         }
@@ -62,7 +66,10 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
         return try {
             val loaded = loader()
             lock.withLock {
-                entries[key] = CacheEntry(loaded, ticker() + ttlNanos)
+                // Never repopulate cache if an invalidation happened while this loader was in flight.
+                if (invalidationEpoch == startEpoch) {
+                    entries[key] = CacheEntry(loaded, ticker() + ttlNanos)
+                }
                 inFlight.remove(key, future)
             }
             future.complete(loaded)
@@ -78,12 +85,14 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
 
     fun invalidate(predicate: (K) -> Boolean) {
         lock.withLock {
+            invalidationEpoch += 1L
             entries.keys.removeIf(predicate)
         }
     }
 
     fun invalidateAll() {
         lock.withLock {
+            invalidationEpoch += 1L
             entries.clear()
         }
     }

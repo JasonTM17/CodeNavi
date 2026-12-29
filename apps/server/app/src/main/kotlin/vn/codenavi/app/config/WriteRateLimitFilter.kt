@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.util.UrlPathHelper
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.http.ErrorBody
 import vn.codenavi.platform.http.ErrorEnvelope
@@ -24,6 +25,7 @@ class WriteRateLimitFilter(
     private val clock: Clock,
     private val mapper: ObjectMapper,
     private val maxBuckets: Int = 10_000,
+    private val authMaxRequests: Int = 60,
 ) : OncePerRequestFilter() {
 
     private data class Bucket(
@@ -31,14 +33,24 @@ class WriteRateLimitFilter(
         val count: AtomicInteger = AtomicInteger(0),
     )
 
+    private val urlPathHelper = UrlPathHelper()
     private val buckets = ConcurrentHashMap<String, Bucket>()
     private val pruneCounter = AtomicInteger(0)
 
+    private fun normalizedPath(request: HttpServletRequest): String {
+        val raw = urlPathHelper.getPathWithinApplication(request).ifBlank { request.requestURI.orEmpty() }
+        val noMatrix = raw.substringBefore(';')
+        val collapsed = noMatrix.replace(Regex("/+"), "/")
+        return if (collapsed.length > 1 && collapsed.endsWith("/")) collapsed.dropLast(1) else collapsed
+    }
+
     override fun shouldNotFilter(request: HttpServletRequest): Boolean {
-        if (!enabled || maxRequests <= 0 || windowSeconds <= 0) return true
+        if (!enabled || windowSeconds <= 0) return true
         if (!request.method.equals("POST", ignoreCase = true)) return true
-        val uri = request.requestURI
-        return uri !in PROTECTED_PATHS
+        val path = normalizedPath(request)
+        if (path in AUTH_PROTECTED_PATHS) return authMaxRequests <= 0
+        if (path in PROTECTED_PATHS) return maxRequests <= 0
+        return true
     }
 
     override fun doFilterInternal(
@@ -51,11 +63,15 @@ class WriteRateLimitFilter(
         if (buckets.size > maxBuckets || pruneCounter.incrementAndGet() % 256 == 0) {
             pruneExpired(windowStart)
         }
+        val path = normalizedPath(request)
+        val isAuthPath = path in AUTH_PROTECTED_PATHS
+        val limit = if (isAuthPath) authMaxRequests else maxRequests
         val principal = request.getAttribute("codenavi.principal") as? Principal
-        val key = if (principal != null) {
-            "u:${principal.domainId}:${principal.uid}"
+        val key = if (isAuthPath || principal == null) {
+            val scope = if (isAuthPath) "auth" else "write"
+            "$scope:ip:${request.remoteAddr.orEmpty()}"
         } else {
-            "ip:${request.remoteAddr.orEmpty()}"
+            "write:u:${principal.domainId}:${principal.uid}"
         }
         val bucket = buckets.compute(key) { _, existing ->
             if (existing == null || existing.windowStartEpochSec != windowStart) {
@@ -64,7 +80,7 @@ class WriteRateLimitFilter(
                 existing
             }
         }!!
-        if (bucket.count.incrementAndGet() > maxRequests) {
+        if (bucket.count.incrementAndGet() > limit) {
             val retryAfter = ((windowStart + windowSeconds) - nowSec).coerceAtLeast(1L)
             val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
             response.status = 429
@@ -80,13 +96,23 @@ class WriteRateLimitFilter(
     private fun pruneExpired(currentWindowStart: Long) {
         buckets.entries.removeIf { it.value.windowStartEpochSec < currentWindowStart }
         if (buckets.size > maxBuckets) {
+            // Prefer evicting non-auth/unprivileged buckets before active auth limiters so IP spray cannot wipe login limits.
             val iter = buckets.entries.iterator()
             var removed = 0
             val target = buckets.size - (maxBuckets / 2)
             while (iter.hasNext() && removed < target) {
-                iter.next()
-                iter.remove()
-                removed++
+                val entry = iter.next()
+                if (!entry.key.startsWith("auth:")) {
+                    iter.remove()
+                    removed++
+                }
+            }
+            if (buckets.size > maxBuckets) {
+                val fallback = buckets.entries.iterator()
+                while (fallback.hasNext() && buckets.size > maxBuckets) {
+                    fallback.next()
+                    fallback.remove()
+                }
             }
         }
     }
@@ -94,8 +120,13 @@ class WriteRateLimitFilter(
     companion object {
         private val PROTECTED_PATHS = setOf(
             "/codenavi/api/v1/submissions",
+            "/codenavi/api/v1/submissions/runs",
             "/codenavi/api/v1/runs",
             "/codenavi/api/v1/game/runs",
+        )
+        private val AUTH_PROTECTED_PATHS = setOf(
+            "/codenavi/api/v1/auth/login",
+            "/codenavi/api/v1/auth/register",
         )
     }
 }

@@ -566,8 +566,19 @@ class AuthoringService(
         try {
             ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
                 var entry = zip.nextEntry
+                var entryCount = 0
+                var totalDecompressed = 0L
+                val maxEntries = 64
+                val maxTotalBytes = 16L * 1024L * 1024L
+                val skipBuffer = ByteArray(8192)
                 while (entry != null) {
-                    if (!entry.isDirectory && entry.name.substringAfterLast('/') == "manifest.json") {
+                    entryCount += 1
+                    if (entryCount > maxEntries) throw ValidationError("INVALID_ARCHIVE_SIZE")
+                    val entryName = entry.name.replace('\\', '/')
+                    if (entryName.startsWith("/") || entryName.split('/').any { it == ".." }) {
+                        throw ValidationError("INVALID_IMPORT")
+                    }
+                    if (!entry.isDirectory && entryName.substringAfterLast('/') == "manifest.json") {
                         val out = ByteArrayOutputStream()
                         val buffer = ByteArray(8192)
                         var total = 0
@@ -575,11 +586,23 @@ class AuthoringService(
                             val read = zip.read(buffer)
                             if (read < 0) break
                             total += read
-                            if (total > MAX_MANIFEST_BYTES) throw ValidationError("INVALID_ARCHIVE_SIZE")
+                            totalDecompressed += read
+                            if (total > MAX_MANIFEST_BYTES || totalDecompressed > maxTotalBytes) {
+                                throw ValidationError("INVALID_ARCHIVE_SIZE")
+                            }
                             out.write(buffer, 0, read)
                         }
                         return objectMapper.readTree(out.toByteArray().toString(StandardCharsets.UTF_8))
                             ?: throw ValidationError("INVALID_IMPORT")
+                    }
+                    // Bound bytes drained across non-manifest entries to prevent zip-bomb CPU/stream amplification.
+                    if (!entry.isDirectory) {
+                        while (true) {
+                            val skipped = zip.read(skipBuffer)
+                            if (skipped < 0) break
+                            totalDecompressed += skipped
+                            if (totalDecompressed > maxTotalBytes) throw ValidationError("INVALID_ARCHIVE_SIZE")
+                        }
                     }
                     entry = zip.nextEntry
                 }
