@@ -17,17 +17,19 @@ open class CatalogService(
     private val problemReadPort: ProblemReadPort,
     private val publicRevisionReadPort: PublicRevisionReadPort = PublicRevisionReadPort { _, _, _ -> null },
     private val sharedCache: CatalogSharedCachePort = NoopCatalogSharedCache,
+    private val maxCacheEntries: Int = DEFAULT_MAX_CACHE_ENTRIES,
 ) {
     /**
-     * Visibility-scoped caches keyed strictly by (domainId, scope, ...) so guest,
-     * owner, and revoked-privilege reads can never reuse another scope's entry (TC-36).
+     * Visibility-scoped bounded LRU + TTL + single-flight caches keyed strictly by
+     * (domainId, scope, ...) so guest, owner, and revoked-privilege reads can never
+     * reuse another scope's entry (TC-36), and memory stays capped under high cardinality.
      */
     private val browseCache = BoundedSingleFlightCache<String, CatalogPage>(
         maxSize = 512,
         ttl = Duration.ofSeconds(30),
     )
     private val detailCache = BoundedSingleFlightCache<String, PublicProblemDetail>(
-        maxSize = 1024,
+        maxSize = maxCacheEntries,
         ttl = Duration.ofSeconds(300),
     )
     private val revisionCache = BoundedSingleFlightCache<String, PublicProblemRevision>(
@@ -86,5 +88,9 @@ open class CatalogService(
         }
         problemReadPort.setBookmark(domainId, docId, uid, bookmarked, now)
         return bookmarked
+    }
+
+    companion object {
+        const val DEFAULT_MAX_CACHE_ENTRIES = 1_024
     }
 }

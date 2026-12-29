@@ -133,4 +133,5 @@ data class ContestInput(
     val freezeAt: Instant?,
     val endAt: Instant,
     val penaltyMinutes: Int,
+    val scoring: String = "acm",
 )

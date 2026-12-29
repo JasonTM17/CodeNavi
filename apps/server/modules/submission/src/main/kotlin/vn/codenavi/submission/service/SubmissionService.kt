@@ -16,6 +16,7 @@ import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionDispatch
+import vn.codenavi.submission.api.SubmissionRuntimePolicy
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.dto.RejudgeRequestDto
 import vn.codenavi.submission.dto.RejudgeResponseDto
@@ -148,6 +149,7 @@ class SubmissionService(
         )
     }
 
+    @Transactional
     fun rejudge(
         principal: Principal,
         recordId: UUID,
@@ -176,12 +178,41 @@ class SubmissionService(
         } else {
             summary.revisionId ?: throw ConflictError("REVISION_UNAVAILABLE")
         }
+        val judgeInput = submissionApi.findJudgeInput(principal.domainId, recordId, summary.generation)
         val generation = submissionApi.prepareRejudge(
             principal.domainId,
             recordId,
             targetRevisionId,
             now,
         ) ?: throw ConflictError("ATTEMPT_CONFLICT")
+        val mode = judgeInput?.mode ?: SubmissionRuntimePolicy.MODE_RUNTIMES.entries
+            .firstOrNull { summary.runtimeId in it.value }?.key
+            ?: "stdin_stdout"
+        val command = AdmitSubmissionCommand(
+            domainId = principal.domainId,
+            uid = principal.uid,
+            pid = summary.pid,
+            contestId = null,
+            revisionId = targetRevisionId,
+            purpose = "rejudge",
+            runKind = null,
+            pillar = summary.pillar,
+            mode = mode,
+            runtimeId = summary.runtimeId,
+            idempotencyKey = "rejudge-$recordId-g$generation",
+            sourceCode = judgeInput?.source ?: "",
+            customInput = judgeInput?.customInput,
+        )
+        val accepted = vn.codenavi.submission.api.AcceptedSubmission(
+            recordId = recordId,
+            domainId = principal.domainId,
+            uid = principal.uid,
+            pid = summary.pid,
+            generation = generation,
+            lifecycle = "queued",
+            replayed = false,
+        )
+        dispatch.ifAvailable { it.enqueue(command, accepted, now) }
         return RejudgeResponseDto(
             recordId = recordId,
             problemId = summary.pid,
@@ -256,7 +287,7 @@ class SubmissionService(
     }
 
     private fun requireRuntime(raw: String?): String {
-        if (raw == null || raw.isEmpty() || raw.length > 64 || raw !in KNOWN_RUNTIMES) {
+        if (raw == null || raw.isEmpty() || raw.length > 64 || raw !in SubmissionRuntimePolicy.KNOWN_RUNTIMES) {
             throw ValidationError("UNKNOWN_RUNTIME")
         }
         return raw
@@ -270,8 +301,8 @@ class SubmissionService(
     }
 
     private fun requireModeRuntimePair(mode: String, runtimeId: String) {
-        val allowed = MODE_RUNTIMES[mode] ?: throw ValidationError("UNKNOWN_MODE")
-        if (runtimeId !in allowed) throw ValidationError("RUNTIME_MODE_MISMATCH")
+        if (mode !in SubmissionRuntimePolicy.MODE_RUNTIMES) throw ValidationError("UNKNOWN_MODE")
+        if (!SubmissionRuntimePolicy.isAllowed(mode, runtimeId)) throw ValidationError("RUNTIME_MODE_MISMATCH")
     }
 
     private fun resolveSubmitRevision(raw: String?, problem: PublicProblemDetail): UUID {
@@ -329,15 +360,6 @@ class SubmissionService(
         private val TERMINAL_LIFECYCLES = setOf("finished", "cancelled", "failed_infra")
         private val SUBMIT_ROLES = setOf("learner", "author", "admin", "staff", "judge")
 
-        private val ALGORITHM_MODES = setOf("stdin_stdout", "function", "class_sequence")
-        private val MODE_RUNTIMES: Map<String, Set<String>> = mapOf(
-            "stdin_stdout" to setOf("cpp", "python", "java", "javascript"),
-            "function" to setOf("cpp", "python", "java", "javascript"),
-            "class_sequence" to setOf("cpp", "python", "java", "javascript"),
-            "sql_query" to setOf("postgresql", "mysql"),
-            "system_design" to setOf("sysdesign_sim"),
-            "design_pattern" to setOf("cpp", "python", "java", "javascript"),
-        )
-        private val KNOWN_RUNTIMES = MODE_RUNTIMES.values.flatten().toSet()
+        private val ALGORITHM_MODES = SubmissionRuntimePolicy.ALGORITHM_MODES
     }
 }

@@ -12,12 +12,14 @@ import vn.codenavi.judging.dto.OwnSubmissionRowDto
 import vn.codenavi.platform.domain.ForbiddenError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.api.SubmissionCountReadPort
 import java.time.Clock
 
 @Service
 class JudgingService(
     private val judgingApi: JudgingApi,
     private val submissionApi: SubmissionApi,
+    private val submissionCountReadPort: SubmissionCountReadPort,
     private val clock: Clock,
 ) {
     fun capabilities(): CapabilitiesResponse {
@@ -32,7 +34,7 @@ class JudgingService(
         val now = clock.instant()
         val capabilities = CapabilityProjection.fromLive(judgingApi.listAllLiveCapabilities(now))
         val history = submissionApi.listHistory(principal.domainId, principal.uid, HISTORY_PAGE_SIZE)
-        val total = judgingApi.countUserRecords(principal.domainId, principal.uid)
+        val total = submissionCountReadPort.countUserRecords(principal.domainId, principal.uid)
         val activeValidations = judgingApi.countActiveTasks(principal.domainId)
         val limitations = if (capabilities.none { it.customRunAvailable }) listOf("CUSTOM_INPUT_NOT_CERTIFIED") else emptyList()
         return OperationsOverviewResponse(

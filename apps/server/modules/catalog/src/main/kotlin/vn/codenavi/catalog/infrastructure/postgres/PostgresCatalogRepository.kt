@@ -184,6 +184,21 @@ class PostgresCatalogRepository(
             .update()
     }
 
+    override fun listPublishedDocIds(domainId: String): Set<Int> {
+        return jdbc.sql(
+            """
+            SELECT doc_id
+            FROM catalog.problems
+            WHERE domain_id = :domainId
+              AND visibility = 'published'
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .query(Int::class.java)
+            .list()
+            .toSet()
+    }
+
     override fun updatePublicationState(
         domainId: String,
         docId: Int,
@@ -206,5 +221,84 @@ class PostgresCatalogRepository(
             .param("domainId", domainId)
             .param("docId", docId)
             .update()
+    }
+
+    override fun upsertPublishedFromAuthoring(
+        domainId: String,
+        docId: Int,
+        activeRevisionId: UUID,
+        manifest: Map<String, Any?>,
+        now: Instant,
+    ): Int {
+        val updated = updatePublicationState(domainId, docId, activeRevisionId, "published", now)
+        if (updated > 0) return updated
+
+        val mode = (manifest["mode"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "stdin_stdout"
+        val pillar = resolvePillar(manifest["pillar"] as? String, mode)
+        val rawSlug = (manifest["slug"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "problem-$docId"
+        val slug = sanitizeSlug(rawSlug, docId)
+        val title = (manifest["title"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "Problem $docId"
+        val difficulty = (manifest["difficulty"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "medium"
+        val tags = (manifest["tags"] as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+            ?: emptyList()
+        val id = UuidV7.generate(now)
+        val metadataJson = objectMapper.writeValueAsString(mapOf("source" to "authoring"))
+
+        val inserted = jdbc.sql(
+            """
+            INSERT INTO catalog.problems (
+                id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags,
+                active_revision_id, visibility, sort_key, metadata, created_at, updated_at
+            ) VALUES (
+                :id, :domainId, :docId, :slug, :pillar, :mode, :difficulty, :title, :tags,
+                :activeRevId, 'published', :sortKey, :metadata::jsonb, :now, :now
+            )
+            ON CONFLICT (domain_id, doc_id) DO UPDATE
+            SET active_revision_id = EXCLUDED.active_revision_id,
+                visibility = 'published',
+                updated_at = EXCLUDED.updated_at
+            """.trimIndent(),
+        )
+            .param("id", id)
+            .param("domainId", domainId)
+            .param("docId", docId)
+            .param("slug", slug)
+            .param("pillar", pillar)
+            .param("mode", mode)
+            .param("difficulty", difficulty)
+            .param("title", title)
+            .param("tags", tags.toTypedArray())
+            .param("activeRevId", activeRevisionId)
+            .param("sortKey", docId)
+            .param("metadata", metadataJson)
+            .param("now", Timestamp.from(now))
+            .update()
+        return inserted
+    }
+
+    private fun resolvePillar(rawPillar: String?, mode: String): String {
+        val normalized = rawPillar?.trim()?.lowercase()
+        if (normalized in ALLOWED_PILLARS) return normalized!!
+        return when (mode) {
+            "sql_query" -> "sql"
+            "design_pattern" -> "patterns"
+            "system_design" -> "sysdesign"
+            else -> "algorithm"
+        }
+    }
+
+    private fun sanitizeSlug(raw: String, docId: Int): String {
+        val cleaned = raw.lowercase()
+            .replace(Regex("[^a-z0-9_-]+"), "-")
+            .trim('-')
+        return if (cleaned.isNotEmpty()) cleaned else "problem-$docId"
+    }
+
+    companion object {
+        private val ALLOWED_PILLARS = setOf("algorithm", "sql", "patterns", "sysdesign")
     }
 }

@@ -30,15 +30,9 @@ class AuditService(
         val parsedAction = parseAction(action)
         val parsedUid = parseUid(uid)
         val parsedLimit = parseLimit(limit)
-        val fetchLimit = if (parsedAction != null || parsedUid != null) MAX_FETCH_LIMIT else parsedLimit
 
-        val items = auditPort.listRecent(admin.domainId, fetchLimit)
-            .asSequence()
-            .filter { parsedAction == null || it.action == parsedAction }
-            .filter { parsedUid == null || it.actorUid == parsedUid }
-            .take(parsedLimit)
+        val items = auditPort.listRecent(admin.domainId, parsedAction, parsedUid, parsedLimit)
             .map { toDto(it) }
-            .toList()
 
         return AuditListResponse(items = items, limit = parsedLimit)
     }

@@ -120,6 +120,25 @@ open class PostgresIdentityRepository(
             .orElse(null)
     }
 
+    override fun findDisplayNamesByUids(domainId: String, uids: List<Long>): Map<Long, String> {
+        if (uids.isEmpty()) return emptyMap()
+        val out = linkedMapOf<Long, String>()
+        jdbc.sql(
+            """
+            SELECT uid, NULLIF(display_name, '') AS display_name
+            FROM identity.users
+            WHERE domain_id = :domainId
+              AND uid = ANY(:uids::BIGINT[])
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uids", uids.toTypedArray())
+            .query { rs, _ -> rs.getLong("uid") to rs.getString("display_name") }
+            .list()
+            .forEach { (uid, name) -> if (!name.isNullOrBlank()) out[uid] = name }
+        return out
+    }
+
     override fun findUserRoles(domainId: String, userId: UUID): Set<String>? {
         return jdbc.sql(
             """

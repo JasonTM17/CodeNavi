@@ -10,6 +10,7 @@ import vn.codenavi.app.CodeNaviServerApplication
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.game.api.GameApi
+import vn.codenavi.game.service.GameService
 import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
@@ -36,6 +37,7 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var submissionApi: SubmissionApi
     @Autowired private lateinit var judgingApi: JudgingApi
     @Autowired private lateinit var gameApi: GameApi
+    @Autowired private lateinit var gameService: GameService
 
     @Test
     fun `TC-37 lost-response replay succeeds even at user active cap and changed payload conflicts 409`() {
@@ -68,7 +70,10 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
 
         // Unauthorized draft level check BEFORE quota hold consumes 0 daily game quota (Phase 37/39).
         assertThatThrownBy {
-            gameApi.reserveRunAuthorized(domain, 77L, 88888, "88888", "z".repeat(64), dailyLimit = 1, includeDrafts = false, now = now)
+            gameService.reserveRun(
+                vn.codenavi.platform.domain.Principal(domain, vn.codenavi.platform.domain.UuidV7.generate(now), 77L, "u77", setOf("learner"), "cookie"),
+                vn.codenavi.game.dto.GameRunRequest(levelId = 88888, problemId = 88888, designDigest = "a".repeat(64)),
+            )
         }.isInstanceOf(vn.codenavi.platform.domain.NotFoundError::class.java)
         val holdsForUnauthorized = jdbc.sql("SELECT COUNT(*) FROM game.runs WHERE domain_id = :d AND uid = 77")
             .param("d", domain).query(Int::class.java).single()
@@ -214,10 +219,10 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
             vn.codenavi.submission.api.FinalizeRecordCommand(domain, sdSub.recordId, 1, rev1, "AC", BigDecimal("100.00"), 3, emptyMap(), emptyMap(), vnNextDay.plusSeconds(1)),
         )
         // Solution hint unlocked for level 41 caps its stars from 3 -> 1 without changing algorithm pillar.
-        gameApi.unlockHint(domain, 55L, 41, "41", 3, includeDrafts = false, now = vnNextDay)
+        gameApi.unlockHint(domain, 55L, "41", 3, now = vnNextDay)
 
-        val rebuilt1 = gameApi.rebuildProgression(domain, 55L)
-        val rebuilt2 = gameApi.rebuildProgression(domain, 55L)
+        val rebuilt1 = gameService.rebuildProgression(domain, 55L)
+        val rebuilt2 = gameService.rebuildProgression(domain, 55L)
         assertThat(rebuilt1).isEqualTo(rebuilt2)
         assertThat(rebuilt1.starsByPillar["algorithm"]).isEqualTo(3)
         assertThat(rebuilt1.starsByPillar["sysdesign"]).isEqualTo(1)
@@ -228,7 +233,7 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
         submissionApi.finalizeRecord(
             vn.codenavi.submission.api.FinalizeRecordCommand(domain, algoSub.recordId, gen2, rev2, "WA", BigDecimal.ZERO, 0, emptyMap(), emptyMap(), vnNextDay.plusSeconds(6)),
         )
-        val rebuiltAfter = gameApi.rebuildProgression(domain, 55L)
+        val rebuiltAfter = gameService.rebuildProgression(domain, 55L)
         assertThat(rebuiltAfter.starsByPillar["algorithm"]).isNull()
         assertThat(rebuiltAfter.starsByPillar["sysdesign"]).isEqualTo(1)
         assertThat(rebuiltAfter.totalStars).isEqualTo(1)

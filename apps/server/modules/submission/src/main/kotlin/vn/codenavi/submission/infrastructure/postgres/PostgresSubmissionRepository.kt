@@ -14,12 +14,20 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.postgres.AdvisoryLocks
 import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.AdmitSubmissionCommand
+import vn.codenavi.submission.api.ContestRecordReadPort
 import vn.codenavi.submission.api.ContestSubmissionChangedEvent
+import vn.codenavi.submission.api.ContestSubmissionRecord
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.FinalizedRecordResult
+import vn.codenavi.submission.api.GameRecordReadPort
+import vn.codenavi.submission.api.LeaderboardRecordReadPort
+import vn.codenavi.submission.api.PracticeSubmissionRecord
+import vn.codenavi.submission.api.ProblemBestStars
 import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.api.SubmissionCountReadPort
 import vn.codenavi.submission.api.SubmissionJudgeInput
 import vn.codenavi.submission.api.SubmissionSummaryView
+import vn.codenavi.submission.api.WeeklySubmissionStars
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
@@ -29,7 +37,7 @@ open class PostgresSubmissionRepository(
     private val jdbc: JdbcClient,
     private val objectMapper: ObjectMapper,
     private val eventPublisher: ApplicationEventPublisher? = null,
-) : SubmissionApi {
+) : SubmissionApi, ContestRecordReadPort, LeaderboardRecordReadPort, GameRecordReadPort, SubmissionCountReadPort {
 
     @Transactional
     override fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission {
@@ -621,6 +629,144 @@ open class PostgresSubmissionRepository(
             .param("now", Timestamp.from(now))
             .update()
         return batchId
+    }
+
+    override fun listContestRecords(domainId: String, contestId: UUID): List<ContestSubmissionRecord> {
+        return jdbc.sql(
+            """
+            SELECT id, uid, pid, verdict, score, created_at
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND contest_id = :contestId
+              AND lifecycle = 'finished'
+            ORDER BY created_at ASC, id ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .query { rs, _ ->
+                ContestSubmissionRecord(
+                    id = rs.getObject("id", UUID::class.java),
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    verdict = rs.getString("verdict"),
+                    score = rs.getBigDecimal("score"),
+                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    override fun listFinishedSubmits(domainId: String): List<PracticeSubmissionRecord> {
+        return jdbc.sql(
+            """
+            SELECT uid, pid, verdict, created_at
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+            ORDER BY created_at ASC, id ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .query { rs, _ ->
+                PracticeSubmissionRecord(
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    verdict = rs.getString("verdict"),
+                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    override fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int> {
+        val out = linkedMapOf<Int, Int>()
+        jdbc.sql(
+            """
+            SELECT pid, MAX(COALESCE(stars, 0))::INT AS best_stars
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+              AND verdict = 'AC'
+            GROUP BY pid
+            ORDER BY pid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query { rs, _ -> rs.getInt("pid") to rs.getInt("best_stars") }
+            .list()
+            .forEach { (pid, stars) -> out[pid] = stars }
+        return out
+    }
+
+    override fun bestStarsByPillarAndProblem(domainId: String, uid: Long): List<ProblemBestStars> {
+        return jdbc.sql(
+            """
+            SELECT pillar, pid, MAX(COALESCE(stars, 0))::INT AS best_stars
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+              AND verdict = 'AC'
+            GROUP BY pillar, pid
+            ORDER BY pillar ASC, pid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query { rs, _ ->
+                ProblemBestStars(
+                    pillar = rs.getString("pillar"),
+                    pid = rs.getInt("pid"),
+                    bestStars = rs.getInt("best_stars"),
+                )
+            }
+            .list()
+    }
+
+    override fun weeklyBestStars(domainId: String, weekStart: Instant, weekEnd: Instant): List<WeeklySubmissionStars> {
+        return jdbc.sql(
+            """
+            SELECT uid, pid, MAX(stars)::INT AS best_stars
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+              AND verdict = 'AC'
+              AND created_at >= :weekStart
+              AND created_at < :weekEnd
+              AND stars > 0
+            GROUP BY uid, pid
+            ORDER BY uid ASC, pid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("weekStart", Timestamp.from(weekStart))
+            .param("weekEnd", Timestamp.from(weekEnd))
+            .query { rs, _ ->
+                WeeklySubmissionStars(
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    bestStars = rs.getInt("best_stars"),
+                )
+            }
+            .list()
+    }
+
+    override fun countUserRecords(domainId: String, uid: Long): Int {
+        return jdbc.sql(
+            "SELECT COUNT(*) FROM submission.records WHERE domain_id = :domainId AND uid = :uid",
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query(Int::class.java)
+            .single()
     }
 
     private data class UpdatedRecord(

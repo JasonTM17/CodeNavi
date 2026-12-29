@@ -99,6 +99,76 @@ data class ContestSubmissionChangedEvent(
     val occurredAt: Instant,
 )
 
+/** Narrow projection of one finished contest submit record (uses idx_records_contest_scoreboard). */
+data class ContestSubmissionRecord(
+    val id: UUID,
+    val uid: Long,
+    val pid: Int,
+    val verdict: String?,
+    val score: BigDecimal?,
+    val createdAt: Instant,
+)
+
+/** Narrow projection of one finished submit record for the practice leaderboard. */
+data class PracticeSubmissionRecord(
+    val uid: Long,
+    val pid: Int,
+    val verdict: String?,
+    val createdAt: Instant,
+)
+
+/** Narrow projection of a learner's accepted best stars per pillar/problem for game progression. */
+data class ProblemBestStars(
+    val pillar: String,
+    val pid: Int,
+    val bestStars: Int,
+)
+
+/** Narrow projection of a learner's best accepted stars in a time window for the weekly board. */
+data class WeeklySubmissionStars(
+    val uid: Long,
+    val pid: Int,
+    val bestStars: Int,
+)
+
+/** Read-only query ports owned by the submission module so downstream modules never query submission.records directly. */
+interface ContestRecordReadPort {
+    fun listContestRecords(domainId: String, contestId: UUID): List<ContestSubmissionRecord>
+}
+
+interface LeaderboardRecordReadPort {
+    fun listFinishedSubmits(domainId: String): List<PracticeSubmissionRecord>
+}
+
+interface GameRecordReadPort {
+    fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int>
+    fun bestStarsByPillarAndProblem(domainId: String, uid: Long): List<ProblemBestStars>
+    fun weeklyBestStars(domainId: String, weekStart: Instant, weekEnd: Instant): List<WeeklySubmissionStars>
+}
+
+interface SubmissionCountReadPort {
+    fun countUserRecords(domainId: String, uid: Long): Int
+}
+
+/** Shared mode-to-runtime compatibility map used by both submission and game admission. */
+object SubmissionRuntimePolicy {
+    val ALGORITHM_MODES: Set<String> = setOf("stdin_stdout", "function", "class_sequence")
+    val MODE_RUNTIMES: Map<String, Set<String>> = mapOf(
+        "stdin_stdout" to setOf("cpp", "python", "java", "javascript"),
+        "function" to setOf("cpp", "python", "java", "javascript"),
+        "class_sequence" to setOf("cpp", "python", "java", "javascript"),
+        "sql_query" to setOf("postgresql", "mysql"),
+        "system_design" to setOf("sysdesign_sim"),
+        "design_pattern" to setOf("cpp", "python", "java", "javascript"),
+    )
+    val KNOWN_RUNTIMES: Set<String> = MODE_RUNTIMES.values.flatten().toSet()
+
+    fun isAllowed(mode: String, runtimeId: String): Boolean {
+        val allowed = MODE_RUNTIMES[mode] ?: return false
+        return runtimeId in allowed
+    }
+}
+
 interface SubmissionApi {
     fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null

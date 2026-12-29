@@ -119,7 +119,4 @@ interface JudgingApi {
 
     /** Pending plus leased judging tasks in this domain (active queue pressure indicator). */
     fun countActiveTasks(domainId: String): Int
-
-    /** Total submission records owned by one user in this domain. */
-    fun countUserRecords(domainId: String, uid: Long): Int
 }

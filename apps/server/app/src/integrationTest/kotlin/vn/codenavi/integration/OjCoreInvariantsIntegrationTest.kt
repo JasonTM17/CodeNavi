@@ -12,6 +12,7 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.contest.api.ContestApi
 import vn.codenavi.game.api.GameApi
+import vn.codenavi.game.service.GameService
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.FinalizeOutcome
@@ -43,6 +44,7 @@ class OjCoreInvariantsIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var submissionApi: SubmissionApi
     @Autowired private lateinit var judgingApi: JudgingApi
     @Autowired private lateinit var gameApi: GameApi
+    @Autowired private lateinit var gameService: GameService
     @Autowired private lateinit var contestApi: ContestApi
     @Autowired private lateinit var leaderboardApi: LeaderboardApi
     @Autowired private lateinit var auditPort: AuditPort
@@ -218,7 +220,10 @@ class OjCoreInvariantsIntegrationTest : Postgres17IntegrationSupport() {
 
         // Hint unlock rejects hidden/non-existent problem (Q7 fix).
         assertThatThrownBy {
-            gameApi.unlockHint(domain, 10L, 99999, "lvl-hidden", 1, includeDrafts = false, now = now)
+            gameService.unlockHint(
+                vn.codenavi.platform.domain.Principal(domain, vn.codenavi.platform.domain.UuidV7.generate(now), 10L, "u10", setOf("learner"), "cookie"),
+                vn.codenavi.game.dto.GameHintRequest(levelId = 99999, problemId = 99999, tier = "nudge"),
+            )
         }.isInstanceOf(NotFoundError::class.java)
     }
 

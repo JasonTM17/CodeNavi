@@ -6,33 +6,33 @@ Hợp đồng tổ chức mã nguồn cho backend Spring Boot: một module nghi
 
 ```text
 apps/server/
-  settings.gradle.kts              # platform, 10 modules, app, architecture-tests, contract-tests
+  settings.gradle.kts              # platform, 12 modules, app, architecture-tests, contract-tests
   build.gradle.kts                 # Kotlin 2.1.21, Spring Boot 3.4.5, JVM 21, ArchUnit 1.4.0
   gradle.properties / gradlew(.bat) / gradle/wrapper  # Gradle 8.14.3
   platform/                        # shared kernel: domain, http, postgres (không nghiệp vụ)
   modules/
-    audit/ authoring/ catalog/ contest/ game/
-    identity/ judging/ leaderboard/ submission/ tutor/
-      build.gradle.kts             # api(project(":platform")) + phụ thuộc module khai báo rõ
+    audit/ authoring/ catalog/ contest/ game/ identity/
+    judging/ leaderboard/ learning/ submission/ support/ tutor/
+      build.gradle.kts             # api(project(":platform")) + phụ thuộc module khai báo rõ (implementation)
       src/main/kotlin/vn/codenavi/<module>/
         api/                       # interface công khai + command/view/event dùng chéo
         domain/                    # policy thuần (không Spring/SQL/JDBC/servlet)
         service/                   # use case điều phối (khi cần)
         dto/                       # HTTP request/response DTO
-        controller/                # REST adapter Spring MVC
+        controller/                # REST adapter Spring MVC (learning/support chưa có)
         infrastructure/postgres/   # repository JDBC (JdbcClient) cài đặt interface api
       src/test/kotlin/vn/codenavi/<module>/   # unit test policy/repository
   app/
     src/main/kotlin/vn/codenavi/app/
       CodeNaviServerApplication.kt
-      config/                      # AppConfiguration (bean), SecurityConfig + SessionAndCsrfFilter
-      seed/ContentSeedService.kt   # seed 99 bài từ content/problems
-      support/LearningAndSupportService.kt  # tạm thời cho schema learning/support
+      config/                      # AppConfiguration, CatalogCacheInvalidationBus, DomainEventListeners, LearningSupportConfiguration, OutboxConfiguration, PublicRevisionReadAdapter, ReadWriteDataSourceConfig, SecretStartupValidator, SecurityConfig, WriteRateLimitFilter
+      seed/                        # ContentSeedService, LocalJudgeSeedConfiguration
+      support/LearningAndSupportService.kt  # facade @Deprecated bọc LearningService/SupportService
       system/                      # GlobalExceptionHandler, SystemController
-      worker/InternalJudgingWorkerController.kt  # HTTP bridge /internal/judging/*
+      worker/                      # InternalCertificationController, InternalJudgingWorkerController, JobV1WireCodec, JudgingRequeueScheduler, LocalJudgeWorkflow, OutboxDispatcher
     src/main/resources/
-      application.yml              # datasource, Flyway, Actuator, cổng; giá trị nhạy cảm lấy từ env
-      db/migration/V0001..V0013    # 13 migration Flyway bất biến
+      application.yml              # datasource, Flyway, Actuator, compression; profile dev|test|local tách riêng
+      db/migration/V0001..V0016    # 16 migration Flyway bất biến
     src/integrationTest/kotlin/vn/codenavi/integration/  # Testcontainers postgres:17-alpine
   architecture-tests/              # ArchUnit: biên module/layer, cấm JPA/Hibernate/Mongo
   contract-tests/                  # WebMvcTest + MockMvc, fixture digest parity
@@ -64,10 +64,12 @@ Không bắt buộc module nào cũng có đủ 6 thư mục ngay từ đầu; t
 | identity | có | — | có | có | có | có |
 | judging | có | có | có | có | có | có |
 | leaderboard | có | có | có | có | có | có |
+| learning | có | — | có | có | — | có |
 | submission | có | — | có | có | có | có |
+| support | có | có | có | có | — | có |
 | tutor | có | có | có | có | có | có |
 
-Ngoài module: `app/` chứa wiring, security, seed, system, support và worker bridge; `platform/` chứa shared kernel. Trạng thái trên là ảnh chụp tại thời điểm biên soạn — các phiên song song có thể đang tiếp tục bổ sung/hoàn thiện test nên hãy đối chiếu cây `src/main/kotlin` khi cần độ chính xác tuyệt đối.
+Ngoài module: `app/` chứa wiring, sự kiện/cache, bảo mật, seed, system, facade `@Deprecated` (`support/`), worker bridge và outbox dispatcher; `platform/` chứa shared kernel.
 
 ## 4. Hướng phụ thuộc
 
@@ -88,14 +90,14 @@ flowchart LR
     APP --> PLAT
 ```
 
-- Gradle dùng `java-library` visibility: `api(project(":platform"))` cho mọi module; phụ thuộc module khác chỉ ở module tiêu thụ và ở mức tối thiểu (`authoring → audit`; `contest → audit, leaderboard` mức `implementation`; `judging → submission`; `game → catalog, submission`; `submission → catalog` mức `implementation` cho `ProblemReadPort`; `app → tất cả`). Ngoài khai báo Gradle, repository `game`/`judging`/`leaderboard` còn đọc SQL trực tiếp một số bảng chéo schema — xem nợ ranh giới trong [modules/README.md](../../apps/server/modules/README.md).
-- `architecture-tests` (`ArchitectureBoundaryTest.kt`) chặn: `domain` dùng Spring/SQL/JDBC/jOOQ/servlet; `controller` chạm `infrastructure`/`repository`; JPA/Hibernate/MongoDB xuất hiện trên classpath; vòng lặp giữa các package gốc `vn.codenavi.<module>`; class ngoài module gọi `infrastructure`/`repository`/`service`/`controller` của module khác (chỉ riêng `app` được wiring).
-- Không có giao tiếp đồng bộ trực tiếp giữa controller hai module; tích hợp chéo đi qua port trong `api` do `app` tiêm bean. Sự kiện bất đồng bộ dùng transactional outbox (`submission.outbox_events`) và bảng idempotent `platform.processed_events`.
+- Gradle dùng `java-library` visibility: `api(project(":platform"))` cho mọi module; phụ thuộc chéo giữa module dùng `implementation(...)` ở mức tối thiểu (`authoring → audit, catalog`; `contest → audit, leaderboard`; `game → catalog, identity, leaderboard, submission`; `judging → submission`; `leaderboard → catalog, identity, submission`; `submission → catalog`; `app → tất cả`). Toàn bộ truy vấn SQL chéo schema cũ trong `modules/` và `ContentSeedService.kt` đã được loại bỏ.
+- `architecture-tests` (`ArchitectureBoundaryTest.kt` và `ModuleFolderStructureTest.kt`, không còn baseline tạm) chặn: `domain` dùng Spring/SQL/JDBC/jOOQ/servlet; `controller` chạm `infrastructure`/`repository`; JPA/Hibernate/MongoDB xuất hiện trên classpath; vòng lặp giữa các package gốc `vn.codenavi.<module>`; class ngoài module gọi `infrastructure`/`repository`/`service`/`controller`/`domain`/`dto` của module khác (chỉ riêng `app` được wiring); và truy vấn SQL chéo schema ngoài `platform`.
+- Không có giao tiếp đồng bộ trực tiếp giữa controller hai module; tích hợp chéo đi qua port trong `api` do `app` tiêm bean. Sự kiện bất đồng bộ dùng transactional outbox (`submission.outbox_events`) do `OutboxDispatcher` tiêu thụ và ghi idempotent vào `platform.processed_events`.
 
 ## 5. Hợp đồng database & migration
 
-- 13 schema (`identity`, `catalog`, `authoring`, `submission`, `judging`, `game`, `contest`, `leaderboard`, `audit`, `learning`, `support`, `tutor`, `platform`) và 42 bảng tạo bởi `V0001`–`V0013`; khóa ngoại chỉ trong một schema.
-- Migration bất biến: không sửa file đã phát hành; thay đổi mới thêm `V0014__...sql`. Flyway chạy `validate-on-migrate=true`, `out-of-order=false`, `locations=classpath:db/migration`.
+- 13 schema (`identity`, `catalog`, `authoring`, `submission`, `judging`, `game`, `contest`, `leaderboard`, `audit`, `learning`, `support`, `tutor`, `platform`) và **44 bảng logic (49 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** tạo bởi **16 migration `V0001`–`V0016`**; khóa ngoại chỉ trong một schema.
+- Migration bất biến: không sửa file đã phát hành; thay đổi mới thêm `V0017__...sql`. Flyway chạy `validate-on-migrate=true`, `out-of-order=false`, `locations=classpath:db/migration`.
 - Không dùng JPA/Hibernate/`ddl-auto`; không có trigger tự sinh schema ngoài Flyway. SQL tường minh trong repository; transaction qua `@Transactional` của Spring, khóa advisory chỉ `pg_advisory_xact_lock`.
 - Quyền DB theo V0013: `record_private_results` bị `REVOKE` khỏi role công khai, `audit.events` bị thu hồi `UPDATE/DELETE/TRUNCATE`.
 

@@ -1,6 +1,6 @@
 dependencies {
     api(project(":platform"))
-    api(project(":modules:audit"))
+    implementation(project(":modules:audit"))
     implementation(project(":modules:catalog"))
     implementation("org.springframework:spring-jdbc")
     implementation("org.springframework:spring-tx")

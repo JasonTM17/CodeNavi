@@ -21,6 +21,8 @@ allprojects {
 }
 
 subprojects {
+    if (childProjects.isNotEmpty()) return@subprojects
+
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     extensions.configure<JavaPluginExtension> {

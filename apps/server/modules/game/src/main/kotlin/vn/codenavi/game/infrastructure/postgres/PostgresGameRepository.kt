@@ -2,14 +2,9 @@ package vn.codenavi.game.infrastructure.postgres
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
-import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.api.GameHintRow
-import vn.codenavi.game.api.RebuiltProgression
 import vn.codenavi.game.api.RunHoldRow
-import vn.codenavi.game.api.WeeklyBestRow
-import vn.codenavi.game.api.WeeklyStandingRow
-import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.RateLimitedError
 import vn.codenavi.platform.domain.VietnamTime
 import vn.codenavi.platform.postgres.AdvisoryLocks
@@ -22,7 +17,6 @@ import java.util.UUID
 
 open class PostgresGameRepository(
     private val jdbc: JdbcClient,
-    private val problemReadPort: ProblemReadPort,
     private val submissionApi: SubmissionApi,
 ) : GameApi {
 
@@ -95,23 +89,6 @@ open class PostgresGameRepository(
                 )
             }
             .single()
-    }
-
-    @Transactional
-    override fun reserveRunAuthorized(
-        domainId: String,
-        uid: Long,
-        problemDocId: Int,
-        levelId: String,
-        designDigest: String,
-        dailyLimit: Int,
-        includeDrafts: Boolean,
-        now: Instant,
-    ): RunHoldRow {
-        if (!problemReadPort.isAccessible(domainId, problemDocId, includeDrafts)) {
-            throw NotFoundError("PROBLEM_NOT_FOUND")
-        }
-        return reserveRun(domainId, uid, levelId, designDigest, dailyLimit, now)
     }
 
     override fun commitRunHold(
@@ -220,83 +197,6 @@ open class PostgresGameRepository(
             .list()
     }
 
-    override fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int> {
-        val out = linkedMapOf<Int, Int>()
-        jdbc.sql(
-            """
-            SELECT pid, MAX(COALESCE(stars, 0))::INT AS best_stars
-            FROM submission.records
-            WHERE domain_id = :domainId
-              AND uid = :uid
-              AND purpose = 'submit'
-              AND lifecycle = 'finished'
-              AND verdict = 'AC'
-            GROUP BY pid
-            ORDER BY pid ASC
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("uid", uid)
-            .query { rs, _ -> rs.getInt("pid") to rs.getInt("best_stars") }
-            .list()
-            .forEach { (pid, stars) -> out[pid] = stars }
-        return out
-    }
-
-    override fun weeklyBestRows(domainId: String, weekStart: Instant, weekEnd: Instant): List<WeeklyBestRow> {
-        return jdbc.sql(
-            """
-            WITH best_per_level AS (
-                SELECT r.uid, r.pid, MAX(r.stars)::INT AS best_stars
-                FROM submission.records r
-                WHERE r.domain_id = :domainId
-                  AND r.purpose = 'submit'
-                  AND r.lifecycle = 'finished'
-                  AND r.created_at >= :weekStart
-                  AND r.created_at < :weekEnd
-                  AND r.stars > 0
-                GROUP BY r.uid, r.pid
-            )
-            SELECT uid, pid, best_stars
-            FROM best_per_level
-            ORDER BY uid ASC, pid ASC
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("weekStart", Timestamp.from(weekStart))
-            .param("weekEnd", Timestamp.from(weekEnd))
-            .query { rs, _ ->
-                WeeklyBestRow(
-                    uid = rs.getLong("uid"),
-                    pid = rs.getInt("pid"),
-                    bestStars = rs.getInt("best_stars"),
-                )
-            }
-            .list()
-    }
-
-    override fun displayNames(domainId: String, uids: List<Long>): Map<Long, String> {
-        if (uids.isEmpty()) return emptyMap()
-        val out = linkedMapOf<Long, String>()
-        jdbc.sql(
-            """
-            SELECT u.uid,
-                   COALESCE(NULLIF(p.summary->>'displayName', ''), NULLIF(u.display_name, '')) AS display_name
-            FROM identity.users u
-            LEFT JOIN leaderboard.user_profiles p
-              ON p.domain_id = u.domain_id AND p.uid = u.uid
-            WHERE u.domain_id = :domainId
-              AND u.uid = ANY(:uids::BIGINT[])
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("uids", uids.toTypedArray())
-            .query { rs, _ -> rs.getLong("uid") to rs.getString("display_name") }
-            .list()
-            .forEach { (uid, name) -> if (!name.isNullOrBlank()) out[uid] = name }
-        return out
-    }
-
     /**
      * Uses fixed idx_game_runs_unsettled (WHERE settled = FALSE) to catch crashed holds even when refs > 0.
      * Reconciles record_id before deleting to prevent Q4 budget loss.
@@ -350,21 +250,13 @@ open class PostgresGameRepository(
         return deleted
     }
 
-    /**
-     * Enforces authorizeProblem BEFORE unlocking a hint (fixes Q7 vulnerability).
-     */
     override fun unlockHint(
         domainId: String,
         uid: Long,
-        problemDocId: Int,
         levelId: String,
         tier: Int,
-        includeDrafts: Boolean,
         now: Instant,
     ): Boolean {
-        if (!problemReadPort.isAccessible(domainId, problemDocId, includeDrafts)) {
-            throw NotFoundError("PROBLEM_NOT_FOUND")
-        }
         val inserted = jdbc.sql(
             """
             INSERT INTO game.hint_unlocks (domain_id, uid, level_id, tier, unlocked_at)
@@ -381,72 +273,8 @@ open class PostgresGameRepository(
         return inserted == 1
     }
 
-    override fun weeklyBoard(domainId: String, bossPids: List<Int>, limit: Int, now: Instant): List<WeeklyStandingRow> {
-        val window = VietnamTime.isoWeekWindowOf(now)
-        val bossArray = bossPids.toTypedArray()
+    override fun findSolutionHintLevelIds(domainId: String, uid: Long): Set<String> {
         return jdbc.sql(
-            """
-            WITH best_per_level AS (
-                SELECT r.uid, r.pid, MAX(r.stars) AS best_stars
-                FROM submission.records r
-                WHERE r.domain_id = :domainId
-                  AND r.purpose = 'submit'
-                  AND r.lifecycle = 'finished'
-                  AND r.created_at >= :weekStart
-                  AND r.created_at < :weekEnd
-                  AND r.stars > 0
-                GROUP BY r.uid, r.pid
-            )
-            SELECT uid,
-                   SUM(best_stars + CASE WHEN pid = ANY(:bossPids::INT[]) THEN 2 ELSE 0 END)::INT AS weekly_score,
-                   COUNT(*)::INT AS cleared_levels
-            FROM best_per_level
-            GROUP BY uid
-            ORDER BY weekly_score DESC, cleared_levels DESC, uid ASC
-            LIMIT :limit
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("weekStart", Timestamp.from(window.weekStartUtc))
-            .param("weekEnd", Timestamp.from(window.weekEndUtc))
-            .param("bossPids", bossArray)
-            .param("limit", limit.coerceIn(1, 100))
-            .query { rs, _ ->
-                WeeklyStandingRow(
-                    uid = rs.getLong("uid"),
-                    weeklyScore = rs.getInt("weekly_score"),
-                    clearedLevels = rs.getInt("cleared_levels"),
-                )
-            }
-            .list()
-    }
-
-    /**
-     * Rebuilds deterministic per-pillar progression from authoritative finished
-     * submission records (max stars per pid, capped at 1 if solution hint unlocked).
-     * Replaying or rejudging AC -> WA replaces prior contribution with zero drift (TC-39).
-     */
-    override fun rebuildProgression(domainId: String, uid: Long): RebuiltProgression {
-        data class Row(val pillar: String, val pid: Int, val bestStars: Int)
-        val rows = jdbc.sql(
-            """
-            SELECT pillar, pid, MAX(COALESCE(stars, 0))::INT AS best_stars
-            FROM submission.records
-            WHERE domain_id = :domainId
-              AND uid = :uid
-              AND purpose = 'submit'
-              AND lifecycle = 'finished'
-              AND verdict = 'AC'
-            GROUP BY pillar, pid
-            ORDER BY pillar ASC, pid ASC
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("uid", uid)
-            .query { rs, _ -> Row(rs.getString("pillar"), rs.getInt("pid"), rs.getInt("best_stars")) }
-            .list()
-
-        val solutionHintLevels = jdbc.sql(
             """
             SELECT level_id FROM game.hint_unlocks
             WHERE domain_id = :domainId AND uid = :uid AND tier >= 3
@@ -457,27 +285,6 @@ open class PostgresGameRepository(
             .query(String::class.java)
             .list()
             .toSet()
-
-        val starsByPillar = linkedMapOf<String, Int>()
-        val clearedByPillar = linkedMapOf<String, MutableSet<Int>>()
-        var totalStars = 0
-        for (row in rows) {
-            val effective = if (row.pid.toString() in solutionHintLevels || "lvl-${row.pid}" in solutionHintLevels) {
-                minOf(row.bestStars, 1)
-            } else {
-                row.bestStars
-            }
-            starsByPillar[row.pillar] = (starsByPillar[row.pillar] ?: 0) + effective
-            clearedByPillar.getOrPut(row.pillar) { linkedSetOf() }.add(row.pid)
-            totalStars += effective
-        }
-        return RebuiltProgression(
-            domainId = domainId,
-            uid = uid,
-            totalStars = totalStars,
-            starsByPillar = starsByPillar,
-            clearedByPillar = clearedByPillar,
-        )
     }
 
     private data class CandidateHold(

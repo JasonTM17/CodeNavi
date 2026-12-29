@@ -39,7 +39,7 @@ class ContentSeedService(
             Triple("system-design", "sysdesign", "problem.json"),
         )
 
-        var docId = 1
+        var nextDocId = 1
         val counts = linkedMapOf<String, Int>()
         for ((folder, pillar, manifestName) in pillarDirs) {
             val dir = problemsRoot.resolve(folder)
@@ -59,20 +59,10 @@ class ContentSeedService(
                 val difficulty = tree.path("difficulty").asText("medium")
                 val tags = tree.path("tags").mapNotNull { it.asText(null) }
                 val digest = CryptoDigest.sha256Hex(raw)
+                val docId = resolveStableDocId(tree, nextDocId)
+                nextDocId = maxOf(nextDocId, docId + 1)
 
-                val existingRev = jdbc.sql(
-                    """
-                    SELECT r.id FROM authoring.revisions r
-                    WHERE r.domain_id = :domainId AND r.problem_id = :pid AND r.content_digest = :digest
-                    LIMIT 1
-                    """.trimIndent(),
-                )
-                    .param("domainId", domainId)
-                    .param("pid", docId)
-                    .param("digest", digest)
-                    .query(java.util.UUID::class.java)
-                    .optional()
-                    .orElse(null)
+                val existingRev = authoringApi.findRevisionIdByDigest(domainId, docId, digest)
 
                 val revId = existingRev ?: authoringApi.createRevision(
                     domainId = domainId,
@@ -120,7 +110,6 @@ class ContentSeedService(
                     ),
                     now,
                 )
-                docId++
                 pillarCount++
             }
             counts[pillar] = pillarCount
@@ -143,5 +132,17 @@ class ContentSeedService(
             .update()
 
         return ContentSeedSummary(problemsSeeded = total, byPillar = counts)
+    }
+
+    private fun resolveStableDocId(tree: com.fasterxml.jackson.databind.JsonNode, fallback: Int): Int {
+        val declared = tree.path("id")
+        if (declared.isIntegralNumber && declared.canConvertToInt() && declared.asInt() > 0) {
+            return declared.asInt()
+        }
+        val legacyDocId = tree.path("docId")
+        if (legacyDocId.isIntegralNumber && legacyDocId.canConvertToInt() && legacyDocId.asInt() > 0) {
+            return legacyDocId.asInt()
+        }
+        return fallback
     }
 }

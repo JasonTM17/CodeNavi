@@ -14,4 +14,13 @@ class AuditHashChainTest {
         assertThat(h1).isEqualTo(h2).hasSize(64)
         assertThat(hTampered).isNotEqualTo(h1)
     }
+
+    @Test
+    fun `hash chain truncates nanoseconds to PostgreSQL microsecond precision`() {
+        val withNanos = Instant.parse("2027-01-04T03:00:00.123456789Z")
+        val withMicros = Instant.parse("2027-01-04T03:00:00.123456Z")
+        val hNanos = AuditHashChain.computeHash(null, "default", 1L, "admin", "problem.publish", "problem", "10", withNanos, emptyMap())
+        val hMicros = AuditHashChain.computeHash(null, "default", 1L, "admin", "problem.publish", "problem", "10", withMicros, emptyMap())
+        assertThat(hNanos).isEqualTo(hMicros)
+    }
 }

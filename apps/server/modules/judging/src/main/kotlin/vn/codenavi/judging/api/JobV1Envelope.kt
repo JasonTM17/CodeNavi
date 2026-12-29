@@ -257,7 +257,9 @@ object JobV1EnvelopeAdapter {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "pillar")
         }
         if (job.purpose !in VALID_PURPOSES) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "purpose")
-        if (job.runtimeId !in VALID_RUNTIMES) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "runtimeId")
+        val allowedRuntimes = MODE_RUNTIMES[job.mode]
+            ?: return JobV1ValidationResult.Err(ERR_UNKNOWN_MODE, "mode")
+        if (job.runtimeId !in allowedRuntimes) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "runtimeId")
         if (job.revisionId.isEmpty() || job.revisionId.length > 128 || !RE_REVISION_ID.matches(job.revisionId)) {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "revisionId")
         }

@@ -161,6 +161,9 @@ open class PostgresTutorRepository(
         estimatedMaxUsd: BigDecimal,
         now: Instant,
     ): Boolean {
+        require(estimatedMaxUsd > BigDecimal.ZERO) {
+            "estimatedMaxUsd must be strictly positive, got $estimatedMaxUsd"
+        }
         val insertedLedger = jdbc.sql(
             """
             INSERT INTO tutor.usage_ledger (

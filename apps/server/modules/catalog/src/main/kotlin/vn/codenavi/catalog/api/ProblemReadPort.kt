@@ -96,6 +96,7 @@ interface ProblemReadPort {
     fun setBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant)
     fun isBookmarked(domainId: String, docId: Int, uid: Long): Boolean
     fun upsertFromSeed(command: SeedProblemCommand, now: Instant)
+    fun listPublishedDocIds(domainId: String): Set<Int> = emptySet()
     fun updatePublicationState(
         domainId: String,
         docId: Int,
@@ -103,4 +104,11 @@ interface ProblemReadPort {
         visibility: String,
         now: Instant,
     ): Int = 0
+    fun upsertPublishedFromAuthoring(
+        domainId: String,
+        docId: Int,
+        activeRevisionId: UUID,
+        manifest: Map<String, Any?>,
+        now: Instant,
+    ): Int = updatePublicationState(domainId, docId, activeRevisionId, "published", now)
 }

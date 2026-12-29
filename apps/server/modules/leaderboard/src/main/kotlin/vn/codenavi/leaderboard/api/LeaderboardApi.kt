@@ -41,6 +41,54 @@ data class PracticeRecordRow(
     val createdAt: Instant,
 )
 
+/** API-level contest standings projection contract so contest module never imports leaderboard.domain. */
+data class ContestProjectionRequest(
+    val contestId: UUID,
+    val startAt: Instant,
+    val freezeAt: Instant?,
+    val endAt: Instant,
+    val problemIds: List<Int>,
+    val penaltyMinutes: Int,
+    val scoringMode: String = "acm",
+)
+
+data class ContestRegistrationEntry(
+    val uid: Long,
+    val joinedAt: Instant,
+)
+
+data class ContestRecordEntry(
+    val recordId: UUID,
+    val uid: Long,
+    val pid: Int,
+    val verdict: String?,
+    val score: BigDecimal?,
+    val createdAt: Instant,
+    val purpose: String = "submit",
+    val lifecycle: String = "finished",
+)
+
+data class ProjectedStandingEntry(
+    val rank: Int,
+    val uid: Long,
+    val solvedCount: Int,
+    val totalScore: BigDecimal,
+    val penaltySec: Long,
+    val lastAcAt: Instant?,
+    val attempts: Int,
+    val detail: Map<String, Any?>,
+)
+
+/** Port for computing deterministic contest standings without exposing leaderboard.domain types. */
+interface ContestStandingsPort {
+    fun project(
+        request: ContestProjectionRequest,
+        registrations: List<ContestRegistrationEntry>,
+        records: List<ContestRecordEntry>,
+        cutoffAt: Instant,
+    ): List<ProjectedStandingEntry>
+}
+
 interface LeaderboardApi {
     fun upsertStanding(
         domainId: String,
@@ -82,4 +130,7 @@ interface LeaderboardApi {
 
     /** Display names keyed by uid; users without a public name are absent. */
     fun profileDisplayNames(domainId: String, uids: List<Long>): Map<Long, String>
+
+    /** Display-name overrides stored strictly inside leaderboard.user_profiles. */
+    fun findProfileDisplayNameOverrides(domainId: String, uids: List<Long>): Map<Long, String> = emptyMap()
 }

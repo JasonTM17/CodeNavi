@@ -4,12 +4,25 @@ import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
+import vn.codenavi.catalog.api.ProblemReadPort
+import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.leaderboard.api.ContestProjectionRequest
+import vn.codenavi.leaderboard.api.ContestRecordEntry
 import vn.codenavi.leaderboard.api.ContestRecordRow
+import vn.codenavi.leaderboard.api.ContestRegistrationEntry
+import vn.codenavi.leaderboard.api.ContestStandingsPort
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.leaderboard.api.PracticeRecordRow
+import vn.codenavi.leaderboard.api.ProjectedStandingEntry
 import vn.codenavi.leaderboard.api.StandingRow
 import vn.codenavi.leaderboard.api.StandingWriteRow
+import vn.codenavi.leaderboard.domain.ContestProjectionSpec
+import vn.codenavi.leaderboard.domain.ContestRecordInput
+import vn.codenavi.leaderboard.domain.ContestRegistrationInput
+import vn.codenavi.leaderboard.domain.ContestStandingsProjection
 import vn.codenavi.platform.postgres.AdvisoryLocks
+import vn.codenavi.submission.api.ContestRecordReadPort
+import vn.codenavi.submission.api.LeaderboardRecordReadPort
 import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.Instant
@@ -18,7 +31,11 @@ import java.util.UUID
 open class PostgresLeaderboardRepository(
     private val jdbc: JdbcClient,
     private val objectMapper: ObjectMapper = ObjectMapper(),
-) : LeaderboardApi {
+    private val contestRecordReadPort: ContestRecordReadPort? = null,
+    private val leaderboardRecordReadPort: LeaderboardRecordReadPort? = null,
+    private val problemReadPort: ProblemReadPort? = null,
+    private val identityApi: IdentityApi? = null,
+) : LeaderboardApi, ContestStandingsPort {
     private val detailType = object : TypeReference<Map<String, Any?>>() {}
 
     override fun upsertStanding(
@@ -105,30 +122,63 @@ open class PostgresLeaderboardRepository(
     }
 
     override fun listContestRecords(domainId: String, contestId: UUID): List<ContestRecordRow> {
-        return jdbc.sql(
-            """
-            SELECT id, uid, pid, verdict, score, created_at
-            FROM submission.records
-            WHERE domain_id = :domainId
-              AND purpose = 'submit'
-              AND contest_id = :contestId
-              AND lifecycle = 'finished'
-            ORDER BY created_at ASC, id ASC
-            """.trimIndent(),
+        val port = contestRecordReadPort
+            ?: error("ContestRecordReadPort is not wired into PostgresLeaderboardRepository")
+        return port.listContestRecords(domainId, contestId).map {
+            ContestRecordRow(
+                id = it.id,
+                uid = it.uid,
+                pid = it.pid,
+                verdict = it.verdict,
+                score = it.score,
+                createdAt = it.createdAt,
+            )
+        }
+    }
+
+    override fun project(
+        request: ContestProjectionRequest,
+        registrations: List<ContestRegistrationEntry>,
+        records: List<ContestRecordEntry>,
+        cutoffAt: Instant,
+    ): List<ProjectedStandingEntry> {
+        val spec = ContestProjectionSpec(
+            contestId = request.contestId,
+            startAt = request.startAt,
+            freezeAt = request.freezeAt,
+            endAt = request.endAt,
+            problemIds = request.problemIds,
+            penaltyMinutes = request.penaltyMinutes,
+            scoringMode = request.scoringMode,
         )
-            .param("domainId", domainId)
-            .param("contestId", contestId)
-            .query { rs, _ ->
-                ContestRecordRow(
-                    id = rs.getObject("id", UUID::class.java),
-                    uid = rs.getLong("uid"),
-                    pid = rs.getInt("pid"),
-                    verdict = rs.getString("verdict"),
-                    score = rs.getBigDecimal("score"),
-                    createdAt = rs.getTimestamp("created_at").toInstant(),
+        return ContestStandingsProjection.compute(
+            spec = spec,
+            registrations = registrations.map { ContestRegistrationInput(it.uid, it.joinedAt) },
+            records = records.map {
+                ContestRecordInput(
+                    recordId = it.recordId,
+                    uid = it.uid,
+                    pid = it.pid,
+                    verdict = it.verdict,
+                    score = it.score,
+                    createdAt = it.createdAt,
+                    purpose = it.purpose,
+                    lifecycle = it.lifecycle,
                 )
-            }
-            .list()
+            },
+            cutoffAt = cutoffAt,
+        ).map {
+            ProjectedStandingEntry(
+                rank = it.rank,
+                uid = it.uid,
+                solvedCount = it.solvedCount,
+                totalScore = it.totalScore,
+                penaltySec = it.penaltySec,
+                lastAcAt = it.lastAcAt,
+                attempts = it.attempts,
+                detail = it.detail,
+            )
+        }
     }
 
     @Transactional
@@ -207,42 +257,33 @@ open class PostgresLeaderboardRepository(
     }
 
     override fun listPracticeRecords(domainId: String): List<PracticeRecordRow> {
-        return jdbc.sql(
-            """
-            SELECT r.uid, r.pid, r.verdict, r.created_at
-            FROM submission.records r
-            JOIN catalog.problems p
-              ON p.domain_id = r.domain_id AND p.doc_id = r.pid AND p.visibility = 'published'
-            WHERE r.domain_id = :domainId
-              AND r.purpose = 'submit'
-              AND r.lifecycle = 'finished'
-            ORDER BY r.created_at ASC, r.id ASC
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .query { rs, _ ->
+        val recordsPort = leaderboardRecordReadPort
+            ?: error("LeaderboardRecordReadPort is not wired into PostgresLeaderboardRepository")
+        val catalogPort = problemReadPort
+            ?: error("ProblemReadPort is not wired into PostgresLeaderboardRepository")
+        val publishedIds = catalogPort.listPublishedDocIds(domainId)
+        if (publishedIds.isEmpty()) return emptyList()
+        return recordsPort.listFinishedSubmits(domainId)
+            .filter { it.pid in publishedIds }
+            .map {
                 PracticeRecordRow(
-                    uid = rs.getLong("uid"),
-                    pid = rs.getInt("pid"),
-                    verdict = rs.getString("verdict"),
-                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                    uid = it.uid,
+                    pid = it.pid,
+                    verdict = it.verdict,
+                    createdAt = it.createdAt,
                 )
             }
-            .list()
     }
 
-    override fun profileDisplayNames(domainId: String, uids: List<Long>): Map<Long, String> {
+    override fun findProfileDisplayNameOverrides(domainId: String, uids: List<Long>): Map<Long, String> {
         if (uids.isEmpty()) return emptyMap()
         val out = linkedMapOf<Long, String>()
         jdbc.sql(
             """
-            SELECT u.uid,
-                   COALESCE(NULLIF(p.summary->>'displayName', ''), NULLIF(u.display_name, '')) AS display_name
-            FROM identity.users u
-            LEFT JOIN leaderboard.user_profiles p
-              ON p.domain_id = u.domain_id AND p.uid = u.uid
-            WHERE u.domain_id = :domainId
-              AND u.uid = ANY(:uids::BIGINT[])
+            SELECT uid, NULLIF(summary->>'displayName', '') AS display_name
+            FROM leaderboard.user_profiles
+            WHERE domain_id = :domainId
+              AND uid = ANY(:uids::BIGINT[])
             """.trimIndent(),
         )
             .param("domainId", domainId)
@@ -250,6 +291,20 @@ open class PostgresLeaderboardRepository(
             .query { rs, _ -> rs.getLong("uid") to rs.getString("display_name") }
             .list()
             .forEach { (uid, name) -> if (!name.isNullOrBlank()) out[uid] = name }
+        return out
+    }
+
+    override fun profileDisplayNames(domainId: String, uids: List<Long>): Map<Long, String> {
+        if (uids.isEmpty()) return emptyMap()
+        val idApi = identityApi ?: error("IdentityApi is not wired into PostgresLeaderboardRepository")
+        val base = idApi.findDisplayNamesByUids(domainId, uids)
+        val overrides = findProfileDisplayNameOverrides(domainId, uids)
+        val out = linkedMapOf<Long, String>()
+        for (uid in uids) {
+            val resolved = overrides[uid]?.takeIf { it.isNotBlank() }
+                ?: base[uid]?.takeIf { it.isNotBlank() }
+            if (resolved != null) out[uid] = resolved
+        }
         return out
     }
 }
