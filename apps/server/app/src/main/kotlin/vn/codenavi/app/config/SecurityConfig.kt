@@ -46,9 +46,10 @@ class SecurityConfig {
                 headers.contentTypeOptions { }
             }
             .addFilterBefore(RequestIdFilter(), UsernamePasswordAuthenticationFilter::class.java)
+            .addFilterAfter(AntiAiSecurityHeadersFilter(), RequestIdFilter::class.java)
             .addFilterAfter(
                 SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus),
-                RequestIdFilter::class.java,
+                AntiAiSecurityHeadersFilter::class.java,
             )
             .addFilterAfter(
                 WriteRateLimitFilter(

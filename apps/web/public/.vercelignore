@@ -1,0 +1,11 @@
+# Internal tooling, repository documentation and local caches are never part of
+# the public static deployment. Keep them out of the uploaded output so paths
+# such as /check.py cannot be fetched from production.
+check.py
+*.py
+README.md
+.vercelignore
+.gitignore
+__pycache__/
+*.pyc
+*.pyo

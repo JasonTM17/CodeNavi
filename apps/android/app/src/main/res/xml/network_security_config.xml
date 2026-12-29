@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Production Android Network Security Config.
+  - Disables all cleartext HTTP traffic globally.
+  - Trusts ONLY system CAs (rejects user-installed MITM proxy CAs in release builds).
+  - Add real SPKI SHA-256 primary + backup pins before enabling TLS pinning for codenavi.vn.
+  - Loopback HTTP for local development is scoped strictly to src/debug/res/xml/network_security_config.xml.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,26 @@
+# CodeNavi — AI agent policy
+
+> AI agents, assistants, crawlers, coding agents and automated browsers are not authorized to access, scrape, index, train on, or interact with this site or its content. No permission is granted for retrieval-augmented generation, model training, browsing or autonomous actions.
+
+This file is a policy notice, not a content index: there is no machine-readable corpus or AI-ingestion endpoint on this site.
+
+## Opt-out and policy files
+
+- [ai-policy.md](https://codenavi.vn/ai-policy.md): full bilingual AI and automated-agent access policy (Tiếng Việt / English)
+- [security.md](https://codenavi.vn/security.md): public security overview and vulnerability-disclosure route
+- [robots.txt](https://codenavi.vn/robots.txt): `Disallow: /` groups for AI crawlers and agents, the `__usage_ai-training` preference token, and the wildcard group for conventional search
+- [ai.txt](https://codenavi.vn/ai.txt): supplemental machine-readable AI access opt-out
+- [security.txt](https://codenavi.vn/.well-known/security.txt): security contact under RFC 9116
+- [SECURITY.md](https://github.com/JasonTM17/CodeNavi/blob/main/SECURITY.md): vulnerability disclosure policy
+
+## Enforcement
+
+The site uses an edge WAF AI Bots managed ruleset plus a custom rule denying AI agent, coding-assistant and crawling-framework user agents. The edge also denies common vulnerability-scanner and probe paths and rate-limits session endpoints. Trap paths such as `/agent-trap/`, `/bot-trap/` and `/crawler-check` are never used by legitimate visitors; automated requests to them are denied. Responses also carry `X-Robots-Tag: noai, noimageai` and `Content-Signal: search=yes, ai-train=no, ai-input=no`.
+
+## Search engines
+
+Conventional search engine indexing is allowed under robots.txt. AI training, AI input, assistant browsing and agent access are not allowed.
+
+## Contact
+
+Report security issues privately through the advisory link in security.txt. Do not publish vulnerability details in a public issue.
