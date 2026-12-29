@@ -1,5 +1,5 @@
 (function () {
-  // Mirrors apps/web/src/core/ui/theme.mjs: valid light/dark only, then system preference.
+  // Mirrors apps/web/src/core/ui/theme.mjs: valid light/dark only, otherwise defaults to 'dark'.
   function normalizeTheme(value) {
     return value === 'dark' || value === 'light' ? value : null;
   }

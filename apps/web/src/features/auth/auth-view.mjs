@@ -482,7 +482,6 @@ export function renderAuthView(main) {
         const accountHead = el('header', { class: 'cn-auth-account-head' }, [
             el('span', { class: 'cn-auth-avatar', 'aria-hidden': 'true', text: initials }),
             el('div', { class: 'cn-auth-account-identity' }, [
-                el('p', { class: 'cn-auth-eyebrow', text: t('Tài khoản CodeNavi', 'CodeNavi account') }),
                 el('h2', { class: 'cn-auth-heading', text: user.name }),
                 el('p', { class: 'cn-auth-sub', text: t('Tài khoản đang đăng nhập.', 'This account is signed in.') }),
             ]),

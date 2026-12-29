@@ -7,8 +7,8 @@
 
 :root {
     /* Runtime-measured phone game shell offset; JS stamps the live .cn-topbar
-       height on the level section. 147px matches the phone site topbar. */
-    --cn-game-top-offset: 147px;
+       height on the level section. 93px matches the compact 2-row phone topbar. */
+    --cn-game-top-offset: 93px;
 }
 
 .cn-app {
