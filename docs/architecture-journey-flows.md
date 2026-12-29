@@ -153,7 +153,7 @@ flowchart LR
 
 ## 8. Sơ đồ đích và chú giải khác biệt
 
-Sơ đồ đích theo [phụ thuộc giữa các thành phần đích](./../plans/261226-1624-codenavi-judge-roadmap/plan.md#design-flows). Thư mục Spring đích đã có trong cây; Go runner thì chưa.
+Sơ đồ đích theo mục `design-flows` trong `plans/261226-1624-codenavi-judge-roadmap/plan.md` (plan cục bộ gitignored). Thư mục Spring đích đã có trong cây; Go runner thì chưa.
 
 ```mermaid
 flowchart LR

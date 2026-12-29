@@ -1,6 +1,6 @@
 # Chính sách tương thích API v1 và tiến hóa hợp đồng (Phase 22 · TC-22)
 
-Tài liệu này chốt quy tắc wire serialization, ma trận tương thích hai thế hệ client (`web-legacy` và `client-next`/Android), điều kiện gỡ legacy alias dựa trên số client còn dùng, cách tách dev routes và ranh giới không đổi (non-goals) khi chuyển sang Spring ở v1. Đặc tả nguồn: Phase 22 và Phase 09 trong [plan.md](../plans/261226-1624-codenavi-judge-roadmap/plan.md); ranh giới module tham chiếu [ADR 0009](./adr/0009-modular-monolith-service-boundaries.md) và phân trang keyset tham chiếu [ADR 0005](./adr/0005-revision-cursor-pagination.md).
+Tài liệu này chốt quy tắc wire serialization, ma trận tương thích hai thế hệ client (`web-legacy` và `client-next`/Android), điều kiện gỡ legacy alias dựa trên số client còn dùng, cách tách dev routes và ranh giới không đổi (non-goals) khi chuyển sang Spring ở v1. Đặc tả nguồn: Phase 22 và Phase 09 trong `plans/261226-1624-codenavi-judge-roadmap/plan.md` (plan cục bộ gitignored); ranh giới module tham chiếu [ADR 0009](./adr/0009-modular-monolith-service-boundaries.md) và phân trang keyset tham chiếu [ADR 0005](./adr/0005-revision-cursor-pagination.md).
 
 Mọi con số và trạng thái bên dưới được **đo trực tiếp** từ builder OpenAPI, bộ kiểm kê route từ source controller và server HTTP thật chạy trên cổng ngẫu nhiên (`port: 0`) tại thờigian thực thi kiểm thử — không bê số liệu cũ và không bịa số traffic production.
 
