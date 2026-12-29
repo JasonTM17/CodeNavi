@@ -503,6 +503,15 @@ func TestWorkerLoopCleanupTimeoutQuarantinesSlotAndHoldsBudgetUntilExit(t *testi
 	pollUntil(t, 2*time.Second, "cleanup-after result on remaining slot", func() bool {
 		return len(resultIDs(fake)) == 1
 	})
+	pollUntil(t, 2*time.Second, "active quarantine heartbeat after cleanup-after settles", func() bool {
+		fake.mu.Lock()
+		defer fake.mu.Unlock()
+		if len(fake.heartbeats) == 0 {
+			return false
+		}
+		last := fake.heartbeats[len(fake.heartbeats)-1]
+		return int(last["freeSlots"].(float64)) == 1 && int(last["totalSlots"].(float64)) == 2
+	})
 	if ids := resultIDs(fake); len(ids) != 1 || ids[0] != "cleanup-after" {
 		t.Fatalf("unexpected results before hang exit: %v", ids)
 	}
