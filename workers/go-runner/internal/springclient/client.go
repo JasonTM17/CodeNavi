@@ -30,7 +30,10 @@ const (
 	// DefaultTaskDeadline bounds one claimed task's execution.
 	DefaultTaskDeadline = 2 * time.Minute
 	// DefaultCleanupTimeout is the cleanup confirmation grace period after
-	// cancellation, deadline expiry or lease loss.
+	// cancellation, deadline expiry or lease loss. Adapters with longer graceful
+	// cleanup windows (such as cmd/go-runner's 12s WaitDelay or SQL /v1/cancel's
+	// 5s timeout) should configure a larger CleanupTimeout (e.g. via
+	// -cleanup-timeout / CODENAVI_CLEANUP_TIMEOUT) to avoid premature quarantine.
 	DefaultCleanupTimeout = 2 * time.Second
 )
 
@@ -68,6 +71,9 @@ type Config struct {
 	RunBudget            int64
 	TaskRunWeight        int64
 	TaskDeadline         time.Duration
+	// CleanupTimeout bounds cleanup confirmation before quarantining a slot.
+	// Size it above the wrapped executor/adapter cleanup timeout when using
+	// slower external teardown (for example SQL /v1/cancel 5s or WaitDelay 12s).
 	CleanupTimeout       time.Duration
 }
 
@@ -220,6 +226,10 @@ func NewClient(cfg Config) (*Client, error) {
 }
 
 func (c *Client) postJSON(ctx context.Context, path string, body any) (int, []byte, error) {
+	return c.postJSONWithHeaders(ctx, path, body, nil)
+}
+
+func (c *Client) postJSONWithHeaders(ctx context.Context, path string, body any, extraHeaders map[string]string) (int, []byte, error) {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return 0, nil, err
@@ -227,6 +237,9 @@ func (c *Client) postJSON(ctx context.Context, path string, body any) (int, []by
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+path, bytes.NewReader(raw))
 	if err != nil {
 		return 0, nil, err
+	}
+	for k, v := range extraHeaders {
+		req.Header.Set(k, v)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(TokenHeader, c.cfg.Token)
@@ -356,11 +369,7 @@ func (c *Client) Renew(ctx context.Context, taskID string, attempt int, leaseHas
 	}
 }
 
-func (c *Client) ReportResultOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
-	status, body, err := c.postJSON(ctx, "/internal/judging/result", res)
-	if err != nil {
-		return ResultOutcome{}, err
-	}
+func decodeResultOutcome(status int, body []byte, label string) (ResultOutcome, error) {
 	switch status {
 	case http.StatusUnauthorized:
 		return ResultOutcome{}, ErrUnauthorized
@@ -383,11 +392,25 @@ func (c *Client) ReportResultOutcome(ctx context.Context, res ResultPayload) (Re
 		if out.Outcome == "" {
 			out.Outcome = "ACCEPTED"
 		}
-		out.Accepted = out.Outcome == "ACCEPTED"
+		if out.Outcome == "IDEMPOTENT_REPLAY" {
+			out.IdempotentReplay = true
+		}
+		out.Accepted = out.Outcome == "ACCEPTED" || out.Outcome == "IDEMPOTENT_REPLAY"
 		return out, nil
 	default:
-		return ResultOutcome{}, fmt.Errorf("result unexpected HTTP %d", status)
+		if code := errorCodeOf(body); code != "" {
+			return ResultOutcome{}, fmt.Errorf("%s unexpected HTTP %d: %s", label, status, code)
+		}
+		return ResultOutcome{}, fmt.Errorf("%s unexpected HTTP %d", label, status)
 	}
+}
+
+func (c *Client) ReportResultOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
+	status, body, err := c.postJSON(ctx, "/internal/judging/result", res)
+	if err != nil {
+		return ResultOutcome{}, err
+	}
+	return decodeResultOutcome(status, body, "result")
 }
 
 func (c *Client) ReportResult(ctx context.Context, res ResultPayload) error {
@@ -477,8 +500,10 @@ type WorkerLoop struct {
 	gate      *runner.HostGate
 	initErr   error
 
-	reservationSeq atomic.Int64
-	wg             sync.WaitGroup
+	reservationSeq    atomic.Int64
+	idempotentReplays atomic.Int64
+	staleRejections   atomic.Int64
+	wg                sync.WaitGroup
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
@@ -563,6 +588,18 @@ func (w *WorkerLoop) BudgetReleased() int {
 		return 0
 	}
 	return w.budget.Released()
+}
+
+// IdempotentReplays returns result deliveries confirmed via IDEMPOTENT_REPLAY
+// after a retry or duplicate POST.
+func (w *WorkerLoop) IdempotentReplays() int64 {
+	return w.idempotentReplays.Load()
+}
+
+// StaleRejections returns result deliveries rejected with STALE_REJECTED
+// (for example, lease preemption or cancellation).
+func (w *WorkerLoop) StaleRejections() int64 {
+	return w.staleRejections.Load()
 }
 
 func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
@@ -663,21 +700,63 @@ func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 	}
 }
 
-// A retry uses the original lease and payload. If Spring already committed
-// the result, its stale/settled response ends this attempt without another write.
-func (w *WorkerLoop) report(ctx context.Context, res ResultPayload) error {
-	err := w.client.ReportResult(ctx, res)
-	if err != nil && !errors.Is(err, ErrStaleRejected) && !errors.Is(err, ErrUnauthorized) {
+// ensureResultIdempotencyKey preserves a caller-supplied non-blank key (trimmed)
+// or derives a deterministic "<taskId>:<attempt>" key matching Spring's
+// idempotencyKey contract on POST /internal/judging/result.
+func ensureResultIdempotencyKey(res ResultPayload) ResultPayload {
+	key := strings.TrimSpace(res.IdempotencyKey)
+	if key == "" && res.TaskID != "" && res.Attempt > 0 {
+		key = fmt.Sprintf("%s:%d", res.TaskID, res.Attempt)
+	}
+	res.IdempotencyKey = key
+	return res
+}
+
+// isRetryableReportErr returns true for transient transport/timeout/5xx errors.
+// Per-request HTTPTimeout errors wrap context.DeadlineExceeded, so callers
+// must pair this check with ctx.Err() == nil.
+func isRetryableReportErr(err error) bool {
+	return err != nil &&
+		!errors.Is(err, ErrStaleRejected) &&
+		!errors.Is(err, ErrResultConflict) &&
+		!errors.Is(err, ErrInvalidGeneration) &&
+		!errors.Is(err, ErrUnauthorized)
+}
+
+// reportOutcome delivers a judging result with a deterministic idempotencyKey
+// so a retry after a lost ACK resolves as IDEMPOTENT_REPLAY rather than
+// STALE_REJECTED. STALE_REJECTED (real preemption/cancellation) is returned
+// explicitly rather than swallowed so callers never confuse it with replay.
+func (w *WorkerLoop) reportOutcome(ctx context.Context, res ResultPayload) (ResultOutcome, error) {
+	res = ensureResultIdempotencyKey(res)
+	out, err := w.client.ReportResultOutcome(ctx, res)
+	if isRetryableReportErr(err) && ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return ResultOutcome{}, ctx.Err()
 		case <-time.After(w.client.cfg.PollInterval):
-			err = w.client.ReportResult(ctx, res)
+			out, err = w.client.ReportResultOutcome(ctx, res)
 		}
 	}
-	if errors.Is(err, ErrStaleRejected) {
-		return nil
+	if err != nil {
+		if errors.Is(err, ErrStaleRejected) {
+			w.staleRejections.Add(1)
+		}
+		return ResultOutcome{}, err
 	}
+	if out.IdempotentReplay {
+		w.idempotentReplays.Add(1)
+	}
+	if !out.Accepted {
+		return out, fmt.Errorf("result not accepted: %s", out.Outcome)
+	}
+	return out, nil
+}
+
+// report delivers a judging result using reportOutcome and preserves
+// ErrStaleRejected so callers can distinguish preemption from replay.
+func (w *WorkerLoop) report(ctx context.Context, res ResultPayload) error {
+	_, err := w.reportOutcome(ctx, res)
 	return err
 }
 
@@ -788,7 +867,9 @@ func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease
 			if res.Generation == 0 {
 				res.Generation = claimed.Generation
 			}
-			if err := w.report(loopCtx, res); err != nil && loopCtx.Err() == nil {
+			// A single STALE_REJECTED (preemption/cancellation) is counted on
+			// WorkerLoop.StaleRejections() without tearing down the worker loop.
+			if _, err := w.reportOutcome(loopCtx, res); err != nil && !errors.Is(err, ErrStaleRejected) && loopCtx.Err() == nil {
 				select {
 				case reportFailure <- fmt.Errorf("could not deliver judging result: %w", err):
 				default:

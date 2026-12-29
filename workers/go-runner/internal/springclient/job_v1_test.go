@@ -27,6 +27,8 @@ func TestJobV1ClaimAndReportResult(t *testing.T) {
 
 	var resultCalls int
 	var lastResultBody string
+	var resultKeys []string
+	var dropFirst bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get(TokenHeader) != "tok-v1" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -56,18 +58,37 @@ func TestJobV1ClaimAndReportResult(t *testing.T) {
 		case "/internal/judging/v1/result":
 			raw, _ := io.ReadAll(r.Body)
 			lastResultBody = string(raw)
+			resultKeys = append(resultKeys, r.Header.Get("Idempotency-Key"))
 			if _, code := contract.ValidateResult(raw); code != contract.CodeOK {
 				w.WriteHeader(http.StatusBadRequest)
 				_, _ = w.Write([]byte(`{"error":{"code":"` + code + `"}}`))
 				return
 			}
 			resultCalls++
+			if dropFirst {
+				dropFirst = false
+				hj, ok := w.(http.Hijacker)
+				if !ok {
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
+				conn, _, err := hj.Hijack()
+				if err != nil {
+					return
+				}
+				// Write a truncated ACK so keep-alive transport cannot silently retry.
+				_, _ = conn.Write([]byte("HTTP/1.1 200 OK\r\nContent-Length: 64\r\n\r\n{\"outcome\":"))
+				_ = conn.Close()
+				return
+			}
 			w.Header().Set("Content-Type", "application/json")
 			if resultCalls == 1 {
 				_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":false}`))
 			} else if strings.Contains(lastResultBody, `"verdict":"WA"`) {
 				w.WriteHeader(http.StatusConflict)
 				_, _ = w.Write([]byte(`{"error":{"code":"RESULT_CONFLICT"}}`))
+			} else if resultCalls == 4 {
+				_, _ = w.Write([]byte(`{"outcome":"IDEMPOTENT_REPLAY"}`))
 			} else {
 				_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":true}`))
 			}
@@ -123,6 +144,33 @@ func TestJobV1ClaimAndReportResult(t *testing.T) {
 	if err != nil || !replay.Accepted || !replay.IdempotentReplay {
 		t.Fatalf("replay ReportResultV1: out=%+v err=%v", replay, err)
 	}
+	wantKey := attemptID + ":seq2"
+	if len(resultKeys) != 2 || resultKeys[0] != wantKey || resultKeys[1] != wantKey {
+		t.Fatalf("expected deterministic Idempotency-Key %q on initial+replay POST, got %v", wantKey, resultKeys)
+	}
+
+	dropFirst = true
+	if _, err := client.ReportResultV1(context.Background(), res); err == nil {
+		t.Fatal("expected transport error on dropped ACK")
+	}
+	replayAfterDrop, err := client.ReportResultV1(context.Background(), res)
+	if err != nil || !replayAfterDrop.Accepted || !replayAfterDrop.IdempotentReplay || replayAfterDrop.Outcome != "IDEMPOTENT_REPLAY" {
+		t.Fatalf("expected IDEMPOTENT_REPLAY after dropped ACK, got out=%+v err=%v", replayAfterDrop, err)
+	}
+	if resultKeys[2] != wantKey || resultKeys[3] != wantKey {
+		t.Fatalf("expected identical Idempotency-Key %q across lost ACK retry, got %v", wantKey, resultKeys)
+	}
+
+	// An attemptId whose derived header exceeds Spring's 128-char cap must omit the header
+	// so Spring derives it server-side instead of returning INVALID_IDEMPOTENCY_KEY.
+	longRes := res
+	longRes.AttemptID = strings.Repeat("a", 128)
+	if _, err := client.ReportResultV1(context.Background(), longRes); err != nil {
+		t.Fatalf("long attemptId ReportResultV1 failed: %v", err)
+	}
+	if got := resultKeys[len(resultKeys)-1]; got != "" {
+		t.Fatalf("expected oversized Idempotency-Key header to be omitted, got %q", got)
+	}
 
 	conflict := res
 	conflict.Verdict = "WA"
@@ -157,5 +205,8 @@ func TestJobV1ClaimAndReportResult(t *testing.T) {
 	}
 	if _, ok := decoded["infraErrorCode"]; !ok {
 		t.Fatal("infraErrorCode key must be present on wire")
+	}
+	if _, ok := decoded["idempotencyKey"]; ok {
+		t.Fatal("idempotencyKey must not appear in strict job-v1 JSON body")
 	}
 }

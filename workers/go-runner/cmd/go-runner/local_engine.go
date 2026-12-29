@@ -79,6 +79,10 @@ func (e localEngine) execute(ctx context.Context, task springclient.ClaimedTask)
 		return result, err
 	}
 	// EOF signals cancellation to the adapter, which first cleans up the engine.
+	// WaitDelay (12s) exceeds SQL /v1/cancel's 5s timeout, while
+	// springclient.DefaultCleanupTimeout is 2s. Operators running slow SQL
+	// cancellations should pass -cleanup-timeout (or CODENAVI_CLEANUP_TIMEOUT)
+	// above the adapter's cleanup window to avoid premature slot quarantine.
 	cmd.Cancel = input.Close
 	cmd.WaitDelay = 12 * time.Second
 	var output boundedResult

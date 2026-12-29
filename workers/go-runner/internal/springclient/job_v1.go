@@ -43,7 +43,10 @@ func (c *Client) ClaimJobV1(ctx context.Context, now time.Time) (*contract.JobEn
 }
 
 // ReportResultV1 validates a ResultEnvelopeV1 locally through internal/contract
-// and posts it verbatim to Spring's /internal/judging/v1/result endpoint.
+// and posts it verbatim to Spring's /internal/judging/v1/result endpoint. It
+// attaches a deterministic Idempotency-Key header matching Spring's adapter
+// convention (<attemptId>:seq<sequence>) when within Spring's 128-char limit,
+// leaving the strict JSON body untouched.
 func (c *Client) ReportResultV1(ctx context.Context, res contract.ResultEnvelopeV1) (ResultOutcome, error) {
 	raw, err := json.Marshal(res)
 	if err != nil {
@@ -52,35 +55,13 @@ func (c *Client) ReportResultV1(ctx context.Context, res contract.ResultEnvelope
 	if _, code := contract.ValidateResult(raw); code != contract.CodeOK {
 		return ResultOutcome{}, fmt.Errorf("invalid result-v1 envelope: %s", code)
 	}
-	status, body, err := c.postJSON(ctx, "/internal/judging/v1/result", res)
+	var headers map[string]string
+	if idempotencyKey := fmt.Sprintf("%s:seq%d", res.AttemptID, res.Sequence); len(idempotencyKey) <= 128 {
+		headers = map[string]string{"Idempotency-Key": idempotencyKey}
+	}
+	status, body, err := c.postJSONWithHeaders(ctx, "/internal/judging/v1/result", res, headers)
 	if err != nil {
 		return ResultOutcome{}, err
 	}
-	switch status {
-	case http.StatusUnauthorized:
-		return ResultOutcome{}, ErrUnauthorized
-	case http.StatusConflict:
-		switch errorCodeOf(body) {
-		case "RESULT_CONFLICT":
-			return ResultOutcome{}, ErrResultConflict
-		case "INVALID_GENERATION":
-			return ResultOutcome{}, ErrInvalidGeneration
-		default:
-			return ResultOutcome{}, ErrStaleRejected
-		}
-	case http.StatusOK:
-		var out ResultOutcome
-		if len(body) > 0 {
-			if err := json.Unmarshal(body, &out); err != nil {
-				return ResultOutcome{}, err
-			}
-		}
-		if out.Outcome == "" {
-			out.Outcome = "ACCEPTED"
-		}
-		out.Accepted = out.Outcome == "ACCEPTED"
-		return out, nil
-	default:
-		return ResultOutcome{}, fmt.Errorf("result v1 unexpected HTTP %d: %s", status, errorCodeOf(body))
-	}
+	return decodeResultOutcome(status, body, "result v1")
 }

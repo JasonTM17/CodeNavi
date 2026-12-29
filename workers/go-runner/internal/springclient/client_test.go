@@ -151,9 +151,268 @@ func TestResultDeliveryRetriesOnceWithTheSameLease(t *testing.T) {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	if len(fake.results) != 1 || fake.results[0].TaskID != result.TaskID ||
-		fake.results[0].Attempt != result.Attempt || fake.results[0].LeaseHash != result.LeaseHash {
+		fake.results[0].Attempt != result.Attempt || fake.results[0].LeaseHash != result.LeaseHash ||
+		fake.results[0].IdempotencyKey != "task:2" {
 		t.Fatalf("unexpected accepted results: %+v", fake.results)
 	}
+}
+
+func TestWorkerLoopLostAckReplayDistinctFromStaleRejection(t *testing.T) {
+	type serverState struct {
+		mu              sync.Mutex
+		requests        []ResultPayload
+		committed       map[string]ResultPayload
+		faultMode       map[string]string
+		replayBody      string
+		staleTaskIDs    map[string]bool
+		conflictTaskIDs map[string]bool
+		invalidGenIDs   map[string]bool
+		releaseSlow     chan struct{}
+	}
+	newServer := func(t *testing.T) (*serverState, *httptest.Server) {
+		t.Helper()
+		st := &serverState{
+			committed:       map[string]ResultPayload{},
+			faultMode:       map[string]string{},
+			replayBody:      `{"outcome":"ACCEPTED","idempotentReplay":true}`,
+			staleTaskIDs:    map[string]bool{},
+			conflictTaskIDs: map[string]bool{},
+			invalidGenIDs:   map[string]bool{},
+			releaseSlow:     make(chan struct{}),
+		}
+		var closeOnce sync.Once
+		t.Cleanup(func() { closeOnce.Do(func() { close(st.releaseSlow) }) })
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get(TokenHeader) != "tok" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			var body ResultPayload
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			st.mu.Lock()
+			st.requests = append(st.requests, body)
+			if st.conflictTaskIDs[body.TaskID] {
+				st.mu.Unlock()
+				w.WriteHeader(http.StatusConflict)
+				_, _ = w.Write([]byte(`{"error":{"code":"RESULT_CONFLICT"}}`))
+				return
+			}
+			if st.invalidGenIDs[body.TaskID] {
+				st.mu.Unlock()
+				w.WriteHeader(http.StatusConflict)
+				_, _ = w.Write([]byte(`{"error":{"code":"INVALID_GENERATION"}}`))
+				return
+			}
+			if st.staleTaskIDs[body.TaskID] {
+				st.mu.Unlock()
+				w.WriteHeader(http.StatusConflict)
+				_, _ = w.Write([]byte(`{"error":{"code":"STALE_REJECTED"}}`))
+				return
+			}
+			if prev, ok := st.committed[body.TaskID]; ok {
+				replayBody := st.replayBody
+				st.mu.Unlock()
+				// Match PostgresJudgingRepository: missing idempotencyKey skips replay and returns STALE_REJECTED.
+				if body.IdempotencyKey == "" {
+					w.WriteHeader(http.StatusConflict)
+					_, _ = w.Write([]byte(`{"error":{"code":"STALE_REJECTED"}}`))
+					return
+				}
+				if prev.Attempt == body.Attempt && prev.RevisionID == body.RevisionID &&
+					prev.Verdict == body.Verdict {
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write([]byte(replayBody))
+					return
+				}
+				w.WriteHeader(http.StatusConflict)
+				_, _ = w.Write([]byte(`{"error":{"code":"RESULT_CONFLICT"}}`))
+				return
+			}
+			st.committed[body.TaskID] = body
+			mode := st.faultMode[body.TaskID]
+			delete(st.faultMode, body.TaskID)
+			release := st.releaseSlow
+			st.mu.Unlock()
+
+			switch mode {
+			case "hijack":
+				hj, ok := w.(http.Hijacker)
+				if !ok {
+					t.Errorf("ResponseWriter does not support hijacking")
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
+				conn, _, err := hj.Hijack()
+				if err != nil {
+					t.Errorf("Hijack failed: %v", err)
+					return
+				}
+				_ = conn.Close()
+			case "503":
+				w.WriteHeader(http.StatusServiceUnavailable)
+			case "timeout":
+				select {
+				case <-release:
+				case <-r.Context().Done():
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":false}`))
+			default:
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"outcome":"ACCEPTED","idempotentReplay":false}`))
+			}
+		}))
+		t.Cleanup(srv.Close)
+		return st, srv
+	}
+	newLoop := func(t *testing.T, baseURL string, httpTimeout time.Duration) (*Client, *WorkerLoop) {
+		t.Helper()
+		client, err := NewClient(Config{
+			BaseURL: baseURL, Token: "tok", WorkerID: "w1",
+			CapabilityKey: "stdin_stdout:javascript", TotalSlots: 1,
+			PollInterval: 5 * time.Millisecond, HTTPTimeout: httpTimeout,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client, NewWorkerLoop(client, nil)
+	}
+
+	t.Run("connection drop after commit replays via identical idempotencyKey", func(t *testing.T) {
+		st, srv := newServer(t)
+		_, loop := newLoop(t, srv.URL, time.Second)
+		st.faultMode["task-drop"] = "hijack"
+		res := ResultPayload{TaskID: "task-drop", Attempt: 2, LeaseHash: "lease-2", RevisionID: "rev-1", Verdict: "AC"}
+		out, err := loop.reportOutcome(context.Background(), res)
+		if err != nil {
+			t.Fatalf("expected replay success after lost TCP ACK, got %v", err)
+		}
+		if !out.Accepted || !out.IdempotentReplay {
+			t.Fatalf("expected Accepted+IdempotentReplay, got %+v", out)
+		}
+		if loop.IdempotentReplays() != 1 || loop.StaleRejections() != 0 {
+			t.Fatalf("counters wrong: replays=%d stale=%d", loop.IdempotentReplays(), loop.StaleRejections())
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 2 || len(st.committed) != 1 {
+			t.Fatalf("expected 2 requests and 1 commit, got reqs=%d commits=%d", len(st.requests), len(st.committed))
+		}
+		if st.requests[0].IdempotencyKey != "task-drop:2" || st.requests[1].IdempotencyKey != "task-drop:2" {
+			t.Fatalf("expected identical deterministic idempotencyKey task-drop:2, got %q and %q",
+				st.requests[0].IdempotencyKey, st.requests[1].IdempotencyKey)
+		}
+	})
+
+	t.Run("HTTP 503 after commit replays with explicit IDEMPOTENT_REPLAY outcome", func(t *testing.T) {
+		st, srv := newServer(t)
+		st.replayBody = `{"outcome":"IDEMPOTENT_REPLAY"}`
+		_, loop := newLoop(t, srv.URL, time.Second)
+		st.faultMode["task-503"] = "503"
+		res := ResultPayload{TaskID: "task-503", Attempt: 1, LeaseHash: "lease-1", RevisionID: "rev-1", Verdict: "AC"}
+		out, err := loop.reportOutcome(context.Background(), res)
+		if err != nil || !out.Accepted || !out.IdempotentReplay || out.Outcome != "IDEMPOTENT_REPLAY" {
+			t.Fatalf("unexpected outcome=%+v err=%v", out, err)
+		}
+		if loop.IdempotentReplays() != 1 || loop.StaleRejections() != 0 {
+			t.Fatalf("counters wrong: replays=%d stale=%d", loop.IdempotentReplays(), loop.StaleRejections())
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 2 || st.requests[0].IdempotencyKey != "task-503:1" || st.requests[1].IdempotencyKey != "task-503:1" {
+			t.Fatalf("unexpected requests: %+v", st.requests)
+		}
+	})
+
+	t.Run("HTTP timeout after commit replays via identical idempotencyKey", func(t *testing.T) {
+		st, srv := newServer(t)
+		_, loop := newLoop(t, srv.URL, 40*time.Millisecond)
+		st.faultMode["task-timeout"] = "timeout"
+		res := ResultPayload{TaskID: "task-timeout", Attempt: 3, LeaseHash: "lease-3", RevisionID: "rev-1", Verdict: "AC"}
+		out, err := loop.reportOutcome(context.Background(), res)
+		if err != nil || !out.Accepted || !out.IdempotentReplay {
+			t.Fatalf("expected timeout retry replay success, got out=%+v err=%v", out, err)
+		}
+		if loop.IdempotentReplays() != 1 || loop.StaleRejections() != 0 {
+			t.Fatalf("counters wrong: replays=%d stale=%d", loop.IdempotentReplays(), loop.StaleRejections())
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 2 || st.requests[0].IdempotencyKey != "task-timeout:3" || st.requests[1].IdempotencyKey != "task-timeout:3" {
+			t.Fatalf("unexpected requests: %+v", st.requests)
+		}
+	})
+
+	t.Run("caller-supplied idempotencyKey is preserved trimmed", func(t *testing.T) {
+		st, srv := newServer(t)
+		_, loop := newLoop(t, srv.URL, time.Second)
+		st.faultMode["task-custom"] = "503"
+		res := ResultPayload{
+			TaskID: "task-custom", Attempt: 4, LeaseHash: "lease-4",
+			RevisionID: "rev-1", Verdict: "AC", IdempotencyKey: "  custom-key-42  ",
+		}
+		out, err := loop.reportOutcome(context.Background(), res)
+		if err != nil || !out.Accepted || !out.IdempotentReplay {
+			t.Fatalf("unexpected outcome=%+v err=%v", out, err)
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 2 || st.requests[0].IdempotencyKey != "custom-key-42" || st.requests[1].IdempotencyKey != "custom-key-42" {
+			t.Fatalf("caller key was not preserved: %+v", st.requests)
+		}
+	})
+
+	t.Run("STALE_REJECTED is preserved and not retried or counted as replay", func(t *testing.T) {
+		st, srv := newServer(t)
+		_, loop := newLoop(t, srv.URL, time.Second)
+		st.staleTaskIDs["task-stale"] = true
+		res := ResultPayload{TaskID: "task-stale", Attempt: 1, LeaseHash: "lease-1", RevisionID: "rev-1", Verdict: "AC"}
+		if err := loop.report(context.Background(), res); !errors.Is(err, ErrStaleRejected) {
+			t.Fatalf("expected ErrStaleRejected from report(), got %v", err)
+		}
+		if loop.StaleRejections() != 1 || loop.IdempotentReplays() != 0 {
+			t.Fatalf("counters wrong: replays=%d stale=%d", loop.IdempotentReplays(), loop.StaleRejections())
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 1 || st.requests[0].IdempotencyKey != "task-stale:1" {
+			t.Fatalf("STALE_REJECTED should not retry and must send idempotencyKey: %+v", st.requests)
+		}
+	})
+
+	t.Run("missing idempotencyKey yields STALE_REJECTED on raw client while WorkerLoop replays", func(t *testing.T) {
+		_, srv := newServer(t)
+		client, loop := newLoop(t, srv.URL, time.Second)
+		raw := ResultPayload{TaskID: "task-raw", Attempt: 1, LeaseHash: "lease-1", RevisionID: "rev-1", Verdict: "AC"}
+		if _, err := client.ReportResultOutcome(context.Background(), raw); err != nil {
+			t.Fatalf("initial raw commit failed: %v", err)
+		}
+		if _, err := client.ReportResultOutcome(context.Background(), raw); !errors.Is(err, ErrStaleRejected) {
+			t.Fatalf("expected ErrStaleRejected without idempotencyKey, got %v", err)
+		}
+		out, err := loop.reportOutcome(context.Background(), raw)
+		if err != nil || !out.Accepted || !out.IdempotentReplay {
+			t.Fatalf("expected WorkerLoop replay with derived key, got out=%+v err=%v", out, err)
+		}
+	})
+
+	t.Run("RESULT_CONFLICT and INVALID_GENERATION are not retried", func(t *testing.T) {
+		st, srv := newServer(t)
+		_, loop := newLoop(t, srv.URL, time.Second)
+		st.conflictTaskIDs["task-conflict"] = true
+		st.invalidGenIDs["task-gen"] = true
+		if _, err := loop.reportOutcome(context.Background(), ResultPayload{TaskID: "task-conflict", Attempt: 1, LeaseHash: "l", RevisionID: "r", Verdict: "AC"}); !errors.Is(err, ErrResultConflict) {
+			t.Fatalf("expected ErrResultConflict, got %v", err)
+		}
+		if _, err := loop.reportOutcome(context.Background(), ResultPayload{TaskID: "task-gen", Attempt: 1, LeaseHash: "l", RevisionID: "r", Verdict: "AC"}); !errors.Is(err, ErrInvalidGeneration) {
+			t.Fatalf("expected ErrInvalidGeneration, got %v", err)
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if len(st.requests) != 2 {
+			t.Fatalf("non-retryable conflicts were retried: got %d requests", len(st.requests))
+		}
+	})
 }
 
 func TestUnauthorizedTokenFailsFastWithoutExecuting(t *testing.T) {
@@ -327,6 +586,9 @@ func TestWorkerLoopEnforcesSlotCapReportsHeartbeatsHandlesStaleAndDrains(t *test
 	// 6 queued - 1 panic (task-3) - 1 stale (task-2) = 4 accepted results.
 	if resCount != 4 {
 		t.Fatalf("expected 4 accepted results, got %d", resCount)
+	}
+	if loop.StaleRejections() != 1 || loop.IdempotentReplays() != 0 {
+		t.Fatalf("expected stale=1 replays=0, got stale=%d replays=%d", loop.StaleRejections(), loop.IdempotentReplays())
 	}
 }
 
