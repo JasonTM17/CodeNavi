@@ -62,17 +62,16 @@ class ReadWriteDataSourceConfig {
         this.leakDetectionThreshold = leakDetectionThreshold
     }
 
-    @Bean
-    @Primary
-    fun dataSource(
+    @Bean(destroyMethod = "close")
+    fun replicaDataSource(
         @Qualifier("primaryDataSource") primary: HikariDataSource,
         @Value("\${codenavi.datasource.replica.url:}") replicaUrl: String,
         @Value("\${codenavi.datasource.replica.username:}") replicaUser: String,
         @Value("\${codenavi.datasource.replica.password:}") replicaPassword: String,
         @Value("\${codenavi.datasource.replica.maximum-pool-size:16}") replicaMaxPoolSize: Int,
-    ): DataSource {
-        if (replicaUrl.isBlank()) return primary
-        val replica = HikariDataSource().apply {
+    ): HikariDataSource? {
+        if (replicaUrl.isBlank()) return null
+        return HikariDataSource().apply {
             this.jdbcUrl = replicaUrl
             this.username = replicaUser.ifBlank { primary.username }
             this.password = replicaPassword.ifBlank { primary.password }
@@ -84,6 +83,15 @@ class ReadWriteDataSourceConfig {
             this.maxLifetime = primary.maxLifetime
             this.isReadOnly = true
         }
+    }
+
+    @Bean
+    @Primary
+    fun dataSource(
+        @Qualifier("primaryDataSource") primary: HikariDataSource,
+        @Qualifier("replicaDataSource") replica: HikariDataSource?,
+    ): DataSource {
+        if (replica == null) return primary
         val routing = ReadWriteRoutingDataSource().apply {
             setTargetDataSources(
                 mapOf<Any, Any>(

@@ -18,7 +18,8 @@ class SecretStartupValidator(
     @PostConstruct
     fun validate() {
         val activeProfiles = env.activeProfiles.map { it.lowercase() }.toSet()
-        if (activeProfiles.any { it in NON_PROD_PROFILES }) {
+        val hasProdLike = activeProfiles.any { it in PROD_LIKE_PROFILES }
+        if (!hasProdLike && activeProfiles.any { it in NON_PROD_PROFILES }) {
             return
         }
         val trimmedSession = sessionSecret.trim()
@@ -39,6 +40,7 @@ class SecretStartupValidator(
 
     companion object {
         private val NON_PROD_PROFILES = setOf("dev", "test", "local")
+        private val PROD_LIKE_PROFILES = setOf("prod", "production", "staging")
         private const val MIN_SECRET_LENGTH = 32
         private const val MIN_WORKER_TOKEN_LENGTH = 24
         private val KNOWN_DEFAULT_SECRETS = setOf(

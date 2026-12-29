@@ -34,12 +34,14 @@ data class RedisEndpoint(
         fun parse(rawUrl: String): RedisEndpoint {
             val uri = URI(rawUrl.trim())
             require(uri.scheme == "redis") { "Only redis:// scheme is supported for CODENAVI_REDIS_URL" }
-            val host = uri.host?.takeIf { it.isNotBlank() }
-                ?: throw IllegalArgumentException("Missing host in CODENAVI_REDIS_URL")
+            val host = uri.host?.takeIf { it.isNotBlank() && '\r' !in it && '\n' !in it }
+                ?: throw IllegalArgumentException("Missing or invalid host in CODENAVI_REDIS_URL")
             val port = if (uri.port > 0) uri.port else 6379
-            val password = uri.rawUserInfo
+            val rawPass = uri.rawUserInfo
                 ?.substringAfter(':', missingDelimiterValue = "")
                 ?.takeIf { it.isNotEmpty() }
+            val password = rawPass?.let { java.net.URLDecoder.decode(it, StandardCharsets.UTF_8) }
+                ?.also { require('\r' !in it && '\n' !in it) { "Invalid characters in Redis password" } }
             val dbSegment = uri.path?.trim('/')?.takeIf { it.isNotEmpty() }
             val database = dbSegment?.toIntOrNull()
                 ?.takeIf { it >= 0 }
@@ -263,6 +265,7 @@ class RedisCatalogSharedCache(
                 if (len < 0) {
                     null
                 } else {
+                    if (len > MAX_BULK_BYTES) throw IOException("Redis bulk string exceeds $MAX_BULK_BYTES bytes")
                     val bytes = inp.readNBytes(len)
                     if (bytes.size != len) throw IOException("Truncated Redis bulk string")
                     val cr = inp.read()
@@ -276,6 +279,7 @@ class RedisCatalogSharedCache(
                 if (count < 0) {
                     null
                 } else {
+                    if (count > MAX_ARRAY_ITEMS) throw IOException("Redis array exceeds $MAX_ARRAY_ITEMS items")
                     List(count) { readResp(inp) }
                 }
             }
@@ -288,6 +292,7 @@ class RedisCatalogSharedCache(
         while (true) {
             val b = inp.read()
             if (b < 0) throw IOException("Unexpected EOF reading RESP line")
+            if (buf.size() >= MAX_LINE_BYTES) throw IOException("Redis RESP line exceeds $MAX_LINE_BYTES bytes")
             if (b == '\r'.code) {
                 val next = inp.read()
                 if (next == '\n'.code) break
@@ -304,6 +309,9 @@ class RedisCatalogSharedCache(
         const val DEFAULT_KEY_PREFIX = "codenavi:catalog:v1:"
         private const val WARN_COOLDOWN_MS = 10_000L
         private const val MAX_SCAN_ITERATIONS = 500
+        private const val MAX_LINE_BYTES = 64 * 1024
+        private const val MAX_BULK_BYTES = 8 * 1024 * 1024
+        private const val MAX_ARRAY_ITEMS = 10_000
         private val CRLF = byteArrayOf('\r'.code.toByte(), '\n'.code.toByte())
 
         fun escapeGlob(raw: String): String = buildString(raw.length) {

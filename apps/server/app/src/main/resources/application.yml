@@ -66,6 +66,7 @@ codenavi:
   rate-limit:
     enabled: ${CODENAVI_RATE_LIMIT_ENABLED:true}
     max-requests: ${CODENAVI_RATE_LIMIT_MAX:120}
+    auth-max-requests: ${CODENAVI_AUTH_RATE_LIMIT_MAX:60}
     window-seconds: ${CODENAVI_RATE_LIMIT_WINDOW_SECONDS:60}
   outbox:
     enabled: ${CODENAVI_OUTBOX_ENABLED:false}

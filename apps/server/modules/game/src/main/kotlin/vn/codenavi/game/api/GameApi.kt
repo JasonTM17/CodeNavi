@@ -49,6 +49,8 @@ interface GameApi {
     fun sweepAbandonedHolds(cutoff: Instant, limit: Int = 200): Int
     fun unlockHint(domainId: String, uid: Long, levelId: String, tier: Int, now: Instant): Boolean
     fun findSolutionHintLevelIds(domainId: String, uid: Long): Set<String>
+    fun findSolutionHintLevelIdsBatch(domainId: String, uids: Collection<Long>): Map<Long, Set<String>> =
+        uids.distinct().associateWith { findSolutionHintLevelIds(domainId, it) }
 
     /** Releases one in-flight budget holder (compensation when admission fails); settled units are never removed. */
     fun releaseRunHold(domainId: String, uid: Long, dayKey: LocalDate, levelId: String, designDigest: String, now: Instant): Boolean
