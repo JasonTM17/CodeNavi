@@ -12,11 +12,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.CookieJar
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 
 /**
  * Production OkHttp transport for both the locked mobile-v1 (Node) contract and the Spring
@@ -62,20 +65,31 @@ class OkHttpApiClient(
     private suspend fun execute(request: Request): RawResponse = suspendCancellableCoroutine { cont ->
         val call = httpClient.newCall(request)
         cont.invokeOnCancellation { call.cancel() }
-        try {
-            call.execute().use { resp ->
-                val bodyText = resp.body?.string().orEmpty()
-                if (!cont.isActive) return@suspendCancellableCoroutine
-                val rid = resp.header("X-Request-Id")
-                cont.resume(RawResponse(resp.code, bodyText, rid))
-            }
-        } catch (e: IOException) {
-            if (!cont.isActive) return@suspendCancellableCoroutine
-            if (cont.isCancelled) return@suspendCancellableCoroutine
-            cont.resumeWithException(ApiException("NETWORK_OFFLINE", 0, cause = e))
-        } catch (e: Exception) {
-            if (!cont.isCancelled) cont.resumeWithException(e)
-        }
+        // Async enqueue avoids NetworkOnMainThreadException when callers run on Dispatchers.Main.
+        call.enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (!cont.isActive || cont.isCancelled) return
+                    cont.resumeWithException(ApiException("NETWORK_OFFLINE", 0, cause = e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    response.use { resp ->
+                        try {
+                            val bodyText = resp.body?.string().orEmpty()
+                            if (!cont.isActive) return
+                            val rid = resp.header("X-Request-Id")
+                            cont.resume(RawResponse(resp.code, bodyText, rid))
+                        } catch (e: IOException) {
+                            if (!cont.isActive || cont.isCancelled) return
+                            cont.resumeWithException(ApiException("NETWORK_OFFLINE", 0, cause = e))
+                        } catch (e: Exception) {
+                            if (!cont.isCancelled) cont.resumeWithException(e)
+                        }
+                    }
+                }
+            },
+        )
     }
 
     private fun throwIfHttpError(response: RawResponse) {
@@ -227,12 +241,16 @@ class OkHttpApiClient(
             .header("X-CodeNavi-Client", "android/1")
         if (bearer != null) builder.header("Authorization", "Bearer $bearer")
         applyCookieAuthHeaders(builder, bearer)
-        val resp = execute(builder.build())
-        throwIfHttpError(resp)
-        val ok = SpringCompatCodec.decodeOkResponse(resp.body)
-        if (!ok) throw ApiException("LOGOUT_FAILED", 502, requestId = resp.requestId)
-        clearLocalSessionState()
-        return true
+        try {
+            val resp = execute(builder.build())
+            throwIfHttpError(resp)
+            val ok = SpringCompatCodec.decodeOkResponse(resp.body)
+            if (!ok) throw ApiException("LOGOUT_FAILED", 502, requestId = resp.requestId)
+            return true
+        } finally {
+            // Always drop client cookies/CSRF token even if remote logout fails (offline/401/5xx).
+            clearLocalSessionState()
+        }
     }
 
     override suspend fun setBookmark(problemId: Int, bookmarked: Boolean, accessToken: String?): BookmarkResult {

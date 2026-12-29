@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.26.12'
-          check-latest: true
+          check-latest: false
           cache: false
       - name: Install Node dependencies
         run: npm ci
@@ -257,7 +257,7 @@ jobs:
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.26.12'
-          check-latest: true
+          check-latest: false
           cache: false
       - name: Run go-vet-test with evidence
         run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite go-vet-test --manifest-out artifacts/ci-evidence/go-worker/manifest.json --evidence-dir artifacts/ci-evidence/go-worker/evidence --sha "${{ github.sha }}" --no-diff-guard

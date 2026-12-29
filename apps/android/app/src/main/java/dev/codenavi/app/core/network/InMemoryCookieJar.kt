@@ -17,7 +17,9 @@ class InMemoryCookieJar : CookieJar {
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         for (cookie in cookies) {
             this.cookies.removeIf { existing ->
-                existing.name == cookie.name && existing.domain == cookie.domain && existing.path == cookie.path
+                existing.name == cookie.name &&
+                    existing.domain.equals(cookie.domain, ignoreCase = true) &&
+                    existing.path == cookie.path
             }
             if (cookie.expiresAt > System.currentTimeMillis()) {
                 this.cookies.add(cookie)
@@ -31,9 +33,16 @@ class InMemoryCookieJar : CookieJar {
         return cookies.filter { cookie ->
             cookie.expiresAt > now &&
                 domainMatches(url.host, cookie.domain) &&
-                url.encodedPath.startsWith(cookie.path) &&
+                pathMatches(url.encodedPath, cookie.path) &&
                 (!cookie.secure || url.isHttps || loopback)
         }
+    }
+
+    // RFC 6265 §5.1.4: /api matches /api and /api/foo, never /apifoo.
+    private fun pathMatches(requestPath: String, cookiePath: String): Boolean {
+        if (requestPath == cookiePath) return true
+        if (!requestPath.startsWith(cookiePath)) return false
+        return cookiePath.endsWith("/") || requestPath[cookiePath.length] == '/'
     }
 
     fun clear() {

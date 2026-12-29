@@ -3,5 +3,6 @@
     <!-- Never back up Keystore-wrapped token files; Keystore keys do not transfer across devices. -->
     <exclude domain="sharedpref" path="." />
     <exclude domain="file" path="secure/" />
+    <exclude domain="file" path="datastore/" />
     <exclude domain="database" path="." />
 </full-backup-content>
