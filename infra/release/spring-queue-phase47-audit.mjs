@@ -27,7 +27,7 @@ export const SCHEMA_VERSION = 'spring-queue-phase47-evidence-v1';
 export const SCOPE = 'local-spring-pg17-queue-go-worker-probe';
 export const MEMORY_BUDGET_SCOPE = 'probe-level-budget-policy';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 15;
+export const EXPECTED_FLYWAY_MIGRATIONS = 16;
 export const EXPECTED_PASS_EVENTS = 3;
 
 export const EXPECTED_LABELS = Object.freeze({

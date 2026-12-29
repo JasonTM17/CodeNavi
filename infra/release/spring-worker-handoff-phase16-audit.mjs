@@ -26,7 +26,7 @@ export const SCHEMA_VERSION = 'spring-worker-handoff-phase16-evidence-v1';
 export const SCOPE = 'local-spring-pg17-worker-handoff-slice';
 export const CONTAINER_PREFIX = 'codenavi-tc16h-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 15;
+export const EXPECTED_FLYWAY_MIGRATIONS = 16;
 
 export const EXPECTED_LABELS = Object.freeze({
     springWorkerHandoff: 'real-local-spring-boot-postgresql17-http',

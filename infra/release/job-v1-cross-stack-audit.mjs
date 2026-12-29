@@ -24,7 +24,7 @@ export const EVIDENCE_FILENAME = 'job-v1-cross-stack-evidence-v1.json';
 export const SCHEMA_VERSION = 'job-v1-cross-stack-evidence-v1';
 export const CONTAINER_PREFIX = 'codenavi-j1xs-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 15;
+export const EXPECTED_FLYWAY_MIGRATIONS = 16;
 
 export const EXPECTED_LABELS = Object.freeze({
     crossStackScope: 'real-local-spring-pg17-go-python-loopback-http',

@@ -185,7 +185,7 @@
     "totalSlots": 1
   },
   "spring": {
-    "flywayMigrationsApplied": 15,
+    "flywayMigrationsApplied": 16,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "portNotForbidden8888": true,

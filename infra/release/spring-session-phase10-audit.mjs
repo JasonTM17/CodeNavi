@@ -30,7 +30,7 @@ export const SCHEMA_VERSION = 'spring-session-phase10-evidence-v1';
 export const SCOPE = 'local-spring-pg17-auth-session-role-revocation';
 export const CONTAINER_PREFIX = 'codenavi-tc10sess-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 15;
+export const EXPECTED_FLYWAY_MIGRATIONS = 16;
 export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
     'AuditController',
     'AuthController',
@@ -97,14 +97,14 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.run': 202,
 });
 export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 30,
-    testFilesWithMethods: 29,
-    testMethodsTotal: 84,
+    testSourceFiles: 32,
+    testFilesWithMethods: 31,
+    testMethodsTotal: 91,
     suites: Object.freeze({
         architecture: Object.freeze({ files: 2, testFiles: 2, methods: 14 }),
         contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
-        integration: Object.freeze({ files: 20, testFiles: 19, methods: 50 }),
-        unit: Object.freeze({ files: 5, testFiles: 5, methods: 12 }),
+        integration: Object.freeze({ files: 21, testFiles: 20, methods: 52 }),
+        unit: Object.freeze({ files: 6, testFiles: 6, methods: 17 }),
     }),
 });
 

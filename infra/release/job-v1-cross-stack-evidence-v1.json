@@ -53,7 +53,7 @@
   },
   "schemaVersion": "job-v1-cross-stack-evidence-v1",
   "spring": {
-    "flywayMigrationsApplied": 15,
+    "flywayMigrationsApplied": 16,
     "portNotForbidden8888": true,
     "requeueSchedulerEnabled": true
   }

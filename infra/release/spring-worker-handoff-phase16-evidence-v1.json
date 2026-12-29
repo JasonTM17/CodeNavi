@@ -163,7 +163,7 @@
   "schemaVersion": "spring-worker-handoff-phase16-evidence-v1",
   "scope": "local-spring-pg17-worker-handoff-slice",
   "spring": {
-    "flywayMigrationsApplied": 15,
+    "flywayMigrationsApplied": 16,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "portNotForbidden8888": true,
