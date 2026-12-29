@@ -146,11 +146,15 @@ class ContestSessionClockTest {
         assertEquals(closeAt, table[0].publicScoreboardCutoffAtMs)
 
         // Verify cited web/domain source files exist on clean HEAD and carry the exact labels/rules.
+        val webTimeFile = FourGameEntryModel.findRepoFile("apps/web/src/features/contests/contest-time.mjs")
+        assertNotNull(webTimeFile)
+        val webTimeText = webTimeFile!!.readText(Charsets.UTF_8)
+        assertTrue(webTimeText.contains("running: () => t('Đang diễn ra', 'Running')"))
+        assertTrue(webTimeText.contains("ended: () => t('Đã kết thúc', 'Ended')"))
+
         val webViewFile = FourGameEntryModel.findRepoFile("apps/web/src/features/contests/contest-view.mjs")
         assertNotNull(webViewFile)
         val webText = webViewFile!!.readText(Charsets.UTF_8)
-        assertTrue(webText.contains("running: () => t('Đang diễn ra', 'Running')"))
-        assertTrue(webText.contains("ended: () => t('Đã kết thúc', 'Ended')"))
         assertTrue(webText.contains("Bảng điểm công khai đang đóng tại"))
 
         val serverTimeFile = FourGameEntryModel.findRepoFile("apps/web/src/domain/server-time.mjs")
