@@ -8,8 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.support.TransactionTemplate
 import vn.codenavi.app.CodeNaviServerApplication
-import vn.codenavi.app.support.DraftSyncResult
-import vn.codenavi.app.support.LearningAndSupportService
+import vn.codenavi.learning.api.DraftSyncResult
+import vn.codenavi.learning.service.LearningService
+import vn.codenavi.support.service.SupportService
 import vn.codenavi.contest.api.ContestApi
 import vn.codenavi.contest.domain.ContestPhase
 import vn.codenavi.contest.domain.ContestWindowPolicy
@@ -38,7 +39,8 @@ class Wave3ContestLearningMigrationResilienceIntegrationTest : Postgres17Integra
     @Autowired private lateinit var tx: TransactionTemplate
     @Autowired private lateinit var contestApi: ContestApi
     @Autowired private lateinit var leaderboardApi: LeaderboardApi
-    @Autowired private lateinit var learningAndSupport: LearningAndSupportService
+    @Autowired private lateinit var learningService: LearningService
+    @Autowired private lateinit var supportService: SupportService
     @Autowired private lateinit var submissionApi: SubmissionApi
 
     @Test
@@ -88,15 +90,15 @@ class Wave3ContestLearningMigrationResilienceIntegrationTest : Postgres17Integra
         val revId = UuidV7.generate(now)
 
         // Device 1 creates v1.
-        val v1 = learningAndSupport.syncDraft(domain, 10L, 1, "cpp", revId, 0L, "int v1() {}", now)
+        val v1 = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 0L, "int v1() {}", now)
         assertThat(v1).isEqualTo(DraftSyncResult.Saved(1L, "int v1() {}"))
 
         // Device 2 edits online -> v2.
-        val v2 = learningAndSupport.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int v2() {}", now.plusSeconds(1))
+        val v2 = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int v2() {}", now.plusSeconds(1))
         assertThat(v2).isEqualTo(DraftSyncResult.Saved(2L, "int v2() {}"))
 
         // Device 1 comes back offline with stale baseVersion=1 -> Conflict preserving BOTH contents, 0 auto-merge.
-        val conflict = learningAndSupport.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int offline() {}", now.plusSeconds(2))
+        val conflict = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int offline() {}", now.plusSeconds(2))
         assertThat(conflict).isInstanceOf(DraftSyncResult.Conflict::class.java)
         val c = conflict as DraftSyncResult.Conflict
         assertThat(c.serverVersion).isEqualTo(2L)
@@ -105,28 +107,28 @@ class Wave3ContestLearningMigrationResilienceIntegrationTest : Postgres17Integra
         assertThat(c.deleted).isFalse()
 
         // Delete v2 -> stale edit from Device 1 cannot resurrect deleted draft.
-        assertThat(learningAndSupport.deleteDraft(domain, 10L, 1, "cpp", revId, 2L, now.plusSeconds(3))).isTrue()
-        val resurrectAttempt = learningAndSupport.syncDraft(domain, 10L, 1, "cpp", revId, 2L, "int zombie() {}", now.plusSeconds(4))
+        assertThat(learningService.deleteDraft(domain, 10L, 1, "cpp", revId, 2L, now.plusSeconds(3))).isTrue()
+        val resurrectAttempt = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 2L, "int zombie() {}", now.plusSeconds(4))
         assertThat(resurrectAttempt).isInstanceOf(DraftSyncResult.Conflict::class.java)
         assertThat((resurrectAttempt as DraftSyncResult.Conflict).deleted).isTrue()
 
         // Idempotent support ticket + strict owner/staff isolation.
-        val t1 = learningAndSupport.createTicket(domain, 10L, "tk-1", "judge_error", 1, null, "Wrong verdict summary", now)
-        val t1Dup = learningAndSupport.createTicket(domain, 10L, "tk-1", "judge_error", 1, null, "Ignored dup", now.plusSeconds(1))
+        val t1 = supportService.createTicket(domain, 10L, "tk-1", "judge_error", 1, null, "Wrong verdict summary", now)
+        val t1Dup = supportService.createTicket(domain, 10L, "tk-1", "judge_error", 1, null, "Ignored dup", now.plusSeconds(1))
         assertThat(t1Dup.id).isEqualTo(t1.id)
 
         // Outsider receives NotFoundError (0 data leaked); owner and staff can read.
-        assertThatThrownBy { learningAndSupport.getTicket(domain, t1.id, viewerUid = 99L, isStaff = false) }
+        assertThatThrownBy { supportService.getTicket(domain, t1.id, viewerUid = 99L, isStaff = false) }
             .isInstanceOf(NotFoundError::class.java)
-        assertThat(learningAndSupport.getTicket(domain, t1.id, viewerUid = 10L, isStaff = false).id).isEqualTo(t1.id)
-        assertThat(learningAndSupport.getTicket(domain, t1.id, viewerUid = 99L, isStaff = true).id).isEqualTo(t1.id)
+        assertThat(supportService.getTicket(domain, t1.id, viewerUid = 10L, isStaff = false).id).isEqualTo(t1.id)
+        assertThat(supportService.getTicket(domain, t1.id, viewerUid = 99L, isStaff = true).id).isEqualTo(t1.id)
 
         // Account-scoped preferences use optimistic baseVersion.
-        assertThat(learningAndSupport.savePreferences(domain, 10L, """{"theme":"dark"}""", 0L, now)).isEqualTo(1L)
-        assertThat(learningAndSupport.savePreferences(domain, 10L, """{"theme":"stale"}""", 0L, now.plusSeconds(1))).isNull()
-        assertThat(learningAndSupport.savePreferences(domain, 10L, """{"theme":"light"}""", 1L, now.plusSeconds(2))).isEqualTo(2L)
-        assertThat(learningAndSupport.getPreferences(domain, 10L)?.first).isEqualTo(2L)
-        assertThat(learningAndSupport.getPreferences(domain, 99L)).isNull()
+        assertThat(learningService.savePreferences(domain, 10L, """{"theme":"dark"}""", 0L, now)).isEqualTo(1L)
+        assertThat(learningService.savePreferences(domain, 10L, """{"theme":"stale"}""", 0L, now.plusSeconds(1))).isNull()
+        assertThat(learningService.savePreferences(domain, 10L, """{"theme":"light"}""", 1L, now.plusSeconds(2))).isEqualTo(2L)
+        assertThat(learningService.getPreferences(domain, 10L)?.version).isEqualTo(2L)
+        assertThat(learningService.getPreferences(domain, 99L)).isNull()
     }
 
     @Test
