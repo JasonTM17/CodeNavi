@@ -1,7 +1,9 @@
 dependencies {
     api(project(":platform"))
-    api(project(":modules:catalog"))
-    api(project(":modules:submission"))
+    implementation(project(":modules:catalog"))
+    implementation(project(":modules:identity"))
+    implementation(project(":modules:leaderboard"))
+    implementation(project(":modules:submission"))
     implementation("org.springframework:spring-jdbc")
     implementation("org.springframework:spring-tx")
     implementation("org.springframework:spring-webmvc")

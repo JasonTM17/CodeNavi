@@ -33,4 +33,15 @@ data class AuditEventView(
 interface AuditPort {
     fun append(command: AuditEntryCommand, now: Instant): AuditEventView
     fun listRecent(domainId: String, limit: Int): List<AuditEventView>
+    fun listRecent(
+        domainId: String,
+        action: String?,
+        actorUid: Long?,
+        limit: Int,
+    ): List<AuditEventView> = listRecent(domainId, limit)
+        .asSequence()
+        .filter { action == null || it.action == action }
+        .filter { actorUid == null || it.actorUid == actorUid }
+        .take(limit)
+        .toList()
 }

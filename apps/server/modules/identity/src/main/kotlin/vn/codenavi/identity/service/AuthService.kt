@@ -179,6 +179,10 @@ class AuthService(
      * full dummy derivation so response timing does not reveal account state.
      */
     fun authenticatePassword(domainId: String, username: String, password: String): UserCredentialRecord {
+        if (password.length > MAX_PASSWORD_CHARS || password.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES) {
+            PasswordHasher.verify("oversized-password-rejected", DUMMY_PASSWORD_HASH)
+            throw UnauthorizedError("INVALID_CREDENTIALS")
+        }
         val record = identityApi.findUserByUsername(domainId, username)
         val storedHash = if (record != null && record.status == "active") record.passwordHash else null
         val passwordOk = PasswordHasher.verify(password, storedHash ?: DUMMY_PASSWORD_HASH)
@@ -324,7 +328,9 @@ class AuthService(
     private fun validatePassword(node: JsonNode?): String {
         if (node == null || !node.isTextual) throw ValidationError("INVALID_PASSWORD_POLICY")
         val value = node.textValue()
-        if (value.length < 12 || value.length > 256 || value.toByteArray(Charsets.UTF_8).size > 512) {
+        if (value.length < 12 || value.length > MAX_PASSWORD_CHARS ||
+            value.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES
+        ) {
             throw ValidationError("INVALID_PASSWORD_POLICY")
         }
         return value
@@ -368,6 +374,8 @@ class AuthService(
         const val DEFAULT_DOMAIN_ID = "default"
         private const val CSRF_CONTEXT = "codenavi-csrf:"
         private const val HEX_CHARS = "0123456789abcdef"
+        internal const val MAX_PASSWORD_CHARS = 256
+        internal const val MAX_PASSWORD_BYTES = 512
 
         private val USERNAME_PATTERN = Regex("^[a-z0-9][a-z0-9._-]{2,31}$")
         private val EMAIL_PATTERN = Regex("^[^\\s@(),:;<>\\[\\]\\\\\"]+@[^\\s@(),:;<>\\[\\]\\\\\"]+\\.[^\\s@(),:;<>\\[\\]\\\\\"]+$")

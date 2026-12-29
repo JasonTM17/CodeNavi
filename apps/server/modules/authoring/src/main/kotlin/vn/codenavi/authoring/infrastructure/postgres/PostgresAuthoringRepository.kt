@@ -159,6 +159,22 @@ open class PostgresAuthoringRepository(
             .orElse(null)
     }
 
+    override fun findRevisionIdByDigest(domainId: String, problemId: Int, contentDigest: String): UUID? {
+        return jdbc.sql(
+            """
+            SELECT id FROM authoring.revisions
+            WHERE domain_id = :domainId AND problem_id = :problemId AND content_digest = :digest
+            LIMIT 1
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("problemId", problemId)
+            .param("digest", contentDigest)
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null)
+    }
+
     override fun listRevisions(
         domainId: String,
         problemId: Int,
@@ -409,19 +425,27 @@ open class PostgresAuthoringRepository(
             throw ex
         }
 
-        val revisionStatus = jdbc.sql(
+        val revisionRow = jdbc.sql(
             """
-            SELECT status FROM authoring.revisions
+            SELECT status, manifest::text AS manifest_json FROM authoring.revisions
             WHERE id = :revisionId AND domain_id = :domainId AND problem_id = :problemId
             """.trimIndent(),
         )
             .param("revisionId", revisionId)
             .param("domainId", domainId)
             .param("problemId", problemId)
-            .query(String::class.java)
+            .query { rs, _ ->
+                rs.getString("status") to rs.getString("manifest_json")
+            }
             .optional()
             .orElse(null) ?: throw NotFoundError("REVISION_NOT_FOUND")
+        val revisionStatus = revisionRow.first
         if (revisionStatus !in PUBLISHABLE_STATUSES) throw ConflictError("VALIDATED_REVISION_REQUIRED")
+        val revisionManifest: Map<String, Any?> = try {
+            objectMapper.readValue(revisionRow.second, manifestType)
+        } catch (_: Exception) {
+            emptyMap()
+        }
 
         if (existingEpoch != null && expectedEpoch != null && expectedEpoch != existingEpoch) {
             throw ConflictError("PUBLICATION_EPOCH_CONFLICT")
@@ -431,13 +455,14 @@ open class PostgresAuthoringRepository(
         }
 
         val newEpoch = if (existingEpoch == null) {
-            jdbc.sql(
+            val inserted = jdbc.sql(
                 """
                 INSERT INTO authoring.publications (
                     domain_id, problem_id, active_revision_id, control_epoch, published_by_uid, published_at, updated_at
                 ) VALUES (
                     :domainId, :problemId, :revId, 1, :actorUid, :now, :now
                 )
+                ON CONFLICT (domain_id, problem_id) DO NOTHING
                 """.trimIndent(),
             )
                 .param("domainId", domainId)
@@ -446,6 +471,32 @@ open class PostgresAuthoringRepository(
                 .param("actorUid", actorUid)
                 .param("now", Timestamp.from(now))
                 .update()
+            if (inserted == 0) {
+                // Concurrent first-publish won the INSERT; re-lock and verify epoch before returning 409 or advancing.
+                val racedEpoch = try {
+                    jdbc.sql(
+                        """
+                        SELECT control_epoch FROM authoring.publications
+                        WHERE domain_id = :domainId AND problem_id = :problemId
+                        FOR UPDATE NOWAIT
+                        """.trimIndent(),
+                    )
+                        .param("domainId", domainId)
+                        .param("problemId", problemId)
+                        .query(Long::class.java)
+                        .optional()
+                        .orElse(null)
+                } catch (ex: CannotAcquireLockException) {
+                    throw ConflictError("PUBLICATION_BUSY")
+                } catch (ex: Exception) {
+                    if (PgErrors.isLockNotAvailable(ex)) throw ConflictError("PUBLICATION_BUSY")
+                    throw ex
+                } ?: throw ConflictError("PUBLICATION_EPOCH_CONFLICT")
+                if (expectedEpoch != null && expectedEpoch != racedEpoch) {
+                    throw ConflictError("PUBLICATION_EPOCH_CONFLICT")
+                }
+                throw ConflictError("PUBLICATION_EPOCH_CONFLICT")
+            }
             1L
         } else {
             val next = existingEpoch + 1L
@@ -475,7 +526,7 @@ open class PostgresAuthoringRepository(
             .param("now", Timestamp.from(now))
             .update()
 
-        problemReadPort?.updatePublicationState(domainId, problemId, revisionId, "published", now)
+        problemReadPort?.upsertPublishedFromAuthoring(domainId, problemId, revisionId, revisionManifest, now)
 
         appendAudit(
             domainId = domainId,

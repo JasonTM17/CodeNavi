@@ -1,11 +1,13 @@
 package vn.codenavi.game.service
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import vn.codenavi.catalog.api.ProblemCard
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.api.GameHintRow
+import vn.codenavi.game.api.RebuiltProgression
 import vn.codenavi.game.domain.CampaignLevel
 import vn.codenavi.game.domain.CampaignManifest
 import vn.codenavi.game.domain.CampaignProgression
@@ -25,7 +27,10 @@ import vn.codenavi.game.dto.GameWeekWindowDto
 import vn.codenavi.game.dto.GameWeeklyEntryDto
 import vn.codenavi.game.dto.GameWeeklyResponse
 import vn.codenavi.game.dto.GameWorldDto
+import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.platform.domain.CanonicalJson
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.ForbiddenError
 import vn.codenavi.platform.domain.NotFoundError
@@ -34,20 +39,26 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.platform.domain.VietnamTime
 import vn.codenavi.submission.api.AdmitSubmissionCommand
+import vn.codenavi.submission.api.GameRecordReadPort
 import vn.codenavi.submission.api.SubmissionApi
+import vn.codenavi.submission.api.SubmissionDispatch
+import vn.codenavi.submission.api.SubmissionRuntimePolicy
 import java.time.Clock
-import java.time.Instant
 import java.util.UUID
 
 /**
  * Game use cases over PostgreSQL 17: campaign profile/map/weekly projections, budgeted run
- * admission (reserve -> admit -> commit, with compensation on admission failure) and tiered hints.
+ * admission (reserve -> admit -> dispatch -> commit, with compensation on failure) and tiered hints.
  */
 @Service
 class GameService(
     private val gameApi: GameApi,
     private val problemReadPort: ProblemReadPort,
     private val submissionApi: SubmissionApi,
+    private val gameRecordReadPort: GameRecordReadPort,
+    private val identityApi: IdentityApi,
+    private val leaderboardApi: LeaderboardApi,
+    private val dispatch: ObjectProvider<SubmissionDispatch>,
     private val manifestProvider: CampaignManifestProvider,
     private val objectMapper: ObjectMapper,
     private val clock: Clock,
@@ -57,7 +68,7 @@ class GameService(
         val now = clock.instant()
         val manifest = manifestFor(domainId)
         val snapshot = snapshotFor(domainId, principal.uid, manifest)
-        val rebuilt = gameApi.rebuildProgression(domainId, principal.uid)
+        val rebuilt = rebuildProgression(domainId, principal.uid, manifest)
         val totalStars = rebuilt.totalStars
         val rank = CampaignProgression.titleRankOf(totalStars)
         val progress = CampaignProgression.rankProgressOf(totalStars)
@@ -111,8 +122,18 @@ class GameService(
         val manifest = manifestFor(domainId)
         val window = VietnamTime.isoWeekWindowOf(now)
         val weekKey = CampaignProgression.weekKeyOf(now)
-        val rows = gameApi.weeklyBestRows(domainId, window.weekStartUtc, window.weekEndUtc).map {
-            CampaignProgression.WeeklyBestInput(uid = it.uid, pid = it.pid, stars = it.bestStars)
+        val cap = CampaignProgression.solutionHintStarCapOf(manifest)
+        val rawRows = gameRecordReadPort.weeklyBestStars(domainId, window.weekStartUtc, window.weekEndUtc)
+        val rows = rawRows.groupBy { it.uid }.flatMap { (uid, userRows) ->
+            val solutionHints = gameApi.findSolutionHintLevelIds(domainId, uid)
+            userRows.map { row ->
+                val cappedStars = if (row.pid.toString() in solutionHints || "lvl-${row.pid}" in solutionHints) {
+                    CampaignProgression.effectiveStars(cap, row.bestStars, solutionUnlocked = true)
+                } else {
+                    row.bestStars.coerceIn(0, 3)
+                }
+                CampaignProgression.WeeklyBestInput(uid = row.uid, pid = row.pid, stars = cappedStars)
+            }
         }
         val board = CampaignProgression.weeklyBoardOf(
             manifest = manifest,
@@ -122,7 +143,7 @@ class GameService(
             viewerUid = principal?.uid,
         )
         val uids = (board.entries.map { it.uid } + listOfNotNull(board.viewer?.uid)).distinct()
-        val names = gameApi.displayNames(domainId, uids)
+        val names = resolveDisplayNames(domainId, uids)
         fun decorate(entry: CampaignProgression.WeeklyEntry): GameWeeklyEntryDto = GameWeeklyEntryDto(
             uid = entry.uid,
             displayName = names[entry.uid]?.takeIf { it.isNotBlank() },
@@ -169,45 +190,50 @@ class GameService(
         val revisionText = body.revisionId ?: activeRevision.toString()
         if (!IDENTIFIER_REGEX.matches(revisionText)) throw ValidationError("INVALID_STRING")
         val revisionId = runCatching { UUID.fromString(revisionText) }.getOrNull()
-            ?: throw ValidationError("INVALID_STRING")
+            ?: throw ConflictError("REVISION_CHANGED")
+        if (revisionId != activeRevision) throw ConflictError("REVISION_CHANGED")
         val runtimeId = body.runtimeId ?: if (problem.mode == "system_design") "sysdesign_sim" else throw ValidationError("UNKNOWN_RUNTIME")
-        if (runtimeId !in ALLOWED_RUNTIMES) throw ValidationError("UNKNOWN_RUNTIME")
+        if (runtimeId !in SubmissionRuntimePolicy.KNOWN_RUNTIMES) throw ValidationError("UNKNOWN_RUNTIME")
+        if (!SubmissionRuntimePolicy.isAllowed(problem.mode, runtimeId)) throw ValidationError("RUNTIME_MODE_MISMATCH")
         val idempotencyKey = body.idempotencyKey ?: "game-${UuidV7.generate(now)}"
         if (!IDEMPOTENCY_REGEX.matches(idempotencyKey)) throw ValidationError("INVALID_STRING")
 
         val levelKey = levelId.toString()
         val dailyLimit = CampaignProgression.dailyRunQuotaOf(manifest)
-        val hold = gameApi.reserveRunAuthorized(
+        if (!problemReadPort.isAccessible(domainId, levelId, includeDrafts = false)) {
+            throw NotFoundError("PROBLEM_NOT_FOUND")
+        }
+        val hold = gameApi.reserveRun(
             domainId = domainId,
             uid = principal.uid,
-            problemDocId = levelId,
             levelId = levelKey,
             designDigest = designDigest,
             dailyLimit = dailyLimit,
-            includeDrafts = false,
             now = now,
         )
         val freshlyCounted = hold.refs == 1 && !hold.settled
+        val command = AdmitSubmissionCommand(
+            domainId = domainId,
+            uid = principal.uid,
+            pid = levelId,
+            contestId = null,
+            revisionId = revisionId,
+            purpose = "submit",
+            runKind = null,
+            pillar = problem.pillar,
+            mode = problem.mode,
+            runtimeId = runtimeId,
+            idempotencyKey = idempotencyKey,
+            sourceCode = sourceCode,
+        )
         val admitted = try {
-            submissionApi.admit(
-                AdmitSubmissionCommand(
-                    domainId = domainId,
-                    uid = principal.uid,
-                    pid = levelId,
-                    contestId = null,
-                    revisionId = revisionId,
-                    purpose = "submit",
-                    runKind = null,
-                    pillar = problem.pillar,
-                    mode = problem.mode,
-                    runtimeId = runtimeId,
-                    idempotencyKey = idempotencyKey,
-                    sourceCode = sourceCode,
-                ),
-                now,
-            )
+            val result = submissionApi.admit(command, now)
+            if (!result.replayed) {
+                dispatch.ifAvailable { it.enqueue(command, result, now) }
+            }
+            result
         } catch (ex: Exception) {
-            // Compensation failure must never mask the original admission error.
+            // Compensation failure must never mask the original admission or dispatch error.
             try {
                 gameApi.releaseRunHold(domainId, principal.uid, hold.dayKey, levelKey, designDigest, now)
             } catch (_: Exception) {
@@ -262,13 +288,14 @@ class GameService(
             throw NotFoundError("LEVEL_NOT_FOUND")
         }
         if (!isHintPillar(detail.pillar, detail.mode)) throw ValidationError("HINT_UNSUPPORTED")
+        if (!problemReadPort.isAccessible(domainId, levelId, includeDrafts = false)) {
+            throw NotFoundError("PROBLEM_NOT_FOUND")
+        }
         val opened = gameApi.unlockHint(
             domainId = domainId,
             uid = principal.uid,
-            problemDocId = levelId,
             levelId = levelKey,
             tier = tier,
-            includeDrafts = false,
             now = now,
         )
         val snapshot = snapshotFor(domainId, principal.uid, manifest)
@@ -276,7 +303,7 @@ class GameService(
             .mapNotNull { CampaignProgression.hintTierName(it.tier) }
             .distinct()
             .sortedBy { CampaignProgression.HINT_TIERS.indexOf(it) }
-        val rebuilt = gameApi.rebuildProgression(domainId, principal.uid)
+        val rebuilt = rebuildProgression(domainId, principal.uid, manifest)
         return GameHintResponse(
             opened = opened,
             tiers = tiers,
@@ -327,8 +354,47 @@ class GameService(
         val clearedLevels: Set<String>,
     )
 
+    private fun resolveDisplayNames(domainId: String, uids: List<Long>): Map<Long, String> {
+        if (uids.isEmpty()) return emptyMap()
+        val base = identityApi.findDisplayNamesByUids(domainId, uids)
+        val overrides = leaderboardApi.findProfileDisplayNameOverrides(domainId, uids)
+        val out = linkedMapOf<Long, String>()
+        for (uid in uids) {
+            val resolved = overrides[uid]?.takeIf { it.isNotBlank() }
+                ?: base[uid]?.takeIf { it.isNotBlank() }
+            if (resolved != null) out[uid] = resolved
+        }
+        return out
+    }
+
+    fun rebuildProgression(domainId: String, uid: Long): RebuiltProgression =
+        rebuildProgression(domainId, uid, manifestFor(domainId))
+
+    private fun rebuildProgression(domainId: String, uid: Long, manifest: CampaignManifest): RebuiltProgression {
+        val rows = gameRecordReadPort.bestStarsByPillarAndProblem(domainId, uid)
+        val solutionHintLevels = gameApi.findSolutionHintLevelIds(domainId, uid)
+        val cap = CampaignProgression.solutionHintStarCapOf(manifest)
+        val starsByPillar = linkedMapOf<String, Int>()
+        val clearedByPillar = linkedMapOf<String, MutableSet<Int>>()
+        var totalStars = 0
+        for (row in rows) {
+            val solutionUnlocked = row.pid.toString() in solutionHintLevels || "lvl-${row.pid}" in solutionHintLevels
+            val effective = CampaignProgression.effectiveStars(cap, row.bestStars, solutionUnlocked)
+            starsByPillar[row.pillar] = (starsByPillar[row.pillar] ?: 0) + effective
+            clearedByPillar.getOrPut(row.pillar) { linkedSetOf() }.add(row.pid)
+            totalStars += effective
+        }
+        return RebuiltProgression(
+            domainId = domainId,
+            uid = uid,
+            totalStars = totalStars,
+            starsByPillar = starsByPillar,
+            clearedByPillar = clearedByPillar,
+        )
+    }
+
     private fun snapshotFor(domainId: String, uid: Long, manifest: CampaignManifest): ProgressionSnapshot {
-        val bestByPid = gameApi.bestStarsByProblem(domainId, uid)
+        val bestByPid = gameRecordReadPort.bestStarsByProblem(domainId, uid)
         val hintRows = gameApi.hintUnlocksFor(domainId, uid)
         val cap = CampaignProgression.solutionHintStarCapOf(manifest)
         val effective = linkedMapOf<String, Int>()
@@ -466,7 +532,6 @@ class GameService(
         private const val MAX_TOPOLOGY_CHARS = 256 * 1024
         private val SUBMIT_ROLES = setOf("learner", "author", "admin")
         private val HINT_PILLARS = setOf("system_design", "design_pattern", "sysdesign", "patterns")
-        private val ALLOWED_RUNTIMES = setOf("cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim")
         private val DIGEST_REGEX = Regex("^[0-9a-f]{64}$")
         private val IDENTIFIER_REGEX = Regex("^[a-zA-Z0-9_-]{1,128}$")
         private val IDEMPOTENCY_REGEX = Regex("^[a-zA-Z0-9_-]{8,128}$")

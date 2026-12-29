@@ -362,14 +362,14 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
         assertThat(level41.path("stars").asInt()).isEqualTo(1)
         assertThat(level41.path("hintTiers").map { it.asText() }).containsExactly("nudge", "solution")
 
-        // Weekly board includes the viewer with 3 points (3 stars, non-boss level).
+        // Weekly board aligns with profile progression: solution hint caps level 41 stars 3 -> 1 point.
         mockMvc.perform(get("/codenavi/api/v1/game/weekly").header("Authorization", bearer(sid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.weekKey").exists())
             .andExpect(jsonPath("$.window.start").exists())
             .andExpect(jsonPath("$.totalPlayers").value(1))
             .andExpect(jsonPath("$.entries[0].uid").value(uid))
-            .andExpect(jsonPath("$.entries[0].points").value(3))
+            .andExpect(jsonPath("$.entries[0].points").value(1))
             .andExpect(jsonPath("$.entries[0].isMe").value(true))
             .andExpect(jsonPath("$.viewer.uid").value(uid))
             .andExpect(jsonPath("$.viewer.displayName").value("Game Learner"))

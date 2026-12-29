@@ -114,7 +114,7 @@ object ContestStandingsProjection {
             val cell = row.problems.getOrPut(record.pid) { CellAccumulator() }
             if (cell.solved) continue
 
-            if (record.score != null && record.score > cell.bestScore) {
+            if (record.score != null && record.verdict != "CE" && record.verdict != "SE" && record.score > cell.bestScore) {
                 cell.bestScore = record.score
             }
 

@@ -98,6 +98,18 @@ class ContestStandingsProjectionTest {
     }
 
     @Test
+    fun `CE and SE records with non-null scores do not update bestScore`() {
+        val regs = listOf(ContestRegistrationInput(uid = 1L, joinedAt = start))
+        val records = listOf(
+            rec(1, 1L, 1, "CE", "95.00", 60),
+            rec(2, 1L, 1, "SE", "100.00", 120),
+            rec(3, 1L, 1, "WA", "40.00", 180),
+        )
+        val oi = ContestStandingsProjection.compute(spec("oi"), regs, records, end)
+        assertThat(oi.single().totalScore).isEqualByComparingTo("40.00")
+    }
+
+    @Test
     fun `freeze cutoff excludes submissions at and after freezeAt`() {
         val regs = listOf(ContestRegistrationInput(uid = 1L, joinedAt = start))
         val records = listOf(

@@ -70,6 +70,7 @@ interface IdentityApi {
 
     fun findUserByUsername(domainId: String, username: String): UserCredentialRecord?
     fun findUserNameById(domainId: String, userId: UUID): String?
+    fun findDisplayNamesByUids(domainId: String, uids: List<Long>): Map<Long, String> = emptyMap()
     fun findUserRoles(domainId: String, userId: UUID): Set<String>?
     fun findSessionByRawId(rawSessionId: String, now: Instant): SessionRecord?
 

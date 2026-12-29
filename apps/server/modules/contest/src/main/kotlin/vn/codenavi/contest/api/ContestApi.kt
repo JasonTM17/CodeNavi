@@ -37,6 +37,7 @@ data class CreateContestCommand(
     val penaltyMinutes: Int,
     val createdByUid: Long,
     val now: Instant,
+    val scoring: String = "acm",
 )
 
 data class ContestClarification(
@@ -60,11 +61,19 @@ interface ContestApi {
 
     fun listContests(domainId: String): List<ContestRecord> = emptyList()
 
+    fun listContestsPage(domainId: String, offset: Int, limit: Int): List<ContestRecord> =
+        listContests(domainId).drop(offset).take(limit)
+
+    fun countContests(domainId: String): Int = listContests(domainId).size
+
     fun findContest(domainId: String, contestId: UUID): ContestRecord? = null
 
     fun findRegistration(domainId: String, contestId: UUID, uid: Long): Instant? = null
 
     fun countRegistrations(domainId: String, contestId: UUID): Int = 0
+
+    fun countRegistrationsByContestIds(domainId: String, contestIds: List<UUID>): Map<UUID, Int> =
+        contestIds.associateWith { countRegistrations(domainId, it) }
 
     fun listRegisteredContestIds(domainId: String, uid: Long): Set<UUID> = emptySet()
 

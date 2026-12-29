@@ -12,6 +12,7 @@ import vn.codenavi.platform.postgres.AdvisoryLocks
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 open class PostgresAuditRepository(
@@ -36,7 +37,8 @@ open class PostgresAuditRepository(
             .optional()
             .orElse(null)
 
-        val id = UuidV7.generate(now)
+        val createdAt = now.truncatedTo(ChronoUnit.MICROS)
+        val id = UuidV7.generate(createdAt)
         val entryHash = AuditHashChain.computeHash(
             prevHash = prevHash,
             domainId = command.domainId,
@@ -45,7 +47,7 @@ open class PostgresAuditRepository(
             action = command.action,
             targetType = command.targetType,
             targetId = command.targetId,
-            createdAt = now,
+            createdAt = createdAt,
             metadata = command.metadata,
         )
         val metaJson = objectMapper.writeValueAsString(command.metadata)
@@ -73,7 +75,7 @@ open class PostgresAuditRepository(
             .param("metadata", metaJson)
             .param("prevHash", prevHash)
             .param("entryHash", entryHash)
-            .param("createdAt", Timestamp.from(now))
+            .param("createdAt", Timestamp.from(createdAt))
             .update()
 
         return AuditEventView(
@@ -88,26 +90,39 @@ open class PostgresAuditRepository(
             reason = command.reason,
             prevHash = prevHash,
             entryHash = entryHash,
-            createdAt = now,
+            createdAt = createdAt,
         )
     }
 
-    override fun listRecent(domainId: String, limit: Int): List<AuditEventView> {
+    override fun listRecent(domainId: String, limit: Int): List<AuditEventView> =
+        listRecent(domainId, action = null, actorUid = null, limit = limit)
+
+    override fun listRecent(
+        domainId: String,
+        action: String?,
+        actorUid: Long?,
+        limit: Int,
+    ): List<AuditEventView> {
         val safeLimit = limit.coerceIn(1, 200)
-        return jdbc.sql(
-            """
-            SELECT id, domain_id, actor_uid, actor_role, action, target_type, target_id,
-                   request_id, reason, prev_hash, entry_hash, created_at
-            FROM audit.events
-            WHERE domain_id = :domainId
-            ORDER BY created_at DESC, id DESC
-            LIMIT :limit
-            """.trimIndent(),
-        )
+        val sql = buildString {
+            append(
+                """
+                SELECT id, domain_id, actor_uid, actor_role, action, target_type, target_id,
+                       request_id, reason, prev_hash, entry_hash, created_at
+                FROM audit.events
+                WHERE domain_id = :domainId
+                """.trimIndent(),
+            )
+            if (action != null) append(" AND action = :action")
+            if (actorUid != null) append(" AND actor_uid = :actorUid")
+            append(" ORDER BY created_at DESC, id DESC LIMIT :limit")
+        }
+        var spec = jdbc.sql(sql)
             .param("domainId", domainId)
             .param("limit", safeLimit)
-            .query { rs, _ -> mapRow(rs) }
-            .list()
+        if (action != null) spec = spec.param("action", action)
+        if (actorUid != null) spec = spec.param("actorUid", actorUid)
+        return spec.query { rs, _ -> mapRow(rs) }.list()
     }
 
     private fun mapRow(rs: ResultSet): AuditEventView = AuditEventView(

@@ -45,21 +45,10 @@ data class WeeklyBestRow(
 
 interface GameApi {
     fun reserveRun(domainId: String, uid: Long, levelId: String, designDigest: String, dailyLimit: Int, now: Instant): RunHoldRow
-    fun reserveRunAuthorized(
-        domainId: String,
-        uid: Long,
-        problemDocId: Int,
-        levelId: String,
-        designDigest: String,
-        dailyLimit: Int,
-        includeDrafts: Boolean,
-        now: Instant,
-    ): RunHoldRow
     fun commitRunHold(domainId: String, uid: Long, dayKey: LocalDate, levelId: String, designDigest: String, recordId: UUID, now: Instant)
     fun sweepAbandonedHolds(cutoff: Instant, limit: Int = 200): Int
-    fun unlockHint(domainId: String, uid: Long, problemDocId: Int, levelId: String, tier: Int, includeDrafts: Boolean, now: Instant): Boolean
-    fun weeklyBoard(domainId: String, bossPids: List<Int>, limit: Int, now: Instant): List<WeeklyStandingRow>
-    fun rebuildProgression(domainId: String, uid: Long): RebuiltProgression
+    fun unlockHint(domainId: String, uid: Long, levelId: String, tier: Int, now: Instant): Boolean
+    fun findSolutionHintLevelIds(domainId: String, uid: Long): Set<String>
 
     /** Releases one in-flight budget holder (compensation when admission fails); settled units are never removed. */
     fun releaseRunHold(domainId: String, uid: Long, dayKey: LocalDate, levelId: String, designDigest: String, now: Instant): Boolean
@@ -69,13 +58,4 @@ interface GameApi {
 
     /** All hint unlocks for a learner, used to project effective stars without N+1 queries. */
     fun hintUnlocksFor(domainId: String, uid: Long): List<GameHintRow>
-
-    /** Max stars per problem from authoritative finished AC submit records. */
-    fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int>
-
-    /** Best in-week stars per (uid, pid) for finished submit records with positive stars. */
-    fun weeklyBestRows(domainId: String, weekStart: Instant, weekEnd: Instant): List<WeeklyBestRow>
-
-    /** Public display names for leaderboard decoration; missing users are absent from the map. */
-    fun displayNames(domainId: String, uids: List<Long>): Map<Long, String>
 }

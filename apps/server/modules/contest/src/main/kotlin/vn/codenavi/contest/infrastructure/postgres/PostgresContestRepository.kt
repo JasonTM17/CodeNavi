@@ -53,12 +53,14 @@ open class PostgresContestRepository(
     override fun createContestWithRules(command: CreateContestCommand): UUID {
         val id = UuidV7.generate(command.now)
         val slug = buildSlug(command.title, id)
+        val scoring = if (command.scoring.lowercase() == "oi") "oi" else "acm"
         val rules = mapper.writeValueAsString(
             linkedMapOf(
                 "description" to command.description,
                 "problemIds" to command.problemIds,
                 "penaltyMinutes" to command.penaltyMinutes,
                 "createdByUid" to command.createdByUid,
+                "scoring" to scoring,
             ),
         )
         jdbc.sql(
@@ -113,6 +115,35 @@ open class PostgresContestRepository(
             .list()
     }
 
+    override fun listContestsPage(domainId: String, offset: Int, limit: Int): List<ContestRecord> {
+        return jdbc.sql(
+            """
+            SELECT id, domain_id, slug, title, status, start_at, freeze_at, end_at, rules, created_at, updated_at
+            FROM contest.contests
+            WHERE domain_id = :domainId AND status NOT IN ('draft', 'archived')
+            ORDER BY start_at DESC, id DESC
+            OFFSET :offset LIMIT :limit
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("offset", offset.coerceAtLeast(0))
+            .param("limit", limit.coerceIn(1, 100))
+            .query { rs, _ -> mapContest(rs) }
+            .list()
+    }
+
+    override fun countContests(domainId: String): Int {
+        return jdbc.sql(
+            """
+            SELECT COUNT(*) FROM contest.contests
+            WHERE domain_id = :domainId AND status NOT IN ('draft', 'archived')
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .query(Int::class.java)
+            .single()
+    }
+
     override fun findContest(domainId: String, contestId: UUID): ContestRecord? {
         return jdbc.sql(
             """
@@ -151,6 +182,26 @@ open class PostgresContestRepository(
             .param("contestId", contestId)
             .query(Int::class.java)
             .single()
+    }
+
+    override fun countRegistrationsByContestIds(domainId: String, contestIds: List<UUID>): Map<UUID, Int> {
+        if (contestIds.isEmpty()) return emptyMap()
+        val out = linkedMapOf<UUID, Int>()
+        jdbc.sql(
+            """
+            SELECT contest_id, COUNT(*)::INT AS cnt
+            FROM contest.registrations
+            WHERE domain_id = :domainId
+              AND contest_id = ANY(:contestIds::UUID[])
+            GROUP BY contest_id
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestIds", contestIds.toTypedArray())
+            .query { rs, _ -> rs.getObject("contest_id", UUID::class.java) to rs.getInt("cnt") }
+            .list()
+            .forEach { (id, cnt) -> out[id] = cnt }
+        return out
     }
 
     override fun listRegisteredContestIds(domainId: String, uid: Long): Set<UUID> {

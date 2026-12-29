@@ -24,12 +24,12 @@ import vn.codenavi.contest.dto.ScoreboardHttpResult
 import vn.codenavi.contest.dto.ScoreboardProjectionDto
 import vn.codenavi.contest.dto.ScoreboardResponse
 import vn.codenavi.contest.dto.ScoreboardRowDto
+import vn.codenavi.leaderboard.api.ContestProjectionRequest
+import vn.codenavi.leaderboard.api.ContestRecordEntry
+import vn.codenavi.leaderboard.api.ContestRegistrationEntry
+import vn.codenavi.leaderboard.api.ContestStandingsPort
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.leaderboard.api.StandingWriteRow
-import vn.codenavi.leaderboard.domain.ContestProjectionSpec
-import vn.codenavi.leaderboard.domain.ContestRecordInput
-import vn.codenavi.leaderboard.domain.ContestRegistrationInput
-import vn.codenavi.leaderboard.domain.ContestStandingsProjection
 import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
@@ -53,6 +53,7 @@ import java.util.UUID
 class ContestService(
     private val contestApi: ContestApi,
     private val leaderboardApi: LeaderboardApi,
+    private val contestStandingsPort: ContestStandingsPort,
     private val auditPort: AuditPort,
     private val clock: Clock,
 ) {
@@ -60,28 +61,34 @@ class ContestService(
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
         val pagination = parsePagination(pageRaw, limitRaw)
         val now = clock.instant()
+        val total = contestApi.countContests(domainId)
+        val records = if (pagination == null) {
+            contestApi.listContests(domainId)
+        } else {
+            val offset = (pagination.page - 1) * pagination.limit
+            if (offset >= total) emptyList() else contestApi.listContestsPage(domainId, offset, pagination.limit)
+        }
+        val counts = contestApi.countRegistrationsByContestIds(domainId, records.map { it.id })
         val registeredIds = principal?.let { contestApi.listRegisteredContestIds(domainId, it.uid) } ?: emptySet()
-        val all = contestApi.listContests(domainId).map { record ->
-            val count = contestApi.countRegistrations(domainId, record.id)
+        val items = records.map { record ->
             toContestResponse(
                 record = record,
                 principal = principal,
-                participantCount = count,
+                participantCount = counts[record.id] ?: 0,
                 registered = record.id in registeredIds,
                 now = now,
             )
         }
         if (pagination == null) {
-            return ContestListResponse(items = all, total = all.size)
+            return ContestListResponse(items = items, total = total)
         }
         val start = (pagination.page - 1) * pagination.limit
-        val items = if (start >= all.size) emptyList() else all.drop(start).take(pagination.limit)
         return ContestListResponse(
             items = items,
-            total = all.size,
+            total = total,
             page = pagination.page,
             limit = pagination.limit,
-            hasMore = start + items.size < all.size,
+            hasMore = start + items.size < total,
         )
     }
 
@@ -102,6 +109,7 @@ class ContestService(
                 penaltyMinutes = input.penaltyMinutes,
                 createdByUid = p.uid,
                 now = now,
+                scoring = input.scoring,
             ),
         )
         appendAudit(p, "contest.create", contestId.toString(), now, mapOf("contestId" to contestId.toString()))
@@ -119,7 +127,7 @@ class ContestService(
     fun getContest(principal: Principal?, contestIdRaw: String): ContestResponse {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val record = requireVisibleContest(domainId, contestId)
+        val record = requireVisibleContest(domainId, contestId, principal)
         val now = clock.instant()
         val participantCount = contestApi.countRegistrations(domainId, contestId)
         val registered = principal != null && contestApi.findRegistration(domainId, contestId, principal.uid) != null
@@ -130,7 +138,7 @@ class ContestService(
         val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
         requireEmptyObject(body)
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(p.domainId, contestId)
+        val contest = requireVisibleContest(p.domainId, contestId, p)
         val now = clock.instant()
         if (ContestWindowPolicy.state(contest.status, contest.startAt, contest.endAt, now) == "ended") {
             throw ConflictError("CONTEST_ENDED")
@@ -151,7 +159,7 @@ class ContestService(
         val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
         requireEmptyObject(body)
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(p.domainId, contestId)
+        val contest = requireVisibleContest(p.domainId, contestId, p)
         val allowed = isManager(contest, p) && (canPublish(p) || isStaff(p))
         if (!allowed) throw ForbiddenError("PERMISSION_DENIED")
         val now = clock.instant()
@@ -177,7 +185,7 @@ class ContestService(
     ): ScoreboardHttpResult {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(domainId, contestId)
+        val contest = requireVisibleContest(domainId, contestId, principal)
         val full = fullRaw == "true"
         if (full) {
             val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
@@ -316,7 +324,7 @@ class ContestService(
         val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
         requireEmptyObject(body)
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(p.domainId, contestId)
+        val contest = requireVisibleContest(p.domainId, contestId, p)
         if (!isManager(contest, p)) throw ForbiddenError("PERMISSION_DENIED")
         val now = clock.instant()
         val rebuilt = rebuildForContest(contest, now)
@@ -349,7 +357,7 @@ class ContestService(
 
     private fun rebuildForContest(contest: ContestRecord, now: Instant): RebuildStandingsResponse {
         val scoringMode = if (contest.scoring == "oi") "oi" else "acm"
-        val spec = ContestProjectionSpec(
+        val request = ContestProjectionRequest(
             contestId = contest.id,
             startAt = contest.startAt,
             freezeAt = contest.freezeAt,
@@ -359,10 +367,10 @@ class ContestService(
             scoringMode = scoringMode,
         )
         val registrations = contestApi.listRegistrations(contest.domainId, contest.id)
-            .map { ContestRegistrationInput(uid = it.uid, joinedAt = it.joinedAt) }
+            .map { ContestRegistrationEntry(uid = it.uid, joinedAt = it.joinedAt) }
         val records = leaderboardApi.listContestRecords(contest.domainId, contest.id)
             .map {
-                ContestRecordInput(
+                ContestRecordEntry(
                     recordId = it.id,
                     uid = it.uid,
                     pid = it.pid,
@@ -374,7 +382,7 @@ class ContestService(
         val publicCutoff = contest.freezeAt ?: contest.endAt
         val staffCutoff = contest.endAt
 
-        val publicRows = ContestStandingsProjection.compute(spec, registrations, records, publicCutoff)
+        val publicRows = contestStandingsPort.project(request, registrations, records, publicCutoff)
             .map { row ->
                 StandingWriteRow(
                     uid = row.uid,
@@ -385,7 +393,7 @@ class ContestService(
                     detail = row.detail,
                 )
             }
-        val staffRows = ContestStandingsProjection.compute(spec, registrations, records, staffCutoff)
+        val staffRows = contestStandingsPort.project(request, registrations, records, staffCutoff)
             .map { row ->
                 StandingWriteRow(
                     uid = row.uid,
@@ -412,7 +420,7 @@ class ContestService(
     fun listClarifications(principal: Principal?, contestIdRaw: String): ClarificationListResponse {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(domainId, contestId)
+        val contest = requireVisibleContest(domainId, contestId, principal)
         val now = clock.instant()
         val manager = principal != null && isManager(contest, principal)
         val running = ContestWindowPolicy.state(contest.status, contest.startAt, contest.endAt, now) == "running"
@@ -437,7 +445,7 @@ class ContestService(
         val text = parseBoundedText(obj.get("body"), "INVALID_CLARIFICATION_BODY")
         val kind = parseClarificationKind(obj)
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(p.domainId, contestId)
+        val contest = requireVisibleContest(p.domainId, contestId, p)
         val manager = isManager(contest, p)
         if (kind == "announcement" && !manager) throw ForbiddenError("PERMISSION_DENIED")
         val now = clock.instant()
@@ -473,7 +481,7 @@ class ContestService(
         val answer = parseBoundedText(obj.get("answer"), "INVALID_CLARIFICATION_ANSWER")
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
         val clarificationId = parseUuid(clarificationIdRaw, "INVALID_CLARIFICATION_ID")
-        val contest = requireVisibleContest(p.domainId, contestId)
+        val contest = requireVisibleContest(p.domainId, contestId, p)
         if (!isManager(contest, p)) throw ForbiddenError("PERMISSION_DENIED")
         val existing = contestApi.findClarification(p.domainId, contestId, clarificationId)
             ?: throw NotFoundError("CLARIFICATION_NOT_FOUND")
@@ -495,9 +503,12 @@ class ContestService(
         return toClarificationDto(updated)
     }
 
-    private fun requireVisibleContest(domainId: String, contestId: UUID): ContestRecord {
+    private fun requireVisibleContest(domainId: String, contestId: UUID, principal: Principal?): ContestRecord {
         val record = contestApi.findContest(domainId, contestId) ?: throw NotFoundError("CONTEST_NOT_FOUND")
         if (record.status == "archived") throw NotFoundError("CONTEST_NOT_FOUND")
+        if (record.status == "draft" && (principal == null || !isManager(record, principal))) {
+            throw NotFoundError("CONTEST_NOT_FOUND")
+        }
         return record
     }
 
@@ -555,6 +566,14 @@ class ContestService(
             else -> penaltyNode.asInt()
         }
 
+        val scoringNode = obj.get("scoring")
+        val scoring = when {
+            scoringNode == null || scoringNode.isNull -> "acm"
+            !scoringNode.isTextual -> throw ValidationError("INVALID_CONTEST_SCORING")
+            scoringNode.asText().lowercase() in SCORING_MODES -> scoringNode.asText().lowercase()
+            else -> throw ValidationError("INVALID_CONTEST_SCORING")
+        }
+
         return ContestInput(
             title = title,
             description = description,
@@ -563,6 +582,7 @@ class ContestService(
             freezeAt = freezeAt,
             endAt = endAt,
             penaltyMinutes = penaltyMinutes,
+            scoring = scoring,
         )
     }
 
@@ -723,8 +743,9 @@ class ContestService(
         private const val MAX_PAGE_LIMIT = 100
         private const val MAX_STANDINGS_ROWS = 500
         private val CONTEST_CREATE_FIELDS = setOf(
-            "title", "description", "problemIds", "startAt", "endAt", "freezeAt", "penaltyMinutes",
+            "title", "description", "problemIds", "startAt", "endAt", "freezeAt", "penaltyMinutes", "scoring",
         )
+        private val SCORING_MODES = setOf("acm", "oi")
         private val CLARIFICATION_KINDS = setOf("question", "announcement")
         private val POSITIVE_INT_PATTERN = Regex("^[1-9][0-9]{0,8}$")
         private val ISO_UTC_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$")

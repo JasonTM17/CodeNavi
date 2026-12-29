@@ -104,6 +104,8 @@ interface AuthoringApi {
 
     fun findRevision(domainId: String, problemId: Int, revisionId: UUID): RevisionRecord? = null
 
+    fun findRevisionIdByDigest(domainId: String, problemId: Int, contentDigest: String): UUID? = null
+
     fun listRevisions(
         domainId: String,
         problemId: Int,

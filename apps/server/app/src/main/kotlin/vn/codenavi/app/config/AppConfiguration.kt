@@ -28,8 +28,9 @@ import vn.codenavi.judging.api.CertificationApi
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.judging.infrastructure.postgres.PostgresCertificationRepository
 import vn.codenavi.judging.infrastructure.postgres.PostgresJudgingRepository
-import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.leaderboard.infrastructure.postgres.PostgresLeaderboardRepository
+import vn.codenavi.submission.api.ContestRecordReadPort
+import vn.codenavi.submission.api.LeaderboardRecordReadPort
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.infrastructure.postgres.PostgresSubmissionRepository
 import vn.codenavi.tutor.api.TutorApi
@@ -113,11 +114,11 @@ class AppConfiguration {
     ): AuthoringApi = PostgresAuthoringRepository(jdbc, auditPort, mapper, problemReadPort, eventPublisher)
 
     @Bean
-    fun submissionApi(
+    fun submissionRepository(
         jdbc: JdbcClient,
         mapper: ObjectMapper,
         eventPublisher: ApplicationEventPublisher,
-    ): SubmissionApi = PostgresSubmissionRepository(jdbc, mapper, eventPublisher)
+    ): PostgresSubmissionRepository = PostgresSubmissionRepository(jdbc, mapper, eventPublisher)
 
     @Bean
     fun judgingApi(jdbc: JdbcClient, submissionApi: SubmissionApi, mapper: ObjectMapper): JudgingApi =
@@ -128,15 +129,28 @@ class AppConfiguration {
         PostgresCertificationRepository(jdbc)
 
     @Bean
-    fun gameApi(jdbc: JdbcClient, problemReadPort: ProblemReadPort, submissionApi: SubmissionApi): GameApi =
-        PostgresGameRepository(jdbc, problemReadPort, submissionApi)
+    fun gameApi(jdbc: JdbcClient, submissionApi: SubmissionApi): GameApi =
+        PostgresGameRepository(jdbc, submissionApi)
 
     @Bean
     fun contestApi(jdbc: JdbcClient): ContestApi = PostgresContestRepository(jdbc)
 
     @Bean
-    fun leaderboardApi(jdbc: JdbcClient, mapper: ObjectMapper): LeaderboardApi =
-        PostgresLeaderboardRepository(jdbc, mapper)
+    fun leaderboardRepository(
+        jdbc: JdbcClient,
+        mapper: ObjectMapper,
+        contestRecordReadPort: ContestRecordReadPort,
+        leaderboardRecordReadPort: LeaderboardRecordReadPort,
+        problemReadPort: ProblemReadPort,
+        identityApi: IdentityApi,
+    ): PostgresLeaderboardRepository = PostgresLeaderboardRepository(
+        jdbc = jdbc,
+        objectMapper = mapper,
+        contestRecordReadPort = contestRecordReadPort,
+        leaderboardRecordReadPort = leaderboardRecordReadPort,
+        problemReadPort = problemReadPort,
+        identityApi = identityApi,
+    )
 
     @Bean
     fun tutorApi(jdbc: JdbcClient): TutorApi = PostgresTutorRepository(jdbc)

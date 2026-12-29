@@ -401,6 +401,9 @@ open class PostgresJudgingRepository(
      */
     @Transactional
     override fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome {
+        require(command.stars == null || command.stars in 0..3) {
+            "stars must be in 0..3, got ${command.stars}"
+        }
         val taskRow = jdbc.sql(
             """
             SELECT domain_id, record_id, generation, attempt, status, lease_hash, lease_until
@@ -430,15 +433,37 @@ open class PostgresJudgingRepository(
             if (command.generation != null && command.generation != taskRow.generation) {
                 return FinalizeOutcome.RESULT_CONFLICT
             }
-            val storedInfra = jdbc.sql(
-                "SELECT infra_error_code FROM judging.task_attempts WHERE task_id = :taskId AND attempt_no = :attemptNo",
+            val attemptRow = jdbc.sql(
+                """
+                SELECT infra_error_code, compile_ms, run_ms, check_ms, cleanup_ms
+                FROM judging.task_attempts
+                WHERE task_id = :taskId AND attempt_no = :attemptNo
+                """.trimIndent(),
             )
                 .param("taskId", command.taskId)
                 .param("attemptNo", command.attempt)
-                .query(String::class.java)
+                .query { rs, _ ->
+                    StoredAttemptOutcome(
+                        infraErrorCode = rs.getString("infra_error_code"),
+                        compileMs = rs.getObject("compile_ms")?.let { (it as Number).toInt() },
+                        runMs = rs.getObject("run_ms")?.let { (it as Number).toInt() },
+                        checkMs = rs.getObject("check_ms")?.let { (it as Number).toInt() },
+                        cleanupMs = rs.getObject("cleanup_ms")?.let { (it as Number).toInt() },
+                    )
+                }
                 .optional()
                 .orElse(null)
+            val requestedTimings = timingColumns(command.phaseTimingsMs)
             val persisted = submissionApi.findFinalizedResult(taskRow.domainId, taskRow.recordId, taskRow.generation + 1)
+            val timingsMatch = if (command.phaseTimingsMs == null) {
+                true
+            } else {
+                attemptRow != null &&
+                    attemptRow.compileMs == requestedTimings[0] &&
+                    attemptRow.runMs == requestedTimings[1] &&
+                    attemptRow.checkMs == requestedTimings[2] &&
+                    attemptRow.cleanupMs == requestedTimings[3]
+            }
             val matches = persisted != null &&
                 persisted.revisionId == command.revisionId &&
                 persisted.verdict == command.verdict &&
@@ -446,7 +471,8 @@ open class PostgresJudgingRepository(
                 persisted.stars == command.stars &&
                 canonicalEqual(persisted.publicResult, command.publicResult) &&
                 canonicalEqual(persisted.privateResult, command.privateResult) &&
-                storedInfra == requestedInfra
+                attemptRow?.infraErrorCode == requestedInfra &&
+                timingsMatch
             return if (matches) FinalizeOutcome.IDEMPOTENT_REPLAY else FinalizeOutcome.RESULT_CONFLICT
         }
 
@@ -710,16 +736,6 @@ open class PostgresJudgingRepository(
             .single()
     }
 
-    override fun countUserRecords(domainId: String, uid: Long): Int {
-        return jdbc.sql(
-            "SELECT COUNT(*) FROM submission.records WHERE domain_id = :domainId AND uid = :uid",
-        )
-            .param("domainId", domainId)
-            .param("uid", uid)
-            .query(Int::class.java)
-            .single()
-    }
-
     private fun parsePayload(raw: String?): Map<String, Any?> {
         if (raw.isNullOrBlank()) return emptyMap()
         return objectMapper.readValue(raw, object : TypeReference<Map<String, Any?>>() {})
@@ -741,9 +757,25 @@ open class PostgresJudgingRepository(
 
     private fun timingColumns(timings: Map<String, Any?>?): List<Int?> {
         if (timings == null) return listOf(null, null, null, null)
-        fun valueOf(key: String): Int? = (timings[key] as? Number)?.toInt()
+        fun valueOf(key: String): Int? {
+            val raw = timings[key] ?: return null
+            val num = (raw as? Number)?.toDouble()
+                ?: throw IllegalArgumentException("Invalid timing value for $key")
+            require(num.isFinite() && num >= 0.0 && num <= Int.MAX_VALUE.toDouble()) {
+                "Timing $key out of Int range: $num"
+            }
+            return num.toInt()
+        }
         return listOf(valueOf("compile"), valueOf("run"), valueOf("check"), valueOf("cleanup"))
     }
+
+    private data class StoredAttemptOutcome(
+        val infraErrorCode: String?,
+        val compileMs: Int?,
+        val runMs: Int?,
+        val checkMs: Int?,
+        val cleanupMs: Int?,
+    )
 
     private data class TaskRow(
         val domainId: String,
