@@ -106,6 +106,8 @@ interface JudgingApi {
     fun renewLease(taskId: UUID, attempt: Int, leaseHash: String, extendSeconds: Long, now: Instant): Instant?
     fun reclaimExpiredLease(taskId: UUID, newWorkerId: String, leaseTtlSeconds: Long, now: Instant): ClaimedTask?
     fun cancelTask(taskId: UUID, now: Instant): Boolean
+    /** Fence a dispatched task while the calling submission transaction cancels the record. */
+    fun cancelDispatchedTask(domainId: String, recordId: UUID, generation: Int, now: Instant)
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome
     fun findTaskStatus(taskId: UUID): TaskStatusView?
     fun requeueExpiredTasks(now: Instant): RequeueSummary

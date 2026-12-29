@@ -117,6 +117,7 @@ class SubmissionService(
         )
     }
 
+    @Transactional
     fun cancel(principal: Principal, recordId: UUID): SubmissionCancelResponse {
         val domainId = principal.domainId
         val owned = submissionApi.findPublicSummary(domainId, principal.uid, recordId)
@@ -129,7 +130,10 @@ class SubmissionService(
             throw NotFoundError("RECORD_NOT_FOUND")
         }
 
-        val cancelled = submissionApi.cancelRecord(domainId, recordId, clock.instant())
+        val now = clock.instant()
+        // Keep the same lock order as worker finalization: task before record.
+        dispatch.ifAvailable { it.cancelTask(domainId, recordId, summary.generation, now) }
+        val cancelled = submissionApi.cancelRecord(domainId, recordId, now, summary.generation)
         if (!cancelled) {
             if (!submissionApi.existsById(domainId, recordId)) throw NotFoundError("RECORD_NOT_FOUND")
             throw ConflictError("RECORD_NOT_CANCELLABLE")

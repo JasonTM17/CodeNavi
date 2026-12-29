@@ -17,6 +17,7 @@ import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionDispatch
 import vn.codenavi.submission.api.SubmissionJudgeInput
 import java.time.Instant
+import java.util.UUID
 
 internal data class LocalWorkerPayload(
     @get:JsonUnwrapped val input: SubmissionJudgeInput,
@@ -68,6 +69,10 @@ class LocalJudgeWorkflow(
         )
     }
 
+    override fun cancelTask(domainId: String, recordId: UUID, generation: Int, now: Instant) {
+        judgingApi.cancelDispatchedTask(domainId, recordId, generation, now)
+    }
+
     internal fun payloadFor(task: ClaimedTask): LocalWorkerPayload? {
         val input = submissions.findJudgeInput(task.domainId, task.recordId, task.generation) ?: return null
         val revision = authoring.findRevision(task.domainId, input.problemId, input.revisionId) ?: return null
@@ -81,6 +86,7 @@ class LocalJudgeWorkflow(
             "stdin_stdout:python",
             "design_pattern:javascript",
             "sql_query:postgresql",
+            "sql_query:mysql",
             "system_design:sysdesign_sim",
         )
         private val MANIFEST_DIGEST = Regex("^[0-9a-f]{64}$")

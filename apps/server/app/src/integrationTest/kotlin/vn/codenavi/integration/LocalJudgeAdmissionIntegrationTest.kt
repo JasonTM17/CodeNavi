@@ -22,6 +22,9 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.judging.api.FinalizeOutcome
+import vn.codenavi.judging.api.FinalizeTaskResultCommand
+import vn.codenavi.judging.api.JudgingApi
 import java.time.Instant
 import java.util.UUID
 
@@ -36,6 +39,65 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var authoring: AuthoringApi
     @Autowired private lateinit var catalog: ProblemReadPort
     @Autowired private lateinit var identity: IdentityApi
+    @Autowired private lateinit var judging: JudgingApi
+
+    @Test
+    fun `local cancel rejects foreign sessions and fences pending and leased work against late results`() {
+        val domain = "cancel-${UUID.randomUUID()}"
+        val now = Instant.now()
+        val revision = authoring.createRevision(domain, 902, 0, "d".repeat(64), emptyMap(), now = now)
+        catalog.upsertFromSeed(
+            SeedProblemCommand(domain, 902, "cancel-test", "algorithm", "stdin_stdout", "easy",
+                "Cancellation", emptyList(), revision, 902), now,
+        )
+        fun session(name: String): String {
+            val user = identity.createUser(domain, name, name, setOf("learner"), now)
+            val sid = UUID.randomUUID().toString()
+            identity.createSession(domain, user.userId, user.uid, sid, "cookie", 600, now)
+            return sid
+        }
+        val owner = session("owner")
+        val other = session("other")
+        val csrf = UUID.randomUUID().toString()
+        fun authenticated(path: String, sid: String) = post(path)
+            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
+            .header("X-CodeNavi-CSRF", csrf)
+            .contentType(MediaType.APPLICATION_JSON)
+
+        for (leased in listOf(false, true)) {
+            val response = mvc.perform(authenticated("/codenavi/api/v1/submissions", owner)
+                .content(mapper.writeValueAsString(mapOf(
+                    "problemId" to 902, "revisionId" to revision, "runtimeId" to "javascript",
+                    "source" to "console.log(1)", "idempotencyKey" to UUID.randomUUID().toString(),
+                )))).andExpect(status().isAccepted).andReturn().response.contentAsString
+            val record = UUID.fromString(mapper.readTree(response).path("recordId").asText())
+            val path = "/codenavi/api/v1/submissions/$record/cancel"
+            val task = jdbc.sql("SELECT id FROM judging.tasks WHERE record_id = :record")
+                .param("record", record).query(UUID::class.java).single()
+            val claim = if (leased) requireNotNull(judging.claimNextTask(
+                "cancel-worker", "stdin_stdout:javascript", "go-runner-v1", "sha256:unattested", 50, 30, Instant.now(),
+            )) else null
+            if (claim != null) assertThat(claim.taskId).isEqualTo(task)
+            mvc.perform(authenticated(path, other)).andExpect(status().isForbidden)
+            mvc.perform(post(path).cookie(Cookie("codenavi_sid", owner), Cookie("codenavi_csrf", csrf)))
+                .andExpect(status().isForbidden).andExpect(jsonPath("$.error.code").value("CSRF_INVALID"))
+            assertThat(judging.findTaskStatus(task)?.status).isEqualTo(if (leased) "leased" else "pending")
+            mvc.perform(authenticated(path, owner)).andExpect(status().isOk)
+                .andExpect(jsonPath("$.lifecycle").value("cancelled"))
+                .andExpect(jsonPath("$.generation").value(2))
+            assertThat(judging.findTaskStatus(task)?.status).isEqualTo("cancelled")
+            assertThat(judging.findTaskStatus(task)?.leaseUntil).isNull()
+            if (claim != null) {
+                assertThat(jdbc.sql("SELECT outcome FROM judging.task_attempts WHERE task_id = :id AND finished_at IS NOT NULL")
+                    .param("id", task).query(String::class.java).single()).isEqualTo("cancelled")
+                assertThat(judging.finalizeTaskResult(FinalizeTaskResultCommand(
+                    task, claim.attempt, claim.leaseHash, revision, "AC", null, null, emptyMap(), emptyMap(), Instant.now(),
+                ))).isEqualTo(FinalizeOutcome.STALE_REJECTED)
+            }
+            mvc.perform(get("/codenavi/api/v1/submissions/$record").cookie(Cookie("codenavi_sid", owner)))
+                .andExpect(status().isOk).andExpect(jsonPath("$.lifecycle").value("cancelled"))
+        }
+    }
 
     @Test
     fun `local HTTP run replays with one task and sends source and digest only on authenticated claim`() {

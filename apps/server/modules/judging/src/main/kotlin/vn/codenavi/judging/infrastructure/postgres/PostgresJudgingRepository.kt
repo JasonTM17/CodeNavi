@@ -327,17 +327,40 @@ open class PostgresJudgingRepository(
     )
 
     @Transactional
+    override fun cancelDispatchedTask(domainId: String, recordId: UUID, generation: Int, now: Instant) {
+        val taskId = jdbc.sql(
+            """
+            SELECT id FROM judging.tasks
+            WHERE domain_id = :domainId AND record_id = :recordId AND generation = :generation
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("recordId", recordId)
+            .param("generation", generation)
+            .query(UUID::class.java).optional().orElse(null) ?: return
+        cancelLockedTask(taskId, now, cancelRecord = false)
+    }
+
+    @Transactional
     override fun cancelTask(taskId: UUID, now: java.time.Instant): Boolean {
+        return cancelLockedTask(taskId, now, cancelRecord = true)
+    }
+
+    private fun cancelLockedTask(taskId: UUID, now: Instant, cancelRecord: Boolean): Boolean {
+        data class Target(val domainId: String, val recordId: UUID, val attempt: Int, val generation: Int)
         val row = jdbc.sql(
             """
-            SELECT domain_id, record_id, status, attempt
+            SELECT domain_id, record_id, generation, attempt
             FROM judging.tasks
             WHERE id = :taskId AND status IN ('pending', 'leased')
             FOR UPDATE
             """.trimIndent(),
         )
             .param("taskId", taskId)
-            .query { rs, _ -> Triple(rs.getString("domain_id"), rs.getObject("record_id", UUID::class.java), rs.getInt("attempt")) }
+            .query { rs, _ ->
+                Target(rs.getString("domain_id"), rs.getObject("record_id", UUID::class.java),
+                    rs.getInt("attempt"), rs.getInt("generation"))
+            }
             .optional()
             .orElse(null) ?: return false
 
@@ -352,7 +375,7 @@ open class PostgresJudgingRepository(
             .param("taskId", taskId)
             .update()
 
-        if (row.third > 0) {
+        if (row.attempt > 0) {
             jdbc.sql(
                 """
                 UPDATE judging.task_attempts
@@ -362,11 +385,11 @@ open class PostgresJudgingRepository(
             )
                 .param("now", Timestamp.from(now))
                 .param("taskId", taskId)
-                .param("attemptNo", row.third)
+                .param("attemptNo", row.attempt)
                 .update()
         }
 
-        submissionApi.cancelRecord(row.first, row.second, now)
+        if (cancelRecord) submissionApi.cancelRecord(row.domainId, row.recordId, now, row.generation)
         return true
     }
 

@@ -341,7 +341,7 @@ open class PostgresSubmissionRepository(
     }
 
     @Transactional
-    override fun cancelRecord(domainId: String, recordId: UUID, now: Instant): Boolean {
+    override fun cancelRecord(domainId: String, recordId: UUID, now: Instant, generation: Int): Boolean {
         val updated = jdbc.sql(
             """
             UPDATE submission.records
@@ -351,9 +351,11 @@ open class PostgresSubmissionRepository(
                 finished_at = :now
             WHERE id = :recordId
               AND domain_id = :domainId
+              AND generation = :generation
               AND lifecycle IN ('queued', 'running')
             """.trimIndent(),
         )
+            .param("generation", generation)
             .param("now", Timestamp.from(now))
             .param("recordId", recordId)
             .param("domainId", domainId)

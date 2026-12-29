@@ -45,9 +45,10 @@ data class SubmissionJudgeInput(
     val customInput: String?,
 )
 
-/** Deployment-specific dispatch participates in the transaction opening an admission. */
-fun interface SubmissionDispatch {
+/** Dispatch participates in the same transaction as admission and cancellation. */
+interface SubmissionDispatch {
     fun enqueue(command: AdmitSubmissionCommand, accepted: AcceptedSubmission, now: Instant)
+    fun cancelTask(domainId: String, recordId: UUID, generation: Int, now: Instant)
 }
 
 data class FinalizeRecordCommand(
@@ -91,7 +92,7 @@ interface SubmissionApi {
     fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null
     fun finalizeRecord(command: FinalizeRecordCommand): Boolean
-    fun cancelRecord(domainId: String, recordId: UUID, now: Instant): Boolean = false
+    fun cancelRecord(domainId: String, recordId: UUID, now: Instant, generation: Int): Boolean = false
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? = null
     fun existsById(domainId: String, recordId: UUID): Boolean
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
