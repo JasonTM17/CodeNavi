@@ -21,6 +21,7 @@ import {
     edgePathD as edgePathDHelper,
     shortEdgeBadgeText as shortEdgeBadgeTextHelper,
 } from './canvas-geometry.mjs';
+import { applyNodeOverlayPlacement } from './node-overlay-layout.mjs';
 
 const COMPONENT_MIME = 'application/x-codenavi-component';
 
@@ -231,6 +232,7 @@ export function createSysDesignCanvas({
     }
 
     const stage = el('div', { class: 'cn-sd-stage' }, [stageSvg, nodesLayer, liveHud, zoomHint, zoomOverlay, minimapSvg]);
+    const stageViewport = el('div', { class: 'cn-sd-stage-scroll' }, [stage]);
 
     let activeTickState = null;
 
@@ -775,22 +777,22 @@ export function createSysDesignCanvas({
             let labelGroup = null;
             if (kind !== 'sync' || hasWeight || isSelected) {
                 const badgeText = shortEdgeBadgeText(edge);
-                const pillW = Math.max(40, badgeText.length * 6.4 + 12);
+                const pillW = Math.max(46, badgeText.length * 7.2 + 14);
                 labelGroup = svgEl('g', {
                     class: `cn-sd-edge-label is-kind-${kind}${isSelected ? ' selected' : ''}`,
                 });
                 labelGroup.append(
                     svgEl('rect', {
                         x: (-pillW / 2).toFixed(1),
-                        y: '-9',
+                        y: '-10',
                         width: pillW.toFixed(1),
-                        height: '18',
+                        height: '20',
                         rx: '4',
                         class: 'cn-sd-edge-label-bg',
                     }),
                     svgEl('text', {
                         x: '0',
-                        y: '3.5',
+                        y: '4',
                         'text-anchor': 'middle',
                         class: 'cn-sd-edge-label-text',
                         text: badgeText,
@@ -903,6 +905,17 @@ export function createSysDesignCanvas({
         if (card) {
             card.style.left = `${(nx / CANVAS_W) * 100}%`;
             card.style.top = `${(ny / CANVAS_H) * 100}%`;
+            const node = getTopology().nodes.find((n) => n.id === nodeId);
+            const lastPreview = getLastPreview();
+            const activeVerdict = getActiveVerdict();
+            const isCrashed = lastPreview?.bottleneckNodeId === nodeId && activeVerdict && activeVerdict !== 'AC';
+            applyNodeOverlayPlacement(card, {
+                pos: { x: nx, y: ny },
+                nodeW: NODE_W,
+                canvasW: CANVAS_W,
+                isCrashed: Boolean(isCrashed),
+                hasIngressHeads: node?.type === 'client_ingress',
+            });
         }
         refreshEdgeGeometry();
         drawMinimap();
@@ -1160,6 +1173,13 @@ export function createSysDesignCanvas({
                 meterBar,
                 outPort,
             ].filter(Boolean));
+            applyNodeOverlayPlacement(card, {
+                pos,
+                nodeW: NODE_W,
+                canvasW: CANVAS_W,
+                isCrashed: Boolean(isCrashed),
+                hasIngressHeads: node.type === 'client_ingress',
+            });
 
             card.addEventListener('keydown', (ev) => {
                 if (ev.target !== card) return;
@@ -1247,6 +1267,13 @@ export function createSysDesignCanvas({
                     getPositions()[node.id] = { x: nx, y: ny };
                     card.style.left = `${(nx / CANVAS_W) * 100}%`;
                     card.style.top = `${(ny / CANVAS_H) * 100}%`;
+                    applyNodeOverlayPlacement(card, {
+                        pos: { x: nx, y: ny },
+                        nodeW: NODE_W,
+                        canvasW: CANVAS_W,
+                        isCrashed: Boolean(isCrashed),
+                        hasIngressHeads: node.type === 'client_ingress',
+                    });
                     refreshEdgeGeometry();
                     drawMinimap();
                 };
@@ -1309,6 +1336,7 @@ export function createSysDesignCanvas({
         wiringBanner,
         kbdHint,
         stage,
+        stageViewport,
         applyView,
         refreshLabels,
         renderCanvas,

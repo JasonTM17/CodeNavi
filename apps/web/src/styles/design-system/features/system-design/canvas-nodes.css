@@ -71,7 +71,7 @@
 }
 .cn-sd-node-rep {
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: var(--text-2xs);
     font-weight: var(--w-700);
     padding: 0 4px;
     border-radius: var(--radius-xs);
@@ -83,16 +83,13 @@
     padding-right: 9px;
 }
 .cn-sd-node[data-node-shape='cylinder'] {
-    padding: 18px 10px 6px;
+    padding: 16px 9px 5px;
 }
 .cn-sd-node[data-node-shape='trapezoid'] {
-    padding: 8px 14px 7px;
+    padding: 8px 12px 6px;
 }
 .cn-sd-node[data-node-shape='hexagon'] {
-    padding: 8px 16px 7px;
-}
-.cn-sd-node[data-node-shape='hexagon'] {
-    padding: 9px 16px 8px;
+    padding: 8px 14px 6px;
 }
 .cn-sd-node[data-node-shape='ingress'] {
     border-radius: 18px;
@@ -190,19 +187,21 @@
 }
 .cn-sd-node > .cn-sd-crash-pill {
     position: absolute;
-    top: -10px;
-    left: 6px;
-    z-index: 3;
-    font-size: 9px;
+    top: -13px;
+    left: 4px;
+    z-index: 4;
+    font-size: var(--text-2xs);
     font-weight: var(--w-800);
-    letter-spacing: 0.6px;
+    letter-spacing: 0.3px;
     background: var(--danger);
     color: var(--on-danger);
     padding: 1px 6px;
     border-radius: var(--radius-xs);
-    transform: rotate(-3deg);
+    transform: rotate(-2deg);
     box-shadow: var(--shadow-1);
     pointer-events: none;
+    line-height: 1.25;
+    white-space: nowrap;
 }
 
 /* 200Lab 4-Zone Star Budget Victory Bar */
@@ -262,7 +261,7 @@
     background: var(--track-active-bg);
     color: var(--track-active-ink);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: var(--w-750);
     white-space: nowrap;
     box-shadow: var(--shadow-1);
@@ -273,7 +272,7 @@
     gap: 8px;
     margin-top: 6px;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
@@ -285,34 +284,57 @@
     color: var(--warn);
 }
 
-/* Floating quick-actions on selected node, Crash actions, and Quick Guide popover */
+/* Floating quick-actions on selected node, Crash actions, and Quick Guide popover.
+   Placement classes are computed by node-overlay-layout.mjs so quick-actions never
+   cover the node title, CRASHED stamp, ingress heads, or stage top edge. */
 .cn-sd-node-actions {
     position: absolute;
-    top: -28px;
+    top: -38px;
     right: 0;
-    z-index: 5;
+    z-index: 6;
     display: inline-flex;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 2px;
-    padding: 2px;
+    width: max-content;
+    gap: 3px;
+    padding: 3px;
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-sm);
     background: var(--panel);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-2);
+    white-space: nowrap;
+}
+.cn-sd-node.is-actions-crash-lift > .cn-sd-node-actions,
+.cn-sd-node.is-actions-ingress-lift > .cn-sd-node-actions {
+    top: -46px;
+}
+.cn-sd-node.is-actions-below > .cn-sd-node-actions {
+    top: auto;
+    bottom: -38px;
+}
+.cn-sd-node.is-actions-left > .cn-sd-node-actions {
+    right: auto;
+    left: 0;
 }
 .cn-sd-node-act {
     display: inline-grid;
     place-items: center;
-    width: 22px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0;
     border: 0;
     border-radius: 3px;
     background: transparent;
     color: var(--text);
-    font-size: 11px;
+    font-size: var(--text-2xs);
     line-height: 1;
     cursor: pointer;
+}
+.cn-sd-node-act:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
 }
 .cn-sd-node-act:hover {
     background: var(--soft);
@@ -390,7 +412,7 @@
     background: var(--code);
     color: var(--text);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--text-2xs);
 }
 
 /* Run A vs Run B KPI delta badges */
@@ -409,7 +431,7 @@
     padding: 1px 6px;
     border-radius: var(--radius-xs);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: var(--w-700);
     font-variant-numeric: tabular-nums;
     width: fit-content;
@@ -436,20 +458,6 @@
     position: absolute;
     inset: -7px;
     border-radius: 50%;
-}
-.cn-sd-node-actions {
-    top: -33px;
-    padding: 3px;
-    gap: 3px;
-    border-radius: var(--radius-sm);
-    border-color: var(--line-strong);
-}
-.cn-sd-node-act {
-    width: 24px;
-    height: 24px;
-    min-width: 24px;
-    min-height: 24px;
-    border-radius: 3px;
 }
 .cn-sd-insp-head {
     display: flex;
