@@ -88,6 +88,17 @@ data class SubmissionSummaryView(
     val revisionId: UUID? = null,
 )
 
+/**
+ * Pure post-commit domain event published when a contest submit record is finalized or queued for rejudge.
+ * Consumers run strictly after transaction commit via @TransactionalEventListener(AFTER_COMMIT).
+ */
+data class ContestSubmissionChangedEvent(
+    val domainId: String,
+    val contestId: UUID,
+    val recordId: UUID,
+    val occurredAt: Instant,
+)
+
 interface SubmissionApi {
     fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null

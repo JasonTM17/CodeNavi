@@ -31,11 +31,25 @@ data class CreatedRevision(
 )
 
 data class PublicationState(
-    val activeRevisionId: UUID,
+    val activeRevisionId: UUID?,
     val controlEpoch: Long,
     val publishedByUid: Long,
     val publishedAt: Instant,
     val updatedAt: Instant,
+)
+
+/**
+ * Pure post-commit domain event published on publish, archive, or restore.
+ * Listeners run strictly after commit via @TransactionalEventListener(AFTER_COMMIT).
+ */
+data class PublicationChangedEvent(
+    val domainId: String,
+    val problemId: Int,
+    val revisionId: UUID,
+    val publicationVersion: Long,
+    val status: String,
+    val requestId: String?,
+    val occurredAt: Instant,
 )
 
 data class RevisionActionResult(

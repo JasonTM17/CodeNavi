@@ -15,7 +15,6 @@ import vn.codenavi.authoring.dto.CreateRevisionResponse
 import vn.codenavi.authoring.dto.CreatedProblemResponse
 import vn.codenavi.authoring.dto.PublicRevisionDto
 import vn.codenavi.authoring.dto.RevisionActionResponse
-import vn.codenavi.authoring.dto.RevisionDetailResponse
 import vn.codenavi.authoring.dto.RevisionListResponse
 import vn.codenavi.authoring.dto.ValidateRevisionResponse
 import vn.codenavi.authoring.service.AuthoringService
@@ -65,7 +64,7 @@ class AuthoringController(
         @PathVariable pid: String,
         @PathVariable rid: String,
         @RequestParam(required = false) reason: String?,
-    ): RevisionDetailResponse {
+    ): Any {
         return authoringService.getRevision(principal(request), pid, rid, reason, requestId(request))
     }
 

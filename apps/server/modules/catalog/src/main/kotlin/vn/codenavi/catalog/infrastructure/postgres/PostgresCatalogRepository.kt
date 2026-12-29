@@ -32,6 +32,7 @@ class PostgresCatalogRepository(
                 FROM catalog.problems
                 WHERE domain_id = :domainId
                   AND visibility = 'published'
+                  AND active_revision_id IS NOT NULL
                 """.trimIndent(),
             )
             if (pillar != null) append(" AND pillar = :pillar")
@@ -97,7 +98,7 @@ class PostgresCatalogRepository(
         val sql = if (includeDrafts) {
             "SELECT EXISTS(SELECT 1 FROM catalog.problems WHERE domain_id = :domainId AND doc_id = :docId)"
         } else {
-            "SELECT EXISTS(SELECT 1 FROM catalog.problems WHERE domain_id = :domainId AND doc_id = :docId AND visibility = 'published')"
+            "SELECT EXISTS(SELECT 1 FROM catalog.problems WHERE domain_id = :domainId AND doc_id = :docId AND visibility = 'published' AND active_revision_id IS NOT NULL)"
         }
         return jdbc.sql(sql)
             .param("domainId", domainId)
@@ -180,6 +181,30 @@ class PostgresCatalogRepository(
             .param("sortKey", command.sortKey)
             .param("metadata", metaJson)
             .param("now", Timestamp.from(now))
+            .update()
+    }
+
+    override fun updatePublicationState(
+        domainId: String,
+        docId: Int,
+        activeRevisionId: UUID?,
+        visibility: String,
+        now: Instant,
+    ): Int {
+        return jdbc.sql(
+            """
+            UPDATE catalog.problems
+            SET active_revision_id = :activeRevId,
+                visibility = :visibility,
+                updated_at = :now
+            WHERE domain_id = :domainId AND doc_id = :docId
+            """.trimIndent(),
+        )
+            .param("activeRevId", activeRevisionId)
+            .param("visibility", visibility)
+            .param("now", Timestamp.from(now))
+            .param("domainId", domainId)
+            .param("docId", docId)
             .update()
     }
 }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -72,12 +73,20 @@ class AppConfiguration {
         CatalogService(problemReadPort)
 
     @Bean
-    fun authoringApi(jdbc: JdbcClient, auditPort: AuditPort, mapper: ObjectMapper): AuthoringApi =
-        PostgresAuthoringRepository(jdbc, auditPort, mapper)
+    fun authoringApi(
+        jdbc: JdbcClient,
+        auditPort: AuditPort,
+        problemReadPort: ProblemReadPort,
+        mapper: ObjectMapper,
+        eventPublisher: ApplicationEventPublisher,
+    ): AuthoringApi = PostgresAuthoringRepository(jdbc, auditPort, mapper, problemReadPort, eventPublisher)
 
     @Bean
-    fun submissionApi(jdbc: JdbcClient, mapper: ObjectMapper): SubmissionApi =
-        PostgresSubmissionRepository(jdbc, mapper)
+    fun submissionApi(
+        jdbc: JdbcClient,
+        mapper: ObjectMapper,
+        eventPublisher: ApplicationEventPublisher,
+    ): SubmissionApi = PostgresSubmissionRepository(jdbc, mapper, eventPublisher)
 
     @Bean
     fun judgingApi(jdbc: JdbcClient, submissionApi: SubmissionApi, mapper: ObjectMapper): JudgingApi =
@@ -95,7 +104,8 @@ class AppConfiguration {
     fun contestApi(jdbc: JdbcClient): ContestApi = PostgresContestRepository(jdbc)
 
     @Bean
-    fun leaderboardApi(jdbc: JdbcClient): LeaderboardApi = PostgresLeaderboardRepository(jdbc)
+    fun leaderboardApi(jdbc: JdbcClient, mapper: ObjectMapper): LeaderboardApi =
+        PostgresLeaderboardRepository(jdbc, mapper)
 
     @Bean
     fun tutorApi(jdbc: JdbcClient): TutorApi = PostgresTutorRepository(jdbc)

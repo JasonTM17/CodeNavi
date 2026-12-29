@@ -60,6 +60,9 @@ data class ScoreboardRowDto(
     val penaltyMinutes: Long,
     val penaltySec: Long,
     val totalScore: BigDecimal,
+    val attempts: Int? = null,
+    val lastAcceptedAt: String? = null,
+    val problems: Map<String, Any?>? = null,
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -85,6 +88,21 @@ data class ScoreboardResponse(
     val hasMore: Boolean? = null,
     val freezeVersion: String,
     val projection: ScoreboardProjectionDto,
+)
+
+data class ScoreboardHttpResult(
+    val body: ScoreboardResponse,
+    val etag: String,
+    val cacheControl: String,
+)
+
+data class RebuildStandingsResponse(
+    val contestId: UUID,
+    val publicFrozenCount: Int,
+    val staffLiveCount: Int,
+    val publicFrozenEpoch: Long,
+    val staffLiveEpoch: Long,
+    val rebuiltAt: String,
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -1,17 +1,26 @@
 package vn.codenavi.leaderboard.infrastructure.postgres
 
+import com.fasterxml.jackson.core.type.TypeReference
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.transaction.annotation.Transactional
+import vn.codenavi.leaderboard.api.ContestRecordRow
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.leaderboard.api.PracticeRecordRow
 import vn.codenavi.leaderboard.api.StandingRow
+import vn.codenavi.leaderboard.api.StandingWriteRow
+import vn.codenavi.platform.postgres.AdvisoryLocks
 import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
-class PostgresLeaderboardRepository(
+open class PostgresLeaderboardRepository(
     private val jdbc: JdbcClient,
+    private val objectMapper: ObjectMapper = ObjectMapper(),
 ) : LeaderboardApi {
+    private val detailType = object : TypeReference<Map<String, Any?>>() {}
+
     override fun upsertStanding(
         domainId: String,
         contestId: UUID,
@@ -53,13 +62,27 @@ class PostgresLeaderboardRepository(
             .update()
     }
 
-    override fun getStandings(domainId: String, contestId: UUID, viewScope: String, limit: Int): List<StandingRow> {
+    override fun getStandings(domainId: String, contestId: UUID, viewScope: String, limit: Int): List<StandingRow> =
+        getStandings(domainId, contestId, viewScope, limit, "acm")
+
+    override fun getStandings(
+        domainId: String,
+        contestId: UUID,
+        viewScope: String,
+        limit: Int,
+        scoringMode: String,
+    ): List<StandingRow> {
+        val orderBy = if (scoringMode == "oi") {
+            "total_score DESC, solved_count DESC, penalty_sec ASC, last_ac_at ASC NULLS LAST, uid ASC"
+        } else {
+            "solved_count DESC, penalty_sec ASC, last_ac_at ASC NULLS LAST, uid ASC"
+        }
         return jdbc.sql(
             """
-            SELECT uid, solved_count, total_score, penalty_sec, view_scope
+            SELECT uid, solved_count, total_score, penalty_sec, view_scope, last_ac_at, detail::text AS detail_json
             FROM leaderboard.contest_standings
             WHERE domain_id = :domainId AND contest_id = :contestId AND view_scope = :viewScope
-            ORDER BY total_score DESC, solved_count DESC, penalty_sec ASC, last_ac_at ASC, uid ASC
+            ORDER BY $orderBy
             LIMIT :limit
             """.trimIndent(),
         )
@@ -74,9 +97,113 @@ class PostgresLeaderboardRepository(
                     totalScore = rs.getBigDecimal("total_score"),
                     penaltySec = rs.getLong("penalty_sec"),
                     viewScope = rs.getString("view_scope"),
+                    lastAcAt = rs.getTimestamp("last_ac_at")?.toInstant(),
+                    detail = parseDetail(rs.getString("detail_json")),
                 )
             }
             .list()
+    }
+
+    override fun listContestRecords(domainId: String, contestId: UUID): List<ContestRecordRow> {
+        return jdbc.sql(
+            """
+            SELECT id, uid, pid, verdict, score, created_at
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND contest_id = :contestId
+              AND lifecycle = 'finished'
+            ORDER BY created_at ASC, id ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .query { rs, _ ->
+                ContestRecordRow(
+                    id = rs.getObject("id", UUID::class.java),
+                    uid = rs.getLong("uid"),
+                    pid = rs.getInt("pid"),
+                    verdict = rs.getString("verdict"),
+                    score = rs.getBigDecimal("score"),
+                    createdAt = rs.getTimestamp("created_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    @Transactional
+    override fun replaceStandingsScope(
+        domainId: String,
+        contestId: UUID,
+        viewScope: String,
+        rows: List<StandingWriteRow>,
+        now: Instant,
+    ): Long {
+        require(viewScope in ALLOWED_SCOPES) { "Unsupported contest standings view_scope: $viewScope" }
+        AdvisoryLocks.lockInTransaction(jdbc, "contest-standings:$domainId:$contestId:$viewScope")
+        val nextEpoch = jdbc.sql(
+            """
+            SELECT COALESCE(MAX(epoch), 0) + 1
+            FROM leaderboard.contest_standings
+            WHERE domain_id = :domainId AND contest_id = :contestId AND view_scope = :viewScope
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .param("viewScope", viewScope)
+            .query(Long::class.java)
+            .single()
+
+        jdbc.sql(
+            """
+            DELETE FROM leaderboard.contest_standings
+            WHERE domain_id = :domainId AND contest_id = :contestId AND view_scope = :viewScope
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .param("viewScope", viewScope)
+            .update()
+
+        for (row in rows) {
+            jdbc.sql(
+                """
+                INSERT INTO leaderboard.contest_standings (
+                    domain_id, contest_id, view_scope, uid, solved_count, total_score, penalty_sec,
+                    last_ac_at, detail, epoch, updated_at
+                ) VALUES (
+                    :domainId, :contestId, :viewScope, :uid, :solved, :score, :penalty,
+                    :lastAcAt, :detail::jsonb, :epoch, :now
+                )
+                """.trimIndent(),
+            )
+                .param("domainId", domainId)
+                .param("contestId", contestId)
+                .param("viewScope", viewScope)
+                .param("uid", row.uid)
+                .param("solved", row.solvedCount)
+                .param("score", row.totalScore)
+                .param("penalty", row.penaltySec)
+                .param("lastAcAt", row.lastAcAt?.let { Timestamp.from(it) })
+                .param("detail", objectMapper.writeValueAsString(row.detail))
+                .param("epoch", nextEpoch)
+                .param("now", Timestamp.from(now))
+                .update()
+        }
+        return nextEpoch
+    }
+
+    private fun parseDetail(raw: String?): Map<String, Any?> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            objectMapper.readValue(raw, detailType)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    companion object {
+        private val ALLOWED_SCOPES = setOf("public_frozen", "staff_live")
     }
 
     override fun listPracticeRecords(domainId: String): List<PracticeRecordRow> {

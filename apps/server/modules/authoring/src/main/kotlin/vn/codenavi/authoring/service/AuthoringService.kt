@@ -16,6 +16,7 @@ import vn.codenavi.authoring.dto.RevisionDetailResponse
 import vn.codenavi.authoring.dto.RevisionExportPayload
 import vn.codenavi.authoring.dto.RevisionListResponse
 import vn.codenavi.authoring.dto.RevisionSummaryDto
+import vn.codenavi.authoring.dto.ReviewerRevisionResponse
 import vn.codenavi.authoring.dto.ValidateRevisionResponse
 import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.CryptoDigest
@@ -121,9 +122,8 @@ class AuthoringService(
         pageSizeRaw: String?,
         cursorRaw: String?,
     ): RevisionListResponse {
-        val p = requireAuthor(principal)
         val problemId = parseProblemId(problemIdRaw)
-        authorizeProblem(p, problemId)
+        val p = authorizeAuthorOrReviewerRead(principal, problemId)
         val pageSize = parsePageSize(pageSizeRaw)
         val cursor = parseRevisionCursor(cursorRaw, p.domainId, problemId)
         val rows = authoringApi.listRevisions(
@@ -161,10 +161,9 @@ class AuthoringService(
         revisionIdRaw: String,
         reasonRaw: String?,
         requestId: String?,
-    ): RevisionDetailResponse {
-        val p = requireAuthor(principal)
+    ): Any {
         val problemId = parseProblemId(problemIdRaw)
-        authorizeProblem(p, problemId)
+        val p = authorizeAuthorOrReviewerRead(principal, problemId)
         val revisionId = parseRevisionId(revisionIdRaw)
         val revision = authoringApi.findRevision(p.domainId, problemId, revisionId)
             ?: throw NotFoundError("REVISION_NOT_FOUND")
@@ -183,7 +182,26 @@ class AuthoringService(
             ),
             now,
         )
-        val publicationVersion = authoringApi.findPublication(p.domainId, problemId)?.controlEpoch ?: 0L
+        val publication = authoringApi.findPublication(p.domainId, problemId)
+        val publicationVersion = publication?.controlEpoch ?: 0L
+        if (isReviewerOnly(p)) {
+            val publishedAt = if (publication != null && publication.activeRevisionId == revision.id) {
+                publication.publishedAt
+            } else {
+                null
+            }
+            val updatedAt = revision.validatedAt ?: publishedAt ?: revision.createdAt
+            return ReviewerRevisionResponse(
+                revisionId = revision.id,
+                status = revision.status,
+                digest = revision.contentDigest,
+                publicationVersion = publicationVersion,
+                createdAt = revision.createdAt,
+                updatedAt = updatedAt,
+                publishedAt = publishedAt,
+                preview = publicProjection(revision, problemId),
+            )
+        }
         return RevisionDetailResponse(
             revisionId = revision.id,
             status = revision.status,
@@ -194,9 +212,8 @@ class AuthoringService(
     }
 
     fun previewRevision(principal: Principal?, problemIdRaw: String, revisionIdRaw: String): PublicRevisionDto {
-        val p = requireAuthor(principal)
         val problemId = parseProblemId(problemIdRaw)
-        authorizeProblem(p, problemId)
+        val p = authorizeAuthorOrReviewerRead(principal, problemId)
         val revision = requireRevision(p.domainId, problemId, parseRevisionId(revisionIdRaw))
         return publicProjection(revision, problemId)
     }
@@ -209,11 +226,14 @@ class AuthoringService(
         reasonRaw: String?,
         requestId: String?,
     ): RevisionExportPayload {
-        val p = requireAuthor(principal)
         val problemId = parseProblemId(problemIdRaw)
-        authorizeProblem(p, problemId)
-        val revision = requireRevision(p.domainId, problemId, parseRevisionId(revisionIdRaw))
         val full = fullRaw == "true"
+        val p = if (full) {
+            requireAuthor(principal).also { authorizeProblem(it, problemId) }
+        } else {
+            authorizeAuthorOrReviewerRead(principal, problemId)
+        }
+        val revision = requireRevision(p.domainId, problemId, parseRevisionId(revisionIdRaw))
         if (full) {
             auditPort.append(
                 AuditEntryCommand(
@@ -352,11 +372,25 @@ class AuthoringService(
         if (!isAdmin(principal) && ownerUid != principal.uid) throw ForbiddenError("PERMISSION_DENIED")
     }
 
+    private fun authorizeAuthorOrReviewerRead(principal: Principal?, problemId: Int): Principal {
+        val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
+        if (isReviewerOnly(p)) {
+            authoringApi.problemOwnerUid(p.domainId, problemId) ?: throw NotFoundError("PROBLEM_NOT_FOUND")
+            return p
+        }
+        if (!canAuthor(p)) throw ForbiddenError("PERMISSION_DENIED")
+        authorizeProblem(p, problemId)
+        return p
+    }
+
     private fun requireAuthor(principal: Principal?): Principal {
         val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
         if (!canAuthor(p)) throw ForbiddenError("PERMISSION_DENIED")
         return p
     }
+
+    private fun isReviewerOnly(principal: Principal): Boolean =
+        principal.hasRole("reviewer") && !canAuthor(principal)
 
     private fun canAuthor(principal: Principal): Boolean =
         isAdmin(principal) || principal.hasRole("author") || principal.hasRole("publisher")
@@ -698,7 +732,7 @@ class AuthoringService(
         private const val MAX_MANIFEST_BYTES = 2 * 1024 * 1024
         private const val MAX_ARCHIVE_BYTES = 8 * 1024 * 1024
         private val DIFFICULTIES = setOf("easy", "medium", "hard")
-        private val ROLE_PRIORITY = listOf("admin", "staff", "publisher", "author", "judge", "learner")
+        private val ROLE_PRIORITY = listOf("admin", "staff", "publisher", "author", "reviewer", "judge", "learner")
         private val POSITIVE_INT_PATTERN = Regex("^[1-9][0-9]{0,8}$")
         private val CURSOR_PATTERN = Regex("^[A-Za-z0-9_-]+$")
         private val BASE64_PATTERN = Regex("^[A-Za-z0-9+/]*={0,2}$")

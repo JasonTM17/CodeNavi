@@ -2,7 +2,9 @@ package vn.codenavi.contest.controller
 
 import com.fasterxml.jackson.databind.JsonNode
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -15,6 +17,7 @@ import vn.codenavi.contest.dto.ClarificationDto
 import vn.codenavi.contest.dto.ClarificationListResponse
 import vn.codenavi.contest.dto.ContestListResponse
 import vn.codenavi.contest.dto.ContestResponse
+import vn.codenavi.contest.dto.RebuildStandingsResponse
 import vn.codenavi.contest.dto.RegisterResponse
 import vn.codenavi.contest.dto.ScoreboardResponse
 import vn.codenavi.contest.service.ContestService
@@ -58,14 +61,69 @@ class ContestController(
         @RequestBody(required = false) body: JsonNode?,
     ): ArchiveContestResponse = contestService.archive(principal(request), cid, body)
 
-    @GetMapping("/codenavi/api/v1/contests/{cid}/scoreboard", "/codenavi/api/v1/contests/{cid}/scoreboard/export")
+    @GetMapping("/codenavi/api/v1/contests/{cid}/scoreboard")
     fun scoreboard(
         request: HttpServletRequest,
         @PathVariable cid: String,
         @RequestParam(required = false) full: String?,
         @RequestParam(required = false) page: String?,
         @RequestParam(required = false) limit: String?,
-    ): ScoreboardResponse = contestService.scoreboard(principal(request), cid, full, page, limit)
+    ): ResponseEntity<ScoreboardResponse> = buildScoreboardResponse(request, cid, full, page, limit, attachment = false)
+
+    @GetMapping("/codenavi/api/v1/contests/{cid}/scoreboard/export")
+    fun exportScoreboard(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestParam(required = false) full: String?,
+        @RequestParam(required = false) page: String?,
+        @RequestParam(required = false) limit: String?,
+    ): ResponseEntity<ScoreboardResponse> = buildScoreboardResponse(request, cid, full, page, limit, attachment = true)
+
+    @PostMapping("/codenavi/api/v1/contests/{cid}/scoreboard/rebuild")
+    fun rebuildStandings(
+        request: HttpServletRequest,
+        @PathVariable cid: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): RebuildStandingsResponse = contestService.rebuildStandings(principal(request), cid, body)
+
+    private fun buildScoreboardResponse(
+        request: HttpServletRequest,
+        cid: String,
+        full: String?,
+        page: String?,
+        limit: String?,
+        attachment: Boolean,
+    ): ResponseEntity<ScoreboardResponse> {
+        val result = contestService.scoreboardResult(principal(request), cid, full, page, limit)
+        val headers = HttpHeaders().apply {
+            set(HttpHeaders.CACHE_CONTROL, result.cacheControl)
+            set(HttpHeaders.VARY, "Cookie, Authorization")
+            set(HttpHeaders.ETAG, result.etag)
+        }
+        val ifNoneMatch = request.getHeaders(HttpHeaders.IF_NONE_MATCH)?.toList()?.joinToString(",")
+        if (ifNoneMatchMatches(ifNoneMatch, result.etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build()
+        }
+        if (attachment) {
+            headers.set(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"codenavi-contest-${result.body.contestId}-scoreboard.json\"",
+            )
+        }
+        return ResponseEntity.ok().headers(headers).body(result.body)
+    }
+
+    private fun ifNoneMatchMatches(header: String?, etag: String): Boolean {
+        if (header.isNullOrBlank()) return false
+        val target = stripWeakPrefix(etag.trim())
+        return header.split(",").any { raw ->
+            val candidate = raw.trim()
+            candidate == "*" || stripWeakPrefix(candidate) == target
+        }
+    }
+
+    private fun stripWeakPrefix(tag: String): String =
+        if (tag.startsWith("W/")) tag.substring(2) else tag
 
     @GetMapping("/codenavi/api/v1/contests/{cid}/clarifications")
     fun listClarifications(

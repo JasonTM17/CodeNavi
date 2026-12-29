@@ -10,6 +10,27 @@ data class StandingRow(
     val totalScore: BigDecimal,
     val penaltySec: Long,
     val viewScope: String,
+    val lastAcAt: Instant? = null,
+    val detail: Map<String, Any?> = emptyMap(),
+)
+
+data class StandingWriteRow(
+    val uid: Long,
+    val solvedCount: Int,
+    val totalScore: BigDecimal,
+    val penaltySec: Long,
+    val lastAcAt: Instant?,
+    val detail: Map<String, Any?> = emptyMap(),
+)
+
+/** Narrow projection of one finished contest submit record (uses idx_records_contest_scoreboard). */
+data class ContestRecordRow(
+    val id: UUID,
+    val uid: Long,
+    val pid: Int,
+    val verdict: String?,
+    val score: BigDecimal?,
+    val createdAt: Instant,
 )
 
 /** Narrow projection of one finished submit record for the practice leaderboard (no source/result blobs). */
@@ -35,6 +56,26 @@ interface LeaderboardApi {
     )
 
     fun getStandings(domainId: String, contestId: UUID, viewScope: String, limit: Int): List<StandingRow>
+
+    fun getStandings(
+        domainId: String,
+        contestId: UUID,
+        viewScope: String,
+        limit: Int,
+        scoringMode: String,
+    ): List<StandingRow> = getStandings(domainId, contestId, viewScope, limit)
+
+    /** Finished submit records bound to this contest, ordered by (created_at ASC, id ASC). */
+    fun listContestRecords(domainId: String, contestId: UUID): List<ContestRecordRow> = emptyList()
+
+    /** Atomically replaces all standings rows for one (domain, contest, view_scope) and returns the new epoch. */
+    fun replaceStandingsScope(
+        domainId: String,
+        contestId: UUID,
+        viewScope: String,
+        rows: List<StandingWriteRow>,
+        now: Instant,
+    ): Long = throw UnsupportedOperationException("replaceStandingsScope not implemented")
 
     /** Finished submit records whose problem is published in this domain, oldest first. */
     fun listPracticeRecords(domainId: String): List<PracticeRecordRow>

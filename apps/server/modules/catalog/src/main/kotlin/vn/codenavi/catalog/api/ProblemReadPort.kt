@@ -53,4 +53,11 @@ interface ProblemReadPort {
     fun setBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant)
     fun isBookmarked(domainId: String, docId: Int, uid: Long): Boolean
     fun upsertFromSeed(command: SeedProblemCommand, now: Instant)
+    fun updatePublicationState(
+        domainId: String,
+        docId: Int,
+        activeRevisionId: UUID?,
+        visibility: String,
+        now: Instant,
+    ): Int = 0
 }

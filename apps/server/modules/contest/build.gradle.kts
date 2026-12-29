@@ -1,3 +1,7 @@
+plugins {
+    kotlin("plugin.spring")
+}
+
 dependencies {
     api(project(":platform"))
     implementation(project(":modules:audit"))

@@ -2,6 +2,7 @@ package vn.codenavi.authoring.infrastructure.postgres
 
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.CannotAcquireLockException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
@@ -9,10 +10,12 @@ import vn.codenavi.audit.api.AuditEntryCommand
 import vn.codenavi.audit.api.AuditPort
 import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.authoring.api.CreatedRevision
+import vn.codenavi.authoring.api.PublicationChangedEvent
 import vn.codenavi.authoring.api.PublicationResult
 import vn.codenavi.authoring.api.PublicationState
 import vn.codenavi.authoring.api.RevisionActionResult
 import vn.codenavi.authoring.api.RevisionRecord
+import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
@@ -29,6 +32,8 @@ open class PostgresAuthoringRepository(
     private val jdbc: JdbcClient,
     private val auditPort: AuditPort,
     private val objectMapper: ObjectMapper,
+    private val problemReadPort: ProblemReadPort? = null,
+    private val eventPublisher: ApplicationEventPublisher? = null,
 ) : AuthoringApi {
 
     private val manifestType = object : TypeReference<Map<String, Any?>>() {}
@@ -300,7 +305,11 @@ open class PostgresAuthoringRepository(
             .param("problemId", problemId)
             .update()
         if (updated == 0) throw ConflictError("REVISION_CONFLICT")
-        val nextVersion = bumpPublicationEpoch(domainId, problemId, publication, now)
+        val archivingActive = publication != null && publication.activeRevisionId == revisionId
+        val nextVersion = bumpPublicationEpoch(domainId, problemId, publication, now, clearActiveRevision = archivingActive)
+        if (archivingActive) {
+            problemReadPort?.updatePublicationState(domainId, problemId, null, ARCHIVED_STATUS, now)
+        }
         appendAudit(
             domainId = domainId,
             actorUid = actorUid,
@@ -310,9 +319,14 @@ open class PostgresAuthoringRepository(
             targetId = revisionId.toString(),
             requestId = requestId,
             reason = reason,
-            metadata = mapOf("problemId" to problemId, "publicationVersion" to nextVersion),
+            metadata = mapOf(
+                "problemId" to problemId,
+                "publicationVersion" to nextVersion,
+                "clearedActiveRevision" to archivingActive,
+            ),
             now = now,
         )
+        publishChangedEvent(domainId, problemId, revisionId, nextVersion, ARCHIVED_STATUS, requestId, now)
         return RevisionActionResult(revisionId, ARCHIVED_STATUS, nextVersion)
     }
 
@@ -359,6 +373,7 @@ open class PostgresAuthoringRepository(
             metadata = mapOf("problemId" to problemId, "publicationVersion" to nextVersion),
             now = now,
         )
+        publishChangedEvent(domainId, problemId, revisionId, nextVersion, "validated", requestId, now)
         return RevisionActionResult(revisionId, "validated", nextVersion)
     }
 
@@ -460,6 +475,8 @@ open class PostgresAuthoringRepository(
             .param("now", Timestamp.from(now))
             .update()
 
+        problemReadPort?.updatePublicationState(domainId, problemId, revisionId, "published", now)
+
         appendAudit(
             domainId = domainId,
             actorUid = actorUid,
@@ -472,6 +489,7 @@ open class PostgresAuthoringRepository(
             metadata = mapOf("revisionId" to revisionId.toString(), "epoch" to newEpoch),
             now = now,
         )
+        publishChangedEvent(domainId, problemId, revisionId, newEpoch, "published", requestId, now)
         return PublicationResult(domainId, problemId, revisionId, newEpoch)
     }
 
@@ -509,22 +527,52 @@ open class PostgresAuthoringRepository(
         problemId: Int,
         publication: PublicationState?,
         now: Instant,
+        clearActiveRevision: Boolean = false,
     ): Long {
         if (publication == null) return 0L
         val next = publication.controlEpoch + 1L
-        jdbc.sql(
+        val sql = if (clearActiveRevision) {
+            """
+            UPDATE authoring.publications
+            SET active_revision_id = NULL, control_epoch = :nextEpoch, updated_at = :now
+            WHERE domain_id = :domainId AND problem_id = :problemId
+            """.trimIndent()
+        } else {
             """
             UPDATE authoring.publications
             SET control_epoch = :nextEpoch, updated_at = :now
             WHERE domain_id = :domainId AND problem_id = :problemId
-            """.trimIndent(),
-        )
+            """.trimIndent()
+        }
+        jdbc.sql(sql)
             .param("nextEpoch", next)
             .param("now", Timestamp.from(now))
             .param("domainId", domainId)
             .param("problemId", problemId)
             .update()
         return next
+    }
+
+    private fun publishChangedEvent(
+        domainId: String,
+        problemId: Int,
+        revisionId: UUID,
+        publicationVersion: Long,
+        status: String,
+        requestId: String?,
+        now: Instant,
+    ) {
+        eventPublisher?.publishEvent(
+            PublicationChangedEvent(
+                domainId = domainId,
+                problemId = problemId,
+                revisionId = revisionId,
+                publicationVersion = publicationVersion,
+                status = status,
+                requestId = requestId,
+                occurredAt = now,
+            ),
+        )
     }
 
     private fun appendAudit(

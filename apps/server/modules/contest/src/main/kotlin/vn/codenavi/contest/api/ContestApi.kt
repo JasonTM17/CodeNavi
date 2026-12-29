@@ -18,6 +18,12 @@ data class ContestRecord(
     val createdByUid: Long?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val scoring: String = "acm",
+)
+
+data class ContestRegistration(
+    val uid: Long,
+    val joinedAt: Instant,
 )
 
 data class CreateContestCommand(
@@ -61,6 +67,8 @@ interface ContestApi {
     fun countRegistrations(domainId: String, contestId: UUID): Int = 0
 
     fun listRegisteredContestIds(domainId: String, uid: Long): Set<UUID> = emptySet()
+
+    fun listRegistrations(domainId: String, contestId: UUID): List<ContestRegistration> = emptyList()
 
     fun archiveContest(domainId: String, contestId: UUID, now: Instant): Boolean = false
 

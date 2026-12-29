@@ -47,6 +47,22 @@ data class RevisionDetailResponse(
     val publicationVersion: Long,
 )
 
+/**
+ * Reviewer projection: lifecycle metadata plus sanitized public preview, never carrying
+ * the raw manifest or any hidden/judge-only fields.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class ReviewerRevisionResponse(
+    val revisionId: UUID,
+    val status: String,
+    val digest: String,
+    val publicationVersion: Long,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val publishedAt: Instant? = null,
+    val preview: PublicRevisionDto,
+)
+
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class ValidateRevisionResponse(
     val revisionId: UUID,

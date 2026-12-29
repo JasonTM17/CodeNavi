@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import vn.codenavi.contest.api.ContestApi
 import vn.codenavi.contest.api.ContestClarification
 import vn.codenavi.contest.api.ContestRecord
+import vn.codenavi.contest.api.ContestRegistration
 import vn.codenavi.contest.api.CreateContestCommand
 import vn.codenavi.platform.domain.UuidV7
 import java.sql.ResultSet
@@ -163,6 +164,26 @@ open class PostgresContestRepository(
             .toSet()
     }
 
+    override fun listRegistrations(domainId: String, contestId: UUID): List<ContestRegistration> {
+        return jdbc.sql(
+            """
+            SELECT uid, joined_at
+            FROM contest.registrations
+            WHERE domain_id = :domainId AND contest_id = :contestId
+            ORDER BY joined_at ASC, uid ASC
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .query { rs, _ ->
+                ContestRegistration(
+                    uid = rs.getLong("uid"),
+                    joinedAt = rs.getTimestamp("joined_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
     override fun archiveContest(domainId: String, contestId: UUID, now: Instant): Boolean {
         val updated = jdbc.sql(
             """
@@ -289,6 +310,7 @@ open class PostgresContestRepository(
             createdByUid = rules.path("createdByUid").takeIf { it.isNumber }?.asLong(),
             createdAt = rs.getTimestamp("created_at").toInstant(),
             updatedAt = rs.getTimestamp("updated_at").toInstant(),
+            scoring = rules.path("scoring").asText("acm").lowercase().let { if (it == "oi") "oi" else "acm" },
         )
     }
 

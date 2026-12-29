@@ -2,6 +2,7 @@ package vn.codenavi.submission.infrastructure.postgres
 
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.platform.domain.CanonicalJson
@@ -13,6 +14,7 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.postgres.AdvisoryLocks
 import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.AdmitSubmissionCommand
+import vn.codenavi.submission.api.ContestSubmissionChangedEvent
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.FinalizedRecordResult
 import vn.codenavi.submission.api.SubmissionApi
@@ -26,6 +28,7 @@ import java.util.UUID
 open class PostgresSubmissionRepository(
     private val jdbc: JdbcClient,
     private val objectMapper: ObjectMapper,
+    private val eventPublisher: ApplicationEventPublisher? = null,
 ) : SubmissionApi {
 
     @Transactional
@@ -261,7 +264,7 @@ open class PostgresSubmissionRepository(
 
     @Transactional
     override fun finalizeRecord(command: FinalizeRecordCommand): Boolean {
-        val nextGen = jdbc.sql(
+        val updatedRow = jdbc.sql(
             """
             UPDATE submission.records
             SET lifecycle = 'finished',
@@ -275,7 +278,7 @@ open class PostgresSubmissionRepository(
               AND domain_id = :domainId
               AND generation = :expectedGen
               AND lifecycle IN ('queued', 'running')
-            RETURNING generation
+            RETURNING generation, contest_id, purpose
             """.trimIndent(),
         )
             .param("verdict", command.verdict)
@@ -285,9 +288,19 @@ open class PostgresSubmissionRepository(
             .param("recordId", command.recordId)
             .param("domainId", command.domainId)
             .param("expectedGen", command.expectedGeneration)
-            .query(Int::class.java)
+            .query { rs, _ ->
+                UpdatedRecord(
+                    generation = rs.getInt("generation"),
+                    contestId = rs.getObject("contest_id", UUID::class.java),
+                    purpose = rs.getString("purpose"),
+                )
+            }
             .optional()
             .orElse(null) ?: return false
+
+        val nextGen = updatedRow.generation
+        val contestId = updatedRow.contestId
+        val purpose = updatedRow.purpose
 
         val pubJson = objectMapper.writeValueAsString(command.publicResult)
         val privJson = objectMapper.writeValueAsString(command.privateResult)
@@ -337,6 +350,17 @@ open class PostgresSubmissionRepository(
             .param("now", Timestamp.from(command.now))
             .update()
 
+        if (purpose == "submit" && contestId != null) {
+            eventPublisher?.publishEvent(
+                ContestSubmissionChangedEvent(
+                    domainId = command.domainId,
+                    contestId = contestId,
+                    recordId = command.recordId,
+                    occurredAt = command.now,
+                ),
+            )
+        }
+
         return true
     }
 
@@ -365,7 +389,7 @@ open class PostgresSubmissionRepository(
 
     @Transactional
     override fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? {
-        return jdbc.sql(
+        val updatedRow = jdbc.sql(
             """
             UPDATE submission.records
             SET lifecycle = 'queued',
@@ -379,15 +403,34 @@ open class PostgresSubmissionRepository(
             WHERE id = :recordId
               AND domain_id = :domainId
               AND lifecycle IN ('finished', 'cancelled', 'failed_infra')
-            RETURNING generation
+            RETURNING generation, contest_id, purpose
             """.trimIndent(),
         )
             .param("revId", newRevisionId)
             .param("recordId", recordId)
             .param("domainId", domainId)
-            .query(Int::class.java)
+            .query { rs, _ ->
+                UpdatedRecord(
+                    generation = rs.getInt("generation"),
+                    contestId = rs.getObject("contest_id", UUID::class.java),
+                    purpose = rs.getString("purpose"),
+                )
+            }
             .optional()
-            .orElse(null)
+            .orElse(null) ?: return null
+
+        val contestId = updatedRow.contestId
+        if (updatedRow.purpose == "submit" && contestId != null) {
+            eventPublisher?.publishEvent(
+                ContestSubmissionChangedEvent(
+                    domainId = domainId,
+                    contestId = contestId,
+                    recordId = recordId,
+                    occurredAt = now,
+                ),
+            )
+        }
+        return updatedRow.generation
     }
 
     override fun existsById(domainId: String, recordId: UUID): Boolean {
@@ -579,4 +622,10 @@ open class PostgresSubmissionRepository(
             .update()
         return batchId
     }
+
+    private data class UpdatedRecord(
+        val generation: Int,
+        val contestId: UUID?,
+        val purpose: String,
+    )
 }
