@@ -14,6 +14,7 @@ class SecretStartupValidator(
     private val env: Environment,
     @Value("\${codenavi.session-secret:}") private val sessionSecret: String,
     @Value("\${codenavi.worker-token:}") private val workerToken: String,
+    @Value("\${codenavi.role:all}") private val role: String = "all",
 ) {
     @PostConstruct
     fun validate() {
@@ -33,7 +34,7 @@ class SecretStartupValidator(
             (trimmedWorker.length < MIN_WORKER_TOKEN_LENGTH || trimmedWorker in KNOWN_DEFAULT_WORKER_TOKENS)
         ) {
             throw IllegalStateException(
-                "CODENAVI_WORKER_TOKEN must not use a default value and must be at least $MIN_WORKER_TOKEN_LENGTH characters outside dev/test/local profiles",
+                "CODENAVI_WORKER_TOKEN must be explicitly configured without default values and have at least $MIN_WORKER_TOKEN_LENGTH characters outside dev/test/local profiles",
             )
         }
     }

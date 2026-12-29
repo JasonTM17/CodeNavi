@@ -314,23 +314,33 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
                 .content("{}"),
         ).andExpect(status().isOk)
 
-        val rejudgeTask = judgingApi.enqueueTask(
-            EnqueueTaskCommand(
-                domainId = domain,
-                recordId = u2FrozenRecord,
-                generation = 3,
-                priority = 50,
-                capabilityKey = "stdin_stdout:cpp",
-                executorVersion = "go-runner-v1",
-                runtimeDigest = "sha256:test",
-                jobPayload = emptyMap(),
-                now = end.plusSeconds(2),
-            ),
+        val enqueuedRejudge = jdbc.sql(
+            """
+            SELECT id, executor_version, runtime_digest
+            FROM judging.tasks
+            WHERE domain_id = :domainId AND record_id = :recordId AND generation = 3
+            """.trimIndent(),
         )
+            .param("domainId", domain)
+            .param("recordId", u2FrozenRecord)
+            .query { rs, _ ->
+                Triple(
+                    rs.getObject("id", UUID::class.java),
+                    rs.getString("executor_version"),
+                    rs.getString("runtime_digest"),
+                )
+            }
+            .single()
         val rejudgeClaim = judgingApi.claimNextTask(
-            "w-p40", "stdin_stdout:cpp", "go-runner-v1", "sha256:test", 50, 60, end.plusSeconds(3),
+            "w-p40",
+            "stdin_stdout:cpp",
+            enqueuedRejudge.second,
+            enqueuedRejudge.third,
+            50,
+            60,
+            end.plusSeconds(3),
         )!!
-        assertThat(rejudgeClaim.taskId).isEqualTo(rejudgeTask)
+        assertThat(rejudgeClaim.taskId).isEqualTo(enqueuedRejudge.first)
         judgingApi.finalizeTaskResult(
             FinalizeTaskResultCommand(
                 taskId = rejudgeClaim.taskId,

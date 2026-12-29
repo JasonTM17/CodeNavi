@@ -11,8 +11,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Cross-instance L1 cache invalidation over PostgreSQL LISTEN/NOTIFY.
- * Uses a dedicated unpooled JDBC connection outside HikariCP so idle listeners
- * never consume hot API pool slots. Payloads contain only public scalar IDs.
+ * Uses a dedicated unpooled direct PostgreSQL JDBC connection outside HikariCP and
+ * outside PgBouncer transaction pooling (:6432) so session-scoped LISTEN state
+ * stays reliable and never consumes hot API pool slots.
  */
 class CatalogCacheInvalidationBus(
     private val jdbc: JdbcClient,
@@ -33,6 +34,11 @@ class CatalogCacheInvalidationBus(
 
     init {
         require(CHANNEL_PATTERN.matches(channel)) { "Invalid PostgreSQL NOTIFY channel name" }
+        if (enabled) {
+            require(!isPgBouncerPortUrl(pgUrl)) {
+                "LISTEN/NOTIFY requires a direct PostgreSQL URL (cannot use PgBouncer port :$PGBOUNCER_PORT)"
+            }
+        }
     }
 
     /** Publishes a fail-open invalidation event for all subscribed Spring instances. */
@@ -58,6 +64,9 @@ class CatalogCacheInvalidationBus(
 
     override fun start() {
         if (!enabled || !running.compareAndSet(false, true)) return
+        require(!isPgBouncerPortUrl(pgUrl)) {
+            "LISTEN/NOTIFY requires a direct PostgreSQL URL (cannot use PgBouncer port :$PGBOUNCER_PORT)"
+        }
         val thread = Thread(::listenLoop, "codenavi-pg-notify-listener").apply {
             isDaemon = true
         }
@@ -129,7 +138,20 @@ class CatalogCacheInvalidationBus(
 
     companion object {
         const val DEFAULT_CHANNEL = "codenavi_cache_invalidate"
+        private const val PGBOUNCER_PORT = 6432
+        private const val DIRECT_PG_PORT = 5432
         private const val MAX_BACKOFF_MS = 10_000L
         private val CHANNEL_PATTERN = Regex("^[a-z_][a-z0-9_]{0,62}$")
+        private val PGBOUNCER_PORT_REGEX = Regex(""":$PGBOUNCER_PORT(?=[/?#]|$)""")
+
+        fun isPgBouncerPortUrl(url: String): Boolean =
+            PGBOUNCER_PORT_REGEX.containsMatchIn(url.trim())
+
+        fun resolveDirectPgUrl(explicitDirectUrl: String, fallbackPgUrl: String): String {
+            val trimmedDirect = explicitDirectUrl.trim()
+            if (trimmedDirect.isNotEmpty()) return trimmedDirect
+            val trimmedFallback = fallbackPgUrl.trim()
+            return PGBOUNCER_PORT_REGEX.replace(trimmedFallback, ":$DIRECT_PG_PORT")
+        }
     }
 }

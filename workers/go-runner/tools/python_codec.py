@@ -32,7 +32,7 @@ JOB_REQUIRED = [
     "runtimeId", "revisionId",
 ]
 JOB_ALLOWED = set(JOB_REQUIRED) | {
-    "pillar", "priority", "traceparent", "deadlineAt", "limits",
+    "pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits",
 }
 
 RESULT_REQUIRED = [
@@ -41,7 +41,7 @@ RESULT_REQUIRED = [
     "phaseTimingsMs",
 ]
 RESULT_ALLOWED = set(RESULT_REQUIRED) | {
-    "domainId", "timeMs", "memoryKiB", "passed", "total",
+    "domainId", "lifecycle", "timeMs", "memoryKiB", "passed", "total",
 }
 
 LIMITS_REQUIRED = {
@@ -60,6 +60,7 @@ PILLARS = {"algorithm", "sql", "system_design", "design_pattern"}
 RUNTIMES = {"cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim"}
 PURPOSES = {"run", "submit"}
 VERDICTS = {"AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"}
+LIFECYCLES = {"queued", "preparing", "compiling", "running", "checking", "finished", "canceled"}
 INFRA_ERROR_CODES = {
     "SANDBOX_TIMEOUT", "CLEANUP_FAILED", "IMAGE_MISSING",
     "GOJUDGE_UNAVAILABLE", "SQL_WORKER_UNAVAILABLE", "CAPABILITY_UNAVAILABLE",
@@ -172,6 +173,9 @@ def validate_job_map(m, now_dt):
         p = m["pillar"]
         if not isinstance(p, str) or p not in PILLARS or p != MODE_PILLAR.get(mode):
             return ERR_INVALID_FIELD
+    if "problemId" in m:
+        if not is_int_in(m["problemId"], 1, MAX_SAFE_INT):
+            return ERR_INVALID_FIELD
     if "priority" in m:
         if not any(is_int_in(m["priority"], pv, pv) for pv in (1, 5, 10, 50)):
             return ERR_INVALID_FIELD
@@ -240,6 +244,10 @@ def validate_result_map(m):
     v = m["verdict"]
     if not isinstance(v, str) or v not in VERDICTS:
         return ERR_INVALID_FIELD
+    if "lifecycle" in m:
+        lc = m["lifecycle"]
+        if not isinstance(lc, str) or lc not in LIFECYCLES:
+            return ERR_INVALID_FIELD
     if not str_matches(m["reasonCode"], 1, 80, RE_REASON_CODE):
         return ERR_INVALID_FIELD
     if infra is not None and (not isinstance(infra, str) or infra not in INFRA_ERROR_CODES):

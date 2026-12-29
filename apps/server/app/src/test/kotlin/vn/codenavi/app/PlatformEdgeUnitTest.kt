@@ -24,8 +24,10 @@ import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.resource.NoResourceFoundException
+import vn.codenavi.app.config.CatalogCacheInvalidationBus
 import vn.codenavi.app.config.SecretStartupValidator
 import vn.codenavi.app.config.SessionAndCsrfFilter
+import vn.codenavi.platform.http.ErrorBody
 import vn.codenavi.app.system.GlobalExceptionHandler
 import vn.codenavi.app.worker.AttestationRequest
 import vn.codenavi.app.worker.CertificationRecordRequest
@@ -82,10 +84,54 @@ class PlatformEdgeUnitTest {
             SecretStartupValidator(prodEnv, "s".repeat(40), "w".repeat(32)).validate()
         }.doesNotThrowAnyException()
 
+        // Blank worker token is allowed at startup because /internal/* fails closed when unconfigured;
+        // non-empty weak/default tokens are still rejected.
+        assertThatCode {
+            SecretStartupValidator(prodEnv, "s".repeat(40), "", role = "all").validate()
+        }.doesNotThrowAnyException()
+        assertThatCode {
+            SecretStartupValidator(prodEnv, "s".repeat(40), "", role = "http").validate()
+        }.doesNotThrowAnyException()
+        assertThatThrownBy {
+            SecretStartupValidator(prodEnv, "s".repeat(40), "short-token", role = "all").validate()
+        }.isInstanceOf(IllegalStateException::class.java)
+        assertThatThrownBy {
+            SecretStartupValidator(prodEnv, "s".repeat(40), "dev-worker-token-change-me", role = "all").validate()
+        }.isInstanceOf(IllegalStateException::class.java)
+
         val testEnv = MockEnvironment().apply { setActiveProfiles("test") }
         assertThatCode {
             SecretStartupValidator(testEnv, "", "").validate()
         }.doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `ErrorBody rejects legacy CSRF code and CatalogCacheInvalidationBus avoids PgBouncer port 6432`() {
+        assertThatThrownBy {
+            ErrorBody("CSRF", "req-1")
+        }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(ErrorBody(ErrorBody.CANONICAL_CSRF_CODE, "req-1").code).isEqualTo("CSRF_INVALID")
+
+        assertThat(
+            CatalogCacheInvalidationBus.resolveDirectPgUrl("", "jdbc:postgresql://pgbouncer:6432/codenavi?prepareThreshold=0"),
+        ).isEqualTo("jdbc:postgresql://pgbouncer:5432/codenavi?prepareThreshold=0")
+        assertThat(
+            CatalogCacheInvalidationBus.resolveDirectPgUrl("jdbc:postgresql://postgres-primary:5432/codenavi", "jdbc:postgresql://pgbouncer:6432/codenavi"),
+        ).isEqualTo("jdbc:postgresql://postgres-primary:5432/codenavi")
+
+        val jdbc = mock(org.springframework.jdbc.core.simple.JdbcClient::class.java)
+        val catalogSvc = mock(vn.codenavi.catalog.service.CatalogService::class.java)
+        assertThatThrownBy {
+            CatalogCacheInvalidationBus(
+                jdbc = jdbc,
+                catalogService = catalogSvc,
+                objectMapper = mapper,
+                pgUrl = "jdbc:postgresql://localhost:6432/codenavi",
+                pgUser = "u",
+                pgPassword = "p",
+                enabled = true,
+            )
+        }.isInstanceOf(IllegalArgumentException::class.java)
     }
 
     @Test

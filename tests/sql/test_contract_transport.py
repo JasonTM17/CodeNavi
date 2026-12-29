@@ -11,7 +11,12 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'workers/sql/src'))
 from codenavi_sql.contracts.payload import Limits, SqlSpec, dataset_digest
-from codenavi_sql.contracts.errors import JudgeError
+from codenavi_sql.contracts.codec import (
+    validate_cancel_state,
+    validate_csrf_error_code,
+    validate_job_wire_keys,
+)
+from codenavi_sql.contracts.errors import ConfigurationError, JudgeError
 from codenavi_sql.execution.executor import execute_job, parse_job
 from codenavi_sql.certification.integration import job
 from codenavi_sql.contracts.protocol import SCHEMA_PATH, VERDICTS
@@ -35,6 +40,19 @@ class ContractTests(unittest.TestCase):
     def test_reads_canonical_protocol(self):
         self.assertEqual(SCHEMA_PATH.resolve(), (ROOT / 'packages/contracts/schema/protocol-v1.schema.json').resolve())
         self.assertEqual(VERDICTS, frozenset(json.loads(SCHEMA_PATH.read_text())['$defs']['verdict']['enum']))
+
+    def test_canonical_wire_enums_reject_legacy_aliases(self):
+        self.assertEqual(validate_csrf_error_code('CSRF_INVALID'), 'CSRF_INVALID')
+        with self.assertRaises(ConfigurationError):
+            validate_csrf_error_code('CSRF')
+        self.assertEqual(validate_cancel_state('canceled'), 'canceled')
+        with self.assertRaises(ConfigurationError):
+            validate_cancel_state('cancelled')
+        self.assertEqual(validate_job_wire_keys({'problemId': 42, 'lifecycle': 'canceled'})['problemId'], 42)
+        with self.assertRaises(ConfigurationError):
+            validate_job_wire_keys({'pid': 42})
+        with self.assertRaises(ConfigurationError):
+            validate_job_wire_keys({'lifecycle': 'cancelled'})
 
     def test_digest_binds_fixture_and_expected(self):
         data = request()

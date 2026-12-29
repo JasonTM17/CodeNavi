@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1.7
-FROM eclipse-temurin:21-jdk-jammy AS builder
+ARG JDK_IMAGE=eclipse-temurin:21-jdk-jammy@sha256:22f88be5b263ffcbe2e2d70eeea13478a6010736146194f0bfb7f68d91d5bbf1
+ARG JRE_IMAGE=eclipse-temurin:21-jre-jammy@sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f
+FROM ${JDK_IMAGE} AS builder
 
 WORKDIR /workspace/apps/server
 
@@ -16,20 +18,28 @@ COPY contract-tests ./contract-tests
 
 RUN ./gradlew :app:bootJar --no-daemon -x test
 
-FROM eclipse-temurin:21-jre-jammy AS runtime
+FROM ${JRE_IMAGE} AS runtime
 
 RUN groupadd --gid 1000 codenavi \
     && useradd --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin codenavi \
     && apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/content \
+    && chown -R 1000:1000 /app
 
 WORKDIR /app
 
-COPY --from=builder /workspace/apps/server/app/build/libs/*.jar /app/app.jar
+COPY --from=builder --chown=1000:1000 /workspace/apps/server/app/build/libs/*.jar /app/app.jar
+COPY --from=repo-content --chown=1000:1000 problems /app/content/problems
+COPY --from=repo-content --chown=1000:1000 game /app/content/game
+
+ENV CODENAVI_LOCAL_CONTENT_ROOT=/app
 
 USER 1000:1000
 
 EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=6 CMD ["curl", "-fsS", "http://127.0.0.1:8080/healthz"]
 
 ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]

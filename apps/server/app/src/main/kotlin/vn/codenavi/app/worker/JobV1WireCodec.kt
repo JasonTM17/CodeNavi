@@ -21,14 +21,22 @@ object JobV1WireCodec {
         "generation", "leaseToken", "sequence", "mode", "purpose",
         "runtimeId", "revisionId",
     )
-    private val JOB_ALLOWED = (JOB_REQUIRED + listOf("pillar", "priority", "traceparent", "deadlineAt", "limits")).toSet()
+    private val JOB_ALLOWED = (JOB_REQUIRED + listOf("pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits")).toSet()
 
     private val RESULT_REQUIRED = listOf(
         "schemaVersion", "jobId", "recordId", "attemptId", "generation",
         "leaseToken", "sequence", "verdict", "reasonCode", "infraErrorCode",
         "phaseTimingsMs",
     )
-    private val RESULT_ALLOWED = (RESULT_REQUIRED + listOf("domainId", "timeMs", "memoryKiB", "passed", "total")).toSet()
+    private val RESULT_ALLOWED = (RESULT_REQUIRED + listOf("domainId", "lifecycle", "timeMs", "memoryKiB", "passed", "total")).toSet()
+
+    const val CANONICAL_CANCEL_STATE = "canceled"
+    const val CANONICAL_PROBLEM_ID_FIELD = "problemId"
+
+    fun requireCanonicalCancelState(value: String): String {
+        require(value == CANONICAL_CANCEL_STATE) { "Legacy 'cancelled' spelling is rejected on job-v1 wire; use 'canceled'" }
+        return value
+    }
 
     private val LIMITS_REQUIRED = listOf("cpuQuotaMs", "wallMs", "memoryLimitBytes", "pidsLimit", "fsizeBytes", "nofile", "network")
     private val LIMITS_ALLOWED = (LIMITS_REQUIRED + "readonlyRootfs").toSet()
@@ -49,6 +57,7 @@ object JobV1WireCodec {
         node.put("purpose", job.purpose)
         node.put("runtimeId", job.runtimeId)
         node.put("revisionId", job.revisionId)
+        job.problemId?.let { node.put("problemId", it) }
         job.priority?.let { node.put("priority", it) }
         job.traceparent?.let { node.put("traceparent", it) }
         job.deadlineAt?.let { node.put("deadlineAt", it) }
@@ -78,6 +87,7 @@ object JobV1WireCodec {
         node.put("leaseToken", res.leaseToken)
         node.put("sequence", res.sequence)
         node.put("verdict", res.verdict)
+        res.lifecycle?.let { node.put("lifecycle", it) }
         node.put("reasonCode", res.reasonCode)
         if (res.infraErrorCode == null) node.putNull("infraErrorCode") else node.put("infraErrorCode", res.infraErrorCode)
         val timings = mapper.createObjectNode()
@@ -122,6 +132,9 @@ object JobV1WireCodec {
         val purpose = reqText(root, "purpose") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "purpose")
         val runtimeId = reqText(root, "runtimeId") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "runtimeId")
         val revisionId = reqText(root, "revisionId") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "revisionId")
+        val problemId = if (root.has("problemId")) {
+            reqSafeInt(root, "problemId") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "problemId")
+        } else null
         val priority = if (root.has("priority")) {
             val p = reqSafeInt(root, "priority") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "priority")
             if (p > Int.MAX_VALUE || p < Int.MIN_VALUE) return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "priority")
@@ -151,6 +164,7 @@ object JobV1WireCodec {
                 purpose = purpose,
                 runtimeId = runtimeId,
                 revisionId = revisionId,
+                problemId = problemId,
                 priority = priority,
                 traceparent = traceparent,
                 deadlineAt = deadlineAt,
@@ -183,6 +197,7 @@ object JobV1WireCodec {
         val leaseToken = reqText(root, "leaseToken") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "leaseToken")
         val sequence = reqSafeInt(root, "sequence") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "sequence")
         val verdict = reqText(root, "verdict") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "verdict")
+        val lifecycle = optText(root, "lifecycle") ?: if (root.has("lifecycle")) return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "lifecycle") else null
         val reasonCode = reqText(root, "reasonCode") ?: return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "reasonCode")
         val infraNode = root.get("infraErrorCode")
         val infraErrorCode = when {
@@ -213,6 +228,7 @@ object JobV1WireCodec {
                 reasonCode = reasonCode,
                 infraErrorCode = infraErrorCode,
                 phaseTimingsMs = timings,
+                lifecycle = lifecycle,
                 timeMs = timeMs,
                 memoryKiB = memoryKiB,
                 passed = passed,

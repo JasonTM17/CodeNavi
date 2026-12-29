@@ -21,7 +21,38 @@ type TaggedInt64 int64
 var (
 	reInt64Decimal  = regexp.MustCompile(`^-?(?:0|[1-9][0-9]*)$`)
 	ErrInvalidInt64 = errors.New("invalid $int64 wire value")
+	ErrLegacyWire   = errors.New("legacy wire enum or field rejected")
 )
+
+const (
+	CanonicalCSRFErrorCode  = "CSRF_INVALID"
+	CanonicalCancelState    = "canceled"
+	CanonicalProblemIDField = "problemId"
+)
+
+// ValidateCanonicalCSRFErrorCode enforces canonical CSRF_INVALID (rejects legacy "CSRF").
+func ValidateCanonicalCSRFErrorCode(code string) error {
+	if code != CanonicalCSRFErrorCode {
+		return ErrLegacyWire
+	}
+	return nil
+}
+
+// ValidateCanonicalCancelStatus enforces canonical "canceled" (rejects "cancelled").
+func ValidateCanonicalCancelStatus(status string) error {
+	if status != CanonicalCancelState {
+		return ErrLegacyWire
+	}
+	return nil
+}
+
+// ValidateCanonicalJobWireKeys rejects legacy "pid" on job-v1 wire payloads.
+func ValidateCanonicalJobWireKeys(m map[string]any) error {
+	if _, hasLegacy := m["pid"]; hasLegacy {
+		return ErrLegacyWire
+	}
+	return nil
+}
 
 // FormatInt64Tagged encodes v as compact tagged JSON {"$int64":"..."}.
 func FormatInt64Tagged(v int64) string {

@@ -47,6 +47,10 @@ codenavi:
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}
   attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
   datasource:
+    direct:
+      url: ${CODENAVI_PG_DIRECT_URL:}
+      username: ${CODENAVI_PG_DIRECT_USER:${CODENAVI_PG_USER:codenavi_app}}
+      password: ${CODENAVI_PG_DIRECT_PASSWORD:${CODENAVI_PG_PASSWORD:}}
     replica:
       url: ${CODENAVI_PG_REPLICA_URL:}
       username: ${CODENAVI_PG_REPLICA_USER:${CODENAVI_PG_USER:codenavi_app}}

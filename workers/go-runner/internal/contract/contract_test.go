@@ -294,3 +294,35 @@ func TestServiceAuthHMACToken(t *testing.T) {
 		t.Fatalf("verifier long TTL check: got %v", err)
 	}
 }
+
+func TestCanonicalWireEnumsAndProblemId(t *testing.T) {
+	now := testNow(t)
+	m := baseJobMap(t)
+	m["problemId"] = 42
+	if _, code := DecodeAndValidateJob(marshal(t, m), now); code != CodeOK {
+		t.Fatalf("canonical problemId should pass, got %s", code)
+	}
+	delete(m, "problemId")
+	m["pid"] = 42
+	if _, code := DecodeAndValidateJob(marshal(t, m), now); code != ErrInvalidField {
+		t.Fatalf("legacy pid should fail, got %s", code)
+	}
+	if err := ValidateCanonicalCSRFErrorCode("CSRF_INVALID"); err != nil {
+		t.Fatalf("canonical CSRF_INVALID rejected: %v", err)
+	}
+	if err := ValidateCanonicalCSRFErrorCode("CSRF"); err == nil {
+		t.Fatal("legacy CSRF must be rejected")
+	}
+	if err := ValidateCanonicalCancelStatus("canceled"); err != nil {
+		t.Fatalf("canonical canceled rejected: %v", err)
+	}
+	if err := ValidateCanonicalCancelStatus("cancelled"); err == nil {
+		t.Fatal("legacy cancelled must be rejected")
+	}
+	if err := ValidateCanonicalJobWireKeys(map[string]any{"problemId": 1}); err != nil {
+		t.Fatalf("canonical problemId key rejected: %v", err)
+	}
+	if err := ValidateCanonicalJobWireKeys(map[string]any{"pid": 1}); err == nil {
+		t.Fatal("legacy pid key must be rejected")
+	}
+}

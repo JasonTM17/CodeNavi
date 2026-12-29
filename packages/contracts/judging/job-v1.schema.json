@@ -116,6 +116,18 @@
       "type": "string",
       "enum": ["AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"]
     },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["queued", "preparing", "compiling", "running", "checking", "finished", "canceled"]
+    },
+    "cancelStatus": {
+      "type": "string",
+      "const": "canceled"
+    },
+    "csrfErrorCode": {
+      "type": "string",
+      "const": "CSRF_INVALID"
+    },
     "reasonCode": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]{0,79}$",
@@ -196,6 +208,7 @@
         "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
         "jobId": { "$ref": "#/$defs/jobId" },
         "recordId": { "$ref": "#/$defs/recordId" },
+        "problemId": { "$ref": "#/$defs/positiveSafeInt" },
         "domainId": { "$ref": "#/$defs/domainId" },
         "attemptId": { "$ref": "#/$defs/attemptId" },
         "generation": { "$ref": "#/$defs/generation" },
@@ -270,12 +283,14 @@
         "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
         "jobId": { "$ref": "#/$defs/jobId" },
         "recordId": { "$ref": "#/$defs/recordId" },
+        "problemId": { "$ref": "#/$defs/positiveSafeInt" },
         "domainId": { "$ref": "#/$defs/domainId" },
         "attemptId": { "$ref": "#/$defs/attemptId" },
         "generation": { "$ref": "#/$defs/generation" },
         "leaseToken": { "$ref": "#/$defs/leaseToken" },
         "sequence": { "$ref": "#/$defs/sequence" },
         "verdict": { "$ref": "#/$defs/verdict" },
+        "lifecycle": { "$ref": "#/$defs/lifecycle" },
         "reasonCode": { "$ref": "#/$defs/reasonCode" },
         "infraErrorCode": { "$ref": "#/$defs/infraErrorCode" },
         "phaseTimingsMs": { "$ref": "#/$defs/phaseTimingsMs" },

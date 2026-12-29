@@ -12,8 +12,11 @@ RUN curl --fail --location --retry 3 --output /usr/local/sbin/go-judge \
 WORKDIR /sandbox
 COPY infra/docker/sandbox/sandbox-mount.yaml /sandbox/mount.yaml
 COPY infra/docker/sandbox/healthcheck.mjs /sandbox/healthcheck.mjs
-RUN dpkg-query -W > /sandbox/toolchain-packages.txt
+RUN dpkg-query -W > /sandbox/toolchain-packages.txt \
+    && chown -R node:node /sandbox
 ENV ES_HTTP_ADDR=:5050 ES_MONITOR_ADDR=:5052 ES_ENABLE_METRICS=true \
     ES_NO_FALLBACK=true ES_PRE_FORK=2 ES_PARALLELISM=2 ES_CONTAINER_CRED_START=20000
+USER node
 EXPOSE 5050 5052
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=6 CMD ["/usr/bin/node", "/sandbox/healthcheck.mjs"]
 ENTRYPOINT ["/usr/local/sbin/go-judge"]

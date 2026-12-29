@@ -127,6 +127,12 @@ class WriteRateLimitFilter(
         private val AUTH_PROTECTED_PATHS = setOf(
             "/codenavi/api/v1/auth/login",
             "/codenavi/api/v1/auth/register",
+            "/codenavi/api/v1/auth/password/change",
+            "/codenavi/api/v1/auth/password/forgot",
+            "/codenavi/api/v1/auth/password/reset",
+            "/codenavi/api/v1/auth/email/update",
+            "/codenavi/api/v1/auth/email/verify/request",
+            "/codenavi/api/v1/auth/email/verify",
         )
     }
 }
