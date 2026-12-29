@@ -201,7 +201,8 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "browser-g3-evidence",
       "go-worker",
       "android-jvm",
-      "spring-jvm"
+      "spring-jvm",
+      "spring-pg17"
     ],
     "allActionsShaPinned": true,
     "usesRefs": [
@@ -233,7 +234,9 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
       "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961"
     ]
   },
   "missingChecks": [
