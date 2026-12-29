@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..', '..', '..');
 const UPSTREAM = /^(?:packages\/(?:hydrooj|hydrojudge|ui-default)\b|build\/|docs\/upstream\b|examples\/codenavi-problems\b)/;
-const KNOWN_GAPS = new Map([['THIRD_PARTY_NOTICES.md', 'AGPL notices obligation, owner decision pending']]);
+const KNOWN_GAPS = new Map();
 // Roots that belong to the ADR 0009 taxonomy: a backticked path here claims to exist now.
 const CURRENT = /^(?:apps|packages|workers|content|infra|tests|docs|examples)\//;
 // Layouts superseded by ADR 0009. `content/problems/...` is current; bare `problems/...` is not.
@@ -117,7 +117,7 @@ function selfTest() {
         ['retired path in live fence', '```sh\nnode plugins/codenavi-core/index.ts\n```', 1],
         ['current content taxonomy', '`content/problems/algorithms` and `content/problems/sql`', 0],
         ['upstream lineage path', '`packages/hydrooj/src/model/record.ts`', 0],
-        ['declared known gap', '`THIRD_PARTY_NOTICES.md`', 0],
+        ['root notices file resolves', '`THIRD_PARTY_NOTICES.md`', 0],
         ['rule name is not a path', '`packages-no-apps` and `workers-leaf`', 0],
     ];
     let mismatches = 0;

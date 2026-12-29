@@ -1446,21 +1446,21 @@
       "tiersAllAgree": true,
       "unlockCriteriaSamples": {
         "level53": {
-          "earnedStars": 0,
-          "locked": true,
-          "missingStars": 11,
-          "possibleStars": 15,
-          "requiredStars": 11,
-          "returnedNull": false
-        },
-        "level53RequiredMatchesCeil70Percent": true,
-        "level62": {
           "earnedStars": null,
           "locked": false,
           "missingStars": null,
           "possibleStars": null,
           "requiredStars": null,
           "returnedNull": true
+        },
+        "level53RequiredMatchesCeil70Percent": true,
+        "level62": {
+          "earnedStars": 0,
+          "locked": true,
+          "missingStars": 19,
+          "possibleStars": 27,
+          "requiredStars": 19,
+          "returnedNull": false
         },
         "noteVi": "unlockCriteria tính gateWorlds cùng pillar trước world của level và chỉ trả object khi world chưa mở và earned < required; null khi world đã mở, đứng đầu campaign hoặc không có gateWorlds cùng pillar."
       }
@@ -1501,52 +1501,39 @@
     },
     "nativeLevelViewPatternDraftAudit": {
       "anyPatternDraftSetWritesLocalStorageOrDraftHelper": false,
-      "draftStorageKeyUsages": [
-        {
-          "line": 1253,
-          "text": "const savedDraft = readGameDraft(draftStorageKey());"
-        },
-        {
-          "line": 1329,
-          "text": "writeGameDraft(draftStorageKey(), json);"
-        },
-        {
-          "line": 1332,
-          "text": "removeGameDraft(draftStorageKey());"
-        }
-      ],
+      "draftStorageKeyUsages": [],
       "file": "apps/web/src/features/game/level-view.mjs",
       "findingId": "FINDING-P69-PATTERN-DRAFT-NOT-LOCALSTORAGE",
       "noteVi": "level-view.mjs lưu bản nháp pattern trong Map in-memory patternDrafts theo từng runtime để đổi runtime trong cùng phiên mount; không gọi writeGameDraft/localStorage cho code pattern (chỉ topology System Design và code Algorithm/SQL ghi localStorage). Vì vậy reload trang làm mất bản nháp pattern trên view sản xuất — ca resume trên DOM bên dưới được chứng minh trên focused DOM harness với module curriculum-exploration.mjs, không gán cho production level-view.",
       "patternDraftSetCallCount": 5,
       "patternDraftSetCalls": [
         {
-          "line": 862,
+          "line": 716,
           "text": "patternDrafts.set(runtime, patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 865,
+          "line": 719,
           "text": "patternDrafts.set(runtime, patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 890,
+          "line": 744,
           "text": "patternDrafts.set(runtime, starterFor(runtime));",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 897,
+          "line": 751,
           "text": "patternDrafts.set(runtime, patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 910,
+          "line": 764,
           "text": "if (patternRuntimes.length) patternDrafts.set(runtime, patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         }
       ],
-      "patternDraftsMapDeclarationLine": 381,
+      "patternDraftsMapDeclarationLine": null,
       "patternEditorCtrlEnterShortcutLines": [
         "patternEditor.addEventListener('keydown', (event) => {",
         "if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;",

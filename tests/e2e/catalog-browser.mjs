@@ -10,7 +10,7 @@ import { createApp } from '../../apps/api/src/app.ts';
 import { launchBrowser, resolvePlaywright } from './browser-setup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const artifacts = resolve(root, 'artifacts/ui');
+const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
 
 process.env.CODENAVI_DEV_LOCAL = '1';
 const app = createApp({ devLocal: true, port: 0, worker: false, seedProblems: true });

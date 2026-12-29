@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../../apps/api/src/app.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const artifacts = resolve(root, 'artifacts/ui');
+const artifacts = resolve(process.env.CODENAVI_UI_ARTIFACTS || resolve(root, 'artifacts/ui'));
 const require = createRequire(import.meta.url);
 
 async function resolvePlaywright() {
@@ -151,6 +151,221 @@ try {
         return sample;
     }
 
+    async function verifyDesignPatternWorldLayout(viewportLabel, isDesktop) {
+        const dpLayout = await page.evaluate(({ isDesktop }) => {
+            const worlds = [...document.querySelectorAll('.cn-game-world')];
+            const dpWorlds = worlds.filter((node) => node.getAttribute('data-world-pillar') === 'design_pattern');
+            const dpOrder = dpWorlds.map((node) => node.getAttribute('data-world-id'));
+            const dpDetails = dpWorlds.map((world) => {
+                const worldId = world.getAttribute('data-world-id');
+                const levelsEl = world.querySelector('.cn-game-levels');
+                const levelNodes = [...world.querySelectorAll('.cn-game-level-card, .cn-game-level')];
+                const uniqueLevelNodes = [...new Set(levelNodes)];
+                const worldRect = world.getBoundingClientRect();
+                const bannerEl = world.querySelector('.cn-game-world-banner');
+                const bodyEl = world.querySelector('.cn-game-world-body');
+                const headEl = world.querySelector('.cn-game-world-head');
+                const chaptersEl = world.querySelector('.cn-game-chapters');
+                const levelsStyle = levelsEl ? getComputedStyle(levelsEl) : null;
+                const worldStyle = getComputedStyle(world);
+                const gridTracks = levelsStyle
+                    ? levelsStyle.gridTemplateColumns.trim().split(/\s+/).filter(Boolean)
+                    : [];
+                const levelRects = uniqueLevelNodes.map((node) => {
+                    const r = node.getBoundingClientRect();
+                    return {
+                        levelId: node.getAttribute('data-level-id') || node.getAttribute('href') || '',
+                        left: r.left,
+                        top: r.top,
+                        right: r.right,
+                        bottom: r.bottom,
+                        width: r.width,
+                        height: r.height,
+                        scrollWidth: node.scrollWidth,
+                        clientWidth: node.clientWidth,
+                    };
+                });
+                const bannerRect = bannerEl ? bannerEl.getBoundingClientRect() : null;
+                const bodyRect = bodyEl ? bodyEl.getBoundingClientRect() : null;
+                const headRect = headEl ? headEl.getBoundingClientRect() : null;
+                const chaptersRect = chaptersEl ? chaptersEl.getBoundingClientRect() : null;
+                return {
+                    worldId,
+                    classList: [...world.classList],
+                    flexDirection: worldStyle.flexDirection,
+                    gridColumnsCount: gridTracks.length,
+                    worldRect: {
+                        left: worldRect.left,
+                        top: worldRect.top,
+                        right: worldRect.right,
+                        bottom: worldRect.bottom,
+                        width: worldRect.width,
+                        height: worldRect.height,
+                        scrollWidth: world.scrollWidth,
+                        clientWidth: world.clientWidth,
+                    },
+                    bodyOverflowX: bodyEl ? bodyEl.scrollWidth - bodyEl.clientWidth : 0,
+                    levelsOverflowX: levelsEl ? levelsEl.scrollWidth - levelsEl.clientWidth : 0,
+                    bannerRect: bannerRect ? { left: bannerRect.left, right: bannerRect.right, top: bannerRect.top, bottom: bannerRect.bottom } : null,
+                    bodyRect: bodyRect ? { left: bodyRect.left, right: bodyRect.right, top: bodyRect.top, bottom: bodyRect.bottom } : null,
+                    headRect: headRect ? { left: headRect.left, right: headRect.right, top: headRect.top, bottom: headRect.bottom } : null,
+                    chaptersRect: chaptersRect ? { left: chaptersRect.left, right: chaptersRect.right, top: chaptersRect.top, bottom: chaptersRect.bottom } : null,
+                    levelRects,
+                };
+            });
+
+            const allWorldRects = worlds.map((world) => {
+                const r = world.getBoundingClientRect();
+                return {
+                    worldId: world.getAttribute('data-world-id'),
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                    width: r.width,
+                    height: r.height,
+                };
+            });
+
+            const allLevelRects = [...document.querySelectorAll('.cn-game-level')].map((node) => {
+                const r = node.getBoundingClientRect();
+                const world = node.closest('.cn-game-world');
+                return {
+                    worldId: world?.getAttribute('data-world-id') || '',
+                    href: node.getAttribute('href') || '',
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                    width: r.width,
+                    height: r.height,
+                };
+            });
+
+            return {
+                isDesktop,
+                viewportWidth: window.innerWidth,
+                docScrollWidth: document.documentElement.scrollWidth,
+                docClientWidth: document.documentElement.clientWidth,
+                dpOrder,
+                dpDetails,
+                allWorldRects,
+                allLevelRects,
+            };
+        }, { isDesktop });
+
+        const boxesOverlap = (a, b) =>
+            !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
+
+        assert.deepEqual(
+            dpLayout.dpOrder,
+            ['patterns-creational', 'patterns-structural', 'patterns-behavioral', 'patterns-resilience'],
+            `${viewportLabel}: design pattern worlds must render in canonical order`,
+        );
+
+        const expectedClasses = {
+            'patterns-creational': 'is-wide-cols-4',
+            'patterns-structural': 'is-wide-cols-5',
+            'patterns-behavioral': 'is-wide-cols-5',
+            'patterns-resilience': 'is-dp-capstone',
+        };
+        const expectedDesktopCols = {
+            'patterns-creational': 4,
+            'patterns-structural': 5,
+            'patterns-behavioral': 5,
+            'patterns-resilience': 1,
+        };
+
+        assert.ok(
+            dpLayout.docScrollWidth <= dpLayout.docClientWidth + 1,
+            `${viewportLabel}: map document must not clip or overflow horizontally (${dpLayout.docScrollWidth} > ${dpLayout.docClientWidth})`,
+        );
+
+        for (const detail of dpLayout.dpDetails) {
+            const expectedClass = expectedClasses[detail.worldId];
+            assert.ok(
+                detail.classList.includes(expectedClass),
+                `${viewportLabel}: ${detail.worldId} must carry class ${expectedClass} (got ${detail.classList.join(' ')})`,
+            );
+            assert.ok(
+                detail.worldRect.width > 0 && detail.worldRect.height > 0,
+                `${viewportLabel}: ${detail.worldId} must have positive dimensions`,
+            );
+            assert.ok(
+                detail.worldRect.left >= -1 && detail.worldRect.right <= dpLayout.viewportWidth + 1,
+                `${viewportLabel}: ${detail.worldId} must stay inside viewport (${detail.worldRect.left}..${detail.worldRect.right} vs ${dpLayout.viewportWidth})`,
+            );
+            assert.ok(
+                detail.worldRect.scrollWidth <= detail.worldRect.clientWidth + 1 &&
+                    detail.bodyOverflowX <= 1 &&
+                    detail.levelsOverflowX <= 1,
+                `${viewportLabel}: ${detail.worldId} must not horizontally clip its internal containers`,
+            );
+
+            if (isDesktop) {
+                const expectedCols = expectedDesktopCols[detail.worldId];
+                assert.equal(
+                    detail.gridColumnsCount,
+                    expectedCols,
+                    `${viewportLabel}: ${detail.worldId} must compute ${expectedCols} grid columns (got ${detail.gridColumnsCount})`,
+                );
+                if (detail.worldId === 'patterns-resilience') {
+                    assert.equal(detail.flexDirection, 'row', `${viewportLabel}: patterns-resilience must render as a horizontal capstone strip`);
+                    assert.ok(
+                        detail.bannerRect && detail.bodyRect && detail.bannerRect.right <= detail.bodyRect.left + 1,
+                        `${viewportLabel}: patterns-resilience banner and body must sit side-by-side`,
+                    );
+                    assert.ok(
+                        detail.headRect && detail.chaptersRect && detail.headRect.right <= detail.chaptersRect.left + 1,
+                        `${viewportLabel}: patterns-resilience level strip must sit beside the world header`,
+                    );
+                }
+            }
+
+            for (const levelRect of detail.levelRects) {
+                assert.ok(
+                    levelRect.width > 0 && levelRect.height > 0,
+                    `${viewportLabel}: level ${levelRect.levelId} in ${detail.worldId} must have positive dimensions`,
+                );
+                assert.ok(
+                    levelRect.left >= detail.worldRect.left - 1 &&
+                        levelRect.right <= detail.worldRect.right + 1 &&
+                        levelRect.top >= detail.worldRect.top - 1 &&
+                        levelRect.bottom <= detail.worldRect.bottom + 1,
+                    `${viewportLabel}: level ${levelRect.levelId} must not be clipped by ${detail.worldId}`,
+                );
+                assert.ok(
+                    levelRect.left >= -1 && levelRect.right <= dpLayout.viewportWidth + 1,
+                    `${viewportLabel}: level ${levelRect.levelId} must stay inside viewport`,
+                );
+            }
+        }
+
+        for (let i = 0; i < dpLayout.allWorldRects.length; i += 1) {
+            for (let j = i + 1; j < dpLayout.allWorldRects.length; j += 1) {
+                const a = dpLayout.allWorldRects[i];
+                const b = dpLayout.allWorldRects[j];
+                assert.equal(
+                    boxesOverlap(a, b),
+                    false,
+                    `${viewportLabel}: world cards ${a.worldId} and ${b.worldId} must not overlap`,
+                );
+            }
+        }
+
+        for (let i = 0; i < dpLayout.allLevelRects.length; i += 1) {
+            for (let j = i + 1; j < dpLayout.allLevelRects.length; j += 1) {
+                const a = dpLayout.allLevelRects[i];
+                const b = dpLayout.allLevelRects[j];
+                assert.equal(
+                    boxesOverlap(a, b),
+                    false,
+                    `${viewportLabel}: level nodes ${a.href} (${a.worldId}) and ${b.href} (${b.worldId}) must not overlap`,
+                );
+            }
+        }
+    }
+
     for (const skin of ['soft', 'sketch']) {
         for (const theme of ['light', 'dark']) {
             for (const route of ['map', 'level']) {
@@ -163,6 +378,10 @@ try {
                 if (route === 'map') {
                     assert.equal(sample.card.borderStyle, skin === 'sketch' ? 'dashed' : 'solid');
                     assert.equal(sample.card.radius, skin === 'sketch' ? '3px' : '12px');
+                    if (skin === 'soft' && theme === 'dark') {
+                        await verifyDesignPatternWorldLayout(`desktop-1440x1000-${skin}-${theme}`, true);
+                        report.checks.push('desktop 1440x1000 design pattern worlds order, classes, grid columns, non-overlap & zero clipping');
+                    }
                 }
                 report.combinations.push(sample);
                 if (route === 'map') {
@@ -218,6 +437,8 @@ try {
     await page.goto(`${info.origin}/codenavi/game`);
     await page.locator('.cn-game-map').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await verifyDesignPatternWorldLayout('mobile-390x844', false);
+    report.checks.push('mobile 390x844 design pattern worlds order, classes, non-overlap & zero clipping');
     const mobileMapSkin = await page.evaluate(() => {
         const style = getComputedStyle(document.querySelector('.cn-game-world'));
         return { radius: style.borderTopLeftRadius, borderStyle: style.borderTopStyle };

@@ -1084,11 +1084,13 @@ export async function runPatternCurriculumAudit(options = {}) {
             ...(slugToProblem.get(l.slug) || {}),
         }));
 
-        // predecessor earned helper on behavioral (15) + creational (12) = 27 possible
+        // predecessor earned helper on creational (12) + structural (15) + behavioral (15) = 42 possible
         function bestForPredecessorEarned(target) {
             const best = {};
             let rem = target;
-            for (const lvl of campaign.levels.filter((l) => l.worldId === 'patterns-behavioral' || l.worldId === 'patterns-creational')) {
+            for (const lvl of campaign.levels.filter((l) =>
+                l.worldId === 'patterns-creational' || l.worldId === 'patterns-structural' || l.worldId === 'patterns-behavioral'
+            )) {
                 const s = Math.min(3, Math.max(0, rem));
                 best[lvl.levelId] = s;
                 rem -= s;
@@ -1097,7 +1099,7 @@ export async function runPatternCurriculumAudit(options = {}) {
         }
 
         const resilienceMatrix = [];
-        for (const predecessorEarned of [18, 19, 20, 27]) {
+        for (const predecessorEarned of [29, 30, 31, 42]) {
             for (const engineStars of [0, 1, 2, 3]) {
                 const best = { ...bestForPredecessorEarned(predecessorEarned), '67': engineStars };
                 const totals = progression.perWorldTotals(campaign, best);
@@ -1116,7 +1118,7 @@ export async function runPatternCurriculumAudit(options = {}) {
                 ));
                 const row = {
                     predecessorEarnedStars: predecessorEarned,
-                    predecessorPossibleStars: 27,
+                    predecessorPossibleStars: 42,
                     level67EngineStars: engineStars,
                     level67EffectiveStars: progression.effectiveStarsFor(campaign, engineStars, []),
                     ratioPercentOf3: (engineStars / 3) * 100,
@@ -1137,11 +1139,11 @@ export async function runPatternCurriculumAudit(options = {}) {
         }
 
         // Solution-hint cap impact on level 67 (3 engine stars + solution hint -> 1 effective star).
-        const hintCapBest = { ...bestForPredecessorEarned(19), '67': 3, '67:hints': ['solution'] };
+        const hintCapBest = { ...bestForPredecessorEarned(30), '67': 3, '67:hints': ['solution'] };
         const hintCapTotals = progression.perWorldTotals(campaign, hintCapBest);
         const hintCapStats = progression.bossAndTopicStats(campaign, hintCapBest);
         const resilienceSolutionHintCapCase = {
-            predecessorEarnedStars: 19,
+            predecessorEarnedStars: 30,
             level67EngineStars: 3,
             hintTiers: ['solution'],
             level67EffectiveStars: progression.effectiveStarsFor(campaign, 3, ['solution']),
@@ -1393,10 +1395,10 @@ export async function runPatternCurriculumAudit(options = {}) {
             resilienceWorldDomainAudit: {
                 worldUnlockRatioRule: campaign.rules.worldUnlockStarRatio,
                 worldUnlockFormulaInDomain: 'earned >= Math.ceil(possible * worldUnlockRatioOf(campaign)) summed over EARLIER worlds of the same pillar (worldUnlocked in progression.cjs)',
-                predecessorPossibleStars: 27,
-                predecessorUnlockThresholdCeil: Math.ceil(27 * 0.7),
-                nextWorldCumulativePossibleStars: 30,
-                nextWorldUnlockThresholdCeil: Math.ceil(30 * 0.7),
+                predecessorPossibleStars: 42,
+                predecessorUnlockThresholdCeil: Math.ceil(42 * 0.7),
+                nextWorldCumulativePossibleStars: 45,
+                nextWorldUnlockThresholdCeil: Math.ceil(45 * 0.7),
                 matrix: resilienceMatrix,
                 solutionHintCapCase: resilienceSolutionHintCapCase,
                 zeroMaxStarsGuards,
@@ -1533,11 +1535,11 @@ export function renderPhase69ReportMarkdown(report) {
         lines.push(`- ${w.id}: levelIds=${w.levelIds.join(',')}, maxStars=${w.maxStars} (khớp 3×số màn=${w.maxStarsMatchesSum3xLevels}), boss=${w.bosses.join(',')}.`);
     }
     lines.push(`- Tổng maxStars 4 world pattern = ${report.campaignMap.totalPatternMaxStars} (= 15 màn × 3 sao = ${report.campaignMap.expectedTotalPatternMaxStars}).`);
-    lines.push(`- Công thức domain worldUnlocked: ${report.resilienceWorldDomainAudit.worldUnlockFormulaInDomain}; ngưỡng mở patterns-resilience = ceil(27×0.7)=ceil(18.9)=19 sao từ hai world trước. Ngưỡng mở patterns-structural tiếp theo = ceil(30×0.7)=21 sao tích lũy.`);
+    lines.push(`- Công thức domain worldUnlocked: ${report.resilienceWorldDomainAudit.worldUnlockFormulaInDomain}; ngưỡng mở patterns-resilience (thế giới cuối trụ) = ceil(42×0.7)=ceil(29.4)=30 sao từ ba world trước (creational 12 + structural 15 + behavioral 15). patterns-structural là thế giới thứ 2 nên mở khi creational đạt ceil(12×0.7)=9 sao.`);
     lines.push('');
     lines.push('Ma trận domain thật (predecessorEarned × sao màn 67):');
     lines.push('');
-    lines.push('| Predecessor sao (tối đa 27) | Màn 67 sao (%) | patterns-resilience mở | patterns-structural mở | Boss 67 clear | Badge world 67 |');
+    lines.push('| Predecessor sao (tối đa 42) | Màn 67 sao (%) | patterns-resilience mở | patterns-structural mở | Boss 67 clear | Badge world 67 |');
     lines.push('| --- | --- | --- | --- | --- | --- |');
     for (const r of report.resilienceWorldDomainAudit.matrix) {
         lines.push(`| ${r.predecessorEarnedStars} | ${r.level67EngineStars} (${r.ratioPercentOf3.toFixed(1)}%) | ${r.resilienceUnlocked} | ${r.structuralNextWorldUnlocked} | ${r.bossCleared} | ${r.resilienceBadges.join(', ') || '(none)'} |`);

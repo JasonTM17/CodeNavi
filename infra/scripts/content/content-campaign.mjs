@@ -16,6 +16,7 @@ const OUT = join(GAME, 'campaign.json');
 const CHECK = process.argv.includes('--check');
 
 const WORLD_ORDER = ['world-1-surge', 'world-2-bottleneck', 'world-3-chaos', 'world-4-ai'];
+const PATTERN_WORLD_ORDER = ['patterns-creational', 'patterns-structural', 'patterns-behavioral', 'patterns-resilience'];
 const PILLAR_ORDER = ['system_design', 'design_pattern', 'algorithm', 'sql'];
 const WORLD_TITLES = {
     'world-1-surge': 'Nền tảng',
@@ -167,10 +168,15 @@ function build() {
     const worldIds = [...new Set(levels.map((level) => level.worldId))].sort((a, b) => {
         const pillarA = levels.find((level) => level.worldId === a).pillar;
         const pillarB = levels.find((level) => level.worldId === b).pillar;
-        return (
-            PILLAR_ORDER.indexOf(pillarA) - PILLAR_ORDER.indexOf(pillarB) ||
-            String(a).localeCompare(String(b))
-        );
+        if (pillarA !== pillarB) return PILLAR_ORDER.indexOf(pillarA) - PILLAR_ORDER.indexOf(pillarB);
+        if (pillarA === 'design_pattern') {
+            const rankA = PATTERN_WORLD_ORDER.indexOf(a);
+            const rankB = PATTERN_WORLD_ORDER.indexOf(b);
+            if (rankA !== -1 && rankB !== -1) return rankA - rankB;
+            if (rankA !== -1) return -1;
+            if (rankB !== -1) return 1;
+        }
+        return String(a).localeCompare(String(b));
     });
     const worldOrder = new Map(worldIds.map((id, index) => [id, index]));
     levels.sort(

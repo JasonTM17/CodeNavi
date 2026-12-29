@@ -29,7 +29,7 @@ class FourGameEntryModelTest {
         val expectedIds = mapOf(
             GameSubject.ALGORITHM to "1",
             GameSubject.SQL to "21",
-            GameSubject.DESIGN_PATTERNS to "62",
+            GameSubject.DESIGN_PATTERNS to "53",
             GameSubject.SYSTEM_DESIGN to "41",
         )
         for (subject in GameSubject.entries) {
@@ -41,7 +41,7 @@ class FourGameEntryModelTest {
         val initialUnlocked = catalog.initialWorldUnlocks()
         assertTrue("algo-1-foundations" in initialUnlocked)
         assertTrue("sql-1-analytics" in initialUnlocked)
-        assertTrue("patterns-behavioral" in initialUnlocked)
+        assertTrue("patterns-creational" in initialUnlocked)
         assertTrue("world-1-surge" in initialUnlocked)
         assertFalse("algo-2-advanced" in initialUnlocked)
         assertFalse("sql-2-advanced" in initialUnlocked)

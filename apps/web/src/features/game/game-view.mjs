@@ -572,11 +572,13 @@ export async function renderGameMapView(main, ctx) {
         const levelCount = worldLevels.length;
         const layoutMod = worldId === 'patterns-resilience'
             ? 'is-dp-capstone'
-            : levelCount >= 12
-              ? (levelCount >= 18 ? 'is-wide-cols-5' : 'is-wide-cols-4')
-              : worldId === 'patterns-structural'
+            : worldId === 'patterns-creational'
+              ? 'is-wide-cols-4'
+              : (worldId === 'patterns-structural' || worldId === 'patterns-behavioral')
                 ? 'is-wide-cols-5'
-                : 'is-half';
+                : levelCount >= 12
+                  ? (levelCount >= 18 ? 'is-wide-cols-5' : 'is-wide-cols-4')
+                  : 'is-half';
         const uniqueTopics = [...new Set(worldLevels.flatMap((level) => Array.isArray(level.topics) ? level.topics : []))].slice(0, 5);
         const chapters = groupChapters(worldLevels).map((chapter, chapterIdx) => {
             const cells = chapter.items.map((level) => ({
