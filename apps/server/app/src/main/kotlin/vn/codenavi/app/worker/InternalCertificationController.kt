@@ -65,7 +65,7 @@ data class DossierRequest(
 class InternalCertificationController(
     private val certificationApi: CertificationApi,
     private val clock: Clock,
-    @Value("\${codenavi.worker-token:dev-worker-token-change-me}")
+    @Value("\${codenavi.worker-token:}")
     private val workerToken: String,
     @Value("\${codenavi.attestation-token:}")
     private val attestationToken: String,
@@ -91,22 +91,27 @@ class InternalCertificationController(
         if (!validAttestationToken(request.getHeader(ATTESTATION_HEADER))) {
             return error(request, HttpStatus.UNAUTHORIZED, "ATTESTATION_AUTH_FAILED")
         }
-        if (body.profileDigest.length !in 8..200 || body.capabilityKey.isBlank() ||
-            body.executorVersion.isBlank() || body.runtimeDigest.isBlank() || body.attestationSource.isBlank()
+        val profileDigest = body.profileDigest.trim()
+        val capabilityKey = body.capabilityKey.trim()
+        val executorVersion = body.executorVersion.trim()
+        val runtimeDigest = body.runtimeDigest.trim()
+        val attestationSource = body.attestationSource.trim()
+        if (profileDigest.length !in 8..200 || capabilityKey.isEmpty() ||
+            executorVersion.isEmpty() || runtimeDigest.isEmpty() || attestationSource.isEmpty()
         ) {
             return error(request, HttpStatus.BAD_REQUEST, "INVALID_ATTESTATION")
         }
         certificationApi.upsertAttestation(
             UpsertAttestationCommand(
-                profileDigest = body.profileDigest.trim(),
-                capabilityKey = body.capabilityKey.trim(),
-                executorVersion = body.executorVersion.trim(),
-                runtimeDigest = body.runtimeDigest.trim(),
-                attestationSource = body.attestationSource.trim(),
+                profileDigest = profileDigest,
+                capabilityKey = capabilityKey,
+                executorVersion = executorVersion,
+                runtimeDigest = runtimeDigest,
+                attestationSource = attestationSource,
                 attestedAt = clock.instant(),
             ),
         )
-        return ResponseEntity.ok(mapOf("ok" to true, "profileDigest" to body.profileDigest.trim()))
+        return ResponseEntity.ok(mapOf("ok" to true, "profileDigest" to profileDigest))
     }
 
     @PostMapping("/attestations/revoke")
@@ -132,34 +137,40 @@ class InternalCertificationController(
         if (!hasWorker && !hasAttest) {
             return error(request, HttpStatus.UNAUTHORIZED, "WORKER_AUTH_FAILED")
         }
-        if (body.certKey.length !in 12..512 || !CertificationParityEvaluator.isAllowedPillar(body.pillar) ||
-            body.problemId < 1 || body.contractVersion < 1 || body.runtimeId.isBlank() ||
-            body.manifestDigest.length !in 8..200 || body.profileDigest.length !in 8..200 ||
-            !CertificationParityEvaluator.isValidEvidenceSha256(body.evidenceSha256)
+        val certKey = body.certKey.trim()
+        val pillar = body.pillar.trim()
+        val runtimeId = body.runtimeId.trim()
+        val manifestDigest = body.manifestDigest.trim()
+        val profileDigest = body.profileDigest.trim()
+        val evidenceSha256 = body.evidenceSha256.trim()
+        if (certKey.length !in 12..512 || !CertificationParityEvaluator.isAllowedPillar(pillar) ||
+            body.problemId < 1 || body.contractVersion < 1 || runtimeId.isEmpty() ||
+            manifestDigest.length !in 8..200 || profileDigest.length !in 8..200 ||
+            !CertificationParityEvaluator.isValidEvidenceSha256(evidenceSha256)
         ) {
             return error(request, HttpStatus.BAD_REQUEST, "INVALID_CERTIFICATION_RECORD")
         }
         val infra = body.infraErrorCode?.trim()?.takeIf { it.isNotEmpty() }
         certificationApi.recordCertification(
             CertificationRecord(
-                certKey = body.certKey.trim(),
-                pillar = body.pillar.trim(),
+                certKey = certKey,
+                pillar = pillar,
                 problemId = body.problemId,
                 contractVersion = body.contractVersion,
-                runtimeId = body.runtimeId.trim(),
-                manifestDigest = body.manifestDigest.trim(),
-                profileDigest = body.profileDigest.trim(),
+                runtimeId = runtimeId,
+                manifestDigest = manifestDigest,
+                profileDigest = profileDigest,
                 positiveOk = body.positiveOk,
                 negativeOk = body.negativeOk,
                 leakGuardOk = body.leakGuardOk,
                 perfOk = body.perfOk,
                 skipped = body.skipped,
                 infraErrorCode = infra,
-                evidenceSha256 = body.evidenceSha256.trim(),
+                evidenceSha256 = evidenceSha256,
                 recordedAt = clock.instant(),
             ),
         )
-        return ResponseEntity.ok(mapOf("ok" to true, "certKey" to body.certKey.trim()))
+        return ResponseEntity.ok(mapOf("ok" to true, "certKey" to certKey))
     }
 
     @PostMapping("/dossier")

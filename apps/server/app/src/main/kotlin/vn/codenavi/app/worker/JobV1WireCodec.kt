@@ -285,7 +285,7 @@ object JobV1WireCodec {
         val child = node.get(key) ?: return null
         if (!child.isIntegralNumber || child.isBoolean || !child.canConvertToLong()) return null
         val v = child.longValue()
-        return v.takeIf { it in Long.MIN_VALUE..JobV1EnvelopeAdapter.MAX_SAFE_INT }
+        return v.takeIf { it in -JobV1EnvelopeAdapter.MAX_SAFE_INT..JobV1EnvelopeAdapter.MAX_SAFE_INT }
     }
 
     private fun optSafeInt(node: JsonNode, key: String): Long? =

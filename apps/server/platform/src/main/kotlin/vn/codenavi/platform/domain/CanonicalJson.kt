@@ -2,6 +2,7 @@ package vn.codenavi.platform.domain
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.DecimalNode
 import com.fasterxml.jackson.databind.node.DoubleNode
 import com.fasterxml.jackson.databind.node.FloatNode
 import java.math.BigDecimal
@@ -71,6 +72,10 @@ object CanonicalJson {
                 val f = node.floatValue()
                 if (!f.isFinite()) throw ValidationError("INVALID_NUMBER")
                 sb.append(if (f == 0.0f) "0" else BigDecimal.valueOf(f.toDouble()).stripTrailingZeros().toPlainString())
+            }
+            node is DecimalNode -> {
+                val bd = node.decimalValue()
+                sb.append(if (bd.signum() == 0) "0" else bd.stripTrailingZeros().toPlainString())
             }
             node.isNumber -> sb.append(node.numberValue().toString())
             node.isTextual -> sb.append(mapper.writeValueAsString(node.textValue()))

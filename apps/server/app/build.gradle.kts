@@ -25,6 +25,8 @@ dependencies {
     implementation(project(":modules:game"))
     implementation(project(":modules:contest"))
     implementation(project(":modules:leaderboard"))
+    implementation(project(":modules:learning"))
+    implementation(project(":modules:support"))
     implementation(project(":modules:tutor"))
 
     implementation("org.springframework.boot:spring-boot-starter-web")
