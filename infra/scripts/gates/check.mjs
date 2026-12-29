@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { stripTypeScriptTypes } from 'node:module';
@@ -97,3 +97,19 @@ if (notStrict.length) {
     process.exit(1);
 }
 console.log(`Strict-type gate passed: ${tsconfigs.length} tsconfig projects set strict=true.`);
+
+// Policy 3=A: keep zero tracked PNG binaries in Git (SHA-256 manifests only).
+if (existsSync(join(root, '.git'))) {
+    const pngRes = spawnSync('git', ['ls-files', '*.png'], { cwd: root, encoding: 'utf8' });
+    if (pngRes.status !== 0) {
+        console.error('Asset gate FAILED: unable to inspect tracked PNG files via git ls-files.');
+        process.exit(pngRes.status || 1);
+    }
+    const trackedPngs = (pngRes.stdout || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (trackedPngs.length) {
+        console.error(`Asset gate FAILED: ${trackedPngs.length} tracked PNG file(s) violate policy 3=A:`);
+        for (const file of trackedPngs) console.error(`  ${file}`);
+        process.exit(1);
+    }
+    console.log('Asset gate passed: 0 tracked PNG files in Git (policy 3=A).');
+}

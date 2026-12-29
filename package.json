@@ -19,6 +19,8 @@
     "check": "node infra/scripts/gates/check.mjs && node infra/scripts/gates/check-doc-links.mjs --self-test",
     "check:docs": "node infra/scripts/gates/check-doc-links.mjs --self-test",
     "test": "node infra/scripts/gates/test.mjs",
+    "test:docker": "node infra/scripts/gates/test.mjs --lane=docker",
+    "test:all": "node infra/scripts/gates/test.mjs --lane=all",
     "test:split": "node --test tests/api/role-split.integration.ts",
     "pretest:e2e": "npm run build:web",
     "test:e2e": "node tests/e2e/browser-check.mjs",

@@ -290,7 +290,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '24'
+          java-version: '21'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
@@ -327,7 +327,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '24'
+          java-version: '21'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
@@ -360,6 +360,6 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '24'
+          java-version: '21'
       - name: Run Spring Boot PG17 suite and bootJar
         run: cd apps/server && ./gradlew --no-daemon --max-workers=2 test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar
