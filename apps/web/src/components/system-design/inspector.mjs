@@ -226,7 +226,12 @@ export function createSysDesignInspector({
             return;
         }
         const def = CATALOG_BY_TYPE[node.type];
-        const cfg = node.config || (node.config = {});
+        // Selecting a node must not mutate the submitted topology.
+        const cfg = node.config ?? {};
+        const setConfig = (key, value) => {
+            cfg[key] = value;
+            node.config = cfg;
+        };
         const tier = node.tier || 't1_starter';
         const replicas = node.replicas ?? 1;
         const cost = nodeMonthlyCost(node);
@@ -357,7 +362,7 @@ export function createSysDesignInspector({
                 ...describedBy(key),
                 'data-focus-key': `toggle:${key}`,
                 onchange: () => {
-                    cfg[key] = input.checked;
+                    setConfig(key, input.checked);
                     mutate();
                 },
             });
@@ -387,7 +392,7 @@ export function createSysDesignInspector({
             // happens on `change` (pointer release / keyboard commit).
             input.addEventListener('input', () => {
                 const num = Number(input.value);
-                cfg[key] = num;
+                setConfig(key, num);
                 readout.textContent = format(num);
                 emitChange();
             });
@@ -414,7 +419,7 @@ export function createSysDesignInspector({
                         ...describedBy(key),
                         'data-focus-key': `select:${key}`,
                         onchange: (e) => {
-                            cfg[key] = parse(e.target.value);
+                            setConfig(key, parse(e.target.value));
                             mutate();
                         },
                     }, options.map(([k, txt]) => el('option', { value: String(k), text: txt, selected: String(k) === val }))),

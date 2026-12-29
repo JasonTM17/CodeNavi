@@ -17,6 +17,7 @@ const profiles = new Map([
     ['stdin_stdout:python', ['algorithms', 'problem.json']],
     ['design_pattern:javascript', ['design-patterns', 'problem.json']],
     ['sql_query:postgresql', ['sql', 'manifest.json']],
+    ['sql_query:mysql', ['sql', 'manifest.json']],
     ['system_design:sysdesign_sim', ['system-design', 'problem.json']],
 ]);
 const problems = fileURLToPath(new URL('../../../content/problems/', import.meta.url));
@@ -44,18 +45,23 @@ async function publishedManifest([directory, file], digest) {
 
 async function openEngine(capability, probeOnly) {
     if (capability === 'system_design:sysdesign_sim') return { execute: createSysDesignExecutor() };
-    if (capability === 'sql_query:postgresql') {
+    if (capability === 'sql_query:postgresql' || capability === 'sql_query:mysql') {
+        const dialect = capability.split(':')[1];
         const endpoint = loopback(process.env.CODENAVI_SQL_URL);
         const token = process.env.CODENAVI_SQL_TOKEN;
-        const runtimeDigest = process.env.CODENAVI_SQL_IMAGE_DIGEST;
+        const runtimeDigest = dialect === 'mysql'
+            ? process.env.CODENAVI_MYSQL_IMAGE_DIGEST : process.env.CODENAVI_SQL_IMAGE_DIGEST;
         if (!/^sha256:[a-f0-9]{64}$/.test(runtimeDigest ?? '')) throw new Error('SQL image digest is required');
-        const adapter = createSqlExecutor({ endpoint, token, dialect: 'postgresql', runtimeDigest, evidenceRef: 'local-spring' });
+        const adapter = createSqlExecutor({ endpoint, token, dialect, runtimeDigest, evidenceRef: 'local-spring' });
         if (probeOnly) {
             const probe = await fetch(endpoint + '/healthz', {
-                headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(4000),
+                headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(12000),
             });
-            await probe.body?.cancel();
             if (!probe.ok) throw new Error('SQL worker failed readiness probe');
+            const live = (await probe.json()).capabilities?.[dialect];
+            if (!live?.available || !live.image?.endsWith('@' + runtimeDigest)) {
+                throw new Error('SQL dialect or pinned image unavailable');
+            }
         }
         return { execute: adapter.execute };
     }
@@ -129,9 +135,14 @@ async function main() {
         }
         const manifest = await publishedManifest(profile, payload.manifestDigest);
         const job = makeJob(task, manifest);
-        // The local smoke profile only executes source in its digest-bound fixtures.
+        // Free editing is an explicit local worker option. Never resolve a
+        // runner or a manifest from user-supplied paths, even with this option.
         const fixtures = [manifest.referenceSolutions?.[job.runtimeId], ...(manifest.mutantSolutions?.[job.runtimeId] ?? [])];
-        if (!fixtures.includes(job.source)) {
+        if (Buffer.byteLength(job.source, 'utf8') > manifest.limits.maxSourceBytes) {
+            process.stdout.write(JSON.stringify(projectResult(job, { verdict: 'CE', reasonCode: 'SOURCE_TOO_LARGE' })) + '\n');
+            return;
+        }
+        if (process.env.CODENAVI_LOCAL_FREE_SOURCE !== '1' && !fixtures.includes(job.source)) {
             process.stdout.write(JSON.stringify(projectResult(job, { verdict: 'SE', reasonCode: 'LOCAL_FIXTURE_ONLY' })) + '\n');
             return;
         }

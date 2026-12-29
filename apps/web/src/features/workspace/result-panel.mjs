@@ -171,6 +171,11 @@ export function createWorkspaceResultPanel({
     function renderResult(recordOverride) {
         const current = recordOverride !== undefined ? recordOverride : getCurrent();
         if (!current) return;
+        if (resultBox) {
+            resultBox.dataset.recordId = current.recordId;
+            resultBox.dataset.lifecycle = current.lifecycle;
+            resultBox.dataset.verdict = current.verdict ?? '';
+        }
         resultBody.querySelector('.cn-next-rec')?.remove();
         const customCompleted =
             current.purpose === 'run' &&

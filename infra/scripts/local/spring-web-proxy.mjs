@@ -1,8 +1,10 @@
 import { createReadStream } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { practiceCases } from './spring-web-browser.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
 
 const types = new Map([
     ['.html', 'text/html; charset=utf-8'],
@@ -55,16 +57,42 @@ export async function startSpringWebProxy({ spring, webRoot }) {
         void (async () => {
             res.setHeader('x-content-type-options', 'nosniff');
             const path = new URL(req.url, 'http://127.0.0.1');
+            if (req.method === 'GET' && path.pathname === '/codenavi/local-editor.json') {
+                const items = await Promise.all(practiceCases.map(async ([id, mode, runtimeId, file]) => {
+                    const source = new URL('../../../content/problems/' + file, import.meta.url);
+                    const manifest = JSON.parse(await readFile(source, 'utf8'));
+                    if (manifest.mode !== mode) throw new Error('Seed mismatch');
+                    // Only public editor fields cross into the browser.
+                    const { statement, constraints, difficulty, tags, limits, starterCode } = manifest;
+                    const runtimes = mode === 'sql_query' ? ['postgresql', 'mysql'] : [runtimeId];
+                    const item = { id, mode, runtimeId, statement, constraints, difficulty, tags, limits, runtimes,
+                        starterCode: Object.fromEntries(runtimes.map(key => [key, starterCode?.[key] ?? ''])) };
+                    if (mode === 'sql_query') item.sqlSchema = manifest.sql.publicSchema;
+                    if (mode === 'system_design') {
+                        const { version, world, worldTitle, scenarioBrief, sla, allowedComponents,
+                            publicWaves, starterTopology } = manifest.systemDesign;
+                        item.systemDesign = { version, world, worldTitle, scenarioBrief, sla,
+                            allowedComponents, publicWaves, starterTopology };
+                    }
+                    return item;
+                }));
+                res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+                return res.end(JSON.stringify(items));
+            }
             if (path.pathname.startsWith('/codenavi/api/v1/')) {
                 // Pin the upstream and exclude all internal worker routes.
                 return forward(req, res, origin + path.pathname + path.search);
             }
             if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
-            if (path.pathname === '/codenavi' || path.pathname === '/codenavi/') {
-                return res.writeHead(302, { location: '/codenavi/spring-local.html' }).end();
+            if (/^\/codenavi(?:\/(?:index\.html|account|history|problems\/\d+)?)?$/.test(path.pathname)) {
+                const html = await readFile(resolve(root, 'index.html'), 'utf8');
+                res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+                return res.end(html.replace('<head>', '<head><meta name="cn-local-spring" content="1">')
+                    .replace('<footer class="cn-footer">', '<footer class="cn-footer"><span>Spring local · Môi trường luyện tập riêng</span>'));
             }
             if (!path.pathname.startsWith('/codenavi/')) return res.writeHead(404).end();
-            const leaf = decodeURIComponent(path.pathname.slice('/codenavi/'.length));
+            const leaf = path.pathname === '/codenavi/assets/antd-ui.js'
+                ? 'dist/antd-ui.js' : decodeURIComponent(path.pathname.slice('/codenavi/'.length));
             if (leaf.includes('\\') || leaf.split('/').some((part) => !part || part.startsWith('.'))) {
                 return res.writeHead(404).end();
             }
@@ -91,4 +119,12 @@ export async function startSpringWebProxy({ spring, webRoot }) {
         url: 'http://127.0.0.1:' + server.address().port,
         close: () => new Promise((done, fail) => server.close((err) => err ? fail(err) : done())),
     };
+}
+
+if (import.meta.main) {
+    const webRoot = fileURLToPath(new URL('../../../apps/web/', import.meta.url));
+    await stat(resolve(webRoot, 'dist/antd-ui.js'));
+    const proxy = await startSpringWebProxy({ spring: process.env.CODENAVI_SPRING_URL, webRoot });
+    console.log(proxy.url + '/codenavi');
+    process.once('SIGINT', () => void proxy.close());
 }

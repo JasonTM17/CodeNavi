@@ -467,6 +467,7 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
+        "tests/infra/folder-layout.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ],
       "existsAtHead": true,
@@ -532,6 +533,7 @@
       "regressionTests": [
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/infra/folder-layout.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
@@ -760,6 +762,11 @@
       ],
       "imports": [
         {
+          "kind": "dynamic",
+          "resolvedPath": "apps/web/src/core/http/spring-local.mjs",
+          "specifier": "./spring-local.mjs"
+        },
+        {
           "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
           "specifier": "../i18n/i18n.mjs"
@@ -776,6 +783,7 @@
         }
       ],
       "internalDependencies": [
+        "apps/web/src/core/http/spring-local.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs"
@@ -989,6 +997,7 @@
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
@@ -1092,6 +1101,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
@@ -6198,6 +6208,7 @@
         "apps/web/src/components/antd/EngagementWidgets.tsx",
         "apps/web/src/components/antd/theme-provider.tsx",
         "apps/web/src/core/http/api.mjs",
+        "apps/web/src/core/http/spring-local.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/interactions/command-search.mjs",
         "apps/web/src/core/interactions/palette.mjs",
@@ -6294,6 +6305,7 @@
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/navigation-phase26-fixes.test.mjs",
         "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
@@ -6557,6 +6569,7 @@
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
         "tests/e2e/u16c-studio-modules.test.mjs",
+        "tests/infra/folder-layout.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/pattern-curriculum-69-ext.test.mjs",
         "tests/infra/pattern-scenarios-tc65-68.test.mjs",
@@ -6923,6 +6936,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",

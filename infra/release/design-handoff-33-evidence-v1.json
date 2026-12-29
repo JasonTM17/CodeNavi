@@ -1322,9 +1322,9 @@
       {
         "fileCount": 8,
         "id": "u16-a-router-lifecycle",
-        "internalDependencyCount": 27,
+        "internalDependencyCount": 28,
         "publicApiCount": 51,
-        "regressionTestCount": 32,
+        "regressionTestCount": 33,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
@@ -1342,7 +1342,7 @@
         "id": "u16-c-studio-shared",
         "internalDependencyCount": 27,
         "publicApiCount": 18,
-        "regressionTestCount": 14,
+        "regressionTestCount": 15,
         "rollbackStepCount": 3,
         "wave": "U16.C"
       },
@@ -1369,7 +1369,7 @@
         "id": "u17-a-value-display",
         "internalDependencyCount": 29,
         "publicApiCount": 125,
-        "regressionTestCount": 27,
+        "regressionTestCount": 28,
         "rollbackStepCount": 2,
         "wave": "U17.A"
       },

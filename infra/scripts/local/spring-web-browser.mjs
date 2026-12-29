@@ -8,7 +8,7 @@ const problemDirectory = fileURLToPath(new URL('../../../content/problems/', imp
 const apiPrefix = '/codenavi/api/v1';
 const historyPath = apiPrefix + '/submissions';
 const judgeTimeout = 160_000;
-const practiceCases = [
+export const practiceCases = [
     [1, 'stdin_stdout', 'javascript', 'algorithms/01-warehouse-totals/problem.json'],
     [33, 'sql_query', 'postgresql', 'sql/01-paid-orders/manifest.json'],
     [65, 'design_pattern', 'javascript', 'design-patterns/01-factory-method-logistics/problem.json'],
@@ -48,9 +48,14 @@ function assertNoWorkerData(value) {
     }
 }
 
-export async function readPracticeFixtures(root = problemDirectory) {
+export async function readPracticeFixtures(root = problemDirectory, includeMysql = false) {
     const directory = root instanceof URL ? fileURLToPath(root) : root;
-    return Promise.all(practiceCases.map(async ([problemId, mode, runtimeId, relativePath]) => {
+    const cases = [...practiceCases];
+    if (includeMysql) {
+        const [id, mode, , path] = cases.find(([, mode]) => mode === 'sql_query');
+        cases.push([id, mode, 'mysql', path]);
+    }
+    return Promise.all(cases.map(async ([problemId, mode, runtimeId, relativePath]) => {
         const manifest = JSON.parse(await readFile(join(directory, relativePath), 'utf8'));
         const reference = manifest.referenceSolutions?.[runtimeId];
         const mutant = manifest.mutantSolutions?.[runtimeId]?.[0];

@@ -230,6 +230,11 @@ export function createWorkspaceSubmissionSession({
             const pending = (data.items || []).find(
                 (r) => r && !['finished', 'canceled'].includes(r.lifecycle),
             );
+            if (!pending && data.localHistory && !current && !sending && data.items[0]) {
+                current = data.items[0];
+                onRenderResult(current);
+                return;
+            }
             if (!pending || (current && current.recordId === pending.recordId)) return;
             current = pending;
             onResume(current);

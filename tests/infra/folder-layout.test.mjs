@@ -188,7 +188,7 @@ const WEB_CORE_LAYOUT = {
     state: ['state.mjs'],
     i18n: ['glossary.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
-    http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs'],
+    http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs', 'spring-local.mjs'],
     interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 
@@ -277,7 +277,7 @@ const SQL_WORKER_LAYOUT = {
     grading: ['__init__.py', 'comparator.py'],
     execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
-    transport: ['__init__.py', 'server.py'],
+    transport: ['__init__.py', 'server.py', 'spring_bridge.py'],
     certification: ['__init__.py', 'integration.py'],
 };
 
@@ -338,7 +338,8 @@ const INFRA_SCRIPT_GROUPS = {
         'restore.sh',
         'seed-restore-fixture.mjs',
     ],
-    local: ['compose.sh', 'prepare-local.mjs', 'spring-judge-engine.mjs', 'spring-judge-smoke.mjs',
+    local: ['compose.sh', 'prepare-local.mjs', 'spring-ide-browser.mjs', 'spring-ide-canvas.mjs', 'spring-ide-faults.mjs',
+        'spring-judge-engine.mjs', 'spring-judge-smoke.mjs',
         'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-web-proxy.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };

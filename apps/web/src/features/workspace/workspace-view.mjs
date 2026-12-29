@@ -306,6 +306,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 onSubmit: () => submissionSession?.submit('submit'),
                 storageKey: draftSession.currentDraftKey(),
             });
+            onDispose(() => sdWorkbench.dispose());
             editorFacade = {
                 getValue: () => sdWorkbench.getValue(),
                 setValue: (v) => sdWorkbench.setValue(v),
@@ -388,6 +389,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         run.dataset.action = 'run';
         submitButton.dataset.action = 'submit';
         const cancel = button('', () => submissionSession?.cancel());
+        cancel.dataset.action = 'cancel';
         onRelabel(() => {
             cancel.textContent = t('Hủy chấm', 'Cancel judging');
         });

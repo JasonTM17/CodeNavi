@@ -19,7 +19,16 @@ export const clientState = getClientState();
 // S3: fetch timeouts — short for mutations, longer for (poll) GETs.
 export const API_TIMEOUTS = Object.freeze({ mutation: 20000, read: 45000 });
 
-export async function api(path, body, { timeoutMs, signal } = {}) {
+export async function api(path, body, options) {
+    if (globalThis.location?.hostname === '127.0.0.1' &&
+        globalThis.document?.querySelector?.('meta[name="cn-local-spring"]')?.content === '1') {
+        const { localRequest } = await import('./spring-local.mjs');
+        return localRequest(request, path, body, options);
+    }
+    return request(path, body, options);
+}
+
+async function request(path, body, { timeoutMs, signal } = {}) {
     const timeout = AbortSignal.timeout(
         timeoutMs ?? (body === undefined ? API_TIMEOUTS.read : API_TIMEOUTS.mutation),
     );
