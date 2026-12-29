@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+.codenavi
+node_modules
+artifacts
+plans
+tests
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

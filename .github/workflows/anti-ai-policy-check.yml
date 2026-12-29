@@ -22,18 +22,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: anti-ai-policy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-policy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       SITE_DIR: ./apps/web/public
       DENIED_PRODUCTS_FILE: ./apps/server/app/src/main/resources/denied-agent-products.txt
       SECURITY_TXT_MIN_DAYS: "45"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Verify anti-AI policy files, parity, and Caddy rules
         run: node --test tests/infra/anti-ai-policy.test.mjs
       - name: Check RFC 9116 security.txt expiry (>= 45 days remaining)

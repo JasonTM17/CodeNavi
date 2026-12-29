@@ -86,6 +86,9 @@ services:
         NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530}
     privileged: true
     cgroup: private
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 20s
     networks: [control]
     healthcheck:
       test: [CMD, /usr/bin/node, /sandbox/healthcheck.mjs]

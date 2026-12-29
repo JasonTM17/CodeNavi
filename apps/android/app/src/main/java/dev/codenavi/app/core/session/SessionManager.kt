@@ -108,7 +108,12 @@ class SessionManager(
         } else if (previous == null) {
             cleanupEphemeralGuest()
         }
-        tokenStore.saveTokens(accountId, tokens)
+        // Only persist tokens if this login generation is still active (prevents concurrent logout resurrection).
+        stateLock.withLock {
+            if (_session.value?.generation == newGen) {
+                tokenStore.saveTokens(accountId, tokens)
+            }
+        }
     }
 
     suspend fun logout() {

@@ -10,12 +10,15 @@
     }
     respond @denied_ai_agents 403
 
-    # Block common vulnerability scanners and deflection trap paths
+    # Block common vulnerability scanners and deflection trap paths (anywhere in normalized path)
     @scanner_and_traps {
-        path_regexp (?i)^/(\.env|\.git|\.svn|\.hg|\.aws|\.ssh|\.htpasswd|\.htaccess|wp-|wordpress|xmlrpc\.php|phpmyadmin|pma(/|$)|adminer|phpinfo|info\.php|server-status|server-info|actuator|backup|dump\.sql|db\.sql|config\.(json|ya?ml)|docker-compose|vendor/phpunit|cgi-bin|debug(/|$)|console(/|$)|shell\.php|check\.py|agent-trap|bot-trap|crawler-check)
+        path_regexp (?i)(^|/)(\.env|\.git|\.svn|\.hg|\.aws|\.ssh|\.htpasswd|\.htaccess|wp-|wordpress|xmlrpc\.php|phpmyadmin|pma(/|$)|adminer|phpinfo|info\.php|server-status|server-info|actuator|backup|dump\.sql|db\.sql|config\.(json|ya?ml|toml)|docker-compose|vendor/phpunit|cgi-bin|debug(/|$)|console(/|$)|shell\.php|check\.py|agent-trap|bot-trap|crawler-check)
     }
     respond @scanner_and_traps 403
 
+    request_body {
+        max_size 10MB
+    }
     redir / /codenavi 302
     @static_assets {
         not path /codenavi/api/* /system/* /healthz /readyz

@@ -58,19 +58,28 @@ export function parseTapSummary(text) {
 // JUnit XML fallback so suites emitting testsuite attributes are also covered by ZERO_TESTS.
 export function parseJUnitSummary(text) {
     const clean = stripAnsi(text);
-    let best = null;
+    let saw = false;
+    let totalTests = 0;
+    let totalFail = 0;
+    let totalSkipped = 0;
     for (const match of clean.matchAll(/<testsuite\b([^>]*)>/g)) {
         const attr = (name) => {
             const m = new RegExp(`\\b${name}="(\\d+)"`).exec(match[1]);
             return m ? Number(m[1]) : 0;
         };
-        const tests = attr('tests');
-        const fail = attr('failures') + attr('errors');
-        const skipped = attr('skipped');
-        best = { tests, pass: Math.max(0, tests - fail - skipped), fail, skipped, todo: 0 };
-        if (tests === 0) return best;
+        saw = true;
+        totalTests += attr('tests');
+        totalFail += attr('failures') + attr('errors');
+        totalSkipped += attr('skipped');
     }
-    return best;
+    if (!saw) return null;
+    return {
+        tests: totalTests,
+        pass: Math.max(0, totalTests - totalFail - totalSkipped),
+        fail: totalFail,
+        skipped: totalSkipped,
+        todo: 0,
+    };
 }
 
 function extractLogMeta(text) {
@@ -565,12 +574,21 @@ export function runCli(argv = process.argv.slice(2)) {
     const policy = { ...(manifest.policy ?? {}), ...extraPolicy };
     const expectedSha = args['expected-sha'] ?? policy.expectedSha ?? manifest.sha;
     const commitTimestampMs = manifest.commitTimestampMs ?? (manifest.commitTimestamp ? toMs(manifest.commitTimestamp) : undefined);
+    const rawNowMs = args['now-ms'];
+    let parsedNowMs;
+    if (rawNowMs !== undefined) {
+        parsedNowMs = Number(rawNowMs);
+        if (!Number.isFinite(parsedNowMs)) {
+            console.error(`FAIL ci-evidence-gate input error: invalid --now-ms "${rawNowMs}"`);
+            return 1;
+        }
+    }
     const result = evaluateEvidence({
         expectedSuites: manifest.suites ?? [],
         evidenceRecords,
         expectedSha,
         policy,
-        nowMs: args['now-ms'] !== undefined ? Number(args['now-ms']) : undefined,
+        nowMs: parsedNowMs,
         manifestSha: manifest.sha,
         commitTimestampMs,
     });
