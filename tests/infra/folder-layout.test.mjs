@@ -341,8 +341,8 @@ const INFRA_SCRIPT_GROUPS = {
         'seed-restore-fixture.mjs',
     ],
     local: ['compose.sh', 'prepare-local.mjs', 'spring-ide-browser.mjs', 'spring-ide-canvas.mjs', 'spring-ide-faults.mjs',
-        'spring-judge-engine.mjs', 'spring-judge-smoke.mjs', 'spring-sandbox-check.mjs',
-        'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-web-proxy.mjs'],
+        'spring-judge-engine.mjs', 'spring-judge-smoke.mjs', 'spring-result-ack.mjs', 'spring-runtime-load.mjs',
+        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-web-proxy.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 

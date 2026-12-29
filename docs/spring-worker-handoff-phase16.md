@@ -63,6 +63,38 @@ Bàn giao Phase 10 (mục “Bàn giao dịch vụ thật cho 12 và 15, API m�
 
 ## 6. Lệnh kiểm chứng lại
 
+### IDE chính và chấm mã tự do trên loopback
+
+Chỉ dùng trên máy thử với PostgreSQL 17 riêng, khóa phiên tổng hợp, dịch vụ giới hạn ở `127.0.0.1` và cổng riêng. Dùng biến của từng tiến trình. Giữ nguyên tệp cấu hình của người dùng. Mã tự do vẫn phải đi qua bộ chấm của môn và manifest đúng digest. Không chạy trực tiếp mã học viên bằng Node trên host.
+
+1. Chạy Spring với `SPRING_PROFILES_ACTIVE=local-judge`, `SERVER_ADDRESS=127.0.0.1`, `CODENAVI_LOCAL_CONTENT_ROOT` trỏ đến gốc bản sao có content, `CODENAVI_PG_URL`, `CODENAVI_PG_USER`, `CODENAVI_PG_PASSWORD`, `CODENAVI_SESSION_SECRET` và `CODENAVI_WORKER_TOKEN`. Chỉ với HTTP loopback dùng `CODENAVI_SECURE_COOKIES=false`.
+2. Dùng go-judge Linux v1.14.0 đã cấu hình giới hạn tài nguyên cho Algorithm và Design Patterns. SQL dùng Python 3.12 với `CODENAVI_SQL_SLOT_ROOT` là thư mục thử mới, `CODENAVI_SQL_TOKEN` riêng và hai biến `CODENAVI_POSTGRES_IMAGE`, `CODENAVI_MYSQL_IMAGE` là tên image kèm `@sha256:…`. Chạy `codenavi-sql serve --host 127.0.0.1 --port 8110 --slots 1` nếu cổng trống.
+3. Từ `workers/go-runner`, chạy `go build -o <đường-dẫn-tuyệt-đối> ./cmd/go-runner`. Cho tiến trình Go biết `CODENAVI_SPRING_URL`, `CODENAVI_WORKER_TOKEN`, `GO_JUDGE_URL`, `CODENAVI_SQL_URL` và `CODENAVI_SQL_TOKEN`. Đặt `CODENAVI_SQL_IMAGE_DIGEST` cho PostgreSQL và `CODENAVI_MYSQL_IMAGE_DIGEST` cho MySQL, chỉ lấy phần `sha256:…` sau ký tự @. Worker kiểm tra dialect và digest trước khi nhận việc.
+4. Đặt `CODENAVI_LOCAL_FREE_SOURCE=1` riêng cho worker thử để chấm lời giải tự viết. Nếu bỏ tùy chọn, adapter chỉ nhận mã mẫu. Chạy một tiến trình Go cho mỗi capability theo mẫu `go-runner -worker-id <id-riêng> -local-engine <đường-dẫn-tuyệt-đối-đến-spring-judge-engine.mjs> -capability <khóa>`. Các khóa của IDE là `stdin_stdout:javascript`, `design_pattern:javascript`, `sql_query:postgresql`, `sql_query:mysql`, `system_design:sysdesign_sim`. System Design dùng sơ đồ hoặc JSON. Đợi heartbeat trước khi mở trang.
+5. Từ gốc, chạy `npm run build --workspace @codenavi/web`, sau đó `node infra/scripts/local/spring-web-proxy.mjs` với `CODENAVI_SPRING_URL` của Spring. Mở URL được in ra. Để kết thúc, dừng các tiến trình thử. Muốn quay lại giới hạn mã mẫu, khởi động lại Go khi không còn biến bật mã tự do.
+
+### Kiểm tra tải và phục hồi qua HTTP
+
+Dùng bản sao tạm ngoài workspace, Spring loopback và CSDL thử mới theo bước 1–4. Cấp `CN_LOCAL_GO_RUNNER` là đường dẫn tuyệt đối tới binary Go. Dùng hai slot SQL có cả hai image đã ghim, không chạy worker khác trên hàng đợi này. Bài thử tạo tài khoản tạm và dùng lời giải tham chiếu, kể cả Python cho Algorithm. Không cần mở Chrome.
+
+- `node infra/scripts/local/spring-web-proof.mjs --runtime-load` chạy lần lượt ba bước dưới đây. Chỉ kết luận đạt khi lệnh trả mã 0 và đủ mẫu.
+- Thêm `--ack-only` để ngắt phản hồi đầu của System Design sau khi GET thấy AC. Go phải gửi lại đúng payload, Spring phải nhận diện replay và lịch sử chỉ có một bài.
+- Thêm `--load-only` để thử hai đợt Submit, mỗi đợt sáu cấu hình của bốn môn. Đợt đầu đợi đủ sáu bài vào hàng trước khi mở Go. Cả hai đợt đều đợi đủ sáu lease riêng trước khi cho chấm.
+- Thêm `--series-only` để chỉ đo 30 lần dừng Go trên mỗi cấu hình, chạy các cấu hình song song. Có thể lặp `--key=stdin_stdout:python` và `--key=design_pattern:javascript` để khoanh vùng. Chạy lại trên hàng đợi mới nếu lần trước còn bài dang dở.
+
+Lease thử 5 giây. Từ lúc yêu cầu dừng, đo riêng thời điểm nhận lại bài, GET thấy AC và GET lại cùng kết quả. Lấy mẫu thứ 29 trong 30 giá trị tăng dần của từng cột. Không ghép các đợt dở dang. Đây là thời gian API, chưa tính hiển thị IDE.
+
+Sau khi dựng lại image sandbox, Compose kiểm tra bằng `/sandbox/healthcheck.mjs`. Nếu `/version` trả 200 nhưng lệnh nhỏ qua `/run` lỗi, ngừng cấp bài cho máy đó, kiểm tra cgroup và dựng lại máy chấm thử riêng. Healthcheck chỉ báo trạng thái, không tự khởi động lại máy.
+
+### Kiểm tra trình duyệt tự động
+
+Dùng hàng đợi thử riêng, không chạy worker thủ công cạnh tranh. Bộ kiểm tự mở proxy và khởi động Go. Cấp các biến bước 3–4, thêm `CN_LOCAL_GO_RUNNER`, `CN_CHROME` và `CN_PLAYWRIGHT_ENTRY` là đường dẫn tuyệt đối đến Go binary, Chrome và playwright-core/index.js. Đặt thư mục tạm ngoài bản sao thử.
+
+- `node infra/scripts/local/spring-web-proof.mjs --ide` kiểm Run, Submit, tải lại, TLE, kéo thả, hủy và phục hồi. Với lỗi riêng một runtime có thể thêm `--runtime=mysql` hoặc `--runtime=sysdesign_sim` để kiểm lại.
+- `node infra/scripts/local/spring-web-proof.mjs --ide --recovery-series` dừng Go 30 lần trên Algorithm. Giữ đủ 30 dòng kết quả và dòng tổng hợp. Đo tới khi nhận lại, hiện kết quả và tải lại từ thời điểm yêu cầu dừng. Lease thử 5 giây. P95 là giá trị thứ 29 theo thứ tự tăng dần. Đợt thiếu mẫu không dùng để báo p95.
+
+### Kiểm chứng giao thức Phase 16
+
 ```powershell
 cd apps/server
 .\gradlew.bat test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar --offline --console=plain
