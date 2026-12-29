@@ -149,9 +149,7 @@ test('3-layer inventory, duplicate colour/dimension inventory, 4 states and CSS-
     assert.ok(sixPx && sixPx.tokens.includes('--radius-sm') && sixPx.tokens.includes('--radius-md'));
 
     const hc = ta.hardcodedLiteralsOutsideTokens;
-    assert.ok(hc.paletteMatchingOccurrenceCount > 0, 'hardcoded hex duplicates matching palette exist outside token files');
-    const starPinHex = hc.matchingTokenEntries.find((e) => e.selector.includes('.cn-sd-star-pin') && e.literal === '#ffffff');
-    assert.ok(starPinHex && starPinHex.matchingTokens.includes('--panel'), 'hardcoded #ffffff on star-pin cross-checked against --panel');
+    assert.equal(hc.paletteMatchingOccurrenceCount, 0, 'zero hardcoded hex duplicates matching palette outside token files (Wave 1 remediated .cn-sd-star-pin #ffffff)');
 
     summary.tokenInventory = {
         tokenCount: ta.tokenCount,

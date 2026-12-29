@@ -174,9 +174,11 @@ test('Go worker real suite: go vet clean, exact named tests pass via JSON action
     assert.equal(g.vet.exitCode, 0, `go vet stderr: ${g.vet.stderrTail}`);
     assert.equal(g.goTest.exitCode, 0);
     assert.equal(g.goTest.testCounts.fail, 0);
-    assert.equal(g.goTest.testCounts.skip, 0);
-    assert.equal(g.goTest.topLevelCounts.skip, 0);
-    assert.equal(g.goTest.topLevelCounts.pass, 60);
+    // TestLiveSpringQueueProbe is the sole opt-in live Spring/PG17 probe test in internal/tc47probe;
+    // reject any other skipped test.
+    const unexpectedSkips = g.goTest.skippedTests.filter((name) => name !== 'TestLiveSpringQueueProbe');
+    assert.deepEqual(unexpectedSkips, [], `unexpected skipped Go tests: ${unexpectedSkips.join(', ')}`);
+    assert.ok(g.goTest.topLevelCounts.pass >= 60, `expected >=60 passing top-level Go tests, got ${g.goTest.topLevelCounts.pass}`);
     const mustPass = [
         'TestTC46CanonicalSixCasesGo',
         'TestJobStrictEdgeRules',

@@ -880,10 +880,9 @@ const USAGE_EXAMPLE_DEFS = Object.freeze([
         selector: '.cn-game',
         expectedDecls: [{ property: 'background-color', token: '--game-bg' }],
         rightVi: 'Trong phạm vi .cn-game dùng alias --bg/--panel hoặc --game-bg/--game-surface thay vì hardcode màu sáng.',
-        wrongKind: 'real-hardcoded-duplicate',
-        wrongSelectorNeedle: '.cn-sd-star-pin',
-        wrongProperty: 'background',
-        wrongVi: 'Sao chép literal #ffffff trong rule .cn-game .cn-sd-star-pin (bản ghi hardcoded thật trong inventory) thay vì token bề mặt theo theme.',
+        wrongKind: 'hardcoded-literal',
+        wrongVi: 'Hardcode literal #ffffff cho .cn-game .cn-sd-star-pin thay vì token bề mặt theo theme (--panel); hồi quy từ lỗi cũ đã được dọn sạch (0 hex trùng palette ngoài file token).',
+        wrongCss: 'background: #ffffff;',
     },
     {
         inventoryGroups: ['surface-control-variant'],
