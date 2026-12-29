@@ -12,7 +12,13 @@
         "tc22-cases.json",
         "wire-codecs.json"
       ],
-      "sha256": "d3ef6903d949e6009e4a6687d7f1a5f4adb06171ddff83f67804918b65e7fe84"
+      "fileDigests": {
+        "openapi-v1-prod-snapshot.json": "5a1bf8eccb265f1a2fb5c56ebbded623fdbf6dfb664977ed5719ff1394f4955c",
+        "route-snapshot.json": "eac88aaf9a6075712bcab1a19e9a06990815e8b6d81e1c8e5d45290ba444b8f2",
+        "tc22-cases.json": "f9f89bcb1e9dc05aeb04e7a395568b5a687f0950b3fc0f32876505414f6dc89d",
+        "wire-codecs.json": "b8d00424f1d8df774fb16d0dc82b897e22274885bcfffafa533a2cf8d24e23ca"
+      },
+      "sha256": "bb08e20fecfa8ee24a4d3d538b705f8823bbc50fd75a0dd56f3f070f832c8dbf"
     },
     "judging": {
       "dir": "packages/contracts/fixtures/judging",
@@ -36,6 +42,26 @@
         "valid-submit-job.json",
         "valid-wa-result.json"
       ],
+      "fileDigests": {
+        "invalid-infra-as-ce.json": "26a3a332f82468de233ffc403881cdd1b2ecbee9715581d7a46cce401f6b9248",
+        "invalid-infra-as-wa.json": "06b678849fcca7339f269ab9f153f2dc74529bd91110f8d0238b0e23d236d1e4",
+        "invalid-legacy-priority-on-envelope.json": "a77be2dee2af0672161b973e2d4cc536dea5a7b57994d7731bc370bd6786ea7f",
+        "invalid-missing-attemptId.json": "fe430976be8432052da1670ae136616d772909ce1a139ad86b224db84268201e",
+        "invalid-missing-generation.json": "1c97f355e2407be1c768292e28b778b88afbe18e1105cd96fa418bafd2e29b92",
+        "invalid-negative-timing.json": "fb8ec7ec483255623fa55a46430fb94e951aac054adf201ca3cc4250271d67e3",
+        "invalid-stale-lease-empty.json": "ebf4d623c8f0cd6e1b7a47c95907da751f0c2d3e8b105636b4d323c0988bcc18",
+        "invalid-unknown-mode.json": "878fc4c6a937ebb0b57b950828e8000671082f822991123ed693f5277445968a",
+        "invalid-unknown-schema-version.json": "e057d79387fdada7b48b5899de1985d4907a533e135d417ac55e80b4b3357b14",
+        "invalid-unknown-verdict.json": "0ce72f98dbf2198a132fe7ae03224b97fb33f13d904e6e7cabe34957e21ae953",
+        "invalid-wrong-generation-type.json": "1bc23cb1a39038a9ee5eb472f19a3e0739a65f94cc08cec1210daa903b0521f8",
+        "manifest.json": "6f9dad43d5478d778ccf928ef131b681299280355ca41ccf3d0147a90b77eb73",
+        "valid-ac-result.json": "c8ccad95c33f94bfedbd40e14f2a5f8cc0f942529c0277e0d548556c5bb7a417",
+        "valid-ce-result.json": "ffc2cbcb72880e6231903c1398988361412f179cec3dc86eca0b077f1511a603",
+        "valid-infra-timeout-result.json": "6c2d7e8fa1f209271f9a7aa39f4498d0ccb3b2e5d09ed5302c9f3fa3aaccd2db",
+        "valid-run-job.json": "d0c893c48633817b9f90bb1a929ab466b9e01bf725c3d195b913b02db87a5b91",
+        "valid-submit-job.json": "62772825024453e847e2d28d86abfb18e7247d1dc144034f2a1124c48fd102f0",
+        "valid-wa-result.json": "3b430cf8b1e1a2081b6d17dd1d4189ff017dabfbc80ccf04dc4034e12b14f286"
+      },
       "sha256": "97efdf0a1a1d7025f64826a690943f847bf2efdad2f86d14ff1791063de3eaad"
     },
     "mobile-v1": {
@@ -50,8 +76,18 @@
         "route-samples.json",
         "session-error-cases.json"
       ],
+      "fileDigests": {
+        "boundary-codecs.json": "dd3ea906576e385242a229c8bf819a4da6188b82e689b7bf3df69f444c811d87",
+        "manifest.json": "0a88dc47694be2c0b7d4c6315585b88185100845b823969fce390124ba5982b0",
+        "p3-idempotency-cases.json": "de7406406323547b43934a7db78b80d23af58029ad24dff77d06d1710010b473",
+        "pagination-cases.json": "59143e81c675481d01833f21e8ae2d07ba97b688cf718b5b59ae9acbedd59b5b",
+        "problem-summary-cases.json": "095cbfa4177b8418c05f70fd4072063fb7c81e6869a9fde10b937284a6a0db98",
+        "request-validation-cases.json": "aa73ff6b1487aa5f18c59849dc7213e28c02bb6a4937d86e73ebf94e213ef2d0",
+        "route-samples.json": "e4682912d1fc308757b2bb1195d22a1b1adcd27092b3653d2dbb98b9498dc21a",
+        "session-error-cases.json": "3e2e7d973941d937e61eeb4558836cce3bcb6d268a3611a5424050178790e60c"
+      },
       "sha256": "196241124395a5a7c29687dcb80f68569da8c1a4e21392886e4d9d87fa9b1f26"
     }
   },
-  "combinedSha256": "46a04db418b4bb6f2d4e627b45882ded4fdb6b87eef37f1b82535fb5f92e7d7f"
+  "combinedSha256": "db8950f19669402854ffa315c41f99879897cb4692e020724c59a8b96a2254b9"
 }
