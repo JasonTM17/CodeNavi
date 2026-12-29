@@ -12,6 +12,8 @@ import { createPatternBlueprint, renderPatternVerdict } from '../../components/p
 import { sampleChips } from '../../components/diff-view.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
 import { createHintPanel, buildHintContent } from './hint-panel.mjs';
+import { buildSqlSchemaSection, buildSqlSamplesSection, localizedSqlConstraints } from './sql-preview.mjs';
+import { createVerdictDock } from './verdict-dock.mjs';
 import { validateLocalTopology } from '../../domain/sysdesign/topology.mjs';
 import {
     CODE_MODES,
@@ -477,7 +479,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         formatError: gameError,
         onCanceled: () => {
             resultHost.replaceChildren();
-            if (resultDock) resultDock.hidden = true;
+            if (verdictDock) verdictDock.hide();
         },
         onResult: async (purpose, record, { signal: reqSignal, isCurrent }) => {
             resultHost.replaceChildren();
@@ -494,9 +496,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
             } else {
                 workbench.renderSimulationResult(resultHost, record, { nextLevel: nextLevelInfo });
             }
-            if (resultDock && resultHost.childNodes.length) {
-                resultDock.hidden = false;
-                setResultDockCollapsed(false);
+            if (verdictDock && resultHost.childNodes.length) {
+                verdictDock.show();
                 // Desktop hints float above the result dock; collapse any open
                 // hint panel so the fresh verdict is not hidden behind it.
                 if (isSysDesign && !isPhoneViewport()) hintPanel?.collapseAll?.();
@@ -584,9 +585,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let briefBodyWrap = null;
     let briefToggleBtn = null;
     let briefExpanded = true;
+    let verdictDock = null;
     let resultDock = null;
-    let resultDockToggleBtn = null;
-    let resultDockCloseBtn = null;
     let restoredDraft = false;
 
     const prevNavLink = prevLevel
@@ -655,9 +655,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     }
 
     function setResultDockCollapsed(collapsed) {
-        if (!resultDock || !resultDockToggleBtn) return;
-        resultDock.classList.toggle('is-collapsed', Boolean(collapsed));
-        resultDockToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+        verdictDock?.setCollapsed(collapsed);
     }
 
     const onGoalsKeydown = (event) => {
@@ -866,7 +864,62 @@ export async function renderGameLevelView(main, levelId, ctx) {
         });
         const statementHeading = el('h3', { class: 'cn-game-pattern-section-title' });
         const statementBody = el('div', { class: 'cn-game-pattern-statement cn-game-code-statement' });
+        const codeExtrasHost = el('div', { class: 'cn-game-code-extras' });
         const runtimeLabelEl = el('span', { class: 'cn-game-pattern-runtime-label' });
+        const paintCodeExtras = () => {
+            const locale = getLocale();
+            const isSql = problem.mode === 'sql_query';
+            const sections = [];
+            if (isSql) {
+                const schemaSection = buildSqlSchemaSection(problem, runtime);
+                if (schemaSection) sections.push(schemaSection);
+                const samplesSection = buildSqlSamplesSection(problem, runtime);
+                if (samplesSection) sections.push(samplesSection);
+            } else {
+                const algoSamples = Array.isArray(problem.samples) ? problem.samples : [];
+                if (algoSamples.length) {
+                    const cards = algoSamples.slice(0, 3).map((sample, idx) => {
+                        const inputText = typeof sample?.input === 'string'
+                            ? sample.input
+                            : JSON.stringify(sample?.input ?? '', null, 2);
+                        const expectedText = typeof sample?.expected === 'string'
+                            ? sample.expected
+                            : JSON.stringify(sample?.expected ?? '', null, 2);
+                        return el('div', { class: 'cn-game-sql-sample-card' }, [
+                            algoSamples.length > 1
+                                ? el('p', { class: 'cn-game-sql-sample-title', text: `${tg('game.code.sample')} ${idx + 1}` })
+                                : null,
+                            el('div', { class: 'cn-game-sql-group' }, [
+                                el('h4', { class: 'cn-game-sql-subhead', text: tg('game.code.sampleInput') }),
+                                el('pre', { class: 'cn-sql-schema cn-game-sql-ddl-pre' }, [el('code', { text: inputText })]),
+                            ]),
+                            el('div', { class: 'cn-game-sql-group' }, [
+                                el('h4', { class: 'cn-game-sql-subhead', text: tg('game.code.sampleExpected') }),
+                                el('pre', { class: 'cn-sql-schema cn-game-sql-ddl-pre' }, [el('code', { text: expectedText })]),
+                            ]),
+                            sample?.explanation
+                                ? el('p', { class: 'cn-game-sql-explanation', text: String(sample.explanation) })
+                                : null,
+                        ].filter(Boolean));
+                    });
+                    sections.push(el('div', { class: 'cn-game-pattern-section cn-game-sql-section' }, [
+                        el('h3', { class: 'cn-game-pattern-section-title', text: tg('game.code.sample') }),
+                        ...cards,
+                    ]));
+                }
+            }
+            const constraintText = isSql
+                ? localizedSqlConstraints(problem.constraints, locale)
+                : String(problem.constraints || '').trim();
+            if (constraintText) {
+                sections.push(el('div', { class: 'cn-game-pattern-section cn-game-code-constraints' }, [
+                    el('h3', { class: 'cn-game-pattern-section-title', text: tg('game.code.constraints') }),
+                    el('p', { class: 'cn-game-code-constraints-text', text: constraintText }),
+                ]));
+            }
+            codeExtrasHost.replaceChildren(...sections);
+            codeExtrasHost.hidden = sections.length === 0;
+        };
         const readCodeDraft = (runtimeId) => levelDrafts.readCode(runtimeId);
         const persistCodeDraft = () => {
             if (!codeEditor || !codeRuntimes.includes(runtime)) return;
@@ -898,6 +951,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 codeEditor.value = codeDrafts.has(runtime) ? codeDrafts.get(runtime) : restoreCodeDraft(runtime);
                 codeDrafts.set(runtime, codeEditor.value);
                 codeEditorGutter?.sync();
+                if (problem.mode === 'sql_query') paintCodeExtras();
             },
         }, codeRuntimes.length
             ? codeRuntimes.map((runtimeId) => el('option', {
@@ -995,6 +1049,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 codeMeta,
                 el('div', { class: 'cn-game-code-head-row' }, [codeHeading, workspaceLink]),
                 el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
+                codeExtrasHost,
             ]),
             el('div', { class: 'cn-game-arena-studio cn-game-pattern-studio cn-game-code-studio' }, [
                 codeUnavailable,
@@ -1031,6 +1086,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             controlHint.textContent = tg('game.runHint');
             const statementText = localizedProblemText(problem.statement, locale);
             statementBody.replaceChildren(markdown(statementText || tg('game.hint.noStatement')));
+            paintCodeExtras();
         };
     } else {
         runButton = el('button', {
@@ -1111,24 +1167,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
             }
         } catch {}
 
-        resultDockToggleBtn = el('button', {
-            type: 'button',
-            class: 'cn-game-result-dock-toggle',
-            text: tg('game.runSummary.details'),
-            'aria-expanded': 'true',
-            onclick: () => setResultDockCollapsed(!resultDock?.classList.contains('is-collapsed')),
-        });
-        resultDockCloseBtn = el('button', {
-            type: 'button',
-            class: 'cn-game-result-dock-close',
-            'aria-label': tg('game.runSummary.close'),
-            text: '×',
-            onclick: () => setResultDockCollapsed(true),
-        });
-        resultDock = el('div', { class: 'cn-game-result-dock', hidden: true }, [
-            el('div', { class: 'cn-game-result-dock-bar' }, [resultDockToggleBtn, resultDockCloseBtn]),
-            resultHost,
-        ]);
+        verdictDock = createVerdictDock(resultHost);
+        resultDock = verdictDock.root;
 
         addButton = el('button', {
             type: 'button',
@@ -1396,8 +1436,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
                 submitButton.setAttribute('title', tg('game.submitTitle'));
             }
             controlHint.textContent = tg('game.runHint');
-            if (resultDockToggleBtn) resultDockToggleBtn.textContent = tg('game.runSummary.details');
-            if (resultDockCloseBtn) resultDockCloseBtn.setAttribute('aria-label', tg('game.runSummary.close'));
+            verdictDock?.refresh();
             if (addButton) {
                 addButton.setAttribute('aria-label', tg('game.phone.add'));
                 addButton.setAttribute('title', tg('game.phone.add'));

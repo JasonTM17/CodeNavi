@@ -1,11 +1,13 @@
 /* Floating run summary / verdict card on desktop; normal flow on mobile. */
 .cn-game-result-dock {
     position: relative;
-    z-index: 5;
+    isolation: isolate;
+    z-index: var(--z-sticky);
     width: 100%;
-    max-height: min(48vh, 440px);
+    max-height: min(42vh, 360px);
     margin: 0;
     overflow-y: auto;
+    scroll-padding-bottom: 18px;
     border: 1px solid var(--game-line-strong);
     border-radius: var(--game-card-radius);
     background: var(--game-surface);
@@ -24,9 +26,30 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 5px 12px;
     border-bottom: 1px solid var(--game-line);
     background: var(--game-surface);
+}
+.cn-game-result-dock-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+.cn-game-result-dock-size {
+    min-height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--game-line);
+    border-radius: 999px;
+    background: var(--game-surface-2);
+    color: var(--game-text-2);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cn-game-result-dock-size:hover {
+    background: var(--game-hover);
+    color: var(--game-text);
 }
 .cn-game-result-dock-toggle {
     min-height: 30px;
@@ -261,9 +284,9 @@
     transform: translateX(-50%);
     padding: 2px 9px;
     border-radius: 999px;
-    background: #ffffff;
+    background: var(--game-surface);
     border: 1px solid var(--game-line-strong);
-    color: #111827;
+    color: var(--game-text);
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
@@ -275,7 +298,7 @@
     top: 100%;
     width: 2px;
     height: 15px;
-    background: #ffffff;
+    background: var(--game-line-strong);
     transform: translateX(-50%);
 }
 .cn-game .cn-sd-star-bar-ticks {

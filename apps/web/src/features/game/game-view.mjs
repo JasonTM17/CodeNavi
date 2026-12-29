@@ -569,6 +569,14 @@ export async function renderGameMapView(main, ctx) {
         const descKey = `worldDesc.${worldId}`;
         const description = Object.hasOwn(GAME_STRINGS, descKey) ? tg(descKey) : '';
         const artTone = WORLD_ART_TONES[worldId] || 'teal';
+        const levelCount = worldLevels.length;
+        const layoutMod = worldId === 'patterns-resilience'
+            ? 'is-dp-capstone'
+            : levelCount >= 12
+              ? (levelCount >= 18 ? 'is-wide-cols-5' : 'is-wide-cols-4')
+              : worldId === 'patterns-structural'
+                ? 'is-wide-cols-5'
+                : 'is-half';
         const uniqueTopics = [...new Set(worldLevels.flatMap((level) => Array.isArray(level.topics) ? level.topics : []))].slice(0, 5);
         const chapters = groupChapters(worldLevels).map((chapter, chapterIdx) => {
             const cells = chapter.items.map((level) => ({
@@ -584,8 +592,33 @@ export async function renderGameMapView(main, ctx) {
             ]);
             return { chapterId: chapter.chapterId, node, cells };
         });
+        const chaptersNode = el('div', { class: 'cn-game-chapters' }, chapters.map((chapter) => chapter.node));
+        const topicsNode = uniqueTopics.length
+            ? el('p', {
+                class: 'cn-game-world-topics',
+                text: tg('game.worldTopics', { topics: uniqueTopics.map((topic) => gameTopicLabel(topic)).join(' · ') }),
+            })
+            : null;
+        let worldCollapsed = false;
+        const worldToggle = el('button', {
+            type: 'button',
+            class: 'cn-game-world-toggle',
+            'aria-expanded': 'true',
+            'aria-label': `${tg('game.worldCollapse')}: ${title}`,
+            title: tg('game.worldCollapse'),
+            onclick: () => {
+                worldCollapsed = !worldCollapsed;
+                wNode.classList.toggle('is-collapsed', worldCollapsed);
+                chaptersNode.hidden = worldCollapsed;
+                if (topicsNode) topicsNode.hidden = worldCollapsed;
+                worldToggle.setAttribute('aria-expanded', String(!worldCollapsed));
+                const actionLabel = tg(worldCollapsed ? 'game.worldExpand' : 'game.worldCollapse');
+                worldToggle.setAttribute('aria-label', `${actionLabel}: ${title}`);
+                worldToggle.setAttribute('title', actionLabel);
+            },
+        }, [gameGlyphSvg('chevronDown', 16)]);
         const wNode = el('article', {
-            class: `cn-game-world${unlocked ? '' : ' is-locked'}`,
+            class: `cn-game-world ${layoutMod}${unlocked ? '' : ' is-locked'}`,
             'data-world-id': worldId,
             'data-world-kind': kind,
             'data-world-pillar': pillar,
@@ -597,39 +630,41 @@ export async function renderGameMapView(main, ctx) {
             ]),
             el('div', { class: 'cn-game-world-body' }, [
                 el('div', { class: 'cn-game-world-head' }, [
-                    el('h2', { class: 'cn-game-world-title', text: title }),
-                    el('span', {
-                        class: `cn-game-world-status${unlocked ? ' unlocked' : ''}`,
-                        text: unlocked ? tg('game.worldUnlocked') : tg('game.worldLocked'),
-                    }),
+                    el('div', { class: 'cn-game-world-heading' }, [
+                        el('h2', { class: 'cn-game-world-title', text: title }),
+                        description ? el('p', { class: 'cn-game-world-desc', text: description }) : null,
+                    ].filter(Boolean)),
+                    el('div', { class: 'cn-game-world-head-right' }, [
+                        el('span', {
+                            class: `cn-game-world-status${unlocked ? ' unlocked' : ''}`,
+                            text: unlocked ? tg('game.worldUnlocked') : tg('game.worldLocked'),
+                        }),
+                        worldToggle,
+                    ]),
                 ]),
-                description ? el('p', { class: 'cn-game-world-desc', text: description }) : null,
-                el('p', {
-                    class: 'cn-game-world-meta',
-                    text: tg('game.worldProgress', {
-                        earned,
-                        max: maxStars,
-                        cleared,
-                        levels: worldLevels.length,
+                el('div', { class: 'cn-game-world-progress-row' }, [
+                    el('p', {
+                        class: 'cn-game-world-meta',
+                        text: tg('game.worldProgress', {
+                            earned,
+                            max: maxStars,
+                            cleared,
+                            levels: worldLevels.length,
+                        }),
                     }),
-                }),
-                el('div', {
-                    class: 'cn-game-progress',
-                    role: 'progressbar',
-                    'aria-label': title,
-                    'aria-valuemin': '0',
-                    'aria-valuemax': String(maxStars),
-                    'aria-valuenow': String(earned),
-                }, [
-                    el('span', { class: 'cn-game-progress-track', 'aria-hidden': 'true' }, [fill]),
+                    el('div', {
+                        class: 'cn-game-progress',
+                        role: 'progressbar',
+                        'aria-label': title,
+                        'aria-valuemin': '0',
+                        'aria-valuemax': String(maxStars),
+                        'aria-valuenow': String(earned),
+                    }, [
+                        el('span', { class: 'cn-game-progress-track', 'aria-hidden': 'true' }, [fill]),
+                    ]),
                 ]),
-                el('div', { class: 'cn-game-chapters' }, chapters.map((chapter) => chapter.node)),
-                uniqueTopics.length
-                    ? el('p', {
-                        class: 'cn-game-world-topics',
-                        text: tg('game.worldTopics', { topics: uniqueTopics.map((topic) => gameTopicLabel(topic)).join(' · ') }),
-                    })
-                    : null,
+                chaptersNode,
+                topicsNode,
             ].filter(Boolean)),
         ]);
         return { worldId, kind, wNode, chapters };
@@ -740,6 +775,15 @@ export async function renderGameMapView(main, ctx) {
             }
             const showWorld = modeMatch && (q ? visibleInWorld > 0 : true);
             entry.wNode.hidden = !showWorld;
+            if (q && visibleInWorld > 0 && entry.wNode.classList.contains('is-collapsed')) {
+                entry.wNode.classList.remove('is-collapsed');
+                const ch = entry.wNode.querySelector('.cn-game-chapters');
+                const tp = entry.wNode.querySelector('.cn-game-world-topics');
+                const btn = entry.wNode.querySelector('.cn-game-world-toggle');
+                if (ch) ch.hidden = false;
+                if (tp) tp.hidden = false;
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            }
             if (showWorld) anyVisible = true;
         }
         emptyFilter.hidden = anyVisible;

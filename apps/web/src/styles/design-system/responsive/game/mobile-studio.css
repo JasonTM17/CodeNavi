@@ -149,7 +149,7 @@
         left: 8px;
         right: 8px;
         bottom: 8px;
-        z-index: 12;
+        z-index: var(--z-sticky);
         display: block;
         width: auto;
         max-width: none;
@@ -162,7 +162,7 @@
     /* An expanded goals card floats above canvas overlays (zoom, live HUD,
        selected strip) while staying below the result dock, status and sheets. */
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-left-rail:has(.cn-game-brief:not(.is-collapsed)) {
-        z-index: 34;
+        z-index: var(--z-dropdown);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-right-rail {
         display: none;
@@ -250,7 +250,7 @@
         min-width: 0;
         padding: 2px 6px;
         overflow: hidden;
-        font-size: 10px;
+        font-size: 11px;
         line-height: 1.4;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -424,7 +424,7 @@
         top: 60px;
         left: 8px;
         right: 8px;
-        z-index: 11;
+        z-index: var(--z-sticky);
         display: block;
         width: auto;
         height: auto;
@@ -443,22 +443,23 @@
         width: 100%;
         max-width: 100%;
         height: 48px;
-        padding: 2px;
+        padding: 2px 28px 2px 2px;
         overflow-x: auto;
         overflow-y: hidden;
+        scroll-snap-type: x proximity;
         border: 1px solid var(--game-island-outline);
         border-radius: 999px;
         background: var(--game-popover);
         box-shadow: var(--game-card-shadow);
         pointer-events: auto;
-        scrollbar-width: none;
+        scrollbar-width: thin;
         overscroll-behavior-x: contain;
-    }
-    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar::-webkit-scrollbar {
-        display: none;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar > * {
         flex: 0 0 auto;
+        scroll-snap-align: start;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-tool-group,
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-history-group {
@@ -518,7 +519,7 @@
         top: 116px;
         left: 8px;
         right: 8px;
-        z-index: 22;
+        z-index: calc(var(--z-sticky) + 4);
         width: auto;
         max-width: none;
         margin: 0;
@@ -567,15 +568,15 @@
         scrollbar-width: thin;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-guide-popover {
-        z-index: 24;
+        z-index: var(--z-dropdown);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-rag-panel {
-        z-index: 16;
+        z-index: calc(var(--z-sticky) + 6);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-json-wrap {
         top: auto;
         bottom: 60px;
-        z-index: 24;
+        z-index: var(--z-dropdown);
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -622,7 +623,7 @@
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-live-hud {
         left: 8px;
         top: 116px;
-        z-index: 21;
+        z-index: calc(var(--z-sticky) + 5);
         max-width: calc(100% - 16px);
         flex-wrap: nowrap;
         gap: 6px;
@@ -665,7 +666,7 @@
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-zoom {
         left: 8px;
         bottom: 60px;
-        z-index: 14;
+        z-index: var(--z-sticky);
         display: inline-flex;
         align-items: center;
         gap: 1px;
@@ -727,16 +728,16 @@
         align-items: center;
         justify-content: center;
         gap: 2px;
-        padding: 4px 3px;
+        padding: 4px 10px;
         overflow: visible;
         font-family: var(--game-font);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='cylinder'] {
-        padding: 9px 3px 4px;
+        padding: 9px 10px 4px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='trapezoid'],
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='hexagon'] {
-        padding: 4px 7px;
+        padding: 4px 11px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-row {
         flex-direction: column;
@@ -784,8 +785,8 @@
         white-space: normal;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-rep {
-        padding: 0 2px;
-        font-size: 9px;
+        padding: 0 3px;
+        font-size: 11px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-meta {
         justify-content: center;
@@ -815,6 +816,12 @@
         width: 14px;
         height: 14px;
     }
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port.in {
+        left: -9px;
+    }
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port.out {
+        right: -9px;
+    }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port::after {
         inset: -16px;
     }
@@ -828,7 +835,7 @@
         left: 8px;
         right: 8px;
         bottom: 8px;
-        z-index: 20;
+        z-index: calc(var(--z-sticky) + 4);
         display: flex;
         align-items: center;
         gap: 8px;
@@ -879,7 +886,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        z-index: 30;
+        z-index: var(--z-dropdown);
         padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
         border-top: 1px solid var(--game-line);
         background: var(--game-surface);
@@ -923,7 +930,7 @@
         border-radius: 999px;
         background: var(--game-action);
         color: var(--game-on-action);
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 700;
         line-height: 16px;
         text-align: center;
@@ -978,7 +985,7 @@
         left: 8px;
         right: 8px;
         bottom: calc(72px + env(safe-area-inset-bottom));
-        z-index: 46;
+        z-index: calc(var(--z-dropdown) + 11);
         max-height: 64px;
         margin: 0;
         padding: 10px 12px;
@@ -1007,7 +1014,7 @@
         left: 8px;
         right: 8px;
         bottom: calc(72px + env(safe-area-inset-bottom));
-        z-index: 40;
+        z-index: calc(var(--z-dropdown) + 10);
         width: auto;
         max-width: none;
         max-height: 46dvh;
@@ -1298,8 +1305,8 @@
         font-size: 11px;
         font-weight: 700;
         line-height: 1.3;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+        letter-spacing: 0.01em;
+        text-transform: none;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-sd-palette-items {
         display: flex;
@@ -1689,7 +1696,7 @@
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-game-hint[aria-expanded='true'],
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-game-hint[aria-pressed='true'][aria-expanded='true'] {
         background: var(--game-mint-soft);
-        box-shadow: inset 2px 0 0 var(--game-mint);
+        box-shadow: none;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-game-hint-title {
         color: var(--game-text);
