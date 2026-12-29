@@ -10,51 +10,6 @@ import {
     ThunderboltOutlined,
     TrophyOutlined,
 } from '@ant-design/icons';
-import { useCodeNaviAppearance } from './theme-provider';
-
-export interface HistoryQuickFiltersProps {
-    locale?: 'vi' | 'en';
-    verdictAriaLabel: string;
-    purposeAriaLabel: string;
-    verdictValue: string;
-    purposeValue: string;
-    verdictOptions: Array<{ value: string; label: string }>;
-    purposeOptions: Array<{ value: string; label: string }>;
-    onVerdictChange: (val: string) => void;
-    onPurposeChange: (val: string) => void;
-}
-
-export function HistoryQuickFilters({
-    verdictAriaLabel,
-    purposeAriaLabel,
-    verdictValue,
-    purposeValue,
-    verdictOptions,
-    purposeOptions,
-    onVerdictChange,
-    onPurposeChange,
-}: HistoryQuickFiltersProps) {
-    return (
-        <div className="cn-antd-history-filters">
-            <div role="group" aria-label={verdictAriaLabel}>
-                <Segmented
-                    size="small"
-                    value={verdictValue}
-                    options={verdictOptions}
-                    onChange={(val) => onVerdictChange(String(val))}
-                />
-            </div>
-            <div role="group" aria-label={purposeAriaLabel}>
-                <Segmented
-                    size="small"
-                    value={purposeValue}
-                    options={purposeOptions}
-                    onChange={(val) => onPurposeChange(String(val))}
-                />
-            </div>
-        </div>
-    );
-}
 
 export interface HistoryStatSlice {
     code: string;
@@ -418,15 +373,13 @@ export interface LeaderboardPodiumWidgetProps {
 }
 
 export function LeaderboardPodiumWidget({ locale = 'vi', entries }: LeaderboardPodiumWidgetProps) {
-    const { mode } = useCodeNaviAppearance();
-    const isDark = mode === 'dark';
     const modifier = entries.length === 1 ? ' is-single' : entries.length === 2 ? ' is-pair' : '';
     const accent = 'var(--accent)';
     const trail = 'var(--line)';
     const rankColor = (idx: number) => {
-        if (idx === 0) return '#fbbf24';
-        if (idx === 1) return isDark ? '#cbd5e1' : '#475569';
-        return isDark ? '#fdba74' : '#9a5400';
+        if (idx === 0) return 'var(--gold)';
+        if (idx === 1) return 'var(--text)';
+        return 'var(--warn)';
     };
 
     return (
@@ -443,20 +396,10 @@ export function LeaderboardPodiumWidget({ locale = 'vi', entries }: LeaderboardP
                         <Avatar
                             shape="square"
                             size={36}
-                            className="cn-antd-podium-avatar"
+                            className={`cn-antd-podium-avatar is-rank-${index + 1}`}
                             style={{
-                                backgroundColor:
-                                    index === 0
-                                        ? '#fbbf24'
-                                        : isDark
-                                          ? '#1f2633'
-                                          : '#e4e7ec',
-                                color:
-                                    index === 0
-                                        ? '#1a1204'
-                                        : isDark
-                                          ? '#f1f5f9'
-                                          : '#111827',
+                                backgroundColor: index === 0 ? 'var(--gold)' : 'var(--code)',
+                                color: index === 0 ? 'var(--on-accent)' : 'var(--text)',
                                 fontWeight: 700,
                             }}
                         >

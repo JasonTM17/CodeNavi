@@ -64,7 +64,8 @@ export function CodeNaviAntdProvider({ locale = 'vi', children }: CodeNaviAntdPr
     const themeConfig = useMemo(() => {
         // Ant derives palettes from concrete colors. Resolve the same semantic
         // tokens used by native controls after each appearance change.
-        const styles = getComputedStyle(document.getElementById('codenavi')!);
+        const rootEl = document.getElementById('codenavi') || document.documentElement;
+        const styles = getComputedStyle(rootEl);
         const token = (key: string) => styles.getPropertyValue('--' + key).trim();
         const primary = token('accent');
         const success = token('ok');

@@ -264,20 +264,20 @@
 }
 .cn-side-title {
     font-size: var(--text-xs);
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    text-transform: none;
     color: var(--muted);
     font-weight: var(--w-700);
     margin-bottom: var(--space-3);
 }
 /* 4 Compact Visual Study Plans (calm neutral matte cards, zero neon outlines) */
 .cn-study-plans-wrap {
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
 }
 .cn-study-plans {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: var(--space-2);
 }
 .cn-plan-card[data-plan='algorithm'] { --track: var(--pillar-algo); }
 .cn-plan-card[data-plan='sql'] { --track: var(--pillar-sql); }
@@ -286,18 +286,37 @@
 
 .cn-plan-card {
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    gap: var(--space-3);
+    grid-template-rows: 1fr auto;
+    gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-4);
+    padding: var(--space-3);
     background: color-mix(in srgb, var(--track) 5%, var(--panel));
     border: 1px solid color-mix(in srgb, var(--track) 16%, var(--line));
     border-radius: var(--radius-lg);
     cursor: pointer;
     transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
 }
+.cn-plan-select-btn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.cn-plan-select-btn:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
 .cn-plan-card:hover,
-.cn-plan-card:focus-visible,
+.cn-plan-card:has(.cn-plan-select-btn:focus-visible),
 .cn-plan-card.is-active {
     border-color: var(--track);
     background: color-mix(in srgb, var(--track) 10%, var(--panel));
@@ -409,19 +428,24 @@
     width: 13px;
     height: 13px;
     border-radius: 2px;
-    background: var(--hm-0);
+    background: color-mix(in srgb, var(--hm-0) 72%, var(--line-strong));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 28%, transparent);
 }
 .cn-hm-cell.lv-1 {
     background: var(--hm-1);
+    box-shadow: none;
 }
 .cn-hm-cell.lv-2 {
     background: var(--hm-2);
+    box-shadow: none;
 }
 .cn-hm-cell.lv-3 {
     background: var(--hm-3);
+    box-shadow: none;
 }
 .cn-hm-cell.lv-4 {
     background: var(--hm-4);
+    box-shadow: none;
 }
 .cn-hm-cell.is-today {
     outline: 1.5px solid var(--accent);
@@ -454,17 +478,35 @@
 }
 
 /* Compact single-row horizontal Track Strip (complements Study Plans above) */
+.cn-track-tabs-scroll {
+    position: relative;
+    margin-bottom: var(--space-2);
+}
+.cn-track-tabs-scroll::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    width: 28px;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    background: linear-gradient(to left, var(--panel), transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-1) var(--ease-out);
+}
 .cn-track-tabs {
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    margin-bottom: var(--space-3);
-    padding: 4px;
+    margin-bottom: 0;
+    padding: 3px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--panel);
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
 }
 .cn-track-tabs::-webkit-scrollbar {
     display: none;
@@ -579,14 +621,23 @@
     align-items: center;
     gap: 5px;
     margin: 0;
-    padding: 2px 8px;
+    padding: 3px 8px;
+    border: 0;
     border-radius: var(--radius-xs);
+    background: var(--code);
+    color: var(--muted);
+    font: inherit;
     font-size: var(--text-2xs);
     font-weight: var(--w-600);
+    line-height: 1.4;
     cursor: pointer;
     transition:
         background var(--dur-1) var(--ease-out),
         color var(--dur-1) var(--ease-out);
+}
+.cn-antd-topic-tag:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 .cn-antd-topic-tag:hover,
 .cn-antd-topic-tag.is-active {
@@ -642,8 +693,8 @@
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
     font-weight: var(--w-700);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    text-transform: none;
+    letter-spacing: 0.01em;
     color: var(--surface-hero-muted);
 }
 .cn-campaign-title {
@@ -1556,8 +1607,48 @@ html[data-skin='sketch'] .cn-app .cn-track-tabs {
 .cn-table tbody tr:hover td {
     background: color-mix(in srgb, var(--code) 70%, transparent);
 }
+.cn-widget-fallback {
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: var(--text-xs);
+}
+.cn-catalog .cn-filter-submit {
+    color: var(--muted);
+    background: transparent;
+    border-color: var(--line);
+}
+.cn-catalog .cn-filter-submit:hover {
+    color: var(--text);
+    background: var(--code);
+}
+.cn-app .cn-catalog .cn-table {
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(2),
+.cn-app .cn-catalog .cn-table td:nth-child(2) {
+    width: auto;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(3),
+.cn-app .cn-catalog .cn-table td:nth-child(3) {
+    width: 112px;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(4),
+.cn-app .cn-catalog .cn-table td:nth-child(4) {
+    width: 148px;
+}
 .cn-table tbody tr:hover td:first-child {
-    box-shadow: inset 2px 0 0 var(--accent);
+    box-shadow: none;
+}
+.cn-app .cn-catalog .cn-problem-title {
+    max-width: 100%;
+    white-space: normal;
+}
+.cn-app .cn-catalog .cn-problem-name {
+    overflow-wrap: anywhere;
 }
 .cn-table-wrap {
     overflow: auto;
@@ -2040,6 +2131,13 @@ button.cn-tag {
 .cn-app .cn-table tbody tr:hover td:first-child {
     box-shadow: none;
 }
+.cn-app .cn-catalog .cn-problem-title {
+    max-width: 100%;
+    white-space: normal;
+}
+.cn-app .cn-catalog .cn-problem-name {
+    overflow-wrap: anywhere;
+}
 .cn-app .cn-table-wrap {
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
@@ -2047,12 +2145,24 @@ button.cn-tag {
     box-shadow: none;
     overflow-x: auto;
 }
+.cn-app .cn-catalog .cn-table {
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
 .cn-app .cn-catalog .cn-table th:nth-child(1),
 .cn-app .cn-catalog .cn-table td:nth-child(1) {
     width: 40px;
     padding-left: var(--space-2);
     padding-right: var(--space-2);
     text-align: center;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(3),
+.cn-app .cn-catalog .cn-table td:nth-child(3) {
+    width: 112px;
+}
+.cn-app .cn-catalog .cn-table th:nth-child(4),
+.cn-app .cn-catalog .cn-table td:nth-child(4) {
+    width: 148px;
 }
 .cn-app .cn-catalog .cn-table th:nth-child(5),
 .cn-app .cn-catalog .cn-table td:nth-child(5) {
@@ -2125,14 +2235,19 @@ button.cn-tag {
     .cn-app .cn-catalog .cn-table tbody {
         display: block;
     }
+    .cn-app .cn-catalog .cn-table thead {
+        display: block;
+    }
     .cn-app .cn-catalog .cn-table thead tr {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--space-2);
         padding: var(--space-2) var(--space-3);
         border-bottom: 1px solid var(--line);
     }
     .cn-app .cn-catalog .cn-table thead th,
+    .cn-app .cn-catalog .cn-table thead th:nth-child(2),
     .cn-app .cn-catalog .cn-table thead th:nth-child(3) {
         width: auto;
         padding: 0;
@@ -2140,11 +2255,16 @@ button.cn-tag {
         background: transparent;
         white-space: nowrap;
     }
-    .cn-app .cn-catalog .cn-table thead th:nth-child(1) {
+    .cn-app .cn-catalog .cn-table thead th:nth-child(1),
+    .cn-app .cn-catalog .cn-table thead th:nth-child(4),
+    .cn-app .cn-catalog .cn-table thead th:nth-child(5) {
         display: none;
     }
+    .cn-app .cn-catalog .cn-table thead th:nth-child(2) {
+        justify-self: start;
+    }
     .cn-app .cn-catalog .cn-table thead th:nth-child(3) {
-        margin-left: auto;
+        justify-self: end;
     }
     .cn-app .cn-catalog .cn-table tbody tr {
         display: grid;

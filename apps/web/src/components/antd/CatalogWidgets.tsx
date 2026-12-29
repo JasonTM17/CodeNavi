@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Button, Card, Progress, Segmented, Tag } from 'antd';
+import { Button, Card, Progress, Segmented } from 'antd';
 import {
     ApartmentOutlined,
     AppstoreOutlined,
@@ -96,36 +96,33 @@ export function StudyPlansWidget({
                     const isActive = activeTrack === plan.id;
                     const progressText = `${plan.solved}/${plan.count}`;
                     return (
-                        <div
+                        <article
                             key={plan.id}
-                            role="button"
-                            tabIndex={0}
                             className={`cn-plan-card${isActive ? ' is-active' : ''}`}
                             data-plan={plan.id}
                             data-pillar={plan.id}
-                            aria-pressed={isActive}
                             onClick={(e) => {
-                                if ((e.target as Element | null)?.closest?.('.cn-plan-launch')) return;
+                                if ((e.target as Element | null)?.closest?.('.cn-plan-launch, .cn-plan-select-btn')) return;
                                 onSelect(isActive ? '' : plan.id);
                             }}
-                            onKeyDown={(e) => {
-                                if (e.target !== e.currentTarget) return;
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    onSelect(isActive ? '' : plan.id);
-                                }
-                            }}
                         >
-                            <div className="cn-plan-top">
-                                <span className={`cn-plan-emblem is-${plan.id}`}>
-                                    <StudyPlanEmblem id={plan.id} />
+                            <button
+                                type="button"
+                                className="cn-plan-select-btn"
+                                aria-pressed={isActive}
+                                onClick={() => onSelect(isActive ? '' : plan.id)}
+                            >
+                                <span className="cn-plan-top">
+                                    <span className={`cn-plan-emblem is-${plan.id}`} aria-hidden="true">
+                                        <StudyPlanEmblem id={plan.id} />
+                                    </span>
+                                    <span className="cn-plan-badge">{progressText}</span>
                                 </span>
-                                <span className="cn-plan-badge">{progressText}</span>
-                            </div>
-                            <div className="cn-plan-copy">
-                                <span className="cn-plan-title">{plan.title}</span>
-                                <span className="cn-plan-tagline">{plan.tagline}</span>
-                            </div>
+                                <span className="cn-plan-copy">
+                                    <span className="cn-plan-title">{plan.title}</span>
+                                    <span className="cn-plan-tagline">{plan.tagline}</span>
+                                </span>
+                            </button>
                             <div className="cn-plan-foot">
                                 <span className="cn-plan-meter" aria-hidden="true">
                                     {Array.from({ length: plan.count }, (_, index) => (
@@ -141,7 +138,7 @@ export function StudyPlansWidget({
                                     </a>
                                 ) : null}
                             </div>
-                        </div>
+                        </article>
                     );
                 })}
             </div>
@@ -204,36 +201,38 @@ export function TrackPrepKit({
     };
 
     return (
-        <div className="cn-track-tabs" role="tablist" aria-label={ariaLabel}>
-            {tracks.map((tr, idx) => {
-                const isActive = tr.id === activeTrack;
-                const pillarKey = tr.id || 'all';
-                return (
-                    <button
-                        key={pillarKey}
-                        ref={(el) => {
-                            refs.current[idx] = el;
-                        }}
-                        type="button"
-                        role="tab"
-                        id={`cn-catalog-tab-${pillarKey}`}
-                        className={`cn-track-tab${isActive ? ' active' : ''}`}
-                        aria-selected={isActive}
-                        aria-controls="cn-catalog-results"
-                        tabIndex={isActive ? 0 : -1}
-                        data-track={pillarKey}
-                        data-pillar={pillarKey}
-                        onClick={() => onSelect(tr.id)}
-                        onKeyDown={(e) => handleKeyDown(e, idx)}
-                    >
-                        <span className="cn-track-icon" aria-hidden="true">
-                            {trackIcon(tr.id)}
-                        </span>
-                        <span className="cn-track-label">{tr.label}</span>
-                        <span className="cn-track-count">{tr.count}</span>
-                    </button>
-                );
-            })}
+        <div className="cn-track-tabs-scroll">
+            <div className="cn-track-tabs" role="tablist" aria-label={ariaLabel}>
+                {tracks.map((tr, idx) => {
+                    const isActive = tr.id === activeTrack;
+                    const pillarKey = tr.id || 'all';
+                    return (
+                        <button
+                            key={pillarKey}
+                            ref={(el) => {
+                                refs.current[idx] = el;
+                            }}
+                            type="button"
+                            role="tab"
+                            id={`cn-catalog-tab-${pillarKey}`}
+                            className={`cn-track-tab${isActive ? ' active' : ''}`}
+                            aria-selected={isActive}
+                            aria-controls="cn-catalog-results"
+                            tabIndex={isActive ? 0 : -1}
+                            data-track={pillarKey}
+                            data-pillar={pillarKey}
+                            onClick={() => onSelect(tr.id)}
+                            onKeyDown={(e) => handleKeyDown(e, idx)}
+                        >
+                            <span className="cn-track-icon" aria-hidden="true">
+                                {trackIcon(tr.id)}
+                            </span>
+                            <span className="cn-track-label">{tr.label}</span>
+                            <span className="cn-track-count">{tr.count}</span>
+                        </button>
+                    );
+                })}
+            </div>
         </div>
     );
 }
@@ -306,24 +305,16 @@ export function CatalogQuickControls({
             {showTags && topTags.length > 0 && (
                 <div className="cn-top-tags" role="group" aria-label={tagsAriaLabel}>
                     {topTags.map((tag) => (
-                        <Tag
+                        <button
                             key={tag.label}
-                            bordered={false}
+                            type="button"
                             className={`cn-antd-topic-tag${tag.active ? ' is-active' : ''}`}
-                            role="button"
-                            tabIndex={0}
                             aria-pressed={tag.active}
                             onClick={() => onTagClick(tag.label, tag.active)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    onTagClick(tag.label, tag.active);
-                                }
-                            }}
                         >
                             <span>{tag.label}</span>
                             <span className="cn-topic-count">{tag.count}</span>
-                        </Tag>
+                        </button>
                     ))}
                 </div>
             )}

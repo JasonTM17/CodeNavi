@@ -40,7 +40,20 @@ export function mountAntdWidget(container, widgetName, initialProps = {}) {
     let pendingProps = initialProps;
 
     loadAntdBundle().then((mod) => {
-        if (disposed || !mod || typeof mod.mountWidget !== 'function') return;
+        if (disposed) return;
+        if (!mod || typeof mod.mountWidget !== 'function') {
+            if (!container.hasChildNodes() && typeof container.setAttribute === 'function') {
+                const isEn = document.documentElement?.lang === 'en';
+                const note = document.createElement('div');
+                note.className = 'cn-widget-fallback';
+                note.setAttribute('role', 'status');
+                note.textContent = isEn
+                    ? 'Interactive panel unavailable. Reload the page to retry.'
+                    : 'Không tải được tiện ích giao diện. Tải lại trang để thử lại.';
+                container.append(note);
+            }
+            return;
+        }
         if (!container.isConnected && !container.parentNode) {
             // Container may not be attached yet; React createRoot still works on detached DOM nodes.
         }
