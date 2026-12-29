@@ -52,7 +52,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     }
 
     // Spring runtime and source scan.
-    assert.equal(evidence.spring.flywayMigrationsApplied, 13);
+    assert.equal(evidence.spring.flywayMigrationsApplied, 14);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);
@@ -61,10 +61,10 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.spring.mongodb, false);
     assert.equal(evidence.spring.secureCookiesConfigured, true);
     assert.deepEqual(evidence.identitySourceScan.httpControllers, [...EXPECTED_HTTP_CONTROLLERS]);
-    assert.equal(evidence.identitySourceScan.httpControllerCount, 12);
+    assert.equal(evidence.identitySourceScan.httpControllerCount, 13);
     assert.deepEqual(evidence.identitySourceScan.publicApiControllers, [...EXPECTED_PUBLIC_API_CONTROLLERS]);
     assert.equal(evidence.identitySourceScan.publicApiControllerCount, 11);
-    assert.equal(evidence.identitySourceScan.internalWorkerControllerCount, 1);
+    assert.equal(evidence.identitySourceScan.internalWorkerControllerCount, 2);
     assert.equal(evidence.identitySourceScan.setCookieCalls, 4);
     assert.ok(evidence.identitySourceScan.passwordHashingReferences > 0);
     assert.ok(evidence.identitySourceScan.secureCookiePropertyReads > 0);
@@ -394,7 +394,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     const inventory = evidence.springTestSourceInventory;
     assert.deepEqual(inventory, EXPECTED_SPRING_TEST_SOURCE_INVENTORY);
     assert.equal(evidence.serviceHandoff.springTestEvidence.auditRunsGradle, false);
-    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 73);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 79);
     assert.equal(evidence.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc, 'docs/spring-session-phase10.md');
 
     const completionGaps = Object.entries(evidence.completion).filter(([key]) => key !== 'completionOK');
@@ -732,7 +732,7 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['phase15 controller count wrong', (e) => { e.handoff.phase15.httpControllerCount = 5; }],
         ['phase15 controller list wrong', (e) => { e.handoff.phase15.httpControllers = ['AuthController']; }],
         ['phase15 public controller count wrong', (e) => { e.handoff.phase15.publicApiControllerCount = 4; }],
-        ['phase15 worker count wrong', (e) => { e.handoff.phase15.internalWorkerControllerCount = 2; }],
+        ['phase15 worker count wrong', (e) => { e.handoff.phase15.internalWorkerControllerCount = 3; }],
         ['phase15 worker list wrong', (e) => { e.handoff.phase15.internalWorkerControllers = []; }],
         ['phase15 public controllers wrong', (e) => { e.handoff.phase15.publicApiControllers = ['AuthController']; }],
         ['phase15 covered groups wrong', (e) => { e.handoff.phase15.groupsWithPublicHttpController = ['identity']; }],

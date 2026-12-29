@@ -263,7 +263,7 @@
         "tutor"
       ],
       "groupsWithoutPublicHttpController": [],
-      "httpControllerCount": 12,
+      "httpControllerCount": 13,
       "httpControllers": [
         "AuditController",
         "AuthController",
@@ -271,6 +271,7 @@
         "CatalogController",
         "ContestController",
         "GameController",
+        "InternalCertificationController",
         "InternalJudgingWorkerController",
         "JudgingController",
         "LeaderboardController",
@@ -278,8 +279,9 @@
         "SystemController",
         "TutorController"
       ],
-      "internalWorkerControllerCount": 1,
+      "internalWorkerControllerCount": 2,
       "internalWorkerControllers": [
+        "InternalCertificationController",
         "InternalJudgingWorkerController"
       ],
       "publicApiControllerCount": 11,
@@ -303,7 +305,7 @@
     "authControllerPostMappings": 3,
     "authRateLimitReferences": 0,
     "emailPersistenceReferences": 0,
-    "httpControllerCount": 12,
+    "httpControllerCount": 13,
     "httpControllers": [
       "AuditController",
       "AuthController",
@@ -311,6 +313,7 @@
       "CatalogController",
       "ContestController",
       "GameController",
+      "InternalCertificationController",
       "InternalJudgingWorkerController",
       "JudgingController",
       "LeaderboardController",
@@ -318,11 +321,12 @@
       "SystemController",
       "TutorController"
     ],
-    "internalWorkerControllerCount": 1,
+    "internalWorkerControllerCount": 2,
     "internalWorkerControllers": [
+      "InternalCertificationController",
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 68,
+    "kotlinFilesScanned": 74,
     "oidcEndpointMappings": 0,
     "passwordHashingReferences": 23,
     "passwordResetEndpointMappings": 0,
@@ -1377,9 +1381,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 23,
-      "testMethodsTotal": 73,
-      "testSourceFiles": 24
+      "testFilesWithMethods": 27,
+      "testMethodsTotal": 79,
+      "testSourceFiles": 28
     }
   },
   "sessionRotation": {
@@ -1401,7 +1405,7 @@
   },
   "spring": {
     "backend": "spring-boot-kotlin-postgresql17",
-    "flywayMigrationsApplied": 13,
+    "flywayMigrationsApplied": 14,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "mongodb": false,
@@ -1417,14 +1421,14 @@
         "testFiles": 2
       },
       "contract": {
-        "files": 2,
-        "methods": 6,
-        "testFiles": 2
+        "files": 3,
+        "methods": 8,
+        "testFiles": 3
       },
       "integration": {
-        "files": 16,
-        "methods": 44,
-        "testFiles": 15
+        "files": 19,
+        "methods": 48,
+        "testFiles": 18
       },
       "unit": {
         "files": 4,
@@ -1432,9 +1436,9 @@
         "testFiles": 4
       }
     },
-    "testFilesWithMethods": 23,
-    "testMethodsTotal": 73,
-    "testSourceFiles": 24
+    "testFilesWithMethods": 27,
+    "testMethodsTotal": 79,
+    "testSourceFiles": 28
   },
   "webCookie": {
     "authMethodFieldAbsent": true,

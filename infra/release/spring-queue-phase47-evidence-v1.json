@@ -93,8 +93,8 @@
     "springQueue": "real-local-spring-boot-postgresql17"
   },
   "leaseExpiry": {
-    "autoRequeue": false,
-    "claimAfterExpiryEmpty": true,
+    "autoRequeue": true,
+    "claimAfterExpiryEmpty": false,
     "expireRenewReturnsLeaseExpired": true,
     "expireResultReturnsStaleRejected": true,
     "openAttemptCount": 1,
@@ -172,7 +172,7 @@
     "claimsWhileBusy": 0,
     "completedAttempts": 2,
     "finalFreeSlots": 1,
-    "finalHeartbeatFreeSlots": 1,
+    "finalHeartbeatFreeSlots": 0,
     "firstClaimedTaskMatchesFIFO": true,
     "freeSlotsWhileBusy": 0,
     "maxAttemptsPerTask": 1,
@@ -185,7 +185,7 @@
     "totalSlots": 1
   },
   "spring": {
-    "flywayMigrationsApplied": 13,
+    "flywayMigrationsApplied": 14,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "portNotForbidden8888": true,

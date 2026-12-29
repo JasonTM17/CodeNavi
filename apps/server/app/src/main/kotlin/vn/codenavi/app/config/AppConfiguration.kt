@@ -22,7 +22,9 @@ import vn.codenavi.game.infrastructure.postgres.PostgresGameRepository
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.identity.infrastructure.postgres.PostgresIdentityRepository
 import vn.codenavi.identity.service.AuthService
+import vn.codenavi.judging.api.CertificationApi
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.infrastructure.postgres.PostgresCertificationRepository
 import vn.codenavi.judging.infrastructure.postgres.PostgresJudgingRepository
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.leaderboard.infrastructure.postgres.PostgresLeaderboardRepository
@@ -80,6 +82,10 @@ class AppConfiguration {
     @Bean
     fun judgingApi(jdbc: JdbcClient, submissionApi: SubmissionApi, mapper: ObjectMapper): JudgingApi =
         PostgresJudgingRepository(jdbc, submissionApi, mapper)
+
+    @Bean
+    fun certificationApi(jdbc: JdbcClient): CertificationApi =
+        PostgresCertificationRepository(jdbc)
 
     @Bean
     fun gameApi(jdbc: JdbcClient, problemReadPort: ProblemReadPort, submissionApi: SubmissionApi): GameApi =

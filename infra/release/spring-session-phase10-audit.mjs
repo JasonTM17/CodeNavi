@@ -30,7 +30,7 @@ export const SCHEMA_VERSION = 'spring-session-phase10-evidence-v1';
 export const SCOPE = 'local-spring-pg17-auth-session-role-revocation';
 export const CONTAINER_PREFIX = 'codenavi-tc10sess-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 13;
+export const EXPECTED_FLYWAY_MIGRATIONS = 14;
 export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
     'AuditController',
     'AuthController',
@@ -38,6 +38,7 @@ export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
     'CatalogController',
     'ContestController',
     'GameController',
+    'InternalCertificationController',
     'InternalJudgingWorkerController',
     'JudgingController',
     'LeaderboardController',
@@ -45,8 +46,12 @@ export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
     'SystemController',
     'TutorController',
 ]);
+export const EXPECTED_INTERNAL_WORKER_CONTROLLERS = Object.freeze([
+    'InternalCertificationController',
+    'InternalJudgingWorkerController',
+]);
 export const EXPECTED_PUBLIC_API_CONTROLLERS = Object.freeze(
-    EXPECTED_HTTP_CONTROLLERS.filter((name) => name !== 'InternalJudgingWorkerController'),
+    EXPECTED_HTTP_CONTROLLERS.filter((name) => !EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)),
 );
 export const EXPECTED_DECLARED_ROUTE_GROUPS = Object.freeze([
     'system', 'identity', 'catalog', 'authoring', 'submission',
@@ -92,13 +97,13 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.run': 202,
 });
 export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 24,
-    testFilesWithMethods: 23,
-    testMethodsTotal: 73,
+    testSourceFiles: 28,
+    testFilesWithMethods: 27,
+    testMethodsTotal: 79,
     suites: Object.freeze({
         architecture: Object.freeze({ files: 2, testFiles: 2, methods: 14 }),
-        contract: Object.freeze({ files: 2, testFiles: 2, methods: 6 }),
-        integration: Object.freeze({ files: 16, testFiles: 15, methods: 44 }),
+        contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
+        integration: Object.freeze({ files: 19, testFiles: 18, methods: 48 }),
         unit: Object.freeze({ files: 4, testFiles: 4, methods: 9 }),
     }),
 });
@@ -726,11 +731,11 @@ export function computeInvariants(evidence) {
             p12.androidRealDeviceSync === 'NOT_RUN' &&
             p15.declaredRouteGroupsCount === 11 &&
             sameArray(p15.declaredRouteGroups, EXPECTED_DECLARED_ROUTE_GROUPS) &&
-            p15.httpControllerCount === 12 &&
+            p15.httpControllerCount === 13 &&
             sameArray(p15.httpControllers, EXPECTED_HTTP_CONTROLLERS) &&
             p15.publicApiControllerCount === 11 &&
-            p15.internalWorkerControllerCount === 1 &&
-            sameArray(p15.internalWorkerControllers, ['InternalJudgingWorkerController']) &&
+            p15.internalWorkerControllerCount === 2 &&
+            sameArray(p15.internalWorkerControllers, EXPECTED_INTERNAL_WORKER_CONTROLLERS) &&
             sameArray(p15.publicApiControllers, EXPECTED_PUBLIC_API_CONTROLLERS) &&
             sameArray(p15.groupsWithPublicHttpController, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER) &&
             sameArray(p15.groupsWithoutPublicHttpController, []) &&
@@ -1121,10 +1126,10 @@ export function scanIdentitySources(repoRoot) {
         emailPersistenceReferences: count(/email_tokens|email_hash|email_encrypted|emailVerification|verifyEmail/g),
         httpControllers: controllers,
         httpControllerCount: controllers.length,
-        publicApiControllers: controllers.filter((name) => name !== 'InternalJudgingWorkerController'),
-        publicApiControllerCount: controllers.filter((name) => name !== 'InternalJudgingWorkerController').length,
-        internalWorkerControllers: controllers.filter((name) => name === 'InternalJudgingWorkerController'),
-        internalWorkerControllerCount: controllers.filter((name) => name === 'InternalJudgingWorkerController').length,
+        publicApiControllers: controllers.filter((name) => !EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)),
+        publicApiControllerCount: controllers.filter((name) => !EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)).length,
+        internalWorkerControllers: controllers.filter((name) => EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)),
+        internalWorkerControllerCount: controllers.filter((name) => EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)).length,
         roleAuthorizationChecksInServices: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, serviceText),
         roleAuthorizationChecksInControllers: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, controllerText),
         authControllerPostMappings: count(/@PostMapping/g, authText),

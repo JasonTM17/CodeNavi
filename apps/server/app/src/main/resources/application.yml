@@ -40,6 +40,7 @@ codenavi:
   role: ${CODENAVI_ROLE:all}
   session-secret: ${CODENAVI_SESSION_SECRET:dev-only-change-in-production-not-a-real-secret-0123456789}
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}
+  attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
   judging:
     requeue-scheduler:
       enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}

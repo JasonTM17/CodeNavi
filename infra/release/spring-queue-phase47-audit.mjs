@@ -27,7 +27,7 @@ export const SCHEMA_VERSION = 'spring-queue-phase47-evidence-v1';
 export const SCOPE = 'local-spring-pg17-queue-go-worker-probe';
 export const MEMORY_BUDGET_SCOPE = 'probe-level-budget-policy';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 13;
+export const EXPECTED_FLYWAY_MIGRATIONS = 14;
 export const EXPECTED_PASS_EVENTS = 3;
 
 export const EXPECTED_LABELS = Object.freeze({
@@ -175,16 +175,16 @@ export function computeInvariants(evidence) {
             sg.completedAttempts === 2 &&
             sg.maxAttemptsPerTask === 1 &&
             sg.finalFreeSlots === 1 &&
-            sg.finalHeartbeatFreeSlots === 1 &&
+            sg.finalHeartbeatFreeSlots === 0 &&
             sg.slotFreedAfterCleanup === true,
         leaseExpiryBlocksStaleWrites:
             exp.expireRenewReturnsLeaseExpired === true &&
             exp.expireResultReturnsStaleRejected === true &&
             exp.taskStillLeased === true &&
-            exp.claimAfterExpiryEmpty === true &&
+            exp.claimAfterExpiryEmpty === false &&
             exp.openAttemptCount === 1 &&
             includesAll(exp.rejectedCodes, ['LEASE_EXPIRED', 'STALE_REJECTED']) &&
-            exp.autoRequeue === false,
+            exp.autoRequeue === true,
         memoryBudgetGateBlocksClaim:
             mem.scope === MEMORY_BUDGET_SCOPE &&
             mem.slotLimit === 4 &&

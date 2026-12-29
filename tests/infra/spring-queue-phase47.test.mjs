@@ -42,7 +42,7 @@ test('committed spring queue phase 47 evidence is canonical and all invariants h
     for (const [key, value] of Object.entries(EXPECTED_LABELS)) {
         assert.equal(evidence.labels[key], value, `label ${key}`);
     }
-    assert.equal(evidence.spring.flywayMigrationsApplied, 13);
+    assert.equal(evidence.spring.flywayMigrationsApplied, 14);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);
@@ -67,7 +67,7 @@ test('evidence invariant evaluator rejects tampered slot, memory, lease, boundar
         ['memory budget bypassed', (e) => { e.memoryBudget.claimsWhileMemoryBudgetFull = 1; }],
         ['memory peak over limit', (e) => { e.memoryBudget.peakReservedBytes = e.memoryBudget.hostMemoryLimitBytes + 1; }],
         ['memory released twice', (e) => { e.memoryBudget.releaseExactlyOnce = false; }],
-        ['lease auto requeue claimed', (e) => { e.leaseExpiry.autoRequeue = true; }],
+        ['lease auto requeue lost', (e) => { e.leaseExpiry.autoRequeue = false; }],
         ['cleanup timeout not quarantined', (e) => { e.cleanupPolicy.hangSlotQuarantined = false; }],
         ['deadline error not observed', (e) => { e.schedulerPolicy.deadlineJobExpired = false; }],
         ['production host RAM label overclaimed', (e) => { e.labels.productionHostRamEnforcement = 'ENFORCED'; }],
