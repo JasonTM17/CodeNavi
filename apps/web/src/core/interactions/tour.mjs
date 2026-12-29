@@ -19,6 +19,15 @@ const TOURED_KEY = 'codenavi.toured';
 const POLL_MS = 400;
 const EDGE_MARGIN = 8;
 const GAP = 10;
+const NARROW_VIEWPORT_MAX = 390;
+const NARROW_OBSTRUCTION_SELECTORS = [
+    '.cn-topbar',
+    '.cn-filters',
+    '.cn-filters-primary',
+    '.cn-game-map-toolbar',
+    '.cn-runbar',
+    '.cn-author-actions',
+];
 
 const STEPS = [
     {
@@ -138,7 +147,133 @@ function clamp(v, min, max) {
     return Math.max(min, Math.min(max, v));
 }
 
-/** Place the fixed card next to the anchor, clamped inside the viewport. */
+function rectsOverlap(ax, ay, aw, ah, rect, pad = 0) {
+    return (
+        ax < rect.right + pad &&
+        ax + aw > rect.left - pad &&
+        ay < rect.bottom + pad &&
+        ay + ah > rect.top - pad
+    );
+}
+
+function overlapArea(ax, ay, aw, ah, rect) {
+    const ox = Math.max(0, Math.min(ax + aw, rect.right) - Math.max(ax, rect.left));
+    const oy = Math.max(0, Math.min(ay + ah, rect.bottom) - Math.max(ay, rect.top));
+    return ox * oy;
+}
+
+/**
+ * Pure placement solver for the onboarding tour card.
+ * On narrow viewports (<= 390px) or when `occupiedRects` are supplied, subtracts
+ * occupied topbar/filter/dock bands from the available vertical range and avoids
+ * covering both the anchor and occupied controls.
+ */
+export function computeTourPlacement(anchorRect, cardSize, viewport, occupiedRects = []) {
+    const bw = Math.max(0, Number(cardSize?.width) || 0);
+    const bh = Math.max(0, Number(cardSize?.height) || 0);
+    const vw = Math.max(0, Number(viewport?.width) || 0);
+    const vh = Math.max(0, Number(viewport?.height) || 0);
+    const obstacles = (Array.isArray(occupiedRects) ? occupiedRects : [])
+        .filter((r) => r && r.right > r.left && r.bottom > r.top)
+        .filter((r) => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw);
+
+    let safeTop = EDGE_MARGIN;
+    let safeBottom = vh - EDGE_MARGIN;
+    if (obstacles.length) {
+        const topBands = obstacles.filter((r) => r.top < vh * 0.5 && r.bottom <= vh * 0.65).sort((a, b) => a.top - b.top);
+        for (const band of topBands) {
+            if (band.top <= safeTop + GAP + 8) {
+                safeTop = Math.max(safeTop, band.bottom + GAP);
+            }
+        }
+        const bottomBands = obstacles.filter((r) => r.bottom > vh * 0.5 && r.top >= vh * 0.35).sort((a, b) => b.bottom - a.bottom);
+        for (const band of bottomBands) {
+            if (band.bottom >= safeBottom - GAP - 8) {
+                safeBottom = Math.min(safeBottom, band.top - GAP);
+            }
+        }
+        if (safeBottom - safeTop < bh) {
+            safeTop = EDGE_MARGIN;
+            safeBottom = vh - EDGE_MARGIN;
+        }
+    }
+
+    const pad = anchorRect.left + anchorRect.width / 2;
+    const candidates = anchorRect.width > vw * 0.45
+        ? [
+              ['bottom', pad - bw / 2, anchorRect.bottom + GAP],
+              ['top', pad - bw / 2, anchorRect.top - GAP - bh],
+              ['left', anchorRect.left - GAP - bw, anchorRect.top + anchorRect.height / 2 - bh / 2],
+              ['right', anchorRect.right + GAP, anchorRect.top + anchorRect.height / 2 - bh / 2],
+          ]
+        : [
+              ['right', anchorRect.right + GAP, anchorRect.top + anchorRect.height / 2 - bh / 2],
+              ['left', anchorRect.left - GAP - bw, anchorRect.top + anchorRect.height / 2 - bh / 2],
+              ['bottom', pad - bw / 2, anchorRect.bottom + GAP],
+              ['top', pad - bw / 2, anchorRect.top - GAP - bh],
+          ];
+
+    const maxX = Math.max(EDGE_MARGIN, vw - bw - EDGE_MARGIN);
+    const maxY = Math.max(safeTop, safeBottom - bh);
+    let picked = null;
+    for (const [pos, x, y] of candidates) {
+        const cx = clamp(x, EDGE_MARGIN, maxX);
+        const cy = clamp(y, safeTop, maxY);
+        const inBounds = cx >= EDGE_MARGIN && cy >= safeTop && cx + bw <= vw - EDGE_MARGIN && cy + bh <= safeBottom;
+        const hitsAnchor = rectsOverlap(cx, cy, bw, bh, anchorRect, 4);
+        const hitsObstacle = obstacles.some((obs) => rectsOverlap(cx, cy, bw, bh, obs, 2));
+        if (inBounds && !hitsAnchor && !hitsObstacle) {
+            picked = [pos, cx, cy];
+            break;
+        }
+    }
+    if (!picked) {
+        const fallbackSpots = [
+            ['bottom', clamp(pad - bw / 2, EDGE_MARGIN, maxX), clamp(anchorRect.bottom + GAP, safeTop, maxY)],
+            ['top', clamp(pad - bw / 2, EDGE_MARGIN, maxX), clamp(anchorRect.top - GAP - bh, safeTop, maxY)],
+            ['bottom', clamp(pad - bw / 2, EDGE_MARGIN, maxX), maxY],
+            ['top', clamp(pad - bw / 2, EDGE_MARGIN, maxX), safeTop],
+        ];
+        let bestScore = Infinity;
+        for (const [pos, cx, cy] of fallbackSpots) {
+            const anchorPenalty = overlapArea(cx, cy, bw, bh, anchorRect) * 10;
+            const obstaclePenalty = obstacles.reduce((sum, obs) => sum + overlapArea(cx, cy, bw, bh, obs), 0);
+            const score = anchorPenalty + obstaclePenalty;
+            if (score < bestScore) {
+                bestScore = score;
+                picked = [pos, cx, cy];
+            }
+        }
+    }
+    const [pos, x, y] = picked || ['bottom', EDGE_MARGIN, safeTop];
+    return { pos, left: Math.round(x), top: Math.round(y), safeTop: Math.round(safeTop), safeBottom: Math.round(safeBottom) };
+}
+
+function collectOccupiedRects(vw, vh) {
+    if (vw > NARROW_VIEWPORT_MAX || typeof document === 'undefined') return [];
+    const seen = new Set();
+    const rects = [];
+    for (const selector of NARROW_OBSTRUCTION_SELECTORS) {
+        for (const node of document.querySelectorAll(selector)) {
+            if (!node || seen.has(node) || node.hidden || !node.isConnected) continue;
+            seen.add(node);
+            const style = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(node) : null;
+            if (style && (style.display === 'none' || style.visibility === 'hidden')) continue;
+            const r = node.getBoundingClientRect();
+            if (!r || r.width <= 0 || r.height <= 0 || r.height >= vh * 0.5) continue;
+            if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+            rects.push({
+                left: Math.max(0, r.left),
+                top: Math.max(0, r.top),
+                right: Math.min(vw, r.right),
+                bottom: Math.min(vh, r.bottom),
+            });
+        }
+    }
+    return rects;
+}
+
+/** Place the fixed card next to the anchor, clamped inside the safe viewport. */
 function position(anchor) {
     if (!card || card.hidden) return;
     const rect = anchor.getBoundingClientRect();
@@ -146,43 +281,11 @@ function position(anchor) {
     const bh = card.offsetHeight;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const pad = rect.left + rect.width / 2;
-    const candidates = rect.width > vw * 0.45
-        ? [
-              ['bottom', pad - bw / 2, rect.bottom + GAP],
-              ['top', pad - bw / 2, rect.top - GAP - bh],
-              ['left', rect.left - GAP - bw, rect.top + rect.height / 2 - bh / 2],
-              ['right', rect.right + GAP, rect.top + rect.height / 2 - bh / 2],
-          ]
-        : [
-              ['right', rect.right + GAP, rect.top + rect.height / 2 - bh / 2],
-              ['left', rect.left - GAP - bw, rect.top + rect.height / 2 - bh / 2],
-              ['bottom', pad - bw / 2, rect.bottom + GAP],
-              ['top', pad - bw / 2, rect.top - GAP - bh],
-          ];
-    const overlapsAnchor = (x, y) =>
-        x < rect.right + 4 && x + bw > rect.left - 4 && y < rect.bottom + 4 && y + bh > rect.top - 4;
-    let picked = null;
-    for (const [pos, x, y] of candidates) {
-        const cx = clamp(x, EDGE_MARGIN, Math.max(EDGE_MARGIN, vw - bw - EDGE_MARGIN));
-        const cy = clamp(y, EDGE_MARGIN, Math.max(EDGE_MARGIN, vh - bh - EDGE_MARGIN));
-        if (cx >= EDGE_MARGIN && cy >= EDGE_MARGIN && cx + bw <= vw - EDGE_MARGIN && cy + bh <= vh - EDGE_MARGIN && !overlapsAnchor(cx, cy)) {
-            picked = [pos, cx, cy];
-            break;
-        }
-    }
-    if (!picked) {
-        // No clean side: park it at the bottom edge, clamped, away from the anchor row.
-        const cx = clamp(pad - bw / 2, EDGE_MARGIN, Math.max(EDGE_MARGIN, vw - bw - EDGE_MARGIN));
-        const cy = rect.bottom + GAP + bh <= vh - EDGE_MARGIN
-            ? clamp(rect.bottom + GAP, EDGE_MARGIN, vh - bh - EDGE_MARGIN)
-            : clamp(rect.top - GAP - bh, EDGE_MARGIN, Math.max(EDGE_MARGIN, vh - bh - EDGE_MARGIN));
-        picked = ['bottom', cx, cy];
-    }
-    const [pos, x, y] = picked;
+    const occupied = collectOccupiedRects(vw, vh);
+    const { pos, left, top } = computeTourPlacement(rect, { width: bw, height: bh }, { width: vw, height: vh }, occupied);
     card.dataset.pos = pos;
-    card.style.left = `${Math.round(x)}px`;
-    card.style.top = `${Math.round(y)}px`;
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
 }
 
 function show(step, anchor) {

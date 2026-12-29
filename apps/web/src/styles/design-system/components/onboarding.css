@@ -1,7 +1,7 @@
 /* --- onboarding tour (matte obsidian command popover) --------------------------- */
 .cn-tour-card {
     position: fixed;
-    z-index: 55; /* below modal overlays (z 60) so the palette can cover it */
+    z-index: var(--z-tour); /* strictly ascending above modal/toast per stacking token contract */
     width: min(332px, 92vw);
     background: var(--surface-hero);
     color: var(--surface-hero-ink);

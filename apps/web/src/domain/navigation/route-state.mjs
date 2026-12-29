@@ -21,6 +21,15 @@ export const SHAREABLE_CATALOG_KEYS = Object.freeze([
     'saved',
 ]);
 
+/** Filter query keys written by the game map view. */
+export const SHAREABLE_GAME_KEYS = Object.freeze(['pillar', 'q']);
+
+/** Allowed shareable query keys keyed by normalized app-relative route path. */
+export const SHAREABLE_KEYS_BY_ROUTE = Object.freeze({
+    '/': SHAREABLE_CATALOG_KEYS,
+    '/game': SHAREABLE_GAME_KEYS,
+});
+
 const INTERNAL_RETURN_EXACT = Object.freeze([
     '/',
     '/contests',

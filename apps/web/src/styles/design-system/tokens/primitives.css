@@ -74,7 +74,13 @@
     --cursor-row: 0;
     --editor-scroll: 0px;
     --app-max: 1360px;
+    /* semantic stacking scale: strictly ascending base < sticky < dropdown < drawer < modal < toast < tour */
     --z-sticky: 10;
+    --z-dropdown: 30;
+    --z-drawer: 50;
+    --z-modal: 60;
+    --z-toast: 70;
+    --z-tour: 80;
 
     /* data-viz (canvas edges, sparklines, budget bars; consumed via CSS vars) */
     --sky: #38bdf8;

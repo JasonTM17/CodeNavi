@@ -462,7 +462,7 @@
 }
 
 .cn-overlay.cn-modal-backdrop {
-    z-index: 60;
+    z-index: var(--z-modal);
     padding: clamp(16px, 4vh, 48px) var(--space-4) var(--space-4);
     overflow: auto;
     background: color-mix(in srgb, var(--bg-page) 55%, transparent);

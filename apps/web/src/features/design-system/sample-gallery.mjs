@@ -21,7 +21,7 @@ import {
     toast,
     pagination,
 } from '../../core/ui/dom.mjs';
-import { createFocusTrap, setBackgroundInert, lockBackgroundScroll } from '../../core/ui/overlay.mjs';
+import { createFocusTrap, setBackgroundInert, lockBackgroundScroll, tooltip } from '../../core/ui/overlay.mjs';
 
 export const SAMPLE_STATES = Object.freeze([
     'default',
@@ -64,7 +64,7 @@ const VI = {
     closeDialog: 'Đóng',
     showSuccess: 'Hiện toast thành công',
     showError: 'Hiện toast lỗi',
-    gapTooltip: 'Chưa có component tooltip riêng — chỉ dùng title gốc, ghi nhận là gap U7.',
+    tooltipNote: 'Component tooltip dùng role="tooltip", aria-describedby, hỗ trợ hover, focus và Esc để đóng.',
 };
 
 function section(id, title, states, children) {
@@ -303,12 +303,21 @@ export function mountDesignSystemGallery(root = document.querySelector('#ds-gall
             stateCard('loading', 'loading', verdictBadge({ lifecycle: 'running' }), 'kết quả chờ — không suy diễn phần trăm'),
             stateCard('default', 'tags + độ khó', el('div', { class: 'cn-ds-tags' }, [tags(['array', 'two-pointers']), difficulty('medium')])),
         ]),
-        section('tooltip', 'Tooltip', ['hover'], [
-            el('div', { class: 'cn-ds-card', 'data-state': 'hover', 'data-gap': 'tooltip-component-absent' }, [
-                el('span', { class: 'cn-ds-state-label', text: 'hover' }),
-                el('span', { class: 'cn-ds-tooltip', title: 'Tooltip gốc của trình duyệt', text: 'Giữ chuột để xem title' }),
-                el('p', { class: 'cn-ds-note', text: VI.gapTooltip }),
-            ]),
+        section('tooltip', 'Tooltip', ['hover', 'focus'], [
+            (() => {
+                const trigger = button('Rê chuột để xem chú giải', () => {});
+                trigger.classList.add('cn-ds-tooltip');
+                const card = stateCard('hover', 'hover', trigger, VI.tooltipNote);
+                tooltip(trigger, 'Chú giải hiển thị khi rê chuột, giữ hover được và nhấn Esc để đóng.', { portal: card });
+                return card;
+            })(),
+            (() => {
+                const trigger = button('Tab vào đây để xem chú giải', () => {});
+                trigger.classList.add('cn-ds-tooltip');
+                const card = stateCard('focus', 'focus', trigger, 'Focus bàn phím mở tooltip qua aria-describedby; Esc đóng.');
+                tooltip(trigger, 'Chú giải hỗ trợ bàn phím và trình đọc màn hình.', { placement: 'bottom', portal: card });
+                return card;
+            })(),
         ]),
     );
 

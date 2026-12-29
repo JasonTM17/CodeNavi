@@ -73,7 +73,9 @@ test('every required component family and state is present exactly once as a slo
     }
     assert.deepEqual(seenComponents, [...SAMPLE_COMPONENTS]);
     assert.deepEqual([...seenStates].sort(), [...SAMPLE_STATES].sort(), 'the union of section slots covers all 12 states');
-    assert.ok(MODULE.includes("data-gap': 'tooltip-component-absent'"), 'the missing tooltip sample is declared as a gap');
+    assert.equal(MODULE.includes('tooltip-component-absent'), false, 'tooltip gap placeholder is replaced by the real component');
+    assert.match(MODULE, /import\s*\{[^}]*\btooltip\b[^}]*\}\s*from\s*'\.\.\/\.\.\/core\/ui\/overlay\.mjs'/);
+    assert.match(MODULE, /tooltip\(trigger,/);
 });
 
 test('drawer rows use the real 3-column grid and the panel is bounded', () => {

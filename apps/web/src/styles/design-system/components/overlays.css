@@ -39,7 +39,7 @@
 .cn-overlay {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: var(--z-modal);
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -111,7 +111,7 @@
 .cn-drawer-overlay {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: var(--z-drawer);
     display: flex;
     justify-content: flex-start;
 }
@@ -246,4 +246,24 @@ html[data-skin='sketch'] .cn-app .cn-drawer-track {
 }
 html[data-skin='sketch'] .cn-app .cn-modal {
     border-radius: 3px;
+}
+
+/* --- accessible tooltip bubble (overlay.mjs tooltip()) ---------------------- */
+.cn-tooltip {
+    position: fixed;
+    z-index: var(--z-toast);
+    max-width: min(280px, calc(100vw - var(--space-4)));
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+    box-shadow: var(--shadow-2);
+    pointer-events: auto;
+    overflow-wrap: anywhere;
+}
+.cn-tooltip[hidden] {
+    display: none;
 }

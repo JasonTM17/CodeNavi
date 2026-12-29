@@ -3,6 +3,7 @@ import { icon } from '../../core/ui/icons.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { tg, gameRankLabel, gameTopicLabel, GAME_STRINGS, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
 import { buildWorldBannerSvg, gameGlyphSvg } from './world-diagrams.mjs';
+import { projectShareableQuery, SHAREABLE_GAME_KEYS } from '../../domain/navigation/route-state.mjs';
 
 function difficultyLabel(value) {
     return ['easy', 'medium', 'hard'].includes(value) ? tg(`game.difficulty.${value}`) : (value || '—');
@@ -641,23 +642,45 @@ export async function renderGameMapView(main, ctx) {
         { id: 'algorithm', label: tg('game.filter.algorithm', { count: levelCountByPillar.algorithm }) },
         { id: 'sql', label: tg('game.filter.sql', { count: levelCountByPillar.sql }) },
     ];
-    let activeMode = modeFromPillarQuery(new URLSearchParams(location.search).get('pillar')) || 'all';
-    let searchQuery = '';
+    const rawQuery = new URLSearchParams(location.search);
+    const projected = projectShareableQuery(location.search, SHAREABLE_GAME_KEYS);
+    const projectedParams = new URLSearchParams(projected.search);
+    let activeMode = modeFromPillarQuery(projectedParams.get('pillar')) || 'all';
+    let searchQuery = projectedParams.get('q') || '';
+    const canonicalParams = new URLSearchParams();
+    if (PILLAR_FOR_MODE[activeMode]) canonicalParams.set('pillar', PILLAR_FOR_MODE[activeMode]);
+    if (searchQuery.trim()) canonicalParams.set('q', searchQuery.trim());
+    const canonicalSearch = canonicalParams.toString() ? `?${canonicalParams.toString()}` : '';
+    const needsCanonicalize =
+        projected.droppedKeys.length > 0 ||
+        rawQuery.size !== projected.keys.length ||
+        canonicalSearch !== projected.search;
+    if (needsCanonicalize) {
+        const next = `${location.pathname}${canonicalSearch}${location.hash}`;
+        if (next !== `${location.pathname}${location.search}${location.hash}`) {
+            history.replaceState(history.state, '', next);
+            window.dispatchEvent(new Event('codenavi:locationchange'));
+        }
+    }
 
-    function syncPillarUrl(mode) {
-        const url = new URL(location.href);
+    function syncGameMapUrl(mode, query, { push = false } = {}) {
+        const params = new URLSearchParams();
         const pillar = PILLAR_FOR_MODE[mode];
-        if (pillar) url.searchParams.set('pillar', pillar);
-        else url.searchParams.delete('pillar');
-        const next = `${url.pathname}${url.search}${url.hash}`;
+        if (pillar) params.set('pillar', pillar);
+        const trimmed = String(query || '').trim();
+        if (trimmed) params.set('q', trimmed);
+        const safe = projectShareableQuery(params, SHAREABLE_GAME_KEYS);
+        const next = `${location.pathname}${safe.search}${location.hash}`;
         if (next === `${location.pathname}${location.search}${location.hash}`) return;
-        history.replaceState(history.state, '', next);
+        if (push) history.pushState(null, '', next);
+        else history.replaceState(history.state, '', next);
         window.dispatchEvent(new Event('codenavi:locationchange'));
     }
 
     const searchInput = el('input', {
         type: 'search',
         class: 'cn-game-search-input',
+        value: searchQuery,
         placeholder: tg('game.searchPlaceholder'),
         'aria-label': tg('game.searchLabel'),
     });
@@ -686,8 +709,9 @@ export async function renderGameMapView(main, ctx) {
         'aria-pressed': String(tab.id === activeMode),
         text: tab.label,
         onclick: () => {
+            if (activeMode === tab.id) return;
             activeMode = tab.id;
-            syncPillarUrl(activeMode);
+            syncGameMapUrl(activeMode, searchQuery, { push: true });
             applyMapFilter();
         },
     }));
@@ -723,21 +747,34 @@ export async function renderGameMapView(main, ctx) {
 
     searchInput.addEventListener('input', () => {
         searchQuery = searchInput.value;
+        syncGameMapUrl(activeMode, searchQuery, { push: false });
         applyMapFilter();
     });
     searchClearBtn.addEventListener('click', () => {
         searchQuery = '';
         searchInput.value = '';
+        syncGameMapUrl(activeMode, searchQuery, { push: false });
         applyMapFilter();
         searchInput.focus();
     });
     emptyResetBtn.addEventListener('click', () => {
+        const modeChanged = activeMode !== 'all';
         searchQuery = '';
         searchInput.value = '';
         activeMode = 'all';
-        syncPillarUrl(activeMode);
+        syncGameMapUrl(activeMode, searchQuery, { push: modeChanged });
         applyMapFilter();
     });
+
+    const onPopState = () => {
+        if (!live()) return;
+        const proj = projectShareableQuery(location.search, SHAREABLE_GAME_KEYS);
+        const params = new URLSearchParams(proj.search);
+        activeMode = modeFromPillarQuery(params.get('pillar')) || 'all';
+        searchQuery = params.get('q') || '';
+        if (searchInput.value !== searchQuery) searchInput.value = searchQuery;
+        applyMapFilter();
+    };
 
     const modeFilterBar = el('div', {
         class: 'cn-game-mode-tabs',
@@ -875,10 +912,12 @@ export async function renderGameMapView(main, ctx) {
     if (!disposed && routeActive()) {
         main.replaceChildren(node);
         applyMapFilter();
+        window.addEventListener('popstate', onPopState);
     }
     return {
         dispose() {
             disposed = true;
+            window.removeEventListener('popstate', onPopState);
         },
     };
 }

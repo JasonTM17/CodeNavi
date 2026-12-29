@@ -579,7 +579,7 @@ function classifyToken(name, rawInPrimitivesRoot, resolvedLight, hasDarkOverride
         name === '--target-touch' ||
         name === '--tool-height' ||
         name === '--app-max' ||
-        name === '--z-sticky' ||
+        /^--z-(sticky|dropdown|drawer|modal|toast|tour)$/.test(name) ||
         name === '--editor-leading' ||
         name === '--cursor-row' ||
         name === '--editor-scroll' ||
@@ -1715,17 +1715,22 @@ const COMPONENT_META = Object.freeze({
         focusRecovery: { applicable: false, target: null, selector: '.cn-verdict', ruleVi: 'Badge verdict là nhãn tĩnh không focusable; focus thuộc nút Run/Submit đã thực hiện lệnh.' },
     },
     tooltip: {
-        label: 'Tooltip (native title gap)',
-        cssSelectors: ['.cn-ds-tooltip'],
-        componentStatus: 'gap-native-title-only',
+        label: 'Tooltip',
+        cssSelectors: ['.cn-tooltip', '.cn-ds-tooltip'],
+        componentStatus: 'implemented',
         props: [
-            { name: 'title', type: 'string native attribute', required: true, source: 'gallery tooltip slot dùng title="Tooltip gốc của trình duyệt"' },
-            { name: 'data-gap', type: '"tooltip-component-absent"', required: true, source: 'sample-gallery.mjs đánh dấu khoảng trống component tooltip' },
+            { name: 'content', type: 'string', required: true, source: 'overlay.mjs tooltip(target, content, opts)' },
+            { name: 'role', type: '"tooltip"', required: true, source: 'bubble mang role="tooltip" liên kết qua aria-describedby' },
+            { name: 'placement', type: '"top"|"bottom"|"left"|"right"', required: false, source: 'tự đảo khi chạm mép viewport' },
         ],
-        events: [{ type: 'pointer:hover', detailVi: 'CSS :hover trên phần tử title gốc; native tooltip popup nằm ngoài DOM' }],
-        pending: { applicable: false, declaredState: null, domContract: 'không có', reasonVi: 'Native title không có trạng thái loading.' },
-        error: { applicable: false, declaredState: null, domContract: 'không có', reasonVi: 'Native title không có trạng thái error.' },
-        focusRecovery: { applicable: false, target: null, selector: '.cn-ds-tooltip', ruleVi: 'Slot tooltip hiện là native title trên span không focusable, chưa có custom tooltip component để kiểm focus recovery.' },
+        events: [
+            { type: 'pointer:hover', detailVi: 'pointerenter mở bubble, pointerleave đóng (hỗ trợ hover vào bubble WCAG 1.4.13)' },
+            { type: 'focus/blur', detailVi: 'focus bàn phím mở bubble và blur đóng' },
+            { type: 'key:Escape', detailVi: 'Escape đóng tooltip khi đang mở' },
+        ],
+        pending: { applicable: false, declaredState: null, domContract: 'không có', reasonVi: 'Tooltip hiển thị mô tả tĩnh, không có trạng thái loading.' },
+        error: { applicable: false, declaredState: null, domContract: 'không có', reasonVi: 'Tooltip hiển thị mô tả tĩnh, không có trạng thái error.' },
+        focusRecovery: { applicable: true, target: 'trigger', selector: '.cn-ds-tooltip', ruleVi: 'Escape chỉ ẩn bubble .cn-tooltip; focus vẫn nằm nguyên trên trigger có aria-describedby.' },
     },
 });
 
@@ -1782,7 +1787,8 @@ const REPRO_SPECS = Object.freeze({
     'panel:long-data': { op: 'render-only', expected: { selectorCountAtLeast: { selector: '.cn-drawer-panel .cn-drawer-item', min: 14 } } },
     'verdict:default': { op: 'render-only', expected: { selectorTextsEqualSet: { selector: '.cn-verdict', values: ['AC', 'WA', 'CE', 'TLE', 'MLE', 'RE', 'SE'] } } },
     'verdict:loading': { op: 'render-only', expected: { classPresent: 'is-pending', textNotContains: '%' } },
-    'tooltip:hover': { op: 'hover', selector: '.cn-ds-tooltip', expected: { pseudo: ':hover', attrNonEmpty: 'title', attrEquals: { 'data-gap': 'tooltip-component-absent' } } },
+    'tooltip:hover': { op: 'hover', selector: '.cn-ds-tooltip', expected: { pseudo: ':hover', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]', min: 1 } } },
+    'tooltip:focus': { op: 'tab-to', selector: '.cn-ds-tooltip', expected: { activeElementMatches: true, pseudo: ':focus-visible', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]', min: 1 } } },
 });
 
 /** Component contract table built from real gallery state declarations. */

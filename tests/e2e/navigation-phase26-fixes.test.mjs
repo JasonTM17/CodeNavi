@@ -172,6 +172,33 @@ test('game map honors ?pillar= and restores pillar filter on Back from a level',
         assert.equal(afterBack.search, '?pillar=sql');
         assert.equal(afterBack.active, 'sql');
         assert.equal(afterBack.visible, 2);
+
+        // Going Back again pops the pushState entry from clicking the SQL tab back to /codenavi/game.
+        await page.goBack();
+        await waitGameMapReady(page);
+        const backToAll = await page.evaluate(() => ({
+            search: location.search,
+            active: document.querySelector('[data-mode-filter][aria-pressed="true"]')?.dataset.modeFilter,
+        }));
+        assert.equal(backToAll.search, '');
+        assert.equal(backToAll.active, 'all');
+
+        // Junk/duplicate query params are stripped on /codenavi/game while ?q= syncs with the search input.
+        await page.goto(`${info.origin}/codenavi/game?pillar=sql&q=window&junk=drop&token=secret&q=dup`);
+        await waitGameMapReady(page);
+        await page.waitForFunction(() => location.search === '?pillar=sql&q=window');
+        const qSnap = await page.evaluate(() => ({
+            search: location.search,
+            active: document.querySelector('[data-mode-filter][aria-pressed="true"]')?.dataset.modeFilter,
+            inputValue: document.querySelector('.cn-game-search-input')?.value,
+        }));
+        assert.deepEqual(qSnap, { search: '?pillar=sql&q=window', active: 'sql', inputValue: 'window' });
+
+        await page.fill('.cn-game-search-input', 'cohort');
+        await page.waitForFunction(() => location.search === '?pillar=sql&q=cohort');
+        await page.reload();
+        await waitGameMapReady(page);
+        assert.equal(await page.inputValue('.cn-game-search-input'), 'cohort');
     } finally {
         await context.close();
     }

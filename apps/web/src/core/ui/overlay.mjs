@@ -228,3 +228,159 @@ export function lockBackgroundScroll(body = null) {
         },
     };
 }
+
+let tooltipSeq = 0;
+
+function appendDescribedBy(node, id) {
+    if (!node || typeof node.getAttribute !== 'function' || typeof node.setAttribute !== 'function') return () => {};
+    const prev = node.getAttribute('aria-describedby');
+    const tokens = prev ? prev.split(/\s+/).filter(Boolean) : [];
+    if (!tokens.includes(id)) {
+        tokens.push(id);
+        node.setAttribute('aria-describedby', tokens.join(' '));
+    }
+    return () => {
+        const current = node.getAttribute('aria-describedby');
+        if (!current) return;
+        const nextTokens = current.split(/\s+/).filter((tok) => tok && tok !== id);
+        if (nextTokens.length) node.setAttribute('aria-describedby', nextTokens.join(' '));
+        else if (typeof node.removeAttribute === 'function') node.removeAttribute('aria-describedby');
+    };
+}
+
+function positionTooltip(target, tip, placement) {
+    const view = target?.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    if (!view || typeof target?.getBoundingClientRect !== 'function' || typeof tip?.getBoundingClientRect !== 'function') {
+        return;
+    }
+    const vw = Number(view.innerWidth) || 0;
+    const vh = Number(view.innerHeight) || 0;
+    if (vw <= 0 || vh <= 0) return;
+    const edge = 8;
+    const gap = 8;
+    const tr = target.getBoundingClientRect();
+    const br = tip.getBoundingClientRect();
+    const bw = br.width || tip.offsetWidth || 0;
+    const bh = br.height || tip.offsetHeight || 0;
+    const centerX = tr.left + tr.width / 2 - bw / 2;
+    const centerY = tr.top + tr.height / 2 - bh / 2;
+    const coords = {
+        top: [centerX, tr.top - bh - gap],
+        bottom: [centerX, tr.bottom + gap],
+        left: [tr.left - bw - gap, centerY],
+        right: [tr.right + gap, centerY],
+    };
+    const [rawX, rawY] = coords[placement] || coords.top;
+    let resolvedPlacement = Object.hasOwn(coords, placement) ? placement : 'top';
+    let x = rawX;
+    let y = rawY;
+    if (resolvedPlacement === 'top' && y < edge && tr.bottom + gap + bh <= vh - edge) {
+        resolvedPlacement = 'bottom';
+        y = tr.bottom + gap;
+    } else if (resolvedPlacement === 'bottom' && y + bh > vh - edge && tr.top - gap - bh >= edge) {
+        resolvedPlacement = 'top';
+        y = tr.top - bh - gap;
+    }
+    x = Math.max(edge, Math.min(Math.max(edge, vw - bw - edge), x));
+    y = Math.max(edge, Math.min(Math.max(edge, vh - bh - edge), y));
+    if (tip.dataset) tip.dataset.placement = resolvedPlacement;
+    if (tip.style) {
+        tip.style.left = `${Math.round(x)}px`;
+        tip.style.top = `${Math.round(y)}px`;
+    }
+}
+
+/**
+ * Attach an accessible tooltip bubble (`role="tooltip"`) to `target`.
+ * Supports pointer hover, keyboard focus, hoverability over the bubble, and
+ * Escape dismissal while keeping `aria-describedby` linked to the tooltip id.
+ * Call `dispose()` to tear down listeners, ARIA linkage, and DOM node.
+ */
+export function tooltip(target, content, { placement = 'top', id = null, portal = null } = {}) {
+    if (!target) throw new Error('tooltip target element is required');
+    const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    if (!doc || typeof doc.createElement !== 'function') throw new Error('tooltip requires a document');
+    tooltipSeq += 1;
+    const tipId = id || `cn-tooltip-${tooltipSeq}`;
+    const tip = doc.createElement('span');
+    tip.className = 'cn-tooltip';
+    tip.id = tipId;
+    tip.setAttribute('role', 'tooltip');
+    tip.setAttribute('data-placement', placement);
+    tip.textContent = String(content ?? '');
+    tip.hidden = true;
+
+    const host =
+        portal ||
+        target.parentNode ||
+        (typeof doc.querySelector === 'function' ? doc.querySelector('#cn-overlay-root') : null) ||
+        doc.body;
+    host?.append?.(tip);
+
+    const unlinkDescribedBy = appendDescribedBy(target, tipId);
+    let open = false;
+    let disposed = false;
+
+    const onEscape = (event) => {
+        if (!open || event?.key !== 'Escape') return;
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        hide();
+    };
+
+    const show = () => {
+        if (disposed || open) return;
+        open = true;
+        tip.hidden = false;
+        positionTooltip(target, tip, placement);
+        doc.addEventListener?.('keydown', onEscape, true);
+    };
+
+    const hide = () => {
+        if (!open) return;
+        open = false;
+        tip.hidden = true;
+        doc.removeEventListener?.('keydown', onEscape, true);
+    };
+
+    const onTargetEnter = () => show();
+    const onTargetLeave = (event) => {
+        if (event?.relatedTarget === tip) return;
+        hide();
+    };
+    const onTipLeave = (event) => {
+        if (event?.relatedTarget === target) return;
+        if (doc.activeElement === target) return;
+        hide();
+    };
+    const onFocus = () => show();
+    const onBlur = () => hide();
+
+    target.addEventListener?.('pointerenter', onTargetEnter);
+    target.addEventListener?.('pointerleave', onTargetLeave);
+    target.addEventListener?.('focus', onFocus);
+    target.addEventListener?.('blur', onBlur);
+    tip.addEventListener?.('pointerenter', onTargetEnter);
+    tip.addEventListener?.('pointerleave', onTipLeave);
+
+    return {
+        tip,
+        id: tipId,
+        show,
+        hide,
+        isOpen: () => open,
+        dispose() {
+            if (disposed) return;
+            hide();
+            disposed = true;
+            unlinkDescribedBy();
+            target.removeEventListener?.('pointerenter', onTargetEnter);
+            target.removeEventListener?.('pointerleave', onTargetLeave);
+            target.removeEventListener?.('focus', onFocus);
+            target.removeEventListener?.('blur', onBlur);
+            tip.removeEventListener?.('pointerenter', onTargetEnter);
+            tip.removeEventListener?.('pointerleave', onTipLeave);
+            tip.remove?.();
+        },
+    };
+}
