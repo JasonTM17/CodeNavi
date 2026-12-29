@@ -128,11 +128,10 @@ services:
       dockerfile: infra/docker/sandbox/Dockerfile.sandbox
       args: {NODE_IMAGE: "${NODE_IMAGE}"}
     privileged: true
-    cgroup: host
-    volumes: ["/sys/fs/cgroup:/sys/fs/cgroup:rw"]
+    cgroup: private
     networks: [control]
     healthcheck:
-      test: [CMD, curl, --fail, --silent, --show-error, http://127.0.0.1:5050/version]
+      test: [CMD, /usr/bin/node, /sandbox/healthcheck.mjs]
       interval: 10s
       timeout: 5s
       retries: 12

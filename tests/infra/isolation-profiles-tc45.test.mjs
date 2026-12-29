@@ -191,9 +191,17 @@ test('TC-45 real compose.yaml baseline sandbox and sql-worker services are REFUS
     const sandbox = readComposeServiceBlock(composeText, 'sandbox');
     const sqlWorker = readComposeServiceBlock(composeText, 'sql-worker');
 
-    assert.equal(sandbox.privileged, true);
-    assert.equal(sandbox.cgroup, 'host');
-    const sRes = evaluateComposeSandboxService(sandbox);
+    const pg = readFileSync(resolve(root, 'infra/docker/compose.postgres.yaml'), 'utf8');
+    for (const service of [sandbox, readComposeServiceBlock(pg, 'sandbox')]) {
+        assert.equal(service.cgroup, 'private');
+        assert.ok(service.volumes.every(v => !v.includes('/sys/fs/cgroup')));
+        const current = evaluateComposeSandboxService(service);
+        assert.equal(current.admitted, false);
+        assert.ok(current.reasons.includes('compose-privileged-true'));
+    }
+    const sRes = evaluateComposeSandboxService({
+        ...sandbox, cgroup: 'host', volumes: ['/sys/fs/cgroup:/sys/fs/cgroup:rw'],
+    });
     assert.equal(sRes.admitted, false);
     assert.ok(sRes.reasons.includes('compose-privileged-true'));
     assert.ok(sRes.reasons.includes('compose-cgroup-host'));
