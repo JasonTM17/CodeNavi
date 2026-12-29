@@ -75,6 +75,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Legacy transition: retained only for apps/api compatibility until apps/api retires in favor of apps/server + PG17.
   mongo:
     name: Mongo integration
     runs-on: ubuntu-24.04
@@ -302,3 +303,20 @@ jobs:
             apps/server/**/build/test-results/**
           if-no-files-found: warn
           retention-days: 14
+
+  spring-pg17:
+    name: Spring Boot PG17 test, architecture, contract, integration and bootJar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '24'
+      - name: Run Spring Boot PG17 suite and bootJar
+        run: cd apps/server && ./gradlew --no-daemon --max-workers=2 test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar
