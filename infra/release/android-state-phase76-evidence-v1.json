@@ -407,7 +407,7 @@
     },
     "sourceLineCounts": {
       "ApiClient": 31,
-      "Daos": 61,
+      "Daos": 67,
       "Entities": 46,
       "FakeApiClient": 143,
       "Migrations": 44,
@@ -435,10 +435,10 @@
     },
     "stringsParity": {
       "exactKeyParity": true,
-      "localeParityTestAsserts15Keys": true,
+      "localeParityTestAsserts15Keys": false,
       "placeholderParity": true,
-      "valuesEnKeyCount": 15,
-      "valuesKeyCount": 15,
+      "valuesEnKeyCount": 46,
+      "valuesKeyCount": 46,
       "workspaceKeyCount": 6,
       "workspaceKeysParity": true
     },
@@ -467,7 +467,7 @@
     },
     "wiring": {
       "appContainerExposesDraftStore": true,
-      "appContainerExposesWorkspaceViewModelFactory": false,
+      "appContainerExposesWorkspaceViewModelFactory": true,
       "lifecycleRuntimeComposeDependencyPresent": true,
       "navHostStatus": "NOT_IMPLEMENTED_PHASE_12",
       "workspaceScreenWiredInMainActivity": false

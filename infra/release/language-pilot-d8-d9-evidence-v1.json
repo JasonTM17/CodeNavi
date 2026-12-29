@@ -172,6 +172,7 @@
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
@@ -206,11 +207,12 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 100,
+          "fixtureApiCallSites": 102,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
@@ -253,7 +255,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 148,
+          "fixtureMentionOccurrences": 150,
           "group": "authoring",
           "serviceExposedProperties": [
             "publications",
@@ -284,6 +286,7 @@
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
@@ -310,7 +313,7 @@
             "tests/e2e/navigation-phase26-fixes.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 40,
+          "fixtureApiCallSites": 41,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/authoring-audit-phase41-audit.mjs",
@@ -318,6 +321,7 @@
             "infra/release/contest-ranking-phase40-audit.mjs",
             "infra/release/contest-simulation-phase06-audit.mjs",
             "infra/release/design-tokens-phase27-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
@@ -327,6 +331,7 @@
             "infra/release/security-phase02-audit.mjs",
             "infra/release/sql-comparison-62-63-audit.mjs",
             "infra/release/sql-pedagogy-audit.mjs",
+            "infra/release/sql-sysdesign-live-phase52-audit.mjs",
             "infra/release/system-curriculum-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
@@ -374,7 +379,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 105,
+          "fixtureMentionOccurrences": 108,
           "group": "catalog",
           "serviceExposedProperties": [
             "bookmarks",
@@ -547,7 +552,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 45,
+          "fixtureApiCallSites": 46,
           "fixtureMentionFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/security-phase02-audit.mjs",
@@ -563,7 +568,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureMentionOccurrences": 73,
+          "fixtureMentionOccurrences": 74,
           "group": "identity",
           "serviceExposedProperties": []
         },
@@ -605,6 +610,7 @@
           "fixtureApiCallSites": 19,
           "fixtureMentionFiles": [
             "infra/docker/app/dispatcher-health.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
@@ -627,10 +633,11 @@
             "tests/api/session-revocation-tc02.integration.ts",
             "tests/api/submission-authorization.test.ts",
             "tests/api/worker-fault.integration.ts",
+            "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 56,
+          "fixtureMentionOccurrences": 60,
           "group": "judging",
           "serviceExposedProperties": [
             "capabilityRegistrations",
@@ -745,6 +752,7 @@
             "infra/release/contest-simulation-phase06-audit.mjs",
             "infra/release/data-ownership-reidentity-audit.mjs",
             "infra/release/game-progress-phase39-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
@@ -788,12 +796,13 @@
             "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
             "tests/infra/admission-idempotency-phase03.test.mjs",
+            "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/language-pilot-d8-d9.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs",
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 272,
+          "fixtureMentionOccurrences": 284,
           "group": "submission",
           "serviceExposedProperties": [
             "admissionLocks",
@@ -807,12 +816,12 @@
         {
           "collection": "codenavi.ratelimits",
           "file": "apps/api/src/app.ts",
-          "line": 207
+          "line": 225
         },
         {
           "collection": "codenavi.ratelimits",
           "file": "apps/api/src/app.ts",
-          "line": 210
+          "line": 228
         }
       ],
       "method": "static scan of clean tree .ts/.cjs/.mjs (skips .git, plans/, node_modules); runtime=apps/api/src non-test; fixture=tests+infra+packages code",
@@ -899,13 +908,15 @@
           "fixtureApiCallFiles": [],
           "fixtureApiCallSites": 0,
           "fixtureMentionFiles": [
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
             "tests/api/degradation.test.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/lifecycle.integration.ts",
-            "tests/api/submission-idempotency.test.ts"
+            "tests/api/submission-idempotency.test.ts",
+            "tests/infra/judge-live-phase04.test.mjs"
           ],
-          "fixtureMentionOccurrences": 6,
+          "fixtureMentionOccurrences": 10,
           "group": "submission",
           "infrastructure": false,
           "owner": "submission",
@@ -1155,7 +1166,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureApiCallSites": 24,
+          "fixtureApiCallSites": 25,
           "fixtureMentionFiles": [
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/security-phase02-audit.mjs",
@@ -1168,7 +1179,7 @@
             "tests/api/session-csrf.test.ts",
             "tests/api/session-revocation-tc02.integration.ts"
           ],
-          "fixtureMentionOccurrences": 30,
+          "fixtureMentionOccurrences": 31,
           "group": "identity",
           "infrastructure": false,
           "owner": "identity",
@@ -1411,6 +1422,7 @@
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/game-progress-phase39-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/security-phase02-audit.mjs",
@@ -1433,9 +1445,10 @@
             "tests/api/submission-authorization.test.ts",
             "tests/api/submission-idempotency.test.ts",
             "tests/api/worker-fault.integration.ts",
-            "tests/infra/admission-idempotency-phase03.test.mjs"
+            "tests/infra/admission-idempotency-phase03.test.mjs",
+            "tests/infra/judge-live-phase04.test.mjs"
           ],
-          "fixtureMentionOccurrences": 59,
+          "fixtureMentionOccurrences": 63,
           "group": "submission",
           "infrastructure": false,
           "owner": "submission",
@@ -1458,6 +1471,7 @@
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
@@ -1484,11 +1498,12 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 42,
+          "fixtureApiCallSites": 43,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
@@ -1524,7 +1539,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 64,
+          "fixtureMentionOccurrences": 65,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -1581,6 +1596,7 @@
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
             "infra/release/navigation-phase26-audit.mjs",
@@ -1615,11 +1631,12 @@
             "tests/api/untrusted-content.test.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureApiCallSites": 58,
+          "fixtureApiCallSites": 59,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
@@ -1662,7 +1679,7 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/contest-browser.mjs"
           ],
-          "fixtureMentionOccurrences": 84,
+          "fixtureMentionOccurrences": 85,
           "group": "authoring",
           "infrastructure": false,
           "owner": "authoring",
@@ -1725,6 +1742,7 @@
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/browser-journey-trace-audit.mjs",
             "infra/release/contest-ranking-phase40-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/learning-race-phase06-audit.mjs",
@@ -1751,7 +1769,7 @@
             "tests/e2e/navigation-phase26-fixes.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
-          "fixtureApiCallSites": 39,
+          "fixtureApiCallSites": 40,
           "fixtureMentionFiles": [
             "infra/release/admission-idempotency-phase03-audit.mjs",
             "infra/release/authoring-audit-phase41-audit.mjs",
@@ -1759,6 +1777,7 @@
             "infra/release/contest-ranking-phase40-audit.mjs",
             "infra/release/contest-simulation-phase06-audit.mjs",
             "infra/release/design-tokens-phase27-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
@@ -1768,6 +1787,7 @@
             "infra/release/security-phase02-audit.mjs",
             "infra/release/sql-comparison-62-63-audit.mjs",
             "infra/release/sql-pedagogy-audit.mjs",
+            "infra/release/sql-sysdesign-live-phase52-audit.mjs",
             "infra/release/system-curriculum-audit.mjs",
             "infra/release/tutor-ops-phase93-audit.mjs",
             "infra/release/tutor-tc100-cross-audit.mjs",
@@ -1814,7 +1834,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 98,
+          "fixtureMentionOccurrences": 101,
           "group": "catalog",
           "infrastructure": false,
           "owner": "catalog",
@@ -1932,6 +1952,7 @@
             "infra/release/contest-simulation-phase06-audit.mjs",
             "infra/release/data-ownership-reidentity-audit.mjs",
             "infra/release/game-progress-phase39-audit.mjs",
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-d8-d9-audit.mjs",
             "infra/release/language-pilot-d8d-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
@@ -1974,12 +1995,13 @@
             "tests/api/worker-fault.integration.ts",
             "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
+            "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/language-pilot-d8-d9.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs",
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 180,
+          "fixtureMentionOccurrences": 184,
           "group": "submission",
           "infrastructure": false,
           "owner": "submission",
@@ -2024,6 +2046,7 @@
           ],
           "fixtureApiCallSites": 16,
           "fixtureMentionFiles": [
+            "infra/release/judge-live-phase04-audit.mjs",
             "infra/release/language-pilot-retry-phase03-audit.mjs",
             "infra/release/security-phase02-audit.mjs",
             "infra/scripts/gates/boundaries.mjs",
@@ -2045,10 +2068,11 @@
             "tests/api/session-revocation-tc02.integration.ts",
             "tests/api/submission-authorization.test.ts",
             "tests/api/worker-fault.integration.ts",
+            "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/reconcile-data.test.mjs",
             "tests/infra/service-boundaries.test.mjs"
           ],
-          "fixtureMentionOccurrences": 49,
+          "fixtureMentionOccurrences": 53,
           "group": "judging",
           "infrastructure": false,
           "owner": "judging",
@@ -2062,9 +2086,9 @@
       "totals": {
         "businessCollections": 24,
         "contextOpenSites": 24,
-        "fixtureApiCallSites": 491,
-        "fixtureFilesScanned": 391,
-        "fixtureMentionOccurrences": 833,
+        "fixtureApiCallSites": 495,
+        "fixtureFilesScanned": 447,
+        "fixtureMentionOccurrences": 855,
         "fixtureOnlyCollections": 6,
         "groups": 9,
         "infrastructureCollections": 1,

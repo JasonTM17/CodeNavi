@@ -832,17 +832,17 @@
   "sourceAudit": {
     "ci": {
       "allCheckoutsPersistCredentialsFalse": true,
-      "checkoutUsesCount": 9,
+      "checkoutUsesCount": 10,
       "deployJobPresent": false,
       "environmentBlockPresent": false,
       "leastPrivilegeNoSecrets": true,
       "noDeployWorkflow": true,
       "permissionsContentsRead": true,
-      "persistCredentialsFalseCount": 9,
-      "pinnedUsesReferenceCount": 29,
+      "persistCredentialsFalseCount": 10,
+      "pinnedUsesReferenceCount": 31,
       "secretReferenceCount": 0,
       "unpinnedUsesReferenceCount": 0,
-      "usesReferenceCount": 29,
+      "usesReferenceCount": 31,
       "writePermissionPresent": false
     },
     "compose": {
@@ -860,8 +860,8 @@
         "sandbox"
       ],
       "sandboxHasJudgeProfile": true,
-      "sandboxHostCgroup": true,
-      "sandboxMountsHostCgroup": true,
+      "sandboxHostCgroup": false,
+      "sandboxMountsHostCgroup": false,
       "sandboxPrivileged": true,
       "serviceNames": [
         "dispatcher",
@@ -881,7 +881,7 @@
     },
     "imageLock": {
       "allDigestPinned": true,
-      "imageCount": 7
+      "imageCount": 8
     },
     "nodeLock": {
       "allResolvedHaveIntegrity": true,

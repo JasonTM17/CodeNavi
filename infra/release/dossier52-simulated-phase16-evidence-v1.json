@@ -226,7 +226,7 @@
     "orchestratorReceiptsAccepted": 816
   },
   "tc52KeySet": {
-    "baseKeySetDigest": "sha256:b9f3a71e9a0404367564b1d897eb12381c48db83942d8d93080ec29f43ccf183",
+    "baseKeySetDigest": "sha256:f2c27d4766966beaea45c395a1abe403b73fbcf4fe102fb7277f14535912eead",
     "basePillarPairs": {
       "algorithms": 128,
       "designPatterns": 60,
