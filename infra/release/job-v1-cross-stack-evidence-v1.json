@@ -1,0 +1,60 @@
+{
+  "cleanup": {
+    "containerRemoved": true,
+    "leftoverContainersPrefix": 0,
+    "springProcessStopped": true,
+    "tempDirectoryCleaned": true
+  },
+  "dossier52": {
+    "revokeDisqualified": true,
+    "roleInsertAttestAllowed": false,
+    "roleSelectAttestAllowed": true,
+    "selfAttestRejected401": true,
+    "skippedDisqualified": true,
+    "swapDetected": true
+  },
+  "goClient": {
+    "acFirstAccepted": true,
+    "acReplayIdempotent": true,
+    "conflictRejected409": true,
+    "dbAcVerdict": "AC",
+    "dbSeInfraCode": "SANDBOX_TIMEOUT",
+    "schemaVersion": "job-v1",
+    "seInfraAccepted": true
+  },
+  "invariantsOK": true,
+  "labels": {
+    "ciGitHubActions": "NOT_RUN_CI",
+    "crossStackScope": "real-local-spring-pg17-go-python-loopback-http",
+    "dossier52StorageAndAttestation": "VERIFIED_LIVE_PG17_HTTP",
+    "g6Certification": "NOT_RUN",
+    "goSpringClientJobV1": "VERIFIED_LIVE_HTTP",
+    "humanStudy": "NOT_RUN_HUMAN_STUDY",
+    "linuxGoJudgeSandbox": "NOT_RUN_EXTERNAL_SANDBOX",
+    "patroniHAAndStaging": "NOT_RUN",
+    "pythonSqlBridgeJobV1": "VERIFIED_LIVE_HTTP",
+    "realAndroidDeviceSync": "NOT_RUN",
+    "requeueSchedulerDaemon": "VERIFIED_LIVE_JVM_DAEMON"
+  },
+  "pythonClient": {
+    "acFirstAccepted": true,
+    "acReplayIdempotent": true,
+    "canaryLeaked": false,
+    "conflictRejected409": true,
+    "dbAcVerdict": "AC",
+    "dbSeInfraCode": "SQL_WORKER_UNAVAILABLE",
+    "heartbeatOk": true,
+    "seCrashAccepted": true
+  },
+  "scheduler": {
+    "exhaustedDeadLetteredFinishedSe": true,
+    "exhaustedInfraCode": "WORKER_LEASE_EXHAUSTED",
+    "retryRequeuedAutomatically": true
+  },
+  "schemaVersion": "job-v1-cross-stack-evidence-v1",
+  "spring": {
+    "flywayMigrationsApplied": 14,
+    "portNotForbidden8888": true,
+    "requeueSchedulerEnabled": true
+  }
+}
