@@ -544,12 +544,12 @@ try {
         await snapshot(catalog, '1440-catalog-light');
 
         await catalog.getByRole('combobox', { name: 'Dạng bài', exact: true }).selectOption('sql_query');
-        await catalog.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await catalog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await catalog.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
         await catalog.locator('.cn-table tbody tr[data-mode="sql_query"]').first().waitFor();
 
         await catalog.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('missing-e2e-title');
-        await catalog.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await catalog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await catalog.getByRole('heading', { name: 'Chưa có bài phù hợp' }).waitFor();
         await catalog.close();
     });
@@ -603,13 +603,13 @@ try {
 
         // Search is computed from the shared snapshot (multi-field, no refetch).
         await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('Tìm ngưỡng đầu tiên');
-        await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await page.waitForFunction(() => {
             const rows = [...document.querySelectorAll('.cn-table tbody tr')];
             return rows.length === 1 && rows[0].getAttribute('data-problem-id') === '8';
         });
         await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('');
-        await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+        await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await page.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
 
         // Sort toggles aria-sort and row order without a network round-trip.
@@ -2652,11 +2652,11 @@ try {
         try {
             const tabs = page.locator('.cn-left-tabs [data-left-tab]');
             await tabs.first().waitFor();
-            assert.equal(await tabs.count(), 4);
+            assert.equal(await tabs.count(), 3, 'Algorithm problem #8 hides the Architecture / UML tab');
             const problem = page.locator('button[data-left-tab="problem"]');
-            const arch = page.locator('button[data-left-tab="arch"]');
             const editorial = page.locator('button[data-left-tab="editorial"]');
             const history = page.locator('button[data-left-tab="history"]');
+            assert.equal(await page.locator('button[data-left-tab="arch"]').count(), 0);
             assert.equal(await page.locator('.cn-left-tabs').getAttribute('role'), 'tablist');
             assert.ok(await page.locator('.cn-left-tabs').getAttribute('aria-label'), 'left tablist has an accessible name');
             assert.equal(await problem.getAttribute('aria-selected'), 'true');
@@ -2667,9 +2667,9 @@ try {
             assert.equal(await page.locator('#cn-left-panel-problem').getAttribute('aria-labelledby'), 'cn-left-tab-problem');
             await problem.focus();
             await page.keyboard.press('ArrowRight');
-            assert.equal(await arch.getAttribute('aria-selected'), 'true', 'ArrowRight moves to the next left tab');
-            assert.equal(await page.locator('#cn-left-panel-arch').getAttribute('role'), 'tabpanel');
-            assert.equal(await page.locator('#cn-left-panel-arch').getAttribute('aria-labelledby'), 'cn-left-tab-arch');
+            assert.equal(await editorial.getAttribute('aria-selected'), 'true', 'ArrowRight skips hidden arch tab and moves to editorial');
+            assert.equal(await page.locator('#cn-left-panel-editorial').getAttribute('role'), 'tabpanel');
+            assert.equal(await page.locator('#cn-left-panel-editorial').getAttribute('aria-labelledby'), 'cn-left-tab-editorial');
             await page.keyboard.press('Home');
             assert.equal(await problem.getAttribute('aria-selected'), 'true');
             await editorial.click();
@@ -2689,6 +2689,23 @@ try {
             await page.locator('#cn-left-panel-problem .cn-markdown:visible').waitFor();
             await noOverflow(page);
             await page.close();
+
+            const archPage = await openPage(desktop, '/problems/62');
+            try {
+                const archTabs = archPage.locator('.cn-left-tabs [data-left-tab]');
+                await archTabs.first().waitFor();
+                assert.equal(await archTabs.count(), 4, 'Design Pattern problem #62 shows the Architecture / UML tab');
+                const archProblem = archPage.locator('button[data-left-tab="problem"]');
+                const arch = archPage.locator('button[data-left-tab="arch"]');
+                await archProblem.focus();
+                await archPage.keyboard.press('ArrowRight');
+                assert.equal(await arch.getAttribute('aria-selected'), 'true', 'ArrowRight moves to arch tab on #62');
+                assert.equal(await archPage.locator('#cn-left-panel-arch').getAttribute('role'), 'tabpanel');
+                assert.equal(await archPage.locator('#cn-left-panel-arch').getAttribute('aria-labelledby'), 'cn-left-tab-arch');
+                await noOverflow(archPage);
+            } finally {
+                await archPage.close().catch(() => {});
+            }
         } finally {
             state.historyMockMode = false;
             await page.close().catch(() => {});
