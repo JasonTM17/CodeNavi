@@ -1,5 +1,6 @@
 package vn.codenavi.app.worker
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController
 import vn.codenavi.judging.api.ClaimedTask
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
+import vn.codenavi.judging.api.JobV1EnvelopeAdapter
+import vn.codenavi.judging.api.JobV1ValidationResult
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.judging.api.WorkerHeartbeatCommand
 import vn.codenavi.platform.domain.CryptoDigest
@@ -83,6 +86,7 @@ class InternalJudgingWorkerController(
     private val judgingApi: JudgingApi,
     private val clock: Clock,
     private val localJudge: ObjectProvider<LocalJudgeWorkflow>,
+    private val objectMapper: ObjectMapper,
     @Value("\${codenavi.worker-token:dev-worker-token-change-me}")
     private val expectedToken: String,
 ) {
@@ -194,6 +198,74 @@ class InternalJudgingWorkerController(
         return ResponseEntity.ok(
             mapOf("requeued" to summary.requeued, "deadLettered" to summary.deadLettered),
         )
+    }
+
+    @PostMapping("/v1/claim")
+    fun claimV1(request: HttpServletRequest, @RequestBody body: ClaimRequest): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val claimed: ClaimedTask? = judgingApi.claimNextTask(
+            workerId = body.workerId,
+            capabilityKey = body.capabilityKey,
+            executorVersion = body.executorVersion,
+            runtimeDigest = body.runtimeDigest,
+            maxAllowedPriority = body.maxAllowedPriority,
+            leaseTtlSeconds = body.leaseTtlSeconds,
+            now = clock.instant(),
+        )
+        if (claimed == null) return ResponseEntity.noContent().build()
+        val envelope = when (val res = JobV1EnvelopeAdapter.toJobEnvelopeV1(claimed)) {
+            is JobV1ValidationResult.Ok -> res.value
+            is JobV1ValidationResult.Err -> return error(request, HttpStatus.CONFLICT, res.code)
+        }
+        return ResponseEntity.ok(JobV1WireCodec.encodeJob(objectMapper, envelope))
+    }
+
+    @PostMapping("/v1/result")
+    fun resultV1(request: HttpServletRequest, @RequestBody rawBody: String): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val resultEnvelope = when (val parsed = JobV1WireCodec.decodeAndValidateResult(objectMapper, rawBody)) {
+            is JobV1ValidationResult.Ok -> parsed.value
+            is JobV1ValidationResult.Err -> {
+                val status = if (parsed.code == JobV1EnvelopeAdapter.ERR_PAYLOAD_TOO_LARGE) {
+                    HttpStatus.PAYLOAD_TOO_LARGE
+                } else {
+                    HttpStatus.BAD_REQUEST
+                }
+                return error(request, status, parsed.code)
+            }
+        }
+        val decodedAttempt = JobV1EnvelopeAdapter.decodeAttemptId(resultEnvelope.attemptId)
+            ?: return error(request, HttpStatus.BAD_REQUEST, JobV1EnvelopeAdapter.ERR_INVALID_FIELD)
+        val taskStatus = judgingApi.findTaskStatus(decodedAttempt.taskId)
+            ?: return error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
+        val rawRev = taskStatus.jobPayload["revisionId"] as? String
+            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
+        val revisionId = runCatching { UUID.fromString(rawRev) }.getOrNull()
+            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
+        val headerKey = request.getHeader("Idempotency-Key")?.trim()?.takeIf { it.isNotEmpty() }
+        if (headerKey != null && headerKey.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY")
+        }
+        val cmd = when (
+            val mapped = JobV1EnvelopeAdapter.toFinalizeCommand(
+                result = resultEnvelope,
+                revisionId = revisionId,
+                now = clock.instant(),
+                idempotencyKeyOverride = headerKey,
+            )
+        ) {
+            is JobV1ValidationResult.Ok -> mapped.value
+            is JobV1ValidationResult.Err -> return error(request, HttpStatus.BAD_REQUEST, mapped.code)
+        }
+        val outcome = judgingApi.finalizeTaskResult(cmd)
+        return when (outcome) {
+            FinalizeOutcome.ACCEPTED -> ResponseEntity.ok(mapOf("outcome" to "ACCEPTED", "idempotentReplay" to false))
+            FinalizeOutcome.IDEMPOTENT_REPLAY ->
+                ResponseEntity.ok(mapOf("outcome" to "ACCEPTED", "idempotentReplay" to true))
+            FinalizeOutcome.RESULT_CONFLICT -> error(request, HttpStatus.CONFLICT, "RESULT_CONFLICT")
+            FinalizeOutcome.INVALID_GENERATION -> error(request, HttpStatus.CONFLICT, "INVALID_GENERATION")
+            FinalizeOutcome.STALE_REJECTED -> error(request, HttpStatus.CONFLICT, "STALE_REJECTED")
+        }
     }
 
     @PostMapping("/result")
