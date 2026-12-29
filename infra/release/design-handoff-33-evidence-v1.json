@@ -1323,7 +1323,7 @@
         "fileCount": 8,
         "id": "u16-a-router-lifecycle",
         "internalDependencyCount": 28,
-        "publicApiCount": 51,
+        "publicApiCount": 55,
         "regressionTestCount": 34,
         "rollbackStepCount": 3,
         "wave": "U16.A"
