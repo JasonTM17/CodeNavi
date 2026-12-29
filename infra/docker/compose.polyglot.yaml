@@ -1,0 +1,59 @@
+# Polyglot SQL + NoSQL overlay for compose.postgres.yaml (ADR 0019).
+# Usage:
+#   docker compose -p codenavi-pg-qa -f infra/docker/compose.postgres.yaml -f infra/docker/compose.polyglot.yaml up -d
+#
+# Roles:
+#   - postgres (SQL, authoritative ACID OLTP source of truth — ADR 0015 intact)
+#   - redis-cache (NoSQL key-value, ephemeral non-authoritative L2 cache via CatalogSharedCachePort)
+#   - mongo-projection (NoSQL document store, non-authoritative read-side catalog mirror synced from Spring HTTP)
+
+services:
+  spring-server:
+    environment:
+      CODENAVI_REDIS_URL: ${CODENAVI_REDIS_URL:-redis://redis-cache:6379}
+      CODENAVI_CACHE_NOTIFY_ENABLED: ${CODENAVI_CACHE_NOTIFY_ENABLED:-true}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis-cache: {condition: service_healthy}
+      sandbox: {condition: service_healthy, required: false}
+    networks: [frontend, database, cache, control]
+
+  redis-cache:
+    image: ${REDIS_IMAGE:-redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe}
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    networks: [cache]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  mongo-projection:
+    image: ${MONGO_IMAGE:-mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01}
+    ports: ["127.0.0.1:${CODENAVI_PROJECTION_MONGO_PORT:-27018}:27017"]
+    volumes:
+      - mongo-projection-data:/data/db
+    networks: [projection]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+networks:
+  cache: {internal: true}
+  projection:
+
+volumes:
+  mongo-projection-data:
