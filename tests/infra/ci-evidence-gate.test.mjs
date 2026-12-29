@@ -16,6 +16,7 @@ import {
     parseTapSummary,
     REASON_CODES,
 } from '../../infra/scripts/gates/ci-evidence-gate.mjs';
+import { parseRunnerCounts } from '../../infra/scripts/gates/ci-suite-runner.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gateScript = resolve(root, 'infra/scripts/gates/ci-evidence-gate.mjs');
@@ -720,4 +721,57 @@ test('workflow audit: ci.yml live jobs, SHA pins and package.json references mat
     for (const rec of records) writeFileSync(join(evidenceDir, `${rec.suiteId}.json`), JSON.stringify(rec));
     const cli = spawnSync(process.execPath, [gateScript, '--manifest', manifestPath, '--evidence-dir', evidenceDir, '--now-ms', String(NOW)], { encoding: 'utf8' });
     assert.equal(cli.status, 0, cli.stdout + cli.stderr);
+});
+
+test('catalog allowedSkips permits 1 opt-in skip for android-debug-checks, go-vet-test, go-race and blocks 2', () => {
+    const docText = readFileSync(resolve(root, 'docs/ci-evidence-matrix.md'), 'utf8');
+    const catalog = extractCatalog(docText);
+    const SHA = 'f'.repeat(40);
+    const policy = { maxAgeMs: 3_600_000, allowedSkips: catalog.allowedSkips };
+
+    for (const suiteId of ['android-debug-checks', 'go-vet-test', 'go-race']) {
+        const expectedSuites = [{ id: suiteId, required: true }];
+        const allowed = evaluateEvidence({
+            expectedSuites,
+            evidenceRecords: [goodRecord(suiteId, { sha: SHA, skipped: 1, startedAt: new Date(NOW - 1_000).toISOString() })],
+            expectedSha: SHA,
+            policy,
+            nowMs: NOW,
+            manifestSha: SHA,
+        });
+        assert.equal(allowed.ok, true, `${suiteId} with skipped=1 should be allowed`);
+
+        const blocked = evaluateEvidence({
+            expectedSuites,
+            evidenceRecords: [goodRecord(suiteId, { sha: SHA, skipped: 2, startedAt: new Date(NOW - 1_000).toISOString() })],
+            expectedSha: SHA,
+            policy,
+            nowMs: NOW,
+            manifestSha: SHA,
+        });
+        assert.equal(blocked.ok, false, `${suiteId} with skipped=2 should be blocked`);
+        assert.ok(blocked.reasons.some((r) => r.code === REASON_CODES.FORBIDDEN_SKIP));
+    }
+});
+
+test('browser suite TAP summary trailer parses positive count and missing output still triggers ZERO_TESTS', () => {
+    const parsed = parseRunnerCounts('{"status":"PASS"}\n# tests 6\n# pass 6\n# fail 0\n');
+    assert.equal(parsed.tests, 6);
+    assert.equal(parsed.pass, 6);
+    assert.equal(parsed.fail, 0);
+
+    const missing = parseRunnerCounts('{"status":"PASS"}\n');
+    assert.equal(missing.tests, null);
+
+    const SHA = 'a'.repeat(40);
+    const gate = evaluateEvidence({
+        expectedSuites: [{ id: 'web-catalog-browser', required: true }],
+        evidenceRecords: [goodRecord('web-catalog-browser', { sha: SHA, tests: missing.tests, startedAt: new Date(NOW - 1_000).toISOString() })],
+        expectedSha: SHA,
+        policy: { maxAgeMs: 3_600_000 },
+        nowMs: NOW,
+        manifestSha: SHA,
+    });
+    assert.equal(gate.ok, false);
+    assert.ok(gate.reasons.some((r) => r.code === REASON_CODES.ZERO_TESTS));
 });

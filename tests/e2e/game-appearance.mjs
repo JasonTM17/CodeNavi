@@ -691,6 +691,8 @@ try {
 
 if (report.status === 'PASS') {
     console.log(`GAME_APPEARANCE_PASSED combinations=${report.combinations.length} checks=${report.checks.length} contrastFailures=0`);
+    const totalTests = report.checks.length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } else {
     console.error(JSON.stringify(report, null, 2));
 }

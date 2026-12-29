@@ -389,6 +389,7 @@ export function runCli(argv = process.argv.slice(2)) {
                 fixtureDigest: fixtureParity.combinedSha256,
                 contractVersion: fixtureParity.contractVersion,
                 requireFixtureParity: true,
+                ...(Array.isArray(catalog.allowedSkips) ? { allowedSkips: catalog.allowedSkips } : {}),
             },
         });
 

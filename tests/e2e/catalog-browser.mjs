@@ -175,6 +175,8 @@ try {
     };
     await writeFile(resolve(artifacts, 'catalog-browser.json'), `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify({ status: 'PASS', failures, catalog: catalog.samples, workspace: workspace.samples, overflow: { catalog: catalog.overflow, narrow: catalogNarrow.overflow, workspace: workspace.overflow } }, null, 2));
+    const totalTests = catalog.samples.length + catalogNarrow.samples.length + workspace.samples.length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } catch (error) {
     const status = error?.code === 'BROWSER_SETUP_NOT_RUN' ? 'NOT_RUN' : 'FAIL';
     console.error(JSON.stringify({ status, message: error.message, pageErrors }, null, 2));

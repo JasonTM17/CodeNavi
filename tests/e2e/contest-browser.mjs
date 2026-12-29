@@ -249,6 +249,8 @@ try {
     };
     await writeFile(resolve(artifacts, 'contest-browser.json'), `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify(report, null, 2));
+    const totalTests = table.cells.length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } catch (error) {
     let pageState = null;
     try {

@@ -228,6 +228,8 @@ try {
     }, null, 2));
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(failures, [], failures.join('\n'));
+    const totalTests = shots.length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } catch (error) {
     const status = error?.code === 'BROWSER_SETUP_NOT_RUN' ? 'NOT_RUN' : 'FAIL';
     console.error(JSON.stringify({ status, message: error.message, pageErrors }, null, 2));

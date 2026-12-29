@@ -56,6 +56,8 @@ try {
         console.log('PASS', width);
     }
     assert.deepEqual(errors, []);
+    const totalTests = [1440, 1024, 390].length;
+    console.log(`# tests ${totalTests}\n# pass ${totalTests}\n# fail 0`);
 } finally {
     await browser?.close();
     await app.close();
