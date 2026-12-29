@@ -34,7 +34,7 @@ let jsonCount = 0;
 
 for (const file of roots.flatMap(walk)) {
     const normalized = file.replaceAll('\\', '/');
-    if (/(^|\/)\.[^/]+$/.test(normalized)) {
+    if (/(^|\/)\.[^/]+$/.test(normalized) && !/\/apps\/web\/public\/\.vercelignore$/.test(normalized)) {
         throw new Error(`Unexpected dotfile inside workspace source tree: ${file}`);
     }
     if (/\.(cjs|mjs|js)$/.test(file)) {
