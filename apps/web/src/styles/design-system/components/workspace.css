@@ -126,9 +126,13 @@
     padding: var(--space-2);
 }
 .cn-workspace.sysdesign {
-    grid-template-columns: minmax(250px, 28%) minmax(0, 1fr);
+    grid-template-columns: minmax(240px, 24%) minmax(0, 1fr);
     height: auto;
     min-height: calc(100dvh - 122px);
+}
+.cn-workspace.sysdesign .cn-editor-toolbar {
+    min-height: 36px;
+    padding: 4px var(--space-3);
 }
 .cn-statement {
     background: var(--panel);
@@ -1310,18 +1314,35 @@
 .cn-author-actions .cn-button {
     height: 36px;
 }
-.cn-author-actions .cn-author-save {
+.cn-author-actions .cn-author-save:not(.primary) {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
     background: var(--soft);
     color: var(--accent-ink);
 }
-.cn-author-actions .cn-author-save:hover:not(:disabled) {
+.cn-author-actions .cn-author-save:not(.primary):hover:not(:disabled) {
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+.cn-author-actions .cn-author-save.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: var(--w-700);
+}
+.cn-author-actions .cn-author-save.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+    border-color: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 .cn-author-actions .cn-author-publish {
     min-width: 104px;
     font-weight: var(--w-700);
+}
+.cn-author-actions .cn-author-save:disabled,
+.cn-author-actions .cn-author-publish:disabled {
+    font-weight: var(--w-500);
+    border-color: var(--line);
+    background: var(--code);
+    color: var(--muted);
 }
 .cn-author-actions .cn-author-archive {
     color: var(--danger-ink);

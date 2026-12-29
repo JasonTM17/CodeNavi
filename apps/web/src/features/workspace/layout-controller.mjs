@@ -450,7 +450,8 @@ export function createWorkspaceLayoutController({
             container: panelsRef,
             first: statement,
             second: editorColumnRef,
-            defaultRatio: isSysDesign ? 0.33 : 0.42,
+            defaultRatio: isSysDesign ? 0.25 : 0.42,
+            ...(isSysDesign ? { storageKey: 'codenavi.split.sysdesign' } : {}),
             onRatio: () => onEditorLayout(),
         });
         return split;
