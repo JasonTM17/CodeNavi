@@ -86,7 +86,17 @@ class SpringBridgeTest(unittest.TestCase):
         )
 
     def test_validate_sql_job_v1_rejects_bad_envelopes(self):
-        self.assertEqual(validate_sql_job_v1(valid_job())["runtimeId"], "postgresql")
+        valid_limits = {
+            "cpuQuotaMs": 2000,
+            "wallMs": 5000,
+            "memoryLimitBytes": 256 * 1024 * 1024,
+            "pidsLimit": 64,
+            "fsizeBytes": 16 * 1024 * 1024,
+            "nofile": 128,
+            "network": "none",
+            "readonlyRootfs": True,
+        }
+        self.assertEqual(validate_sql_job_v1(valid_job(limits=valid_limits))["runtimeId"], "postgresql")
         for bad in (
             valid_job(schemaVersion="job-v2"),
             valid_job(mode="stdin_stdout", pillar="algorithm", runtimeId="cpp"),
@@ -96,9 +106,21 @@ class SpringBridgeTest(unittest.TestCase):
             valid_job(leaseToken="short"),
             valid_job(extra=True),
             valid_job(priority=-20),
+            valid_job(limits={**valid_limits, "network": "bridge"}),
+            valid_job(limits={**valid_limits, "cpuQuotaMs": 0}),
+            valid_job(limits={**valid_limits, "readonlyRootfs": "true"}),
+            valid_job(limits={**valid_limits, "extra": 1}),
+            valid_job(limits="bad"),
         ):
             with self.assertRaises(ConfigurationError):
                 validate_sql_job_v1(bad)
+
+    def test_validate_result_v1_enforces_domain_id_length(self):
+        base = map_sql_result_to_result_v1(valid_job(), {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 1.0}})
+        self.assertEqual(validate_result_v1({**base, "domainId": "a" * 160})["domainId"], "a" * 160)
+        for bad_domain in ("", "a" * 161):
+            with self.assertRaises(ConfigurationError):
+                validate_result_v1({**base, "domainId": bad_domain})
 
     def test_map_sql_result_preserves_null_infra_and_blocks_learner_blame(self):
         job = valid_job()

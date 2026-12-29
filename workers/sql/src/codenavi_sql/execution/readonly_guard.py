@@ -557,6 +557,10 @@ class ReadonlyGuard:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname = %s)", (self.role,))
                 if cursor.fetchone()[0]:
+                    cursor.execute(
+                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = %s AND pid <> pg_backend_pid()",
+                        (self.role,),
+                    )
                     cursor.execute(pgsql.SQL("DROP OWNED BY {}").format(pgsql.Identifier(self.role)))
                     cursor.execute(pgsql.SQL("DROP ROLE {}").format(pgsql.Identifier(self.role)))
                     role_removed = True
@@ -578,10 +582,22 @@ class ReadonlyGuard:
                 user_sql = _mysql_user_sql(self.job)
                 cursor.execute("SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host = %s", (self.role, self.job.user_host))
                 if int(cursor.fetchone()[0]) > 0:
+                    cursor.execute(
+                        "SELECT ID FROM information_schema.PROCESSLIST WHERE USER = %s AND DB = %s AND ID <> CONNECTION_ID()",
+                        (self.role, self.schema),
+                    )
+                    for (conn_id,) in cursor.fetchall():
+                        cursor.execute(f"KILL {int(conn_id)}")
                     cursor.execute(f"DROP USER IF EXISTS {user_sql}")
                     role_removed = True
                 cursor.execute("SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s", (self.schema,))
                 if int(cursor.fetchone()[0]) > 0:
+                    cursor.execute(
+                        "SELECT ID FROM information_schema.PROCESSLIST WHERE DB = %s AND ID <> CONNECTION_ID()",
+                        (self.schema,),
+                    )
+                    for (conn_id,) in cursor.fetchall():
+                        cursor.execute(f"KILL {int(conn_id)}")
                     cursor.execute(f"DROP DATABASE IF EXISTS `{self.schema}`")
                     schema_removed = True
         finally:

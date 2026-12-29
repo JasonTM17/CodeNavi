@@ -684,3 +684,46 @@ test('templates do not contain expected results or execution verdict authority',
         assert.ok(!content.includes('HIDDEN_ORACLE_SENTINEL'));
     }
 });
+
+test('GoJudgeClient replaces Java -Xmx by flag name regardless of argv position', async () => {
+    const client = new GoJudgeClient('http://127.0.0.1:5050');
+    const capturedArgs: string[][] = [];
+    (client as any).runCommand = async (args: string[]) => {
+        capturedArgs.push(args);
+        return { status: 'Accepted', exitStatus: 0, time: 0, memory: 0, files: { stdout: '' } };
+    };
+    const limits = { ...serverLimits, memoryMb: 200 };
+    const artifact = {
+        plan: {
+            runtime: 'java' as const,
+            runArgv: ['/usr/bin/java', '-Xmx64m', '-XX:+UseSerialGC', '-jar', 'program.jar'],
+        },
+        copyIn: {},
+        fileIds: [],
+    };
+    await client.run(artifact as any, '', limits, new AbortController().signal);
+    assert.deepEqual(capturedArgs[0], ['/usr/bin/java', '-Xmx120m', '-XX:+UseSerialGC', '-jar', 'program.jar']);
+
+    const artifactNoXmx = {
+        plan: {
+            runtime: 'java' as const,
+            runArgv: ['/usr/bin/java', '-XX:+UseSerialGC', '-jar', 'program.jar'],
+        },
+        copyIn: {},
+        fileIds: [],
+    };
+    await client.run(artifactNoXmx as any, '', limits, new AbortController().signal);
+    assert.deepEqual(capturedArgs[1], ['/usr/bin/java', '-XX:+UseSerialGC', '-Xmx120m', '-jar', 'program.jar']);
+});
+
+test('checkStdio rejects unpaired UTF-16 surrogates without silent replacement', () => {
+    const exact: AlgorithmSpec = { version: 1, mode: 'stdin_stdout', comparison: { kind: 'exact' } };
+    assert.deepEqual(checkStructured(exact, '', '\ud800', '\ufffd'), { verdict: 'WA', reason: 'INVALID_OUTPUT' });
+    assert.deepEqual(checkStructured(exact, '', '\ufffd', '\ud800'), { verdict: 'SE', reason: 'INVALID_EXPECTED_STDOUT' });
+});
+
+test('parseBoundedJSON parses large numeric arrays cleanly with sticky matcher', () => {
+    const nums = Array.from({ length: 5000 }, (_, i) => i - 2500);
+    const parsed = parseBoundedJSON(JSON.stringify(nums), { maxElements: 6000, maxBytes: 1024 * 1024 });
+    assert.deepEqual(parsed, nums);
+});

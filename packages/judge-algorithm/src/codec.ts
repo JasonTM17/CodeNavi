@@ -4,6 +4,7 @@ import type { CodecLimits, TypeSpec } from './types.ts';
 export class OutputError extends Error { code = 'INVALID_OUTPUT'; }
 const INT64_MIN = -(1n << 63n);
 const INT64_MAX = (1n << 63n) - 1n;
+const JSON_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 function validString(value: string, maxBytes: number) {
     if (Buffer.byteLength(value, 'utf8') > maxBytes) throw new OutputError('String limit exceeded');
     for (let i = 0; i < value.length; i++) {
@@ -68,9 +69,10 @@ export function parseBoundedJSON(bytes: string | Uint8Array, overrides: Partial<
         for (const [word, value] of [['true', true], ['false', false], ['null', null]] as const) {
             if (text.startsWith(word, offset)) { offset += word.length; return value; }
         }
-        const match = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(offset));
+        JSON_NUMBER.lastIndex = offset;
+        const match = JSON_NUMBER.exec(text);
         if (!match) throw new OutputError('Invalid JSON value');
-        offset += match[0].length;
+        offset = JSON_NUMBER.lastIndex;
         const number = Number(match[0]);
         if (!Number.isFinite(number)) throw new OutputError('Non-finite JSON number');
         return number;

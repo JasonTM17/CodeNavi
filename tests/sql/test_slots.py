@@ -30,6 +30,20 @@ class SlotMountTests(unittest.TestCase):
             hook = slot.initdb_path / "99-codenavi-ready.sh"
             self.assertEqual(hook.read_text(encoding="utf-8"), "touch /run/codenavi/init-complete\n")
 
+    def test_relative_slot_root_rejected_before_mkdir(self):
+        from codenavi_sql.contracts.errors import ConfigurationError
+
+        rel_root = Path("relative-slot-root-must-not-be-created")
+        config = SlotConfig(rel_root, {"postgresql": "", "mysql": ""})
+        slot = Slot(config, "postgresql", "a" * 32)
+        with (
+            patch("codenavi_sql.execution.slots.preflight", return_value={"available": True}),
+            patch.object(Path, "mkdir", side_effect=AssertionError("mkdir must not run before root validation")),
+        ):
+            with self.assertRaises(ConfigurationError) as ctx:
+                slot.__enter__()
+        self.assertEqual(ctx.exception.code, "INVALID_SLOT_ROOT")
+
 
 class SocketReadyTests(unittest.TestCase):
     def test_final_socket_must_be_newer_than_init_marker(self):

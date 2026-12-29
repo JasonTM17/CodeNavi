@@ -39,8 +39,8 @@ def extract_exact_tokens(text: str) -> list[str]:
             tok = re.sub(r"\s+", " ", m.group(0).strip())
             if rx is _EXACT_COMPLEXITY:
                 tok = "O(" + re.sub(r"\s+", " ", tok[2:-1]).strip() + ")"
-            if rx is _EXACT_SQL_FN and not tok.startswith(("COUNT", "SUM", "AVG", "MIN", "MAX")):
-                tok = tok  # preserve surface form
+            if rx is _EXACT_SQL_FN:
+                tok = re.sub(r"^(count|sum|avg|min|max)", lambda m: m.group(1).upper(), tok, flags=re.IGNORECASE)
             found.add(tok)
     return sorted(found)
 
@@ -113,12 +113,21 @@ class KeywordIndex:
             df_d.update(set(toks))
         self._df_f = df_f
         self._df_d = df_d
-        self._avg_f = sum(len(t) for t in self._fold_tokens) / n or 1.0
-        self._avg_d = sum(len(t) for t in self._diac_tokens) / n or 1.0
+        self._fold_lens = [len(toks) for toks in self._fold_tokens]
+        self._diac_lens = [len(toks) for toks in self._diac_tokens]
+        self._avg_f = sum(self._fold_lens) / n or 1.0
+        self._avg_d = sum(self._diac_lens) / n or 1.0
         self._N = n
         self._dense = [tfidf_embed(c["content_norm"]) for c in self.chunks]
 
-    def _bm25(self, qtokens: list[str], tf_list: list[Counter], avgdl: float, df_map: Counter) -> list[float]:
+    def _bm25(
+        self,
+        qtokens: list[str],
+        tf_list: list[Counter],
+        avgdl: float,
+        df_map: Counter,
+        doc_lengths: list[int] | None = None,
+    ) -> list[float]:
         k1 = float(self.config["k1"])
         b = float(self.config["b"])
         qtf = Counter(qtokens)
@@ -131,7 +140,8 @@ class KeywordIndex:
             for i, tf in enumerate(tf_list):
                 f = tf.get(tok, 0)
                 if f:
-                    denom = f + k1 * (1.0 - b + b * (len(self._fold_tokens[i]) / avgdl))
+                    dl = doc_lengths[i] if doc_lengths is not None else len(self._fold_tokens[i])
+                    denom = f + k1 * (1.0 - b + b * (dl / avgdl))
                     scores[i] += (idf * f * (k1 + 1.0) / denom) * (1.0 + math.log(qcount))
         return scores
 
@@ -150,14 +160,14 @@ class KeywordIndex:
 
         # Base BM25 on non-expanded tokens, plus 0.6-weighted BM25 on synonym additions.
         base_toks = [t for t in q_fold_toks]
-        f_scores = self._bm25(base_toks, self._tf, self._avg_f, self._df_f)
+        f_scores = self._bm25(base_toks, self._tf, self._avg_f, self._df_f, self._fold_lens)
         extra_toks = list({t for t in expanded_fold if t not in set(base_toks)})
         if extra_toks:
-            extra_scores = self._bm25(extra_toks, self._tf, self._avg_f, self._df_f)
+            extra_scores = self._bm25(extra_toks, self._tf, self._avg_f, self._df_f, self._fold_lens)
             f_scores = [a + 0.6 * b for a, b in zip(f_scores, extra_scores)]
 
         q_diac_toks = diacritic_word_tokens(query)
-        d_scores = self._bm25(q_diac_toks, self._dtf, self._avg_d, self._df_d) if any(fold_vietnamese(c) != c for c in q_diac_toks) else [0.0] * len(self.chunks)
+        d_scores = self._bm25(q_diac_toks, self._dtf, self._avg_d, self._df_d, self._diac_lens) if any(fold_vietnamese(c) != c for c in q_diac_toks) else [0.0] * len(self.chunks)
 
         q_exact = set(extract_exact_tokens(query))
         q_fold_str = normalize_folded(query).strip()

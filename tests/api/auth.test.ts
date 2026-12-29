@@ -663,3 +663,42 @@ test('admin user status endpoint returns 400 instead of 500 for non-object JSON 
         await app.close();
     }
 });
+
+test('auth rejects oversized passwords, non-string changePassword currentPassword, and wrong scrypt key length', async () => {
+    const { AuthService } = await import('../../apps/api/src/contexts/identity/service/auth-service.ts');
+    const store = new MemoryStore();
+    const auth = new AuthService(store);
+    await auth.initialize();
+    const user = await auth.register('default', {
+        username: 'bounded.user',
+        displayName: 'Bounded User',
+        password: 'valid strong password value',
+    });
+
+    await assert.rejects(
+        () => auth.authenticate('default', { username: 'bounded.user', password: 'a'.repeat(257) }),
+        (err: any) => err.code === 'INVALID_CREDENTIALS' && err.status === 401,
+    );
+    await assert.rejects(
+        () => auth.authenticate('default', { username: 'bounded.user', password: 'é'.repeat(257) }),
+        (err: any) => err.code === 'INVALID_CREDENTIALS' && err.status === 401,
+    );
+    await assert.rejects(
+        () => auth.changePassword('default', user.id, { bad: true } as any, 'replacement valid password'),
+        (err: any) => err.code === 'INVALID_CREDENTIALS' && err.status === 401,
+    );
+    await assert.rejects(
+        () => auth.changePassword('default', user.id, 'a'.repeat(257), 'replacement valid password'),
+        (err: any) => err.code === 'INVALID_CREDENTIALS' && err.status === 401,
+    );
+
+    const shortHash = 'scrypt$16384$8$1$94HeFW/E4u46RwiGo5uAwQ==$AA==';
+    await store.collection('codenavi.auth.users').updateOne(
+        { domainId: 'default', uid: user.id },
+        { $set: { passwordHash: shortHash } },
+    );
+    await assert.rejects(
+        () => auth.authenticate('default', { username: 'bounded.user', password: 'valid strong password value' }),
+        (err: any) => err.code === 'INVALID_CREDENTIALS' && err.status === 401,
+    );
+});

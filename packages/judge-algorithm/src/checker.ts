@@ -92,9 +92,23 @@ export function checkStructured(specValue: AlgorithmSpec, inputValue: unknown, a
     } catch { return { verdict: 'WA', reason: 'INVALID_OUTPUT' }; }
 }
 
+function hasUnpairedSurrogate(text: string): boolean {
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code >= 0xd800 && code <= 0xdbff) {
+            const next = text.charCodeAt(++i);
+            if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+        } else if (code >= 0xdc00 && code <= 0xdfff) {
+            return true;
+        }
+    }
+    return false;
+}
+
 export function checkStdio(spec: AlgorithmSpec, actualBytes: string | Uint8Array, expected: unknown): CheckResult {
     const limits = codecLimits(spec.limits);
-    if (typeof expected !== 'string') return { verdict: 'SE', reason: 'INVALID_EXPECTED_STDOUT' };
+    if (typeof expected !== 'string' || hasUnpairedSurrogate(expected)) return { verdict: 'SE', reason: 'INVALID_EXPECTED_STDOUT' };
+    if (typeof actualBytes === 'string' && hasUnpairedSurrogate(actualBytes)) return { verdict: 'WA', reason: 'INVALID_OUTPUT' };
     const buffer = typeof actualBytes === 'string' ? Buffer.from(actualBytes) : actualBytes;
     if (buffer.byteLength > limits.maxBytes) return { verdict: 'WA', reason: 'INVALID_OUTPUT' };
     let actual: string;

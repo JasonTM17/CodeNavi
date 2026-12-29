@@ -247,7 +247,10 @@ export class ContestContext {
             ? await this.repository.findRegistration(domainId, contest._id, user.id)
             : null;
         const canManage = !!user && (user.permissions.rejudge || contest.createdBy === user.id);
-        const items = await this.repository.findClarifications(domainId, contest._id);
+        const allItems = await this.repository.findClarifications(domainId, contest._id);
+        const items = allItems.filter(
+            (item: any) => canManage || item.kind === 'announcement' || (!!user?.id && item.uid === user.id),
+        );
         return {
             items,
             canManage,

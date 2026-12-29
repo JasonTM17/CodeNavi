@@ -138,6 +138,26 @@ ${result.stderr}`;
 ${output}`);
 });
 
+test('production config rejects public base urls containing query strings or fragments', () => {
+    const base = {
+        CODENAVI_ENV: 'production',
+        CODENAVI_MONGO_URL: mongo,
+        CODENAVI_SESSION_SECRET: secret,
+    };
+    assert.throws(
+        () => readRuntimeConfig({ ...base, CODENAVI_PUBLIC_BASE_URL: 'https://cn.example/?a=1' }),
+        /must be a valid https URL/,
+    );
+    assert.throws(
+        () => readRuntimeConfig({ ...base, CODENAVI_PUBLIC_BASE_URL: 'https://cn.example/#frag' }),
+        /must be a valid https URL/,
+    );
+    assert.equal(
+        readRuntimeConfig({ ...base, CODENAVI_PUBLIC_BASE_URL: 'https://cn.example/codenavi' }).publicBaseUrl,
+        'https://cn.example/codenavi',
+    );
+});
+
 test('production boot and judge queue configuration fail closed for invalid environment matrix', () => {
     for (const [label, overrides, expected] of cases) {
         const result = bootCase(bootEnv(overrides));

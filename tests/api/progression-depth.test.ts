@@ -99,6 +99,16 @@ test('effectiveStarsFor applies manifest cap while 2-arg effectiveStars stays pi
     assert.equal(effectiveStarsFor({ rules: { solutionHintStarCap: 1 } }, 3, ['solution']), 1);
     assert.equal(effectiveStarsFor({}, 3, ['solution']), 1);
     assert.equal(effectiveStarsFor({ rules: { solutionHintStarCap: 2 } }, 3, []), 3);
+    const campaign = {
+        worlds: [{ id: 'w1', maxStars: 6 }],
+        levels: [level('l1', 'w1'), level('l2', 'w1')],
+        rules: { solutionHintStarCap: 0 },
+    };
+    assert.equal(
+        progression.mapPosition(campaign, { l1: 3, 'l1:hints': ['solution'], l2: 3 }).levelId,
+        'l1',
+        'mapPosition must honor custom solutionHintStarCap=0',
+    );
 });
 
 test('unlockedWorldIds derives never-relock from record and hint timestamps without stored counters', () => {

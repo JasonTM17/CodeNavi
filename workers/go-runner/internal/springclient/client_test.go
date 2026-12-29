@@ -144,16 +144,45 @@ func TestResultDeliveryRetriesOnceWithTheSameLease(t *testing.T) {
 	if err := loop.report(ctx, result); err != nil {
 		t.Fatal(err)
 	}
-	fake.failReports.Store(2)
+	fake.failReports.Store(4)
 	if err := loop.report(ctx, result); err == nil {
 		t.Fatal("persistent delivery failure was swallowed")
 	}
+	fake.failReports.Store(2)
+	if err := loop.report(ctx, result); err != nil {
+		t.Fatalf("expected bounded backoff retries to succeed after 2 transient 503s, got %v", err)
+	}
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
-	if len(fake.results) != 1 || fake.results[0].TaskID != result.TaskID ||
+	if len(fake.results) != 2 || fake.results[0].TaskID != result.TaskID ||
 		fake.results[0].Attempt != result.Attempt || fake.results[0].LeaseHash != result.LeaseHash ||
 		fake.results[0].IdempotencyKey != "task:2" {
 		t.Fatalf("unexpected accepted results: %+v", fake.results)
+	}
+}
+
+func TestReportOutcomeSkipsRetryOnBadRequest(t *testing.T) {
+	var attempts atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		attempts.Add(1)
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":"INVALID_RESULT"}}`))
+	}))
+	defer srv.Close()
+	client, err := NewClient(Config{
+		BaseURL: srv.URL, Token: "token", WorkerID: "worker",
+		CapabilityKey: "stdin_stdout:javascript", TotalSlots: 1, PollInterval: time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loop := NewWorkerLoop(client, nil)
+	_, err = loop.reportOutcome(context.Background(), ResultPayload{TaskID: "t", Attempt: 1, LeaseHash: "l", Verdict: "AC"})
+	if !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("expected ErrBadRequest, got %v", err)
+	}
+	if attempts.Load() != 1 {
+		t.Fatalf("HTTP 400 must not be retried, got %d attempts", attempts.Load())
 	}
 }
 

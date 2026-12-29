@@ -56,6 +56,8 @@ function validateLimits(value: ExecutionLimits): ExecutionLimits {
 export interface PatternExecutorOptions {
     port?: PatternSandboxPort;
     goJudgeUrl?: string;
+    cancellationVerified?: boolean;
+    resourceLimitsVerified?: boolean;
     allowLocalCert?: boolean;
 }
 
@@ -63,7 +65,10 @@ function resolveSandboxPort(options: PatternExecutorOptions): PatternSandboxPort
     if (options.port) return options.port;
     const goJudgeUrl = options.goJudgeUrl ?? process.env.GO_JUDGE_URL;
     if (goJudgeUrl) {
-        return new GoJudgePatternClient(goJudgeUrl).port({ cancellationVerified: true, resourceLimitsVerified: true });
+        return new GoJudgePatternClient(goJudgeUrl).port({
+            cancellationVerified: options.cancellationVerified === true,
+            resourceLimitsVerified: options.resourceLimitsVerified === true,
+        });
     }
     if (options.allowLocalCert || process.env.CODENAVI_LOCAL_PATTERN_CERT === '1') {
         return createLocalPatternPort();

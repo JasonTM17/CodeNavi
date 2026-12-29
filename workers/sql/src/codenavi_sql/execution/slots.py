@@ -112,8 +112,10 @@ class Slot:
         if not capability["available"]:
             raise ConfigurationError(capability["reasonCode"])
         self.runtime = capability
+        if not self.config.root.is_absolute() or self.config.root.is_symlink():
+            raise ConfigurationError("INVALID_SLOT_ROOT")
         self.config.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if self.config.root.is_symlink() or not self.config.root.is_absolute():
+        if self.config.root.is_symlink():
             raise ConfigurationError("INVALID_SLOT_ROOT")
         self.path.mkdir(mode=0o700)
         self.socket_path.mkdir(mode=0o777)
