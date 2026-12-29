@@ -67,15 +67,6 @@ class ArchitectureBoundaryTest {
             "audit", "identity", "catalog", "authoring", "submission",
             "judging", "game", "contest", "leaderboard", "learning", "support", "tutor",
         )
-        // Temporary baseline until server-arch moves ContestService onto leaderboard.api.
-        val temporaryBaseline = setOf(
-            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestProjectionSpec",
-            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestRecordInput",
-            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestRegistrationInput",
-            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ContestStandingsProjection",
-            "vn.codenavi.contest.service.ContestService -> vn.codenavi.leaderboard.domain.ProjectedStanding",
-        )
-
         val violations = linkedSetOf<String>()
         for (mod in modules) {
             val forbiddenPrefixes = listOf(
@@ -96,10 +87,7 @@ class ArchitectureBoundaryTest {
                 for (dep in javaClass.directDependenciesFromSelf) {
                     val targetName = dep.targetClass.name
                     if (forbiddenPrefixes.any { targetName.startsWith(it) }) {
-                        val edge = "${javaClass.name} -> $targetName"
-                        if (edge !in temporaryBaseline) {
-                            violations += edge
-                        }
+                        violations += "${javaClass.name} -> $targetName"
                     }
                 }
             }

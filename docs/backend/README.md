@@ -27,9 +27,9 @@ Thành phần chính:
 
 - **Client:** `apps/web/` (ESM thuần) và `apps/android/` (Jetpack Compose) chỉ nói HTTP; không import mã server.
 - **Biên HTTP:** Spring MVC controller theo từng module; không có tầng `service` bắt buộc cho mọi module, controller gọi trực tiếp API interface khi use case đủ mỏng.
-- **Module nghiệp vụ:** 10 module dưới `apps/server/modules/` (`audit`, `authoring`, `catalog`, `contest`, `game`, `identity`, `judging`, `leaderboard`, `submission`, `tutor`), mỗi module sở hữu một schema và chỉ lộ gói `api`.
+- **Module nghiệp vụ:** 12 module dưới `apps/server/modules/` (`audit`, `authoring`, `catalog`, `contest`, `game`, `identity`, `judging`, `leaderboard`, `learning`, `submission`, `support`, `tutor`), mỗi module sở hữu một schema và chỉ lộ gói `api`.
 - **Shared kernel:** `apps/server/platform/` chứa kiểu dùng chung thuần (`DomainError`, `Principal`, `UuidV7`, `CanonicalJson`, `CryptoDigest`, `VietnamTime`) và tiện ích HTTP/PostgreSQL (`ErrorEnvelope`, `RequestIdFilter`, `AdvisoryLocks`, `PgErrors`).
-- **Entrypoint & wiring:** `apps/server/app/` là nơi duy nhất cấu hình bean (`AppConfiguration`), security (`SecurityConfig`), seed (`ContentSeedService`), worker bridge (`InternalJudgingWorkerController`) và các thành phần hệ thống.
+- **Entrypoint & wiring:** `apps/server/app/` là nơi duy nhất cấu hình bean (`AppConfiguration`, `LearningSupportConfiguration`, `OutboxConfiguration`, `ReadWriteDataSourceConfig`), sự kiện/cache (`CatalogCacheInvalidationBus`, `DomainEventListeners`, `PublicRevisionReadAdapter`), bảo mật (`SecurityConfig`, `SecretStartupValidator`, `WriteRateLimitFilter`), seed (`ContentSeedService`, `LocalJudgeSeedConfiguration`), facade `@Deprecated` (`LearningAndSupportService`), worker & outbox (`InternalJudgingWorkerController`, `InternalCertificationController`, `JobV1WireCodec`, `JudgingRequeueScheduler`, `LocalJudgeWorkflow`, `OutboxDispatcher`) và các thành phần hệ thống.
 - **Worker ngoài tiến trình:** `workers/go-runner/`, `workers/sql/`, `workers/tutor-index/` giao tiếp qua HTTP bridge nội bộ và hàng đợi `judging.tasks`; sandbox chấm SQL hoàn toàn tách khỏi PostgreSQL nghiệp vụ.
 
 ## 2. Luồng request HTTP
@@ -66,18 +66,19 @@ State machine `status`: `pending → leased → completed | cancelled`; `leased 
 |---|---|---|---|---|
 | [audit](../../apps/server/modules/audit/README.md) | `audit` | `events` (partition tháng) | `AuditPort` | `PostgresAuditRepository` |
 | [authoring](../../apps/server/modules/authoring/README.md) | `authoring` | `revisions`, `publications` | `AuthoringApi` | `PostgresAuthoringRepository` |
-| [catalog](../../apps/server/modules/catalog/README.md) | `catalog` | `problems`, `bookmarks` | `ProblemReadPort` | `PostgresCatalogRepository` |
+| [catalog](../../apps/server/modules/catalog/README.md) | `catalog` | `problems`, `bookmarks` | `ProblemReadPort`, `PublicRevisionReadPort`, `CatalogSharedCachePort` | `PostgresCatalogRepository` |
 | [contest](../../apps/server/modules/contest/README.md) | `contest` | `contests`, `registrations`, `clarifications` | `ContestApi` | `PostgresContestRepository` |
 | [game](../../apps/server/modules/game/README.md) | `game` | `runs`, `hint_unlocks` | `GameApi` | `PostgresGameRepository` |
 | [identity](../../apps/server/modules/identity/README.md) | `identity` | `users`, `uid_counters`, `sessions`, `oidc_states`, ... | `IdentityApi` | `PostgresIdentityRepository` |
-| [judging](../../apps/server/modules/judging/README.md) | `judging` | `tasks`, `task_attempts`, `executor_capabilities` | `JudgingApi` | `PostgresJudgingRepository` |
-| [leaderboard](../../apps/server/modules/leaderboard/README.md) | `leaderboard` | `user_profiles`, `contest_standings` | `LeaderboardApi` | `PostgresLeaderboardRepository` |
-| [submission](../../apps/server/modules/submission/README.md) | `submission` | 8 bảng split dọc (`records`, `record_payloads`, ...) | `SubmissionApi` | `PostgresSubmissionRepository` |
+| [judging](../../apps/server/modules/judging/README.md) | `judging` | `tasks`, `task_attempts`, `executor_capabilities`, `certification_attestations`, `certification_records` | `JudgingApi`, `CertificationApi` | `PostgresJudgingRepository`, `PostgresCertificationRepository` |
+| [leaderboard](../../apps/server/modules/leaderboard/README.md) | `leaderboard` | `user_profiles`, `contest_standings` | `LeaderboardApi`, `ContestStandingsPort` | `PostgresLeaderboardRepository` |
+| `learning` | `learning` | `drafts`, `preferences` | `LearningApi` | `PostgresLearningRepository` |
+| [submission](../../apps/server/modules/submission/README.md) | `submission` | 8 bảng split dọc (`records`, `record_payloads`, ...) | `SubmissionApi` + các read port | `PostgresSubmissionRepository` |
+| `support` | `support` | `tickets` | `SupportApi` | `PostgresSupportRepository` |
 | [tutor](../../apps/server/modules/tutor/README.md) | `tutor` | `index_snapshots`, `chunks`, `tombstones`, `daily_budgets`, `usage_ledger` | `TutorApi` | `PostgresTutorRepository` |
 | Shared kernel | `platform` | `rate_limits`, `erasure_tombstones`, `processed_events`, `content_seed_runs` | — | không có repository riêng |
-| Entrypoint | `learning`, `support` (tạm thời) | `drafts`, `preferences`, `tickets` | — | `LearningAndSupportService` trong `app` |
 
-Tổng cộng **13 schema / 42 bảng** do 13 migration Flyway tạo. `learning` và `support` chưa có module Gradle riêng; đây là hạng mục hoà giải topology còn mở theo ADR 0015. Bảng đầy đủ cột trách nhiệm/phụ thuộc nằm ở [apps/server/modules/README.md](../../apps/server/modules/README.md); tổng quan server ở [apps/server/README.md](../../apps/server/README.md).
+Tổng cộng **13 schema / 44 bảng logic (49 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** do **16 migration Flyway (`V0001`–`V0016`)** tạo. `learning` và `support` đã tách thành module Gradle riêng; `app/support/LearningAndSupportService.kt` giữ facade `@Deprecated` bọc lại để tương thích ngược. Bảng đầy đủ cột trách nhiệm/phụ thuộc nằm ở [apps/server/modules/README.md](../../apps/server/modules/README.md); tổng quan server ở [apps/server/README.md](../../apps/server/README.md).
 
 ## 5. Khuôn module & quy tắc phụ thuộc
 
@@ -89,14 +90,16 @@ Tóm tắt quy tắc được ArchUnit trong `architecture-tests` thực thi:
 - `controller` không phụ thuộc `infrastructure`/`repository`.
 - Không module nào dùng JPA, Hibernate hay driver MongoDB.
 - Không có vòng lặp phụ thuộc giữa các package gốc `vn.codenavi.<module>`.
-- Gọi chéo module chỉ được trỏ vào `vn.codenavi.<module>.api`; repository/service/controller của module khác bị cấm.
+- Gọi chéo module chỉ được trỏ vào `vn.codenavi.<module>.api`; `infrastructure`, `repository`, `service`, `controller`, `domain` và `dto` của module khác đều bị cấm (baseline tạm của `ContestService -> leaderboard.domain.*` đã được gỡ).
+- `ModuleFolderStructureTest.modulesDoNotExecuteCrossSchemaSql` chặn mọi truy vấn SQL chéo schema trong `apps/server/modules/` (chỉ allowlist schema vận hành `platform`; baseline tạm đã được gỡ).
 
 ## 6. Dữ liệu, migration & an toàn
 
-- 13 migration `V0001`–`V0013` trong `apps/server/app/src/main/resources/db/migration/` là **bất biến** với Flyway (`validate-on-migrate=true`, `out-of-order=false`); thay đổi schema phải thêm phiên bản mới theo quy trình Expand → Backfill → Verify → Contract.
+- 16 migration `V0001`–`V0016` trong `apps/server/app/src/main/resources/db/migration/` là **bất biến** với Flyway (`validate-on-migrate=true`, `out-of-order=false`); thay đổi schema phải thêm phiên bản mới theo quy trình Expand → Backfill → Verify → Contract. Trong đó `V0014` bổ sung Hồ sơ 52 (`certification_*`), `V0015` cho phép `active_revision_id` nullable ở `authoring`, và `V0016` thêm partial composite index `idx_problems_published_pillar_sort`.
 - Khóa ngoại chỉ trong cùng schema (kiểm bằng integration test); không có ETL/dual-write MongoDB.
 - `V0013` tạo role DB tối thiểu (`role_api_public`, `role_submission_rw`, `role_judging_rw`, `role_staff_ro`, `role_audit_rw`), thu hồi `submission.record_private_results` khỏi API công khai và `UPDATE/DELETE/TRUNCATE` khỏi `audit.events`.
-- Seed nội dung đọc trực tiếp từ `content/problems` qua `ContentSeedService` (gọi `AuthoringApi` + `ProblemReadPort`) và ghi dấu idempotency vào `platform.content_seed_runs`.
+- Seed nội dung đọc trực tiếp từ `content/problems` qua `ContentSeedService` (gọi `AuthoringApi` + `ProblemReadPort`, không chạm SQL `authoring.revisions`) và ghi dấu idempotency vào `platform.content_seed_runs`.
+- `OutboxDispatcher` (`app/worker/OutboxDispatcher.kt`) tiêu thụ `submission.outbox_events` bằng `FOR UPDATE SKIP LOCKED` kèm idempotency trong `platform.processed_events`; `SecretStartupValidator` fail-closed ngoài profile `dev | test | local`.
 - Không dùng session-level advisory lock; chỉ `pg_advisory_xact_lock` để tương thích PgBouncer transaction pooling.
 
 ## 7. Kiểm chứng
@@ -117,7 +120,7 @@ node --test tests/infra/folder-layout.test.mjs
 
 ## 8. Nợ kỹ thuật & giới hạn đã biết
 
-- Cấu trúc lớp theo chữ ký thư mục (tại thời điểm biên soạn): cả 10 module có `api/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/` (trừ `catalog` chưa tách `dto/`); `domain/` thuần có ở `audit`, `contest`, `game`, `judging`, `leaderboard`, `tutor`; `authoring`, `catalog`, `identity`, `submission` chưa có gói `domain/` riêng (policy kiểm tra nằm trong `service/`, `api/` hoặc `platform` tuỳ module). Bảng chi tiết ở [module-layout.md](module-layout.md); danh sách endpoint chính xác nằm ở controller từng module và [apps/server/README.md](../../apps/server/README.md).
-- Repository `game`, `judging`, `leaderboard` còn truy vấn SQL trực tiếp bảng của module khác (`submission.records`; thêm `identity.users`/`leaderboard.user_profiles` ở game/leaderboard; `catalog.problems` ở leaderboard) thay vì read port hẹp trong `api` của module sở hữu.
-- `learning`/`support` chưa tách module; một số bảng migration chưa có luồng sử dụng tại thời điểm biên soạn (`identity.password_resets`, `identity.email_tokens`, `identity.external_identities`, `platform.rate_limits`, `platform.processed_events`).
+- Cấu trúc lớp hiện có: 10 module đầy đủ `api/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`; `learning` và `support` đã tách thành module Gradle riêng (chưa có `controller/`). `domain/` thuần có ở `audit`, `contest`, `game`, `judging`, `leaderboard`, `support`, `tutor`; `authoring`, `catalog`, `identity`, `learning`, `submission` chưa có gói `domain/` riêng. Bảng chi tiết ở [module-layout.md](module-layout.md).
+- Các truy vấn SQL chéo schema cũ trong `game`, `judging`, `leaderboard` và `ContentSeedService.kt`, cũng như phụ thuộc `ContestService -> leaderboard.domain.*`, **đã được gỡ bỏ hoàn toàn** và bị chặn bởi ArchUnit + `ModuleFolderStructureTest`. `PostgresGameRepository.sweepAbandonedHolds` gọi `submissionApi.existsById` qua port công khai.
+- Một số bảng migration chưa có luồng sử dụng đầy đủ: `identity.password_resets`, `identity.email_tokens`, `identity.external_identities`, `platform.rate_limits`. (`platform.processed_events` đã được `OutboxDispatcher` dùng; bật scheduler bằng `codenavi.outbox.enabled=true`.)
 - Chưa có bằng chứng chạy HA Patroni/`pgBackRest`, trình duyệt thật hay CI từ tài liệu này; các tài liệu ADR 0015/0016/0018 nêu rõ phần `NOT_RUN`. Prototype Node `apps/api` vẫn là contract oracle cho tới khi cutover được chứng nhận.

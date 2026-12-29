@@ -33,17 +33,6 @@ class ModuleFolderStructureTest {
 
     private val knownDbSchemas = expectedModules + "platform"
 
-    // Temporary baseline for legacy cross-schema SQL reads removed by server-arch.
-    private val legacyCrossSchemaSqlBaseline = setOf(
-        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> submission.records",
-        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> identity.users",
-        "modules/game/src/main/kotlin/vn/codenavi/game/infrastructure/postgres/PostgresGameRepository.kt -> leaderboard.user_profiles",
-        "modules/judging/src/main/kotlin/vn/codenavi/judging/infrastructure/postgres/PostgresJudgingRepository.kt -> submission.records",
-        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> submission.records",
-        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> catalog.problems",
-        "modules/leaderboard/src/main/kotlin/vn/codenavi/leaderboard/infrastructure/postgres/PostgresLeaderboardRepository.kt -> identity.users",
-    )
-
     private val excludedDirs = setOf("build", ".gradle", ".kotlin")
 
     private fun findServerRoot(): Path {
@@ -428,16 +417,13 @@ class ModuleFolderStructureTest {
     }
 
     @Test
-    fun `modulesDoNotExecuteCrossSchemaSqlOutsideBaseline`() {
+    fun `modulesDoNotExecuteCrossSchemaSql`() {
         val violations = mutableListOf<String>()
         for (module in businessModules()) {
             for (file in kotlinFiles(moduleRoot(module).resolve("src/main/kotlin"))) {
                 val rel = relativePath(file)
                 for (ref in findCrossSchemaSqlRefs(module, readText(file))) {
-                    val key = "$rel -> $ref"
-                    if (key !in legacyCrossSchemaSqlBaseline) {
-                        violations += key
-                    }
+                    violations += "$rel -> $ref"
                 }
             }
         }
