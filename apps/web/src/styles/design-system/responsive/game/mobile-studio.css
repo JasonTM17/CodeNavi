@@ -724,20 +724,24 @@
 
     /* ---- Phone canvas node cards ----------------------------------------- */
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node {
+        min-width: 84px;
         max-height: none;
         align-items: center;
         justify-content: center;
         gap: 2px;
-        padding: 4px 10px;
+        padding: 5px 6px;
         overflow: visible;
         font-family: var(--game-font);
     }
+    .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='server'] {
+        padding: 5px 12px 5px 6px;
+    }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='cylinder'] {
-        padding: 9px 10px 4px;
+        padding: 11px 6px 5px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='trapezoid'],
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node[data-node-shape='hexagon'] {
-        padding: 4px 11px;
+        padding: 5px 10px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-row {
         flex-direction: column;
@@ -799,8 +803,13 @@
         display: none;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-cost {
+        max-width: 100%;
+        overflow: hidden;
         color: var(--game-text-2);
         font-size: 11px;
+        line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-load {
         margin-top: 1px;
@@ -813,14 +822,14 @@
         display: none;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port {
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port.in {
-        left: -9px;
+        left: -10px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port.out {
-        right: -9px;
+        right: -10px;
     }
     .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-port::after {
         inset: -16px;
