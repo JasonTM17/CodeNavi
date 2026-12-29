@@ -142,8 +142,10 @@ class LogoutDuringInFlightQueryTest {
         sessionManager.login("account-A", tokens = TokenBundle("tok-A-1", "rt-A-1"))
         val genA = sessionManager.currentGeneration
 
-        // Deterministically wait until A's slow HTTP query is suspended on the gate.
+        // Deterministically wait until A's slow HTTP query is suspended on the gate
+        // and Room's async observeCatalog("account-A") has emitted the initial A state.
         withTimeout(10_000) { gateA.entered.await() }
+        withTimeout(10_000) { repo.state.first { it.accountKey == "account-A" } }
         assertEquals("account-A", api.catalogAccountIds.last())
         val statesBeforeSwitchIndex = observedStates.size
 
