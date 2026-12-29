@@ -31,9 +31,9 @@
       "repoDigest": "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
     },
     "sandbox": {
-      "imageId": "sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84",
-      "ref": "codenavi-sandbox@sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84",
-      "repoDigest": "codenavi-sandbox@sha256:a8121937f240a2ab5dd299f4122d5c32df9906fbe2e04b1723187cd3027f8f84"
+      "imageId": "sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1",
+      "ref": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1",
+      "repoDigest": "codenavi-sandbox@sha256:7f5dbe947b0999af0803ecb49c597bd4d5ab7e7b694b63ed1e21066ea2bc44f1"
     },
     "sqlWorker": {
       "imageId": "sha256:fc0875ffa6ccba0f28100352368566e61cf3dd218f8cea982f9907c2ef6b38e7",
