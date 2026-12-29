@@ -94,7 +94,7 @@ export function createWorkspaceSubmissionSession({
         try {
             return await apiFn(`/submissions/${expectedId}`, undefined, { signal: viewSignal });
         } catch (e) {
-            if (e?.code !== 'SESSION_REQUIRED' && e?.code !== 'CSRF') throw e;
+            if (e?.code !== 'SESSION_REQUIRED' && e?.code !== 'CSRF' && e?.code !== 'CSRF_INVALID') throw e;
             if (!live() || cs.sessionInvalid) throw e;
             await freshSessionFn(main);
             if (!live() || cs.sessionInvalid) throw e;

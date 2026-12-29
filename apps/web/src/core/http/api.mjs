@@ -22,18 +22,26 @@ export const API_TIMEOUTS = Object.freeze({ mutation: 20000, read: 45000 });
 export const ETAG_CACHE_MAX = 64;
 const etagCache = new Map();
 let lastEtagSessionKey = null;
+let etagCacheEpoch = 0;
+
+function isValidUserId(userId) {
+    if (typeof userId === 'number') return Number.isSafeInteger(userId) && userId > 0;
+    if (typeof userId === 'string') return userId.trim().length > 0;
+    return false;
+}
 
 function etagSessionKey() {
     const session = clientState.session;
     const domainId = session?.domainId;
     const userId = session?.user?.id;
-    if ((typeof domainId === 'string' || typeof domainId === 'number') && Number.isSafeInteger(Number(userId))) {
+    if ((typeof domainId === 'string' || typeof domainId === 'number') && isValidUserId(userId)) {
         return `${domainId}:${userId}`;
     }
     return 'anonymous';
 }
 
 export function clearEtagCache() {
+    etagCacheEpoch += 1;
     etagCache.clear();
 }
 
@@ -58,9 +66,11 @@ async function request(path, body, { timeoutMs, signal } = {}) {
     const isGet = body === undefined;
     const currentSessionKey = etagSessionKey();
     if (lastEtagSessionKey !== null && lastEtagSessionKey !== currentSessionKey) {
+        etagCacheEpoch += 1;
         etagCache.clear();
     }
     lastEtagSessionKey = currentSessionKey;
+    const startEpoch = etagCacheEpoch;
     const etagKey = `${currentSessionKey}:${path}`;
     const cachedEtag = isGet ? etagCache.get(etagKey) : undefined;
 
@@ -110,10 +120,10 @@ async function request(path, body, { timeoutMs, signal } = {}) {
     const data = await response.json();
     if (!response.ok) {
         throw Object.assign(new Error('API error'), {
-            code: data.error?.code || `HTTP_${response.status}`,
+            code: data?.error?.code || `HTTP_${response.status}`,
         });
     }
-    if (isGet && response.status === 200) {
+    if (isGet && response.status === 200 && etagCacheEpoch === startEpoch) {
         const etag = response.headers.get('etag');
         if (etag) {
             etagCache.delete(etagKey);
@@ -158,7 +168,7 @@ export async function guardedApi(main, path, body) {
     try {
         return await api(path, body);
     } catch (e) {
-        if (e?.code === 'CSRF' && !clientState.sessionInvalid) {
+        if ((e?.code === 'CSRF' || e?.code === 'CSRF_INVALID') && !clientState.sessionInvalid) {
             await freshSession(main);
             return api(path, body);
         }

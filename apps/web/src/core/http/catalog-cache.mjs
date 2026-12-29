@@ -61,6 +61,8 @@ export function updateCatalogItem(problemId, patch) {
         const detailKey = `${sessionKey()}:${Number(problemId)}`;
         const entry = problemCache.get(detailKey);
         if (entry?.data) Object.assign(entry.data, patch);
+        // Drop cached pages so subsequent page reads reflect the confirmed mutation.
+        catalogPageCache.clear();
     }
     if (!Array.isArray(cachedCatalogItems) || !patch || typeof patch !== 'object') return false;
     const item = cachedCatalogItems.find((entry) => Number(entry?.problemId) === Number(problemId));
@@ -73,7 +75,10 @@ function sessionKey() {
     const session = getClientState().session;
     const domainId = session?.domainId;
     const userId = session?.user?.id;
-    if ((typeof domainId === 'string' || typeof domainId === 'number') && Number.isSafeInteger(Number(userId))) {
+    const validUser =
+        (typeof userId === 'number' && Number.isSafeInteger(userId) && userId > 0) ||
+        (typeof userId === 'string' && userId.trim().length > 0);
+    if ((typeof domainId === 'string' || typeof domainId === 'number') && validUser) {
         return `${domainId}:${userId}`;
     }
     return 'anonymous';
@@ -176,7 +181,11 @@ export function fetchAllProblems({ force = false } = {}) {
     const key = sessionKey();
     const expired = cachedCatalogPromise && Date.now() - cachedAt >= CATALOG_TTL_MS;
     const sessionChanged = cachedCatalogKey !== null && cachedCatalogKey !== key;
-    if (sessionChanged) problemCache.clear();
+    if (sessionChanged) {
+        problemCache.clear();
+        catalogPageCache.clear();
+        clearEtagCache();
+    }
     const fresh = cachedCatalogPromise && cachedCatalogKey === key && !expired;
     if (!force && fresh) return cachedCatalogPromise;
     if (expired || sessionChanged || (force && cachedCatalogPromise)) catalogVersion += 1;

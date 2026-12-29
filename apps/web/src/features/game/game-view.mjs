@@ -452,7 +452,7 @@ export async function renderGameMapView(main, ctx) {
     const signedIn = Boolean(clientState.session?.user);
     const [mapResult, profileResult, weeklyResult] = await Promise.allSettled([
         api('/game/map', undefined, { signal: ctx?.signal }),
-        api('/game/profile', undefined, { signal: ctx?.signal }),
+        signedIn ? api('/game/profile', undefined, { signal: ctx?.signal }) : Promise.resolve(null),
         api('/game/weekly', undefined, { signal: ctx?.signal }),
     ]);
     if (!live()) return { dispose() {} };
