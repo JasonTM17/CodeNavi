@@ -52,6 +52,9 @@ body:has(.cn-app[data-theme='dark']) {
     --danger-ink: #b01735;
     --on-accent: #ffffff;
     --on-danger: #ffffff;
+    --disabled-bg: #e2e7e5;
+    --disabled-ink: #535f59;
+    --disabled-line: #9ba7a2;
     --backdrop: rgb(20 27 24 / 0.46);
 
     /* architectural surfaces (light mode) */
@@ -67,10 +70,10 @@ body:has(.cn-app[data-theme='dark']) {
     --surface-edge: #d3dcd7;
 
     /* activity heatmap scale (signal emerald, light) */
-    --hm-0: #e6ece9;
-    --hm-1: #c7ecda;
-    --hm-2: #8fdcb8;
-    --hm-3: #45b584;
+    --hm-0: #dfe7e3;
+    --hm-1: #bde8d3;
+    --hm-2: #7fd4ad;
+    --hm-3: #37a877;
     --hm-4: #047857;
 
     /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */
@@ -213,6 +216,9 @@ html[data-theme='dark'] .cn-app {
     --danger-ink: #ffb4ab;
     --on-accent: #04170f;
     --on-danger: #3a0910;
+    --disabled-bg: #252b33;
+    --disabled-ink: #a3adba;
+    --disabled-line: #55606e;
     --backdrop: rgb(4 6 8 / 0.72);
 
     /* architectural surfaces: the page is the darkest step, panels step up */
@@ -228,10 +234,10 @@ html[data-theme='dark'] .cn-app {
     --surface-edge: #2c333d;
 
     /* activity heatmap scale (signal mint, obsidian dark) */
-    --hm-0: #1a2026;
-    --hm-1: #12372b;
-    --hm-2: #165741;
-    --hm-3: #238c66;
+    --hm-0: #232b35;
+    --hm-1: #144334;
+    --hm-2: #1b6d52;
+    --hm-3: #2aa378;
     --hm-4: #5ed6a2;
 
     /* per-pillar identity tokens (WCAG AA on --panel and --pillar-*-soft) */

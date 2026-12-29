@@ -214,6 +214,7 @@ function problemToCommand(p, navigate, { recent = false } = {}) {
         kind: 'problem',
         recent,
         problemId: id,
+        mode: p.mode || '',
         title: p.title,
         label: `#${id}${p.title ? ` ${p.title}` : ''}`,
         keywords: [p.mode, p.difficulty, ...(Array.isArray(p.tags) ? p.tags : [])].filter(Boolean).join(' '),
@@ -320,11 +321,52 @@ function labelNode(cmd, labelIndices) {
     return node;
 }
 
-function kindIconNode(kind) {
-    if (kind === 'action') return icon('sliders', { size: 15 });
-    if (kind === 'problem') return icon('list', { size: 15 });
-    if (kind === 'nav') return icon('layers', { size: 15 });
-    if (kind === 'ws') return icon('grid', { size: 15 });
+const CMD_ICONS = Object.freeze({
+    'nav-practice': 'code',
+    'nav-game': 'gamepad',
+    'nav-contests': 'trophy',
+    'nav-leaderboard': 'barChart',
+    'nav-history': 'history',
+    'nav-author': 'edit',
+    'nav-account': 'user',
+    'recommended-problem': 'sparkles',
+    'random-problem': 'shuffle',
+    'shortcut-help': 'keyboard',
+    'switch-locale': 'globe',
+    'ws-run': 'play',
+    'ws-submit': 'send',
+    'ws-reset': 'rotateCcw',
+    'ws-tab-problem': 'fileText',
+    'ws-tab-arch': 'layers',
+    'ws-tab-editorial': 'bookOpen',
+    'ws-tab-history': 'history',
+});
+
+const MODE_ICONS = Object.freeze({
+    algo: 'code',
+    algorithm: 'code',
+    sql: 'database',
+    sysdesign: 'layers',
+    system_design: 'layers',
+    'system-design': 'layers',
+    design_pattern: 'shield',
+    'design-pattern': 'shield',
+    pattern: 'shield',
+});
+
+function commandIconNode(cmd) {
+    if (cmd.id === 'toggle-theme') {
+        const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
+        return icon(isDark ? 'sun' : 'moon', { size: 15 });
+    }
+    if (cmd.id && CMD_ICONS[cmd.id]) return icon(CMD_ICONS[cmd.id], { size: 15 });
+    if (cmd.kind === 'problem') {
+        const modeKey = String(cmd.mode || '').toLowerCase();
+        return icon(MODE_ICONS[modeKey] || (cmd.recent ? 'clock' : 'list'), { size: 15 });
+    }
+    if (cmd.kind === 'action') return icon('sliders', { size: 15 });
+    if (cmd.kind === 'nav') return icon('grid', { size: 15 });
+    if (cmd.kind === 'ws') return icon('code', { size: 15 });
     return icon('search', { size: 15 });
 }
 
@@ -348,7 +390,7 @@ function itemNode(cmd, index, labelIndices) {
             },
         },
         [
-            el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, 'aria-hidden': 'true' }, [kindIconNode(cmd.kind)]),
+            el('span', { class: `cn-palette-kind cn-palette-kind-${cmd.kind}`, 'aria-hidden': 'true' }, [commandIconNode(cmd)]),
             labelNode(cmd, labelIndices),
             hintText ? el('span', { class: 'cn-palette-hint', text: hintText }) : null,
             cmd.keys?.length
@@ -510,6 +552,7 @@ function loadProblems() {
                     rc.label = hit.label;
                     rc.keywords = hit.keywords;
                     rc.hint = hit.hint;
+                    rc.mode = hit.mode;
                 }
             }
             refresh();

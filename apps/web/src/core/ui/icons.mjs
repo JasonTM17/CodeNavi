@@ -120,6 +120,59 @@ const ICON_PATHS = Object.freeze({
         ['path', { d: 'M6.5 7.7A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.9-.4 4.1-.9' }],
         ['path', { d: 'M9.9 9.9a3 3 0 0 0 4.2 4.2' }],
     ],
+    gamepad: [
+        ['rect', { x: 2.5, y: 6.5, width: 19, height: 11, rx: 4.5 }],
+        ['path', { d: 'M8 10v4M6 12h4' }],
+        ['circle', { cx: 15.5, cy: 11, r: 0.75, fill: 'currentColor' }],
+        ['circle', { cx: 17.5, cy: 13, r: 0.75, fill: 'currentColor' }],
+    ],
+    trophy: [
+        ['path', { d: 'M7 4h10v5a5 5 0 0 1-10 0V4Z' }],
+        ['path', { d: 'M7 6H4.5a2 2 0 0 0 0 4H7M17 6h2.5a2 2 0 0 1 0 4H17' }],
+        ['path', { d: 'M12 14v4M8.5 20h7' }],
+    ],
+    barChart: [
+        ['path', { d: 'M4 20h16' }],
+        ['path', { d: 'M7 20v-7M12 20V6M17 20v-10' }],
+    ],
+    edit: [
+        ['path', { d: 'M12 20h9' }],
+        ['path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' }],
+    ],
+    user: [
+        ['circle', { cx: 12, cy: 8, r: 4 }],
+        ['path', { d: 'M4.5 20a7.5 7.5 0 0 1 15 0' }],
+    ],
+    sparkles: [
+        ['path', { d: 'm12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z' }],
+        ['path', { d: 'm19 3 .7 1.8L21.5 5.5l-1.8.7L19 8l-.7-1.8L16.5 5.5l1.8-.7L19 3Z' }],
+    ],
+    keyboard: [
+        ['rect', { x: 2.5, y: 5.5, width: 19, height: 13, rx: 2.5 }],
+        ['path', { d: 'M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14.5h9' }],
+    ],
+    globe: [
+        ['circle', { cx: 12, cy: 12, r: 9 }],
+        ['path', { d: 'M3 12h18' }],
+        ['ellipse', { cx: 12, cy: 12, rx: 4, ry: 9 }],
+    ],
+    fileText: [
+        ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z' }],
+        ['path', { d: 'M14 3v5h5M9 13h6M9 17h4' }],
+    ],
+    bookOpen: [
+        ['path', { d: 'M2.5 5.5h6a3.5 3.5 0 0 1 3.5 3.5v11a2.5 2.5 0 0 0-2.5-2.5h-7Z' }],
+        ['path', { d: 'M21.5 5.5h-6A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5h7Z' }],
+    ],
+    send: [
+        ['path', { d: 'm21.5 3.5-9.5 17-3.2-6.8L2 10.5Z' }],
+        ['path', { d: 'M21.5 3.5 8.8 13.7' }],
+    ],
+    database: [
+        ['ellipse', { cx: 12, cy: 5.5, rx: 8, ry: 3 }],
+        ['path', { d: 'M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13' }],
+        ['path', { d: 'M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3' }],
+    ],
 });
 
 /** Render a crisp geometric icon SVG element. Never throws for unknown names. */
