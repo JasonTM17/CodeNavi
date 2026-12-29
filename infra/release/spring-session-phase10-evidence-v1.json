@@ -326,7 +326,7 @@
       "InternalCertificationController",
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 74,
+    "kotlinFilesScanned": 76,
     "oidcEndpointMappings": 0,
     "passwordHashingReferences": 23,
     "passwordResetEndpointMappings": 0,
@@ -345,7 +345,7 @@
       "TutorController"
     ],
     "roleAuthorizationChecksInControllers": 0,
-    "roleAuthorizationChecksInServices": 41,
+    "roleAuthorizationChecksInServices": 44,
     "secureCookiePropertyReads": 5,
     "setCookieCalls": 4
   },
@@ -1381,9 +1381,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 27,
-      "testMethodsTotal": 79,
-      "testSourceFiles": 28
+      "testFilesWithMethods": 29,
+      "testMethodsTotal": 84,
+      "testSourceFiles": 30
     }
   },
   "sessionRotation": {
@@ -1405,7 +1405,7 @@
   },
   "spring": {
     "backend": "spring-boot-kotlin-postgresql17",
-    "flywayMigrationsApplied": 14,
+    "flywayMigrationsApplied": 15,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "mongodb": false,
@@ -1426,19 +1426,19 @@
         "testFiles": 3
       },
       "integration": {
-        "files": 19,
-        "methods": 48,
-        "testFiles": 18
+        "files": 20,
+        "methods": 50,
+        "testFiles": 19
       },
       "unit": {
-        "files": 4,
-        "methods": 9,
-        "testFiles": 4
+        "files": 5,
+        "methods": 12,
+        "testFiles": 5
       }
     },
-    "testFilesWithMethods": 27,
-    "testMethodsTotal": 79,
-    "testSourceFiles": 28
+    "testFilesWithMethods": 29,
+    "testMethodsTotal": 84,
+    "testSourceFiles": 30
   },
   "webCookie": {
     "authMethodFieldAbsent": true,

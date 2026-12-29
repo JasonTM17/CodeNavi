@@ -42,7 +42,7 @@ test('committed spring worker handoff phase 16 evidence is canonical, honest and
     for (const [key, value] of Object.entries(EXPECTED_LABELS)) {
         assert.equal(evidence.labels[key], value, `label ${key}`);
     }
-    assert.equal(evidence.spring.flywayMigrationsApplied, 14);
+    assert.equal(evidence.spring.flywayMigrationsApplied, 15);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);

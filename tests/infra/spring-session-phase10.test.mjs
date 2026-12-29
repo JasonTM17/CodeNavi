@@ -52,7 +52,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     }
 
     // Spring runtime and source scan.
-    assert.equal(evidence.spring.flywayMigrationsApplied, 14);
+    assert.equal(evidence.spring.flywayMigrationsApplied, 15);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);
@@ -394,7 +394,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     const inventory = evidence.springTestSourceInventory;
     assert.deepEqual(inventory, EXPECTED_SPRING_TEST_SOURCE_INVENTORY);
     assert.equal(evidence.serviceHandoff.springTestEvidence.auditRunsGradle, false);
-    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 79);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 84);
     assert.equal(evidence.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc, 'docs/spring-session-phase10.md');
 
     const completionGaps = Object.entries(evidence.completion).filter(([key]) => key !== 'completionOK');
