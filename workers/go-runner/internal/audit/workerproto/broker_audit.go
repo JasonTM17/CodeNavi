@@ -1,6 +1,9 @@
-package workerproto
+//go:build audit
+
+package workerprotoaudit
 
 import (
+	"codenavi.dev/workers/go-runner/internal/workerproto"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -193,7 +196,7 @@ type phase16Manifest struct {
 }
 
 type phase16Env struct {
-	srv    *Server
+	srv    *workerproto.Server
 	ts     *httptest.Server
 	url    string
 	client *http.Client
@@ -209,7 +212,7 @@ func normalizePhase16LF(raw []byte) []byte {
 }
 
 func newPhase16Env() (*phase16Env, error) {
-	srv, err := NewServer(ServerConfig{
+	srv, err := workerproto.NewServer(workerproto.ServerConfig{
 		Secret:              phase16Secret,
 		CertifiedProfiles:   []string{"sysdesign_sim", "python"},
 		LeaseDurationMs:     phase16LeaseMs,
@@ -298,7 +301,7 @@ func (e *phase16Env) get(path string) (int, []byte, error) {
 }
 
 func phase16ErrorCode(body []byte) string {
-	var er ErrorResponse
+	var er workerproto.ErrorResponse
 	if err := json.Unmarshal(body, &er); err == nil && er.Code != "" {
 		return er.Code
 	}
@@ -325,8 +328,8 @@ func (e *phase16Env) register(workerID, profile string, slots int, allowProfiles
 	if err != nil {
 		return 0, nil, err
 	}
-	return e.postJSON("/worker-lifecycle/v1/register", tok, RegisterRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: workerID, Profile: profile},
+	return e.postJSON("/worker-lifecycle/v1/register", tok, workerproto.RegisterRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: workerID, Profile: profile},
 		Slots:       slots,
 	})
 }
@@ -347,14 +350,14 @@ func (e *phase16Env) claim(workerID, profile string, maxJobs int) (int, []byte, 
 	if err != nil {
 		return 0, nil, err
 	}
-	return e.postJSON("/worker-lifecycle/v1/claim", tok, ClaimRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: workerID, Profile: profile},
+	return e.postJSON("/worker-lifecycle/v1/claim", tok, workerproto.ClaimRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: workerID, Profile: profile},
 		MaxJobs:     maxJobs,
 	})
 }
 
-func (e *phase16Env) claimOne(workerID string, maxJobs int) (ClaimResponse, int, []byte, error) {
-	var out ClaimResponse
+func (e *phase16Env) claimOne(workerID string, maxJobs int) (workerproto.ClaimResponse, int, []byte, error) {
+	var out workerproto.ClaimResponse
 	st, body, err := e.claim(workerID, "sysdesign_sim", maxJobs)
 	if err != nil {
 		return out, st, body, err
@@ -370,7 +373,7 @@ func phase16HasWorkerOnlyLeak(body []byte, leaseToken string) bool {
 		return true
 	}
 	lower := strings.ToLower(string(body))
-	for _, key := range WorkerOnlyFieldDenylist {
+	for _, key := range workerproto.WorkerOnlyFieldDenylist {
 		if strings.Contains(lower, `"`+strings.ToLower(key)+`":`) {
 			return true
 		}
@@ -457,8 +460,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	checks := make([]Phase16LimitCheck, 0, 12)
 
 	// 1. Missing token -> 401 ERR_SERVICE_AUTH.
-	st, body, err := env.postJSON("/worker-lifecycle/v1/heartbeat", "", HeartbeatRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
+	st, body, err := env.postJSON("/worker-lifecycle/v1/heartbeat", "", workerproto.HeartbeatRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
 	})
 	if err != nil {
 		return nil, err
@@ -467,7 +470,7 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	checks = append(checks, Phase16LimitCheck{
 		ID: "auth_missing_token_rejected", Surface: "http", HTTPStatus: st, Code: code,
 		Detail: fmt.Sprintf("missingAuthorizationHeader;status=%d;code=%s", st, code),
-		Passed: st == 401 && code == ErrAuthRequired,
+		Passed: st == 401 && code == workerproto.ErrAuthRequired,
 	})
 
 	// 2. Forged token signed with a different secret -> 401 ERR_SERVICE_AUTH.
@@ -479,8 +482,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	if err != nil {
 		return nil, err
 	}
-	st, body, err = env.postJSON("/worker-lifecycle/v1/heartbeat", forged, HeartbeatRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
+	st, body, err = env.postJSON("/worker-lifecycle/v1/heartbeat", forged, workerproto.HeartbeatRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
 	})
 	if err != nil {
 		return nil, err
@@ -489,7 +492,7 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	checks = append(checks, Phase16LimitCheck{
 		ID: "auth_forged_token_rejected", Surface: "http", HTTPStatus: st, Code: code,
 		Detail: fmt.Sprintf("wrongHmacSecret;status=%d;code=%s", st, code),
-		Passed: st == 401 && code == ErrAuthRequired,
+		Passed: st == 401 && code == workerproto.ErrAuthRequired,
 	})
 
 	if err := env.registerOK("worker-a", "sysdesign_sim", 2); err != nil {
@@ -501,8 +504,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	if err != nil {
 		return nil, err
 	}
-	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokA, ClaimRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-b", Profile: "sysdesign_sim"},
+	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokA, workerproto.ClaimRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-b", Profile: "sysdesign_sim"},
 		MaxJobs:     1,
 	})
 	if err != nil {
@@ -521,8 +524,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	if err != nil {
 		return nil, err
 	}
-	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokWrongProfile, ClaimRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
+	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokWrongProfile, workerproto.ClaimRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
 		MaxJobs:     1,
 	})
 	if err != nil {
@@ -548,8 +551,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	})
 
 	// 6. Token allows python (certified) but worker-a registered only sysdesign_sim -> 403.
-	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokWrongProfile, ClaimRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-a", Profile: "python"},
+	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokWrongProfile, workerproto.ClaimRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-a", Profile: "python"},
 		MaxJobs:     1,
 	})
 	if err != nil {
@@ -567,8 +570,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	if err != nil {
 		return nil, err
 	}
-	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokX, ClaimRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-x", Profile: "sysdesign_sim"},
+	st, body, err = env.postJSON("/worker-lifecycle/v1/claim", tokX, workerproto.ClaimRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-x", Profile: "sysdesign_sim"},
 		MaxJobs:     1,
 	})
 	if err != nil {
@@ -578,7 +581,7 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	checks = append(checks, Phase16LimitCheck{
 		ID: "claim_unregistered_worker_rejected", Surface: "http", HTTPStatus: st, Code: code,
 		Detail: fmt.Sprintf("workerRegistered=false;status=%d;code=%s", st, code),
-		Passed: st == 409 && code == CodeWorkerNotRegistered,
+		Passed: st == 409 && code == workerproto.CodeWorkerNotRegistered,
 	})
 
 	// 8. Unknown lifecycle schemaVersion -> 400 ERR_UNSUPPORTED_VERSION.
@@ -610,8 +613,8 @@ func runPhase16AuthChecks() ([]Phase16LimitCheck, error) {
 	})
 
 	// 10. Unknown extra field -> 400 ERR_INVALID_FIELD (strict DisallowUnknownFields).
-	hbRaw, err := json.Marshal(HeartbeatRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
+	hbRaw, err := json.Marshal(workerproto.HeartbeatRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-a", Profile: "sysdesign_sim"},
 	})
 	if err != nil {
 		return nil, err
@@ -737,9 +740,9 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 				env.close()
 				return nil, err
 			}
-			stRes, bodyRes, err := env.postJSON("/worker-lifecycle/v1/result", tok, ResultRequest{
-				BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-s", Profile: "sysdesign_sim"},
-				Result: ResultReport{
+			stRes, bodyRes, err := env.postJSON("/worker-lifecycle/v1/result", tok, workerproto.ResultRequest{
+				BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-s", Profile: "sysdesign_sim"},
+				Result: workerproto.ResultReport{
 					JobID: ticket.Job.JobID, RecordID: ticket.Job.RecordID, AttemptID: ticket.Job.AttemptID,
 					Generation: ticket.Job.Generation, LeaseToken: ticket.LeaseToken, Sequence: 10,
 					Mode: "system_design", Verdict: "AC", ReasonCode: "ACCEPTED",
@@ -799,14 +802,14 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			return nil, err
 		}
 		nowMs := env.srv.Clock().Now().UnixMilli()
-		makeRenew := func(seq int64) RenewRequest {
-			return RenewRequest{
-				BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
+		makeRenew := func(seq int64) workerproto.RenewRequest {
+			return workerproto.RenewRequest{
+				BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
 				JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Generation: ticket.Job.Generation,
 				LeaseToken: ticket.LeaseToken, Sequence: seq,
 			}
 		}
-		var ren1 RenewResponse
+		var ren1 workerproto.RenewResponse
 		st1, body1, err := env.postJSON("/worker-lifecycle/v1/renew", tok, makeRenew(1))
 		if err != nil {
 			env.close()
@@ -851,9 +854,9 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			return nil, err
 		}
 		env2.srv.Clock().Advance(7 * time.Second)
-		var ren2 RenewResponse
-		st2, body2, err := env2.postJSON("/worker-lifecycle/v1/renew", tok2, RenewRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
+		var ren2 workerproto.RenewResponse
+		st2, body2, err := env2.postJSON("/worker-lifecycle/v1/renew", tok2, workerproto.RenewRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
 			JobID:       job2.JobID, AttemptID: t2.Job.AttemptID, Generation: t2.Job.Generation,
 			LeaseToken: t2.LeaseToken, Sequence: 2,
 		})
@@ -865,8 +868,8 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			_ = json.Unmarshal(body2, &ren2)
 		}
 		env2.srv.Clock().Advance(2 * time.Second)
-		st3, body3, err := env2.postJSON("/worker-lifecycle/v1/renew", tok2, RenewRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
+		st3, body3, err := env2.postJSON("/worker-lifecycle/v1/renew", tok2, workerproto.RenewRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-r", Profile: "sysdesign_sim"},
 			JobID:       job2.JobID, AttemptID: t2.Job.AttemptID, Generation: t2.Job.Generation,
 			LeaseToken: t2.LeaseToken, Sequence: 3,
 		})
@@ -880,7 +883,7 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			ID: "renew_cannot_extend_past_deadline", Surface: "http", HTTPStatus: st3, Code: code3,
 			Detail: fmt.Sprintf("renewAtT7sStatus=%d;renewAtT7sGrantedMs=%d;renewAfterDeadlineStatus=%d;renewAfterDeadlineCode=%s",
 				st2, ren2.GrantedLeaseMs, st3, code3),
-			Passed: st2 == 200 && ren2.GrantedLeaseMs == 1000 && st3 == 409 && code3 == ErrLeaseExpired,
+			Passed: st2 == 200 && ren2.GrantedLeaseMs == 1000 && st3 == 409 && code3 == workerproto.ErrLeaseExpired,
 		})
 	}
 
@@ -910,8 +913,8 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			env.close()
 			return nil, err
 		}
-		req := RenewRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-q", Profile: "sysdesign_sim"},
+		req := workerproto.RenewRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-q", Profile: "sysdesign_sim"},
 			JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Generation: ticket.Job.Generation,
 			LeaseToken: ticket.LeaseToken, Sequence: 5,
 		}
@@ -930,7 +933,7 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 		checks = append(checks, Phase16LimitCheck{
 			ID: "renew_rejects_replayed_sequence", Surface: "http", HTTPStatus: st2, Code: code,
 			Detail: fmt.Sprintf("firstRenewStatus=%d;replaySequence=5;replayStatus=%d;replayCode=%s", st1, st2, code),
-			Passed: st1 == 200 && st2 == 409 && code == ErrStaleSequence,
+			Passed: st1 == 200 && st2 == 409 && code == workerproto.ErrStaleSequence,
 		})
 	}
 
@@ -957,9 +960,7 @@ func runPhase16SlotAndRenewChecks() ([]Phase16LimitCheck, error) {
 			env.close()
 			return nil, err
 		}
-		env.srv.mu.Lock()
-		queueLen := len(env.srv.queue)
-		env.srv.mu.Unlock()
+		queueLen := env.srv.QueueLen()
 		env.close()
 		checks = append(checks, Phase16LimitCheck{
 			ID: "claim_never_leases_expired_deadline_job", Surface: "http", HTTPStatus: st, Code: "OK",
@@ -1013,13 +1014,13 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	checks = append(checks, Phase16LimitCheck{
 		ID: "public_job_unknown_returns_404", Surface: "http", HTTPStatus: stUnknown, Code: codeUnknown,
 		Detail: fmt.Sprintf("unknownJobId;status=%d;code=%s", stUnknown, codeUnknown),
-		Passed: stUnknown == 404 && codeUnknown == ErrJobNotFound,
+		Passed: stUnknown == 404 && codeUnknown == workerproto.ErrJobNotFound,
 	})
 
 	// Cancel request phase (confirm=false).
-	var cancelReq CancelResponse
-	stReq, bodyReq, err := env.postJSON("/worker-lifecycle/v1/cancel", tok, CancelRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
+	var cancelReq workerproto.CancelResponse
+	stReq, bodyReq, err := env.postJSON("/worker-lifecycle/v1/cancel", tok, workerproto.CancelRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
 		JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Confirm: false, ReasonCode: "USER_CANCEL",
 	})
 	if err != nil {
@@ -1032,10 +1033,10 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	out.RequestPhaseCancelRequested = cancelReq.CancelRequested
 
 	// Heartbeat signals cancelRequested and lease valid.
-	var hb HeartbeatResponse
-	stHb, bodyHb, err := env.postJSON("/worker-lifecycle/v1/heartbeat", tok, HeartbeatRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
-		ActiveLeases: []LeaseRef{{
+	var hb workerproto.HeartbeatResponse
+	stHb, bodyHb, err := env.postJSON("/worker-lifecycle/v1/heartbeat", tok, workerproto.HeartbeatRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
+		ActiveLeases: []workerproto.LeaseRef{{
 			JobID: job.JobID, AttemptID: ticket.Job.AttemptID, Generation: ticket.Job.Generation,
 			LeaseToken: ticket.LeaseToken, Sequence: 2,
 		}},
@@ -1052,10 +1053,10 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	}
 
 	// Result arriving while cancelling is rejected ERR_CANCEL_IN_PROGRESS.
-	makeResult := func(seq int64, verdict, reason, idem string) ResultRequest {
-		return ResultRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
-			Result: ResultReport{
+	makeResult := func(seq int64, verdict, reason, idem string) workerproto.ResultRequest {
+		return workerproto.ResultRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
+			Result: workerproto.ResultReport{
 				JobID: job.JobID, RecordID: job.RecordID, AttemptID: ticket.Job.AttemptID,
 				Generation: ticket.Job.Generation, LeaseToken: ticket.LeaseToken, Sequence: seq,
 				Mode: "system_design", Verdict: verdict, ReasonCode: reason,
@@ -1071,9 +1072,9 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	out.ResultDuringCancelCode = phase16ErrorCode(bodyMid)
 
 	// Cancel confirm phase (confirm=true) -> terminal cancelled.
-	var cancelConf CancelResponse
-	stConf, bodyConf, err := env.postJSON("/worker-lifecycle/v1/cancel", tok, CancelRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
+	var cancelConf workerproto.CancelResponse
+	stConf, bodyConf, err := env.postJSON("/worker-lifecycle/v1/cancel", tok, workerproto.CancelRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
 		JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Confirm: true, ReasonCode: "USER_CANCEL",
 	})
 	if err != nil {
@@ -1094,8 +1095,8 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	out.LateResultCode = phase16ErrorCode(bodyLate)
 
 	// Renew after cancel -> 409 ERR_ATTEMPT_CANCELLED.
-	stRen, bodyRen, err := env.postJSON("/worker-lifecycle/v1/renew", tok, RenewRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
+	stRen, bodyRen, err := env.postJSON("/worker-lifecycle/v1/renew", tok, workerproto.RenewRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-c", Profile: "sysdesign_sim"},
 		JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Generation: ticket.Job.Generation,
 		LeaseToken: ticket.LeaseToken, Sequence: 7,
 	})
@@ -1111,7 +1112,7 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 	if err != nil {
 		return out, nil, err
 	}
-	var pubView PublicJobStatusView
+	var pubView workerproto.PublicJobStatusView
 	if stPubCancel == 200 {
 		_ = json.Unmarshal(pubCancel, &pubView)
 	}
@@ -1138,10 +1139,10 @@ func runPhase16CancelChecks() (Phase16CancelConsistency, []Phase16LimitCheck, er
 			out.AppliedResultCount, out.SlotReusableAfterConfirm),
 		Passed: out.RequestPhaseState == "cancelling" && out.RequestPhaseCancelRequested &&
 			out.HeartbeatCancelSignaled && out.HeartbeatLeaseValid &&
-			out.ResultDuringCancelStatus == 409 && out.ResultDuringCancelCode == ErrCancelInProgress &&
+			out.ResultDuringCancelStatus == 409 && out.ResultDuringCancelCode == workerproto.ErrCancelInProgress &&
 			out.ConfirmPhaseState == "cancelled" && out.ConfirmPhaseCancelRequested &&
-			out.LateResultStatus == 409 && out.LateResultCode == ErrAttemptCancelled &&
-			out.RenewAfterCancelStatus == 409 && out.RenewAfterCancelCode == ErrAttemptCancelled &&
+			out.LateResultStatus == 409 && out.LateResultCode == workerproto.ErrAttemptCancelled &&
+			out.RenewAfterCancelStatus == 409 && out.RenewAfterCancelCode == workerproto.ErrAttemptCancelled &&
 			out.AppliedResultCount == 0 && out.SlotReusableAfterConfirm,
 	})
 	checks = append(checks, Phase16LimitCheck{
@@ -1219,9 +1220,9 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 	if err != nil {
 		return out, nil, err
 	}
-	var ren RenewResponse
-	stRen, bodyRen, err := env.postJSON("/worker-lifecycle/v1/renew", tok, RenewRequest{
-		BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-h", Profile: "sysdesign_sim"},
+	var ren workerproto.RenewResponse
+	stRen, bodyRen, err := env.postJSON("/worker-lifecycle/v1/renew", tok, workerproto.RenewRequest{
+		BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-h", Profile: "sysdesign_sim"},
 		JobID:       job.JobID, AttemptID: ticket.Job.AttemptID, Generation: ticket.Job.Generation,
 		LeaseToken: ticket.LeaseToken, Sequence: 5,
 	})
@@ -1241,10 +1242,10 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 	_, out.ResultEnvelopeCode = contract.ValidateResult(resEnvRaw)
 	out.ResultEnvelopePassesResultV1 = out.ResultEnvelopeCode == contract.CodeOK
 
-	makeResultReq := func(verdict, reason, idem string, infra *string) ResultRequest {
-		return ResultRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-h", Profile: "sysdesign_sim"},
-			Result: ResultReport{
+	makeResultReq := func(verdict, reason, idem string, infra *string) workerproto.ResultRequest {
+		return workerproto.ResultRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-h", Profile: "sysdesign_sim"},
+			Result: workerproto.ResultReport{
 				JobID: job.JobID, RecordID: job.RecordID, AttemptID: ticket.Job.AttemptID,
 				Generation: ticket.Job.Generation, LeaseToken: ticket.LeaseToken, Sequence: 10,
 				Mode: "system_design", Verdict: verdict, ReasonCode: reason, InfraErrorCode: infra,
@@ -1252,7 +1253,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 			IdempotencyKey: idem,
 		}
 	}
-	var resResp ResultResponse
+	var resResp workerproto.ResultResponse
 	stRes, bodyRes, err := env.postJSON("/worker-lifecycle/v1/result", tok, makeResultReq("AC", "ACCEPTED", "phase16-res-1", nil))
 	if err != nil {
 		return out, nil, err
@@ -1264,7 +1265,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 	out.ResultAcceptedVerdict = resResp.Verdict
 	out.AppliedResultCountAfterFirstResult = env.srv.AppliedResultCount()
 
-	var replayResp ResultResponse
+	var replayResp workerproto.ResultResponse
 	stReplay, bodyReplay, err := env.postJSON("/worker-lifecycle/v1/result", tok, makeResultReq("AC", "ACCEPTED", "phase16-res-1", nil))
 	if err != nil {
 		return out, nil, err
@@ -1279,7 +1280,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 		return out, nil, err
 	}
 	out.ConflictCode = phase16ErrorCode(bodyConflict)
-	out.ConflictRejected = stConflict == 409 && out.ConflictCode == ErrResultConflict
+	out.ConflictRejected = stConflict == 409 && out.ConflictCode == workerproto.ErrResultConflict
 	out.AppliedResultCountAfterConflict = env.srv.AppliedResultCount()
 
 	checks = append(checks, Phase16LimitCheck{
@@ -1287,7 +1288,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 		Detail: fmt.Sprintf("firstStatus=%d;appliedAfterFirst=%d;replayStatus=%d;replayIdempotent=%t;conflictStatus=%d;conflictCode=%s;appliedAfterConflict=%d",
 			stRes, out.AppliedResultCountAfterFirstResult, stReplay, out.ReplayIdempotent, stConflict, out.ConflictCode, out.AppliedResultCountAfterConflict),
 		Passed: stRes == 200 && out.ResultAccepted && out.AppliedResultCountAfterFirstResult == 1 &&
-			out.ReplayIdempotent && stConflict == 409 && out.ConflictCode == ErrResultConflict &&
+			out.ReplayIdempotent && stConflict == 409 && out.ConflictCode == workerproto.ErrResultConflict &&
 			out.AppliedResultCountAfterConflict == 1,
 	})
 
@@ -1297,7 +1298,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 		return out, nil, err
 	}
 	out.PublicFinishedLeaksWorkerOnly = phase16HasWorkerOnlyLeak(pubFin, ticket.LeaseToken)
-	var pubFinView PublicJobStatusView
+	var pubFinView workerproto.PublicJobStatusView
 	if stPubFin == 200 {
 		_ = json.Unmarshal(pubFin, &pubFinView)
 	}
@@ -1356,10 +1357,10 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 			infraEnv.close()
 			return out, nil, err
 		}
-		var iresp ResultResponse
-		stInfra, bodyInfra, err := infraEnv.postJSON("/worker-lifecycle/v1/result", itok, ResultRequest{
-			BaseRequest: BaseRequest{SchemaVersion: SchemaVersion, WorkerID: "worker-i", Profile: "sysdesign_sim"},
-			Result: ResultReport{
+		var iresp workerproto.ResultResponse
+		stInfra, bodyInfra, err := infraEnv.postJSON("/worker-lifecycle/v1/result", itok, workerproto.ResultRequest{
+			BaseRequest: workerproto.BaseRequest{SchemaVersion: workerproto.SchemaVersion, WorkerID: "worker-i", Profile: "sysdesign_sim"},
+			Result: workerproto.ResultReport{
 				JobID: infraJob.JobID, RecordID: infraJob.RecordID, AttemptID: iticket.Job.AttemptID,
 				Generation: iticket.Job.Generation, LeaseToken: iticket.LeaseToken, Sequence: 10,
 				Mode: "system_design", Verdict: "WA", ReasonCode: "SANDBOX_TIMEOUT", InfraErrorCode: &rawInfra,
@@ -1389,7 +1390,7 @@ func runPhase16RoundTrip() (Phase16RoundTrip, []Phase16LimitCheck, error) {
 			infraEnv.close()
 			return out, nil, err
 		}
-		var pubInfraView PublicJobStatusView
+		var pubInfraView workerproto.PublicJobStatusView
 		_ = json.Unmarshal(pubInfra, &pubInfraView)
 		if pubInfraView.ReasonCode != nil {
 			out.InfraPublicReasonCode = *pubInfraView.ReasonCode
@@ -1515,7 +1516,7 @@ func RunBrokerPhase16Audit(rootDir string) (*BrokerPhase16Audit, error) {
 			Phase09JobSchema:             "packages/contracts/judging/job-v1.schema.json",
 			Phase09SchemaVersion:         contract.SchemaVersionV1,
 			Phase09FixturesManifest:      "packages/contracts/fixtures/judging/manifest.json",
-			Milestone04LifecycleProtocol: SchemaVersion,
+			Milestone04LifecycleProtocol: workerproto.SchemaVersion,
 			Milestone04IsolationProfiles: "packages/contracts/judging/isolation-profiles-v1.json",
 			BrokerImplementation:         "workers/go-runner/internal/workerproto/server.go",
 			BrokerMode:                   "in-memory trial coordinator (not production Spring/PostgreSQL)",
@@ -1560,7 +1561,7 @@ func RunBrokerPhase16Audit(rootDir string) (*BrokerPhase16Audit, error) {
 			sizeCaps.ResultFixtureBytes, sizeCaps.ResultAtExactLimitCode, sizeCaps.ResultOverLimitByOneCode,
 			sizeCaps.HTTPBodyMaxBytesLimit, sizeCaps.HTTPBodyOver1MiBStatus, sizeCaps.HTTPBodyOver1MiBCode),
 		Passed: sizeCaps.CodecMaxBytesBoundaryPassed &&
-			sizeCaps.HTTPBodyOver1MiBStatus == 413 && sizeCaps.HTTPBodyOver1MiBCode == ErrMaxBodyExceeded,
+			sizeCaps.HTTPBodyOver1MiBStatus == 413 && sizeCaps.HTTPBodyOver1MiBCode == workerproto.ErrMaxBodyExceeded,
 	})
 	sort.Slice(audit.Limits, func(i, j int) bool { return audit.Limits[i].ID < audit.Limits[j].ID })
 	audit.LimitSummary = Phase16LimitSummary{Total: len(audit.Limits)}

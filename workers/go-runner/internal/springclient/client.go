@@ -75,7 +75,11 @@ type Config struct {
 	// CleanupTimeout bounds cleanup confirmation before quarantining a slot.
 	// Size it above the wrapped executor/adapter cleanup timeout when using
 	// slower external teardown (for example SQL /v1/cancel 5s or WaitDelay 12s).
-	CleanupTimeout       time.Duration
+	CleanupTimeout time.Duration
+	// ReportInfraSEOnTimeout emits an explicit SE result (SANDBOX_TIMEOUT /
+	// CLEANUP_FAILED) to Spring when execution exceeds TaskDeadline or
+	// CleanupTimeout while the loop and lease remain valid.
+	ReportInfraSEOnTimeout bool
 }
 
 type ClaimedTask struct {
@@ -866,10 +870,38 @@ func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease
 	leaseValid := execCtx.Err() == nil && !leaseLost.Load()
 	cancelExec()
 
+	reportInfraSE := func(infraCode string) {
+		if loopCtx.Err() != nil || leaseLost.Load() {
+			return
+		}
+		revisionID, _ := claimed.JobPayload["revisionId"].(string)
+		se := ResultPayload{
+			TaskID:         claimed.TaskID,
+			Attempt:        claimed.Attempt,
+			LeaseHash:      claimed.LeaseHash,
+			Generation:     claimed.Generation,
+			RevisionID:     revisionID,
+			Verdict:        "SE",
+			InfraErrorCode: infraCode,
+			PublicResult:   map[string]any{"reasonCode": infraCode},
+			PrivateResult:  map[string]any{},
+		}
+		if _, err := w.reportOutcome(loopCtx, se); err != nil && !errors.Is(err, ErrStaleRejected) && loopCtx.Err() == nil {
+			select {
+			case reportFailure <- fmt.Errorf("could not deliver judging infra SE (%s): %w", infraCode, err):
+			default:
+			}
+			stop()
+		}
+	}
+
 	if cleanupTimedOut {
 		// Cleanup did not confirm in time: never reuse this slot. Keep RAM and
 		// run-budget reservations held until the executor goroutine exits.
 		lease.QuarantineSlot()
+		if w.client.cfg.ReportInfraSEOnTimeout {
+			reportInfraSE("CLEANUP_FAILED")
+		}
 		markInactive()
 		go func() {
 			<-done
@@ -878,11 +910,17 @@ func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease
 		return
 	}
 
+	if w.client.cfg.ReportInfraSEOnTimeout && out.err != nil && leaseValid &&
+		(errors.Is(out.err, context.DeadlineExceeded) || errors.Is(runCtx.Err(), context.DeadlineExceeded)) {
+		reportInfraSE("SANDBOX_TIMEOUT")
+	}
+
 	if out.err == nil && leaseValid {
 		res := out.res
 		if (res.TaskID == "" || res.TaskID == claimed.TaskID) &&
 			(res.Attempt == 0 || res.Attempt == claimed.Attempt) &&
-			(res.LeaseHash == "" || res.LeaseHash == claimed.LeaseHash) {
+			(res.LeaseHash == "" || res.LeaseHash == claimed.LeaseHash) &&
+			(res.Generation == 0 || res.Generation == claimed.Generation) {
 			if res.TaskID == "" {
 				res.TaskID = claimed.TaskID
 			}

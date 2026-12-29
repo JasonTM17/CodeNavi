@@ -1,4 +1,6 @@
-package workerbridge
+//go:build audit
+
+package workerbridgeaudit
 
 import (
 	"bytes"

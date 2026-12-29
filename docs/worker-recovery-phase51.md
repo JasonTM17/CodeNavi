@@ -2,8 +2,8 @@
 
 Tài liệu này bổ sung bằng chứng cho hai mục mở cuối của Phase 51 bằng hai tệp Go **mới hoàn toàn** trong package `internal/recovery` (không sửa bất kỳ file `.go` nào đã có trong package này):
 
-- `workers/go-runner/internal/recovery/real_process_audit.go` — hàm `RunP51RealProcessAudit` chạy tiến trình hệ điều hành thật.
-- `workers/go-runner/internal/recovery/real_process_audit_test.go` — test `TestPhase51RealProcessDeterministicSummary` xuất JSON tóm tắt cấu trúc xác định.
+- `workers/go-runner/internal/audit/recovery/real_process_audit.go` (`//go:build audit`) — hàm `RunP51RealProcessAudit` chạy tiến trình hệ điều hành thật.
+- `workers/go-runner/internal/audit/recovery/real_process_audit_test.go` (`//go:build audit`) — test `TestPhase51RealProcessDeterministicSummary` xuất JSON tóm tắt cấu trúc xác định.
 - `infra/release/worker-recovery-phase51-audit.mjs` và `infra/release/worker-recovery-phase51-evidence-v1.json` — audit Node gọi `go vet` + `go test -race` toàn package `internal/recovery` và chuẩn hóa JSON canonical LF.
 - `tests/infra/worker-recovery-phase51.test.mjs` — test `node --test` chạy lại toàn bộ audit trên cây sạch và so `deepStrictEqual` với evidence JSON.
 
@@ -67,6 +67,6 @@ Trình tự diễn tập thật đã chạy:
 
 ## 4. Kết quả kiểm chứng trên cây sạch (`git archive HEAD`)
 
-- `go vet ./internal/recovery/...`: exit 0.
-- `go test -race -count=1 ./internal/recovery/...`: toàn package **8/8 test top-level pass, 0 fail, 0 skipped, 0 data race** — gồm 7 test TC-51 sẵn có và 1 test real-process mới (riêng lượt chạy audit tốn khoảng 50–65 giây tùy tải máy do chạy hàng trăm tiến trình compiler/runner thật).
+- `go vet -tags=audit ./internal/recovery/... ./internal/audit/recovery/...`: exit 0.
+- `go test -tags=audit -race -count=1 ./internal/recovery/... ./internal/audit/recovery/...`: toàn package **10/10 test top-level pass, 0 fail, 0 skipped, 0 data race** — gồm các test TC-51 sẵn có và 1 test real-process mới (riêng lượt chạy audit tốn khoảng 50–65 giây tùy tải máy do chạy hàng trăm tiến trình compiler/runner thật).
 - Test Node `tests/infra/worker-recovery-phase51.test.mjs`: **1/1 pass, 0 skipped**, chạy lại toàn bộ `go vet` + `go test -race` cả package và so `deepStrictEqual` khớp tuyệt đối với `worker-recovery-phase51-evidence-v1.json`.

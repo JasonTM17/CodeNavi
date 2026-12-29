@@ -1,6 +1,9 @@
-package workerbridge
+//go:build audit
+
+package workerbridgeaudit
 
 import (
+	"codenavi.dev/workers/go-runner/internal/workerbridge"
 	"context"
 	"encoding/json"
 	"errors"
@@ -278,7 +281,7 @@ type BridgePhase16Audit struct {
 type bridgeBrokerEnv struct {
 	server *workerproto.Server
 	ts     *httptest.Server
-	client *BrokerClient
+	client *workerbridge.BrokerClient
 	secret []byte
 }
 
@@ -286,8 +289,8 @@ func newBridgeBrokerEnv() (*bridgeBrokerEnv, error) {
 	srv, err := workerproto.NewServer(workerproto.ServerConfig{
 		Secret:              bridgeAuditSecret,
 		CertifiedProfiles:   []string{"cpp", "javascript", "python"},
-		LeaseDurationMs:     BridgeLeaseDurationMs,
-		HeartbeatIntervalMs: BridgeHeartbeatIntervalMs,
+		LeaseDurationMs:     workerbridge.BridgeLeaseDurationMs,
+		HeartbeatIntervalMs: workerbridge.BridgeHeartbeatIntervalMs,
 	})
 	if err != nil {
 		return nil, err
@@ -307,8 +310,8 @@ func newBridgeBrokerEnv() (*bridgeBrokerEnv, error) {
 	ts.Start()
 	env := &bridgeBrokerEnv{server: srv, ts: ts, secret: bridgeAuditSecret}
 	hc := &http.Client{Timeout: 15 * time.Second}
-	env.client = NewBrokerClient(ts.URL, hc, func(workerID, profile string) (string, error) {
-		return SignWorkerToken(env.secret, workerID, profile, env.server.Clock().Now())
+	env.client = workerbridge.NewBrokerClient(ts.URL, hc, func(workerID, profile string) (string, error) {
+		return workerbridge.SignWorkerToken(env.secret, workerID, profile, env.server.Clock().Now())
 	})
 	return env, nil
 }
@@ -347,7 +350,7 @@ var bridgeCaseSpecs = []bridgeCaseSpec{
 
 func baseBridgeJob(jobNumber int, runtimeID string) contract.JobEnvelopeV1 {
 	pillar := "algorithm"
-	limits := FixedJobLimits()
+	limits := workerbridge.FixedJobLimits()
 	return contract.JobEnvelopeV1{
 		SchemaVersion: contract.SchemaVersionV1,
 		JobID:         fmt.Sprintf("160b%020x", jobNumber),
@@ -430,19 +433,44 @@ func requireInvariant(cond bool, format string, args ...any) error {
 
 // --- approved configuration audit ---
 
+var auditApprovedJobProfiles = map[string]string{
+	"cpp":        "main.cpp",
+	"java":       "Main.java",
+	"javascript": "main.js",
+	"python":     "main.py",
+}
+
+func copyStrings(in []string) []string {
+	out := make([]string, len(in))
+	copy(out, in)
+	return out
+}
+
+func limitsEqual(a, b contract.LimitsV1) bool {
+	if a.CPUQuotaMs != b.CPUQuotaMs || a.WallMs != b.WallMs ||
+		a.MemoryLimitBytes != b.MemoryLimitBytes || a.PidsLimit != b.PidsLimit ||
+		a.FsizeBytes != b.FsizeBytes || a.Nofile != b.Nofile || a.Network != b.Network {
+		return false
+	}
+	av := a.ReadonlyRootfs != nil && *a.ReadonlyRootfs
+	bv := b.ReadonlyRootfs != nil && *b.ReadonlyRootfs
+	return av == bv
+}
+
 func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
+	runtimeOrder := workerbridge.ApprovedJobRuntimeIDs()
 	out := BridgeApprovedConfigSummary{
 		ExecutedRuntimesSorted:         []string{"cpp", "javascript", "python"},
 		ExecutedRuntimeCount:           3,
-		ResolvedApprovedProfilesSorted: ApprovedJobRuntimeIDs(),
-		ResolvedApprovedProfileCount:   len(approvedJobRuntimeOrder),
+		ResolvedApprovedProfilesSorted: runtimeOrder,
+		ResolvedApprovedProfileCount:   len(runtimeOrder),
 		CompiledAndRanRuntimesSorted:   []string{"cpp"},
 		RunPhaseVerifiedRuntimesSorted: []string{"cpp", "javascript", "python"},
-		ApprovedArgvProfiles:           make([]BridgeArgvProfile, 0, len(approvedJobRuntimeOrder)),
-		HostToolchainTranslations:      HostToolchainTranslations(),
+		ApprovedArgvProfiles:           make([]BridgeArgvProfile, 0, len(runtimeOrder)),
+		HostToolchainTranslations:      workerbridge.HostToolchainTranslations(),
 		BuilderUsesSandboxBuildArgv:    true,
 	}
-	fixed := FixedJobLimits()
+	fixed := workerbridge.FixedJobLimits()
 	out.FixedLimits = BridgeLimitsSummary{
 		CPUQuotaMs:       fixed.CPUQuotaMs,
 		WallMs:           fixed.WallMs,
@@ -453,15 +481,15 @@ func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
 		Network:          fixed.Network,
 		ReadonlyRootfs:   fixed.ReadonlyRootfs != nil && *fixed.ReadonlyRootfs,
 	}
-	out.FixedLimitsLabel = FixedLimitsLabel()
+	out.FixedLimitsLabel = workerbridge.FixedLimitsLabel()
 
-	for i, runtimeID := range approvedJobRuntimeOrder {
+	for i, runtimeID := range runtimeOrder {
 		job := baseBridgeJob(900+i, runtimeID)
-		cfg, err := BuildApprovedConfig(job, runtimeID)
+		cfg, err := workerbridge.BuildApprovedConfig(job, runtimeID)
 		if err != nil {
 			return out, fmt.Errorf("approved runtime %s config failed: %w", runtimeID, err)
 		}
-		if err := requireInvariant(cfg.Profile == runtimeID && cfg.RuntimeID == runtimeID && cfg.SourceFile == approvedJobProfiles[runtimeID],
+		if err := requireInvariant(cfg.Profile == runtimeID && cfg.RuntimeID == runtimeID && cfg.SourceFile == auditApprovedJobProfiles[runtimeID],
 			"approved config identity mismatch for %s", runtimeID); err != nil {
 			return out, err
 		}
@@ -494,8 +522,8 @@ func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
 	// Negative control 1: job-v1 valid runtime without a sandbox profile.
 	out.UnapprovedRuntimeID = "postgresql"
 	unapprovedJob := baseBridgeJob(910, "postgresql")
-	_, err := BuildApprovedConfig(unapprovedJob, "postgresql")
-	out.UnapprovedRuntimeCode = ConfigErrorCode(err)
+	_, err := workerbridge.BuildApprovedConfig(unapprovedJob, "postgresql")
+	out.UnapprovedRuntimeCode = workerbridge.ConfigErrorCode(err)
 	out.UnapprovedRuntimeRejected = err != nil && out.UnapprovedRuntimeCode == contract.ErrInvalidField
 	if err := requireInvariant(out.UnapprovedRuntimeRejected, "unapproved runtime must be rejected, got err=%v code=%s", err, out.UnapprovedRuntimeCode); err != nil {
 		return out, err
@@ -503,8 +531,8 @@ func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
 
 	// Negative control 2: claimed profile disagrees with job runtimeId.
 	mismatchJob := baseBridgeJob(911, "python")
-	_, err = BuildApprovedConfig(mismatchJob, "javascript")
-	out.MismatchedProfileCode = ConfigErrorCode(err)
+	_, err = workerbridge.BuildApprovedConfig(mismatchJob, "javascript")
+	out.MismatchedProfileCode = workerbridge.ConfigErrorCode(err)
 	out.MismatchedProfileRejected = err != nil && out.MismatchedProfileCode == contract.ErrInvalidField
 	if err := requireInvariant(out.MismatchedProfileRejected, "mismatched profile must be rejected, got err=%v code=%s", err, out.MismatchedProfileCode); err != nil {
 		return out, err
@@ -512,11 +540,11 @@ func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
 
 	// Negative control 3: job limits differ from fixed approved limits.
 	badLimitsJob := baseBridgeJob(912, "python")
-	badLimits := FixedJobLimits()
+	badLimits := workerbridge.FixedJobLimits()
 	badLimits.WallMs++
 	badLimitsJob.Limits = &badLimits
-	_, err = BuildApprovedConfig(badLimitsJob, "python")
-	out.MismatchedLimitsCode = ConfigErrorCode(err)
+	_, err = workerbridge.BuildApprovedConfig(badLimitsJob, "python")
+	out.MismatchedLimitsCode = workerbridge.ConfigErrorCode(err)
 	out.MismatchedLimitsRejected = err != nil && out.MismatchedLimitsCode == contract.ErrInvalidField
 	if err := requireInvariant(out.MismatchedLimitsRejected, "mismatched limits must be rejected, got err=%v code=%s", err, out.MismatchedLimitsCode); err != nil {
 		return out, err
@@ -564,7 +592,7 @@ func runApprovedConfigAudit() (BridgeApprovedConfigSummary, error) {
 
 // --- main per-case execution audit ---
 
-func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir string, tc *HostToolchain) (BridgeCaseSummary, BridgeLeaseShape, error) {
+func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir string, tc *workerbridge.HostToolchain) (BridgeCaseSummary, BridgeLeaseShape, error) {
 	var out BridgeCaseSummary
 	var shape BridgeLeaseShape
 
@@ -583,7 +611,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 		return out, shape, err
 	}
 	if err := requireInvariant(stReg == 200 && codeReg == contract.CodeOK && regResp.WorkerID == workerID &&
-		regResp.State == "idle" && regResp.LeaseDurationMs == BridgeLeaseDurationMs,
+		regResp.State == "idle" && regResp.LeaseDurationMs == workerbridge.BridgeLeaseDurationMs,
 		"%s register unexpected: %d %s state=%s lease=%d", spec.CaseID, stReg, codeReg, regResp.State, regResp.LeaseDurationMs); err != nil {
 		return out, shape, err
 	}
@@ -617,7 +645,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 	out.Profile = ticket.Profile
 	out.Mode = ticket.Job.Mode
 
-	binding, err := BindLease(ticket, workerID, runtimeID)
+	binding, err := workerbridge.BindLease(ticket, workerID, runtimeID)
 	if err != nil {
 		return out, shape, fmt.Errorf("%s BindLease: %w", spec.CaseID, err)
 	}
@@ -631,14 +659,14 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 		ResultSequence:   binding.ResultSequence,
 	}
 
-	cfg, err := BuildApprovedConfig(ticket.Job, ticket.Profile)
+	cfg, err := workerbridge.BuildApprovedConfig(ticket.Job, ticket.Profile)
 	if err != nil {
 		return out, shape, fmt.Errorf("%s BuildApprovedConfig: %w", spec.CaseID, err)
 	}
 	out.ApprovedConfigResolved = cfg.RuntimeID == runtimeID && cfg.Profile == runtimeID && len(cfg.RunArgv) > 0
 	out.CompileArgv = copyStrings(cfg.CompileArgv)
 	out.RunArgv = copyStrings(cfg.RunArgv)
-	out.FixedLimitsApplied = limitsEqual(cfg.Limits, FixedJobLimits())
+	out.FixedLimitsApplied = limitsEqual(cfg.Limits, workerbridge.FixedJobLimits())
 	if err := requireInvariant(out.ApprovedConfigResolved && out.FixedLimitsApplied, "%s approved config not resolved/fixed", spec.CaseID); err != nil {
 		return out, shape, err
 	}
@@ -669,7 +697,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 	}
 	shape.RenewGrantedLeaseMs = renewResp.GrantedLeaseMs
 	if err := requireInvariant(stRenew == 200 && codeRenew == contract.CodeOK &&
-		renewResp.GrantedLeaseMs == BridgeLeaseDurationMs && !renewResp.CancelRequested &&
+		renewResp.GrantedLeaseMs == workerbridge.BridgeLeaseDurationMs && !renewResp.CancelRequested &&
 		renewResp.WorkerState == "running" && renewResp.JobID == binding.JobID && renewResp.AttemptID == binding.AttemptID,
 		"%s renew unexpected: %d %s granted=%d state=%s", spec.CaseID, stRenew, codeRenew, renewResp.GrantedLeaseMs, renewResp.WorkerState); err != nil {
 		return out, shape, err
@@ -681,7 +709,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 		return out, shape, err
 	}
 	journalPath := filepath.Join(baseDir, "journal-"+spec.CaseID+".jsonl")
-	runner, err := sandbox.NewLifecycleRunner(wm, NewApprovedLocalSandbox(tc), 1, journalPath)
+	runner, err := sandbox.NewLifecycleRunner(wm, workerbridge.NewApprovedLocalSandbox(tc), 1, journalPath)
 	if err != nil {
 		return out, shape, err
 	}
@@ -745,7 +773,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 	}
 
 	// Independent cleanup confirmation outside the lifecycle runner.
-	inspection, err := VerifyCleanupIndependently(workspaceRoot, binding.AttemptID)
+	inspection, err := workerbridge.VerifyCleanupIndependently(workspaceRoot, binding.AttemptID)
 	if err != nil {
 		return out, shape, err
 	}
@@ -794,8 +822,8 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 	}
 
 	// ResultEnvelopeV1 validation and lease binding.
-	resultEnv := FinalizeResult(binding, outcome)
-	parsed, validationCode, err := ValidateResultBinding(binding, resultEnv)
+	resultEnv := workerbridge.FinalizeResult(binding, outcome)
+	parsed, validationCode, err := workerbridge.ValidateResultBinding(binding, resultEnv)
 	out.ResultValidationCode = validationCode
 	out.ResultEnvelopeValid = validationCode == contract.CodeOK && err == nil
 	if err != nil {
@@ -823,7 +851,7 @@ func runBridgeCase(spec bridgeCaseSpec, jobNumber int, workspaceRoot, baseDir st
 	}
 
 	// Submit result over real HTTP and verify single settlement + idempotent replay.
-	report := ResultReportFor(binding, parsed)
+	report := workerbridge.ResultReportFor(binding, parsed)
 	idemKey := "p16b-" + spec.CaseID + "-result"
 	stResult, codeResult, resp, err := env.client.SubmitResult(workerID, runtimeID, report, idemKey)
 	if err != nil {
@@ -934,7 +962,7 @@ type leaseNegativeResult struct {
 	RejectedSubmitsAppliedDelta int
 }
 
-func syntheticResultForBinding(binding LeaseBinding) contract.ResultEnvelopeV1 {
+func syntheticResultForBinding(binding workerbridge.LeaseBinding) contract.ResultEnvelopeV1 {
 	run := 1.0
 	domainID := binding.DomainID
 	return contract.ResultEnvelopeV1{
@@ -996,18 +1024,18 @@ func runLeaseNegativeAudit() (leaseNegativeResult, error) {
 		"lease-negative claim: %d %s jobs=%d", stClaim, codeClaim, len(claimResp.Jobs)); err != nil {
 		return out, err
 	}
-	binding, err := BindLease(claimResp.Jobs[0], workerID, runtimeID)
+	binding, err := workerbridge.BindLease(claimResp.Jobs[0], workerID, runtimeID)
 	if err != nil {
 		return out, err
 	}
 	baseEnv := syntheticResultForBinding(binding)
-	parsed, code, err := ValidateResultBinding(binding, baseEnv)
+	parsed, code, err := workerbridge.ValidateResultBinding(binding, baseEnv)
 	if err != nil || code != contract.CodeOK {
 		return out, fmt.Errorf("lease-negative base result invalid: code=%s err=%v", code, err)
 	}
 
 	// Wrong generation must be rejected (409 ERR_INVALID_GENERATION).
-	reportWrongGen := ResultReportFor(binding, parsed)
+	reportWrongGen := workerbridge.ResultReportFor(binding, parsed)
 	reportWrongGen.Generation = binding.Generation + 1
 	stWG, codeWG, _, err := env.client.SubmitResult(workerID, runtimeID, reportWrongGen, "p16b-neg-wrong-generation")
 	if err != nil {
@@ -1021,7 +1049,7 @@ func runLeaseNegativeAudit() (leaseNegativeResult, error) {
 	}
 
 	// Wrong lease token must be rejected (409 ERR_LEASE_TOKEN_MISMATCH).
-	reportWrongToken := ResultReportFor(binding, parsed)
+	reportWrongToken := workerbridge.ResultReportFor(binding, parsed)
 	reportWrongToken.LeaseToken = flipLeaseToken(binding.LeaseToken)
 	stWT, codeWT, _, err := env.client.SubmitResult(workerID, runtimeID, reportWrongToken, "p16b-neg-wrong-token")
 	if err != nil {
@@ -1036,7 +1064,7 @@ func runLeaseNegativeAudit() (leaseNegativeResult, error) {
 
 	// Advance broker clock beyond the lease window: heartbeat expires and a
 	// structurally valid submit is rejected with 409 ERR_LEASE_EXPIRED.
-	env.server.Clock().Advance(time.Duration(BridgeLeaseDurationMs+1) * time.Millisecond)
+	env.server.Clock().Advance(time.Duration(workerbridge.BridgeLeaseDurationMs+1) * time.Millisecond)
 	stHB, codeHB, hbResp, err := env.client.Heartbeat(workerID, runtimeID, []workerproto.LeaseRef{binding.LeaseRef(binding.JobSequence)})
 	if err != nil {
 		return out, err
@@ -1052,7 +1080,7 @@ func runLeaseNegativeAudit() (leaseNegativeResult, error) {
 		workerproto.ErrLeaseExpired, stHB, len(hbResp.Acks), out.ExpiredHeartbeatLeaseValid, out.ExpiredHeartbeatCode); err != nil {
 		return out, err
 	}
-	stExp, codeExp, _, err := env.client.SubmitResult(workerID, runtimeID, ResultReportFor(binding, parsed), "p16b-neg-expired-lease")
+	stExp, codeExp, _, err := env.client.SubmitResult(workerID, runtimeID, workerbridge.ResultReportFor(binding, parsed), "p16b-neg-expired-lease")
 	if err != nil {
 		return out, err
 	}
@@ -1072,7 +1100,7 @@ func runLeaseNegativeAudit() (leaseNegativeResult, error) {
 
 // --- cleanup fault negative audit ---
 
-func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) (BridgeCleanupFaultSummary, error) {
+func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *workerbridge.HostToolchain) (BridgeCleanupFaultSummary, error) {
 	var out BridgeCleanupFaultSummary
 	out.FaultInjected = true
 	out.Profile = "python"
@@ -1104,11 +1132,11 @@ func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) 
 		"fault claim: %d %s jobs=%d", stClaim, codeClaim, len(claimResp.Jobs)); err != nil {
 		return out, err
 	}
-	binding, err := BindLease(claimResp.Jobs[0], workerID, runtimeID)
+	binding, err := workerbridge.BindLease(claimResp.Jobs[0], workerID, runtimeID)
 	if err != nil {
 		return out, err
 	}
-	cfg, err := BuildApprovedConfig(claimResp.Jobs[0].Job, claimResp.Jobs[0].Profile)
+	cfg, err := workerbridge.BuildApprovedConfig(claimResp.Jobs[0].Job, claimResp.Jobs[0].Profile)
 	if err != nil {
 		return out, err
 	}
@@ -1117,7 +1145,7 @@ func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) 
 	if err != nil {
 		return out, err
 	}
-	inner := NewApprovedLocalSandbox(tc)
+	inner := workerbridge.NewApprovedLocalSandbox(tc)
 	faultSandbox := &sandbox.FaultSandbox{
 		Inner: inner,
 		CleanupFunc: func(ctx context.Context, ws string) error {
@@ -1199,7 +1227,7 @@ func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) 
 		return out, err
 	}
 
-	inspection, err := VerifyCleanupIndependently(workspaceRoot, binding.AttemptID)
+	inspection, err := workerbridge.VerifyCleanupIndependently(workspaceRoot, binding.AttemptID)
 	if err != nil {
 		return out, err
 	}
@@ -1213,8 +1241,8 @@ func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) 
 	}
 
 	// The SE/CLEANUP_FAILED result must itself validate and settle over HTTP.
-	faultEnv := FinalizeResult(binding, outcome)
-	parsed, validationCode, err := ValidateResultBinding(binding, faultEnv)
+	faultEnv := workerbridge.FinalizeResult(binding, outcome)
+	parsed, validationCode, err := workerbridge.ValidateResultBinding(binding, faultEnv)
 	out.ResultValidationCode = validationCode
 	out.ResultEnvelopeValid = validationCode == contract.CodeOK && err == nil
 	if err != nil {
@@ -1225,7 +1253,7 @@ func runCleanupFaultAudit(workspaceRoot, journalPath string, tc *HostToolchain) 
 		"fault result envelope mismatch: code=%s verdict=%s reason=%s", validationCode, parsed.Verdict, parsed.ReasonCode); err != nil {
 		return out, err
 	}
-	stReport, codeReport, resp, err := env.client.SubmitResult(workerID, runtimeID, ResultReportFor(binding, parsed), "p16b-fault-result")
+	stReport, codeReport, resp, err := env.client.SubmitResult(workerID, runtimeID, workerbridge.ResultReportFor(binding, parsed), "p16b-fault-result")
 	if err != nil {
 		return out, err
 	}
@@ -1291,7 +1319,7 @@ func RunBridgePhase16Audit(baseDir string) (*BridgePhase16Audit, error) {
 	if err := os.MkdirAll(baseDir, 0o700); err != nil {
 		return nil, err
 	}
-	tc, err := DetectHostToolchain()
+	tc, err := workerbridge.DetectHostToolchain()
 	if err != nil {
 		return nil, err
 	}
@@ -1338,7 +1366,7 @@ func RunBridgePhase16Audit(baseDir string) (*BridgePhase16Audit, error) {
 		allHeartbeatValid = allHeartbeatValid && shape.MainHeartbeatLeaseValid
 		allHeartbeatCancelFalse = allHeartbeatCancelFalse && !shape.MainHeartbeatCancelRequested
 		allHeartbeatAckOK = allHeartbeatAckOK && shape.MainHeartbeatAckCode == contract.CodeOK
-		allRenewGrantedSame = allRenewGrantedSame && shape.RenewGrantedLeaseMs == BridgeLeaseDurationMs
+		allRenewGrantedSame = allRenewGrantedSame && shape.RenewGrantedLeaseMs == workerbridge.BridgeLeaseDurationMs
 		allResultValid = allResultValid && c.ResultEnvelopeValid
 		allResultValidationOK = allResultValidationOK && c.ResultValidationCode == contract.CodeOK
 		allTimingsOK = allTimingsOK && c.TimingsTotalGteSubPhases

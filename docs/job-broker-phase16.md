@@ -11,8 +11,8 @@ Bằng chứng cho mục còn mở đầu tiên của Phase 16 (`Dùng giao th�
 
 ## 2. Sản phẩm bàn giao
 
-- `workers/go-runner/internal/workerproto/broker_audit.go` — `RunBrokerPhase16Audit(rootDir)` chạy các kịch bản HTTP thật trên `127.0.0.1:0`, đo giới hạn và trả struct JSON tất định (không có mốc thời gian, cổng ngẫu nhiên hay `leaseToken` thô).
-- `workers/go-runner/internal/workerproto/broker_audit_test.go` — 3 test Go: `TestPhase16BrokerAuditLimits`, `TestPhase16FixtureManifestAgreement`, `TestPhase16DeterministicBrokerSummary` (ghi JSON tóm tắt ra `CODENAVI_P16_SUMMARY_OUT` khi được đặt).
+- `workers/go-runner/internal/audit/workerproto/broker_audit.go` (`//go:build audit`) — `RunBrokerPhase16Audit(rootDir)` chạy các kịch bản HTTP thật trên `127.0.0.1:0`, đo giới hạn và trả struct JSON tất định (không có mốc thời gian, cổng ngẫu nhiên hay `leaseToken` thô).
+- `workers/go-runner/internal/audit/workerproto/broker_audit_test.go` (`//go:build audit`) — 3 test Go: `TestPhase16BrokerAuditLimits`, `TestPhase16FixtureManifestAgreement`, `TestPhase16DeterministicBrokerSummary` (ghi JSON tóm tắt ra `CODENAVI_P16_SUMMARY_OUT` khi được đặt).
 - `infra/release/job-broker-phase16-audit.mjs` — `runAudit({rootDir})` + CLI: chạy `go vet` và một lượt `go test -race -count=1 -json ./internal/workerproto/... ./internal/contract/...`, chạy codec Node và Python trên cùng 17 fixture, đối chiếu ma trận 3 codec và ghi JSON bằng chứng canonical.
 - `infra/release/job-broker-phase16-evidence-v1.json` — bằng chứng canonical đã sinh lại từ cây sạch.
 - `tests/infra/job-broker-phase16.test.mjs` — chạy `runAudit()` và so khớp `deepStrictEqual` + byte canonical với JSON đã commit, kèm khẳng định ngữ nghĩa cho 26 giới hạn và ma trận 3 codec.
@@ -97,8 +97,8 @@ Kết quả: **17/17 fixture cả ba codec đồng thuận mã quyết định v
 
 - `node infra/release/job-broker-phase16-audit.mjs` — sinh lại `infra/release/job-broker-phase16-evidence-v1.json`.
 - `node --test --test-concurrency=1 tests/infra/job-broker-phase16.test.mjs` — 1 test pass, 0 skip.
-- `cd workers/go-runner && go vet ./internal/workerproto/... ./internal/contract/...` — exit 0.
-- `cd workers/go-runner && go test -race -count=1 ./internal/workerproto/... ./internal/contract/...` — 0 fail, 0 skip, gồm 3 test Phase 16 và 8 test Phase 46 hiện có.
+- `cd workers/go-runner && go vet -tags=audit ./internal/audit/workerproto/... ./internal/workerproto/... ./internal/contract/...` — exit 0.
+- `cd workers/go-runner && go test -tags=audit -race -count=1 ./internal/audit/workerproto/... ./internal/workerproto/... ./internal/contract/...` — 0 fail, 0 skip, gồm 3 test Phase 16 và 8 test Phase 46 hiện có.
 - `python -B -S workers/go-runner/tools/python_codec.py --self-test` — tự kiểm codec Python, 0 `.pyc`.
 
 ## 7. Ranh giới phạm vi (`NOT_RUN` — không suy rộng)

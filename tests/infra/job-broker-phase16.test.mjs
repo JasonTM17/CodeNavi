@@ -16,8 +16,8 @@ test('Phase 16 item 0: independent HTTP job broker limits and three-codec job-v1
     assert.equal(canonicalJson(live), committedText, 'canonical evidence JSON matches live audit byte-for-byte');
 
     // Go test -race single run with phase16 + existing Phase46 tests and zero failures/skips.
-    assert.deepEqual(live.goTest.goVetCommand, ['go', 'vet', './internal/workerproto/...', './internal/contract/...']);
-    assert.deepEqual(live.goTest.goTestRaceCommand, ['go', 'test', '-race', '-count=1', '-json', './internal/workerproto/...', './internal/contract/...']);
+    assert.deepEqual(live.goTest.goVetCommand, ['go', 'vet', '-tags=audit', './internal/audit/workerproto/...', './internal/workerproto/...', './internal/contract/...']);
+    assert.deepEqual(live.goTest.goTestRaceCommand, ['go', 'test', '-tags=audit', '-race', '-count=1', '-json', './internal/audit/workerproto/...', './internal/workerproto/...', './internal/contract/...']);
     assert.equal(live.goTest.goVetExitCode, 0);
     assert.equal(live.goTest.goTestRaceExitCode, 0);
     assert.equal(live.goTest.raceDetectorEnabled, true);

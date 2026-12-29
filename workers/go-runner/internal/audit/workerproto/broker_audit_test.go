@@ -1,6 +1,9 @@
-package workerproto
+//go:build audit
+
+package workerprotoaudit
 
 import (
+	"codenavi.dev/workers/go-runner/internal/workerproto"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -14,7 +17,7 @@ func phase16RootDir(t *testing.T) string {
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", ".."))
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", ".."))
 	if _, err := os.Stat(filepath.Join(root, "packages", "contracts", "fixtures", "judging", "manifest.json")); err != nil {
 		t.Fatalf("phase16 root fixture manifest missing under %s: %v", root, err)
 	}
@@ -95,16 +98,16 @@ func TestPhase16BrokerAuditLimits(t *testing.T) {
 		t.Fatalf("unexpected deadline cap check: %+v", capCheck)
 	}
 	past := phase16FindCheck(t, audit, "renew_cannot_extend_past_deadline")
-	if past.HTTPStatus != 409 || past.Code != ErrLeaseExpired {
+	if past.HTTPStatus != 409 || past.Code != workerproto.ErrLeaseExpired {
 		t.Fatalf("unexpected renew past deadline check: %+v", past)
 	}
 	// Cancel race: mid-cancel result 409 ERR_CANCEL_IN_PROGRESS, late result 409 ERR_ATTEMPT_CANCELLED, 0 applied.
 	cancel := phase16FindCheck(t, audit, "cancel_race_blocks_result_and_late_result")
-	if cancel.HTTPStatus != 409 || cancel.Code != ErrCancelInProgress {
+	if cancel.HTTPStatus != 409 || cancel.Code != workerproto.ErrCancelInProgress {
 		t.Fatalf("unexpected cancel race check: %+v", cancel)
 	}
-	if audit.CancelConsistency.LateResultStatus != 409 || audit.CancelConsistency.LateResultCode != ErrAttemptCancelled ||
-		audit.CancelConsistency.RenewAfterCancelStatus != 409 || audit.CancelConsistency.RenewAfterCancelCode != ErrAttemptCancelled ||
+	if audit.CancelConsistency.LateResultStatus != 409 || audit.CancelConsistency.LateResultCode != workerproto.ErrAttemptCancelled ||
+		audit.CancelConsistency.RenewAfterCancelStatus != 409 || audit.CancelConsistency.RenewAfterCancelCode != workerproto.ErrAttemptCancelled ||
 		audit.CancelConsistency.AppliedResultCount != 0 || !audit.CancelConsistency.SlotReusableAfterConfirm {
 		t.Fatalf("unexpected cancel consistency: %+v", audit.CancelConsistency)
 	}
@@ -123,7 +126,7 @@ func TestPhase16BrokerAuditLimits(t *testing.T) {
 		t.Fatalf("result envelope round trip failed: %+v", rt)
 	}
 	if rt.AppliedResultCountAfterFirstResult != 1 || !rt.ReplayIdempotent || !rt.ConflictRejected ||
-		rt.ConflictCode != ErrResultConflict || rt.AppliedResultCountAfterConflict != 1 {
+		rt.ConflictCode != workerproto.ErrResultConflict || rt.AppliedResultCountAfterConflict != 1 {
 		t.Fatalf("idempotency/conflict mismatch: %+v", rt)
 	}
 	if rt.PublicRunningLeaksWorkerOnly || rt.PublicFinishedLeaksWorkerOnly ||
@@ -139,7 +142,7 @@ func TestPhase16BrokerAuditLimits(t *testing.T) {
 	sc := audit.SizeCaps
 	if !sc.CodecMaxBytesBoundaryPassed || sc.JobAtExactLimitCode != "OK" || sc.JobOverLimitByOneCode != "ERR_PAYLOAD_TOO_LARGE" ||
 		sc.ResultAtExactLimitCode != "OK" || sc.ResultOverLimitByOneCode != "ERR_PAYLOAD_TOO_LARGE" ||
-		sc.HTTPBodyOver1MiBStatus != 413 || sc.HTTPBodyOver1MiBCode != ErrMaxBodyExceeded {
+		sc.HTTPBodyOver1MiBStatus != 413 || sc.HTTPBodyOver1MiBCode != workerproto.ErrMaxBodyExceeded {
 		t.Fatalf("size cap boundary mismatch: %+v", sc)
 	}
 	if sc.HTTPBodyMaxBytesLimit != 1<<20 || sc.JobFixtureBytes <= 0 || sc.ResultFixtureBytes <= 0 {

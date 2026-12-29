@@ -203,6 +203,13 @@ func (s *Server) AppliedResultCount() int {
 	return s.appliedResultCount
 }
 
+// QueueLen returns the number of currently queued jobs (for audit verification).
+func (s *Server) QueueLen() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.queue)
+}
+
 // JobRecordSnapshotForTest returns internal worker-only fields for white-box test assertions.
 func (s *Server) JobRecordSnapshotForTest(jobID string) (verdict string, status string, cancelRequested bool, ok bool) {
 	s.mu.Lock()

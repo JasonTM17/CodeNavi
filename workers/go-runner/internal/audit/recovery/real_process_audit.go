@@ -1,6 +1,9 @@
-package recovery
+//go:build audit
+
+package recoveryaudit
 
 import (
+	"codenavi.dev/workers/go-runner/internal/recovery"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -707,11 +710,11 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 		}
 	}
 
-	hub := NewClockHub()
+	hub := recovery.NewClockHub()
 	serverClk := hub.ServerClock()
 	const leaseTTL = 500 * time.Millisecond
-	orch := NewFakeOrchestrator(serverClk, leaseTTL)
-	slotPool := NewSlotPool(64)
+	orch := recovery.NewFakeOrchestrator(serverClk, leaseTTL)
+	slotPool := recovery.NewSlotPool(64)
 	liveProcs := map[string]*exec.Cmd{} // key: attemptID of live worker OS process
 
 	isWorkerProcessAlive := func(workerID string) bool {
@@ -863,7 +866,7 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 	// FAULT RUN: Phase 1 — victim jobs claimed & run on real OS worker processes that we KILL mid-run.
 	type victimInfo struct {
 		jobID       string
-		claim       *Claim
+		claim       *recovery.Claim
 		workerID    string // unique worker ID per victim process
 		outDir      string
 		js          jobSpec
@@ -947,10 +950,10 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 	// Attempt late stale result from dead old generation -> must all be rejected.
 	staleRejectedByUs := 0
 	for _, r := range reaped {
-		oldClaim := &Claim{JobID: r.JobID, RecordID: r.JobID, AttemptID: r.OldAttemptID, Generation: r.OldGeneration, LeaseToken: r.OldLeaseToken}
-		res := ResultForClaim(oldClaim, "AC", "ALL_TESTS_MATCH", nil, 1)
+		oldClaim := &recovery.Claim{JobID: r.JobID, RecordID: r.JobID, AttemptID: r.OldAttemptID, Generation: r.OldGeneration, LeaseToken: r.OldLeaseToken}
+		res := recovery.ResultForClaim(oldClaim, "AC", "ALL_TESTS_MATCH", nil, 1)
 		accepted, code := orch.SubmitResult(r.OldWorkerID, r.JobID, r.OldGeneration, r.OldAttemptID, r.OldLeaseToken, res)
-		if !accepted && (code == ErrGenerationMis || code == ErrStaleLease) {
+		if !accepted && (code == recovery.ErrGenerationMis || code == recovery.ErrStaleLease) {
 			staleRejectedByUs++
 		}
 	}
@@ -1027,9 +1030,9 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 		if totalMs <= 0 {
 			totalMs = 0.5
 		}
-		res := ResultForClaim(cl, verdict, reason, infraCode, totalMs)
+		res := recovery.ResultForClaim(cl, verdict, reason, infraCode, totalMs)
 		accepted, code := orch.SubmitResult("survivor-main", cl.JobID, cl.Generation, cl.AttemptID, cl.LeaseToken, res)
-		if !accepted || code != CodeSettled {
+		if !accepted || code != recovery.CodeSettled {
 			return nil, fmt.Errorf("survivor result not settled for %s: accepted=%v code=%s verdict=%s", cl.JobID, accepted, code, verdict)
 		}
 
@@ -1057,7 +1060,7 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 			idempotentReplays++
 			beforeSettled := orch.Stats().SettledCount
 			acc2, code2 := orch.SubmitResult("survivor-main", cl.JobID, cl.Generation, cl.AttemptID, cl.LeaseToken, res)
-			if !acc2 || code2 != CodeAlreadySettled {
+			if !acc2 || code2 != recovery.CodeAlreadySettled {
 				return nil, fmt.Errorf("idempotent replay failed: %v %s", acc2, code2)
 			}
 			afterSettled := orch.Stats().SettledCount
@@ -1103,7 +1106,7 @@ func RunP51RealProcessAudit(workRoot string, timingsOutPath string) (*P51RealPro
 		rep.SlotsReclaimedFromDeadWorkers += v.reclaimed
 		rep.StaleOldGenerationRejected += staleRejectedByUs / victimTotalBeforeReap // 1 each if divisible
 		view, _ := orch.Job(v.jobID)
-		if view.State == StateSettled && view.Generation == v.claim.Generation+1 && view.SettleTransitions == 1 && view.Verdict == "AC" {
+		if view.State == recovery.StateSettled && view.Generation == v.claim.Generation+1 && view.SettleTransitions == 1 && view.Verdict == "AC" {
 			rep.VictimJobsSettledOnceByNewGeneration++
 		}
 	}

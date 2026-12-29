@@ -107,8 +107,11 @@ function parseGoTestJson(stdout, modulePath) {
         else if (ev.Action === 'skip') topSkipped.push(ev.Test);
     }
     const workerprotoPkg = `${modulePath}/internal/workerproto`;
+    const auditWorkerprotoPkg = `${modulePath}/internal/audit/workerproto`;
     const contractPkg = `${modulePath}/internal/contract`;
-    const workerprotoPackagePassed = packagePassed.has(workerprotoPkg) && !packageFailed.has(workerprotoPkg);
+    const workerprotoPackagePassed =
+        packagePassed.has(workerprotoPkg) && !packageFailed.has(workerprotoPkg) &&
+        packagePassed.has(auditWorkerprotoPkg) && !packageFailed.has(auditWorkerprotoPkg);
     const contractPackagePassed = packagePassed.has(contractPkg) && !packageFailed.has(contractPkg);
     return {
         workerprotoPackagePassed,
@@ -207,11 +210,13 @@ export async function runAudit({ rootDir = ROOT } = {}) {
     let test;
     try {
         const summaryOut = join(goTmp, 'go-summary.json');
-        vet = runCmd(goBin, ['vet', './internal/workerproto/...', './internal/contract/...'], goDir, 60000);
+        const vetArgs = ['vet', '-tags=audit', './internal/audit/workerproto/...', './internal/workerproto/...', './internal/contract/...'];
+        const testArgs = ['test', '-tags=audit', '-race', '-count=1', '-json', './internal/audit/workerproto/...', './internal/workerproto/...', './internal/contract/...'];
+        vet = runCmd(goBin, vetArgs, goDir, 60000);
         if (vet.status !== 0) throw new Error(`go vet failed (exit ${vet.status}): ${vet.stderr.slice(0, 800)}`);
         test = runCmd(
             goBin,
-            ['test', '-race', '-count=1', '-json', './internal/workerproto/...', './internal/contract/...'],
+            testArgs,
             goDir,
             110000,
             { CODENAVI_P16_SUMMARY_OUT: summaryOut },
@@ -224,8 +229,8 @@ export async function runAudit({ rootDir = ROOT } = {}) {
         const phase16Names = parsed.topPassed.filter((name) => name.startsWith('TestPhase16')).sort();
         const existingPhase46Present = EXISTING_PHASE46_GO_TESTS.every((name) => parsed.topPassed.includes(name));
         goTestInfo = {
-            goVetCommand: ['go', 'vet', './internal/workerproto/...', './internal/contract/...'],
-            goTestRaceCommand: ['go', 'test', '-race', '-count=1', '-json', './internal/workerproto/...', './internal/contract/...'],
+            goVetCommand: ['go', ...vetArgs],
+            goTestRaceCommand: ['go', ...testArgs],
             goVetExitCode: vet.status,
             goTestRaceExitCode: test.status,
             raceDetectorEnabled: true,
@@ -312,7 +317,7 @@ export async function runAudit({ rootDir = ROOT } = {}) {
             milestone04LifecycleProtocol: 'worker-lifecycle-v1',
             milestone04IsolationProfiles: 'packages/contracts/judging/isolation-profiles-v1.json',
             independentBroker: 'workers/go-runner/internal/workerproto/server.go (in-memory trial HTTP job broker on 127.0.0.1:0)',
-            brokerAuditSource: 'workers/go-runner/internal/workerproto/broker_audit.go',
+            brokerAuditSource: 'workers/go-runner/internal/audit/workerproto/broker_audit.go',
             springReal: false,
         },
         goTest: goTestInfo,

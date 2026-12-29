@@ -84,7 +84,7 @@ Short-lived HMAC-SHA256 service tokens (`base64url(payload).base64url(HMAC-SHA25
   - `javascript` run: `node main.js`
   - `cpp` compile: `g++ -std=c++17 -O2 main.cpp -o main`; run: `./main`
   - `java` compile: `javac Main.java`; run: `java -XX:+UseSerialGC -Xmx256m Main`
-  - `c` compile: `gcc -std=c17 -O2 -lm main.c -o main`
+  - `c` compile: `gcc -std=c17 -O2 main.c -o main -lm`
 - Fault mapping (all infra faults produce schema-valid `ResultEnvelopeV1` with `verdict: "SE"` and non-null `infraErrorCode`):
   - create failure → `IMAGE_MISSING` (slot released only after cleanup confirmed; if cleanup also fails → `CLEANUP_FAILED` + quarantine).
   - run context deadline / timeout → `SANDBOX_TIMEOUT` (non-blaming `SE`; slot released after verified cleanup).

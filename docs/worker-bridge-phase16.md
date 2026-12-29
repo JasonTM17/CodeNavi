@@ -5,9 +5,9 @@ Bằng chứng cho mục còn mở thứ tư của Phase 16: `Đổi job sang c�
 ## 1. Sản phẩm bàn giao
 
 - `workers/go-runner/internal/workerbridge/bridge.go` - gói Go mới: `BuildApprovedConfig` (chỉ dùng `sandbox.BuildArgv` từ bảng profile cố định), giới hạn tài nguyên cố định `FixedJobLimits`, `BindLease`, `LifecycleSpec`, `FinalizeResult`, `ValidateResultBinding`, `VerifyCleanupIndependently`, `HostToolchain`/`NewApprovedLocalSandbox`, `BrokerClient` HTTP thật và `SignWorkerToken`.
-- `workers/go-runner/internal/workerbridge/bridge_audit.go` - `RunBridgePhase16Audit(baseDir)` chạy luồng đầu-cuối thật và trả tóm tắt JSON xác định (không có ms thực, cổng ngẫu nhiên, token hay đường dẫn tạm).
-- `workers/go-runner/internal/workerbridge/bridge_audit_test.go` - hai test top-level: `TestPhase16BridgeAuditApprovedConfigLeaseReportCleanup` và `TestPhase16BridgeDeterministicSummary` (ghi tóm tắt ra `CODENAVI_P16B_SUMMARY_OUT` khi được đặt).
-- `infra/release/worker-bridge-phase16-audit.mjs` - `runAudit({rootDir})` + CLI: chạy `go vet ./internal/workerbridge/...` và đúng một lần `go test -race -count=1 -json ./internal/workerbridge/...` tại thư mục gốc sạch `workers/go-runner`, phân tích hành động pass/fail/skip JSON, đọc tóm tắt qua biến tạm và dọn trong `finally`.
+- `workers/go-runner/internal/audit/workerbridge/bridge_audit.go` (`//go:build audit`) - `RunBridgePhase16Audit(baseDir)` chạy luồng đầu-cuối thật và trả tóm tắt JSON xác định (không có ms thực, cổng ngẫu nhiên, token hay đường dẫn tạm).
+- `workers/go-runner/internal/audit/workerbridge/bridge_audit_test.go` (`//go:build audit`) - hai test top-level: `TestPhase16BridgeAuditApprovedConfigLeaseReportCleanup` và `TestPhase16BridgeDeterministicSummary` (ghi tóm tắt ra `CODENAVI_P16B_SUMMARY_OUT` khi được đặt).
+- `infra/release/worker-bridge-phase16-audit.mjs` - `runAudit({rootDir})` + CLI: chạy `go vet -tags=audit ./internal/audit/workerbridge/... ./internal/workerbridge/...` và đúng một lần `go test -tags=audit -race -count=1 -json ./internal/audit/workerbridge/...` tại thư mục gốc sạch `workers/go-runner`, phân tích hành động pass/fail/skip JSON, đọc tóm tắt qua biến tạm và dọn trong `finally`.
 - `infra/release/worker-bridge-phase16-evidence-v1.json` - bằng chứng canonical LF sinh lại từ cây sạch.
 - `tests/infra/worker-bridge-phase16.test.mjs` - chạy `runAudit()` trên cây sạch, `deepStrictEqual` với bằng chứng đã commit và khẳng định ngữ nghĩa từng bất biến; không đọc `plans/`, không đọc `.git`.
 - `docs/worker-bridge-phase16.md` - tài liệu này.
@@ -47,8 +47,8 @@ Không sửa bất kỳ file Go/JS hiện có nào; gói `workerbridge` là gói
 
 - `node infra/release/worker-bridge-phase16-audit.mjs` - sinh lại `infra/release/worker-bridge-phase16-evidence-v1.json`.
 - `node --test --test-concurrency=1 tests/infra/worker-bridge-phase16.test.mjs` - 1 test pass, 0 skip.
-- `cd workers/go-runner && go vet ./internal/workerbridge/...` - exit 0.
-- `cd workers/go-runner && go test -race -count=1 ./internal/workerbridge/...` - 2 test top-level pass, 0 fail, 0 skip, không data race.
+- `cd workers/go-runner && go vet -tags=audit ./internal/audit/workerbridge/... ./internal/workerbridge/...` - exit 0.
+- `cd workers/go-runner && go test -tags=audit -race -count=1 ./internal/audit/workerbridge/...` - 2 test top-level pass, 0 fail, 0 skip, không data race.
 - `node --test tests/infra/folder-layout.test.mjs tests/contracts/api-evolution-tc22.test.mjs`; `node infra/scripts/gates/boundaries.mjs`; `node infra/scripts/gates/check-doc-links.mjs docs/worker-bridge-phase16.md` - các cổng cấu trúc và tài liệu đều qua trên cây sạch.
 
 ## 5. Ranh giới `NOT_RUN` (không suy rộng)

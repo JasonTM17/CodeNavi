@@ -531,22 +531,25 @@
     "goTestRaceCommand": [
       "go",
       "test",
+      "-tags=audit",
       "-race",
       "-count=1",
       "-json",
-      "./internal/workerbridge/..."
+      "./internal/audit/workerbridge/..."
     ],
     "goTestRaceExitCode": 0,
     "goVetCommand": [
       "go",
       "vet",
+      "-tags=audit",
+      "./internal/audit/workerbridge/...",
       "./internal/workerbridge/..."
     ],
     "goVetExitCode": 0,
     "packageFailedNamesSorted": [],
     "packagePassed": true,
     "packagePassedNamesSorted": [
-      "codenavi.dev/workers/go-runner/internal/workerbridge"
+      "codenavi.dev/workers/go-runner/internal/audit/workerbridge"
     ],
     "passActions": 2,
     "raceDetectorEnabled": true,

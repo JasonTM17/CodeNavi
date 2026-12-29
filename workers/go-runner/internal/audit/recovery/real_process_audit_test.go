@@ -1,4 +1,6 @@
-package recovery
+//go:build audit
+
+package recoveryaudit
 
 import (
 	"encoding/json"

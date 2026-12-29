@@ -726,3 +726,74 @@ func TestHandoffClaimPayloadResultIdempotencyCancelStatusAndRequeue(t *testing.T
 		t.Fatalf("requeue summary=%+v err=%v", summary, err)
 	}
 }
+
+func TestWorkerLoopReportsSEOnSandboxTimeoutAndCleanupFailedWhenEnabled(t *testing.T) {
+	fake := newFakeSpringServer("tok")
+	defer fake.srv.Close()
+	fake.queue = []ClaimedTask{
+		{TaskID: "t-timeout", Generation: 1, Attempt: 1, LeaseHash: "lh-1", JobPayload: map[string]any{"revisionId": "rev-to"}},
+		{TaskID: "t-clean", Generation: 1, Attempt: 1, LeaseHash: "lh-2", JobPayload: map[string]any{"revisionId": "rev-cf"}},
+	}
+	releaseHung := make(chan struct{})
+	client, err := NewClient(Config{
+		BaseURL: fake.srv.URL, Token: "tok", WorkerID: "w-se", CapabilityKey: "stdin_stdout:python",
+		TotalSlots: 2, PollInterval: 5 * time.Millisecond,
+		TaskDeadline: 60 * time.Millisecond, CleanupTimeout: 30 * time.Millisecond,
+		ReportInfraSEOnTimeout: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loop := NewWorkerLoop(client, func(ctx context.Context, task ClaimedTask) (ResultPayload, error) {
+		if task.TaskID == "t-timeout" {
+			<-ctx.Done()
+			return ResultPayload{}, ctx.Err()
+		}
+		<-releaseHung
+		return ResultPayload{Verdict: "AC"}, nil
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- loop.Run(ctx) }()
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		fake.mu.Lock()
+		n := len(fake.results)
+		fake.mu.Unlock()
+		if n >= 2 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	if runErr := <-done; runErr != nil {
+		t.Fatalf("WorkerLoop.Run error: %v", runErr)
+	}
+	close(releaseHung)
+	pollDeadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(pollDeadline) {
+		if loop.BudgetUsedBytes() == 0 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if loop.BudgetUsedBytes() != 0 {
+		t.Fatalf("expected RAM reservation released after hung executor exited, got %d", loop.BudgetUsedBytes())
+	}
+	if loop.QuarantinedSlots() != 1 {
+		t.Fatalf("expected 1 quarantined slot for CLEANUP_FAILED, got %d", loop.QuarantinedSlots())
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	byTask := map[string]ResultPayload{}
+	for _, r := range fake.results {
+		byTask[r.TaskID] = r
+	}
+	if byTask["t-timeout"].Verdict != "SE" || byTask["t-timeout"].InfraErrorCode != "SANDBOX_TIMEOUT" {
+		t.Fatalf("expected SE SANDBOX_TIMEOUT, got %+v", byTask["t-timeout"])
+	}
+	if byTask["t-clean"].Verdict != "SE" || byTask["t-clean"].InfraErrorCode != "CLEANUP_FAILED" {
+		t.Fatalf("expected SE CLEANUP_FAILED, got %+v", byTask["t-clean"])
+	}
+}

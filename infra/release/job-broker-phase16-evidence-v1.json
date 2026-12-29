@@ -10,7 +10,7 @@
     "untrackedAppsServerTouched": false
   },
   "contractAnchors": {
-    "brokerAuditSource": "workers/go-runner/internal/workerproto/broker_audit.go",
+    "brokerAuditSource": "workers/go-runner/internal/audit/workerproto/broker_audit.go",
     "independentBroker": "workers/go-runner/internal/workerproto/server.go (in-memory trial HTTP job broker on 127.0.0.1:0)",
     "milestone04IsolationProfiles": "packages/contracts/judging/isolation-profiles-v1.json",
     "milestone04LifecycleProtocol": "worker-lifecycle-v1",
@@ -894,9 +894,11 @@
     "goTestRaceCommand": [
       "go",
       "test",
+      "-tags=audit",
       "-race",
       "-count=1",
       "-json",
+      "./internal/audit/workerproto/...",
       "./internal/workerproto/...",
       "./internal/contract/..."
     ],
@@ -904,6 +906,8 @@
     "goVetCommand": [
       "go",
       "vet",
+      "-tags=audit",
+      "./internal/audit/workerproto/...",
       "./internal/workerproto/...",
       "./internal/contract/..."
     ],

@@ -12,7 +12,6 @@
 package algorithm
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -23,8 +22,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"codenavi.dev/workers/go-runner/internal/sandbox"
@@ -103,6 +100,7 @@ type Result struct {
 	ExternalSandbox  string       `json:"externalSandbox"`
 	HostCompileArgv  []string     `json:"hostCompileArgv,omitempty"`
 	HostRunArgv      []string     `json:"hostRunArgv,omitempty"`
+	CompileStderr    string       `json:"compileStderr,omitempty"`
 }
 
 type Toolchain struct {
@@ -241,46 +239,9 @@ type phaseOutcome struct {
 	Stderr              string
 	OutputLimitExceeded bool
 	TimedOut            bool
+	Cancelled           bool
 	ChildProcessExited  bool
 	SpawnErr            error
-}
-
-type cappedBuffer struct {
-	mu      sync.Mutex
-	buf     bytes.Buffer
-	max     int64
-	shared  *atomic.Bool
-	onLimit func()
-}
-
-func newCappedBuffer(max int64, shared *atomic.Bool, onLimit func()) *cappedBuffer {
-	return &cappedBuffer{max: max, shared: shared, onLimit: onLimit}
-}
-
-func (w *cappedBuffer) Write(p []byte) (int, error) {
-	w.mu.Lock()
-	rem := w.max - int64(w.buf.Len())
-	orig := len(p)
-	if int64(orig) > rem {
-		if rem > 0 {
-			_, _ = w.buf.Write(p[:rem])
-		}
-		already := w.shared.Swap(true)
-		w.mu.Unlock()
-		if !already && w.onLimit != nil {
-			w.onLimit()
-		}
-		return orig, nil
-	}
-	_, _ = w.buf.Write(p)
-	w.mu.Unlock()
-	return orig, nil
-}
-
-func (w *cappedBuffer) String() string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.buf.String()
 }
 
 func runPhase(parent context.Context, ws string, argv []string, stdin string, timeout time.Duration, maxOutputBytes int64) phaseOutcome {
@@ -293,10 +254,9 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
-	limitExceeded := &atomic.Bool{}
-	var killOnce sync.Once
-	outBuf := newCappedBuffer(maxOutputBytes, limitExceeded, func() { killOnce.Do(cancel) })
-	errBuf := newCappedBuffer(maxOutputBytes, limitExceeded, func() { killOnce.Do(cancel) })
+	budget := sandbox.NewSharedOutputBudget(maxOutputBytes, cancel)
+	outBuf := budget.NewWriter()
+	errBuf := budget.NewWriter()
 
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = ws
@@ -304,10 +264,13 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	cmd.Stdin = strings.NewReader(stdin)
 	cmd.Stdout = outBuf
 	cmd.Stderr = errBuf
+	limits := sandbox.DefaultLimitsForMode("stdin_stdout")
+	sandbox.ConfigureProcessGroup(cmd, &limits)
 
 	runErr := cmd.Run()
-	exited := cmd.ProcessState != nil && cmd.ProcessState.Exited()
-	timedOut := !limitExceeded.Load() && errors.Is(ctx.Err(), context.DeadlineExceeded) && parent.Err() == nil
+	exited := cmd.ProcessState != nil
+	cancelled := !budget.Exceeded() && parent.Err() != nil
+	timedOut := !budget.Exceeded() && !cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded)
 
 	code := 0
 	if cmd.ProcessState != nil {
@@ -317,7 +280,7 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	}
 
 	var spawnErr error
-	if runErr != nil && !timedOut && !limitExceeded.Load() {
+	if runErr != nil && !timedOut && !cancelled && !budget.Exceeded() {
 		var exitErr *exec.ExitError
 		if !errors.As(runErr, &exitErr) {
 			spawnErr = runErr
@@ -328,11 +291,30 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 		ExitCode:            code,
 		Stdout:              outBuf.String(),
 		Stderr:              errBuf.String(),
-		OutputLimitExceeded: limitExceeded.Load(),
+		OutputLimitExceeded: budget.Exceeded(),
 		TimedOut:            timedOut,
+		Cancelled:           cancelled,
 		ChildProcessExited:  exited,
 		SpawnErr:            spawnErr,
 	}
+}
+
+func redactCompileStderr(stderr, ws, root string) string {
+	const maxLen = 2048
+	s := strings.ReplaceAll(stderr, "\r\n", "\n")
+	if ws != "" {
+		s = strings.ReplaceAll(s, ws, "<workspace>")
+		s = strings.ReplaceAll(s, filepath.ToSlash(ws), "<workspace>")
+	}
+	if root != "" {
+		s = strings.ReplaceAll(s, root, "<root>")
+		s = strings.ReplaceAll(s, filepath.ToSlash(root), "<root>")
+	}
+	s = strings.TrimSpace(s)
+	if len(s) > maxLen {
+		return s[:maxLen]
+	}
+	return s
 }
 
 func boundedActual(s string) string {
@@ -581,6 +563,10 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			out.Verdict = "OLE"
 			out.ReasonCode = "OUTPUT_LIMIT_EXCEEDED"
 			return out, nil
+		case comp.Cancelled:
+			out.Verdict = "SE"
+			out.ReasonCode = "CANCELLED"
+			return out, nil
 		case comp.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -592,6 +578,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		case comp.ExitCode != 0:
 			out.Verdict = "CE"
 			out.ReasonCode = "COMPILE_ERROR"
+			out.CompileStderr = redactCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
 			return out, nil
 		}
 	} else {
@@ -604,6 +591,10 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 				out.Verdict = "OLE"
 				out.ReasonCode = "OUTPUT_LIMIT_EXCEEDED"
 				return out, nil
+			case chk.Cancelled:
+				out.Verdict = "SE"
+				out.ReasonCode = "CANCELLED"
+				return out, nil
 			case chk.TimedOut:
 				out.Verdict = "TLE"
 				out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -615,6 +606,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			case chk.ExitCode != 0:
 				out.Verdict = "CE"
 				out.ReasonCode = "COMPILE_ERROR"
+				out.CompileStderr = redactCompileStderr(chk.Stderr, ws, r.Workspaces.Root)
 				return out, nil
 			}
 		}
@@ -637,18 +629,27 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			caseID = fmt.Sprintf("case-%02d", len(out.Cases)+1)
 		}
 		phase := runPhase(parent, ws, hostRunArgv, tc.Input, wallTimeout, maxOutput)
+		expectedOut := tc.Expected
+		actualOut := boundedActual(phase.Stdout)
+		if tc.Hidden {
+			expectedOut = ""
+			actualOut = ""
+		}
 		cr := CaseResult{
 			CaseID:              caseID,
 			ExitCode:            phase.ExitCode,
 			OutputLimitExceeded: phase.OutputLimitExceeded,
 			TimedOut:            phase.TimedOut,
-			Expected:            tc.Expected,
-			ActualBounded:       boundedActual(phase.Stdout),
+			Expected:            expectedOut,
+			ActualBounded:       actualOut,
 		}
 		switch {
 		case phase.OutputLimitExceeded:
 			cr.Verdict = "OLE"
 			cr.ReasonCode = "OUTPUT_LIMIT_EXCEEDED"
+		case phase.Cancelled:
+			cr.Verdict = "SE"
+			cr.ReasonCode = "CANCELLED"
 		case phase.TimedOut:
 			cr.Verdict = "TLE"
 			cr.ReasonCode = "TIME_LIMIT_EXCEEDED"

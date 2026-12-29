@@ -17,16 +17,16 @@ test('Phase 16 item 4: job -> approved config -> lease-bound run -> result repor
     assert.equal(committedText.endsWith('\n'), true, 'canonical evidence ends with LF');
     assert.equal(committedText.includes('\r'), false, 'canonical evidence has no CRLF');
 
-    // Go vet + ONE go test -race -json run of the new workerbridge package.
+    // Go vet + ONE go test -race -json run of the audit/workerbridge package.
     const gt = live.goTest;
-    assert.deepStrictEqual(gt.goVetCommand, ['go', 'vet', './internal/workerbridge/...']);
-    assert.deepStrictEqual(gt.goTestRaceCommand, ['go', 'test', '-race', '-count=1', '-json', './internal/workerbridge/...']);
+    assert.deepStrictEqual(gt.goVetCommand, ['go', 'vet', '-tags=audit', './internal/audit/workerbridge/...', './internal/workerbridge/...']);
+    assert.deepStrictEqual(gt.goTestRaceCommand, ['go', 'test', '-tags=audit', '-race', '-count=1', '-json', './internal/audit/workerbridge/...']);
     assert.equal(gt.goVetExitCode, 0);
     assert.equal(gt.goTestRaceExitCode, 0);
     assert.equal(gt.raceDetectorEnabled, true);
     assert.equal(gt.dataRaceDetected, false);
     assert.equal(gt.packagePassed, true);
-    assert.deepStrictEqual(gt.packagePassedNamesSorted, ['codenavi.dev/workers/go-runner/internal/workerbridge']);
+    assert.deepStrictEqual(gt.packagePassedNamesSorted, ['codenavi.dev/workers/go-runner/internal/audit/workerbridge']);
     assert.deepStrictEqual(gt.packageFailedNamesSorted, []);
     assert.equal(gt.passActions, 2);
     assert.equal(gt.failActions, 0);

@@ -117,6 +117,7 @@ func (l *LocalSandbox) Run(ctx context.Context, workspace string, approvedArgv [
 	cmd.Dir = workspace
 	// Minimal fixed allowlist environment (never inherit worker tokens or host DB creds).
 	cmd.Env = append(minimalChildEnv(), "CODENAVI_SANDBOX_HELPER=1")
+	ConfigureProcessGroup(cmd, nil)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
