@@ -107,8 +107,11 @@ class Gate1ContextError(RuntimeError):
 
 
 def connect_psycopg(host: str, port: int, dbname: str, user: str, password: str, autocommit: bool = True, connect_timeout: int = 5):
+    import os
     import psycopg  # lazy import by design
 
+    is_loopback = host in ("127.0.0.1", "localhost", "::1")
+    sslmode = os.environ.get("CODENAVI_PG_SSLMODE") or ("disable" if is_loopback else "verify-full")
     return psycopg.connect(
         host=host,
         port=port,
@@ -117,7 +120,7 @@ def connect_psycopg(host: str, port: int, dbname: str, user: str, password: str,
         password=password,
         autocommit=autocommit,
         connect_timeout=connect_timeout,
-        sslmode="disable",
+        sslmode=sslmode,
     )
 
 

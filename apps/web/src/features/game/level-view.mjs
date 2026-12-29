@@ -194,11 +194,12 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let problem;
     let map;
     let initialProfile = null;
+    const signedIn = Boolean(clientState.session?.user);
     try {
         const results = await Promise.all([
             api(`/problems/${levelId}`, undefined, { signal }),
             api('/game/map', undefined, { signal }),
-            api('/game/profile', undefined, { signal }).catch(() => null),
+            signedIn ? api('/game/profile', undefined, { signal }).catch(() => null) : Promise.resolve(null),
         ]);
         problem = results[0];
         map = results[1];
@@ -1395,7 +1396,17 @@ export async function renderGameLevelView(main, levelId, ctx) {
         syncTopOffset();
         const topbar = document.querySelector('.cn-topbar');
         if (topbar && typeof ResizeObserver === 'function') {
-            topbarObserver = new ResizeObserver(() => syncTopOffset());
+            let pendingRaf = 0;
+            let lastHeight = -1;
+            topbarObserver = new ResizeObserver((entries) => {
+                const h = entries[0]?.borderBoxSize?.[0]?.blockSize ?? topbar.getBoundingClientRect().height;
+                if (h === lastHeight || pendingRaf) return;
+                lastHeight = h;
+                pendingRaf = requestAnimationFrame(() => {
+                    pendingRaf = 0;
+                    syncTopOffset();
+                });
+            });
             // Observe the border box so skin border-width changes (1px -> 2px
             // in Sketch) also refresh the measured site topbar height.
             topbarObserver.observe(topbar, { box: 'border-box' });

@@ -169,12 +169,21 @@ object SubmissionRuntimePolicy {
     }
 }
 
+/** Owner-attributed judge input for rejudging a terminal submission whose payload has not been erased. */
+data class RejudgeSourceInput(
+    val uid: Long,
+    val input: SubmissionJudgeInput,
+)
+
 interface SubmissionApi {
     fun admit(command: AdmitSubmissionCommand, now: Instant): AcceptedSubmission
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null
+    fun findJudgeInputForRejudge(domainId: String, recordId: UUID, generation: Int): RejudgeSourceInput? = null
     fun finalizeRecord(command: FinalizeRecordCommand): Boolean
     fun cancelRecord(domainId: String, recordId: UUID, now: Instant, generation: Int): Boolean = false
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? = null
+    fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, expectedGeneration: Int, now: Instant): Int? =
+        prepareRejudge(domainId, recordId, newRevisionId, now)
     fun existsById(domainId: String, recordId: UUID): Boolean
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?

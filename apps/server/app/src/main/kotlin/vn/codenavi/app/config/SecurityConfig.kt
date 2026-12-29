@@ -35,9 +35,12 @@ class SecurityConfig {
         environment: Environment,
         @Value("\${codenavi.rate-limit.enabled:true}") rateLimitEnabled: Boolean,
         @Value("\${codenavi.rate-limit.max-requests:120}") rateLimitMaxRequests: Int,
+        @Value("\${codenavi.rate-limit.auth-max-requests:60}") rateLimitAuthMaxRequests: Int,
         @Value("\${codenavi.rate-limit.window-seconds:60}") rateLimitWindowSeconds: Long,
     ): SecurityFilterChain {
-        val allowPublicPrometheus = environment.activeProfiles.any { it.lowercase() in DEV_OR_TEST_PROFILES }
+        val active = environment.activeProfiles.map { it.lowercase() }.toSet()
+        val hasProdLike = active.any { it in PROD_LIKE_PROFILES }
+        val allowPublicPrometheus = !hasProdLike && active.any { it in DEV_OR_TEST_PROFILES }
         return http
             .csrf { it.disable() } // Custom constant-time X-CodeNavi-CSRF filter matches Node contract.
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
@@ -58,6 +61,7 @@ class SecurityConfig {
                     windowSeconds = rateLimitWindowSeconds,
                     clock = clock,
                     mapper = mapper,
+                    authMaxRequests = rateLimitAuthMaxRequests,
                 ),
                 SessionAndCsrfFilter::class.java,
             )
@@ -67,6 +71,7 @@ class SecurityConfig {
 
     companion object {
         private val DEV_OR_TEST_PROFILES = setOf("dev", "test", "local")
+        private val PROD_LIKE_PROFILES = setOf("prod", "production", "staging")
     }
 }
 

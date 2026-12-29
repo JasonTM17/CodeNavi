@@ -287,6 +287,25 @@ open class PostgresGameRepository(
             .toSet()
     }
 
+    override fun findSolutionHintLevelIdsBatch(domainId: String, uids: Collection<Long>): Map<Long, Set<String>> {
+        val uniqueUids = uids.distinct()
+        if (uniqueUids.isEmpty()) return emptyMap()
+        val grouped = linkedMapOf<Long, MutableSet<String>>()
+        jdbc.sql(
+            """
+            SELECT uid, level_id FROM game.hint_unlocks
+            WHERE domain_id = :domainId AND uid IN (:uids) AND tier >= 3
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uids", uniqueUids)
+            .query { rs, _ ->
+                grouped.getOrPut(rs.getLong("uid")) { linkedSetOf() }.add(rs.getString("level_id"))
+            }
+            .list()
+        return grouped
+    }
+
     private data class CandidateHold(
         val domainId: String,
         val uid: Long,

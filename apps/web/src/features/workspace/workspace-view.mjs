@@ -1383,7 +1383,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 instance = monaco.editor.create(monacoHost, {
                     value,
                     language:
-                        { cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript' }[runtime] || 'sql',
+                        { cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript', postgresql: 'sql', mysql: 'sql' }[runtime] || 'plaintext',
                     theme: app.dataset.theme === 'dark' ? 'vs-dark' : 'vs',
                     automaticLayout: true,
                     minimap: { enabled: editorPrefs.minimap },

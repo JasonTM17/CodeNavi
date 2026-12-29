@@ -57,9 +57,16 @@ codenavi:
       enabled: ${CODENAVI_CACHE_NOTIFY_ENABLED:false}
       channel: ${CODENAVI_CACHE_NOTIFY_CHANNEL:codenavi_cache_invalidate}
       reconnect-delay-ms: ${CODENAVI_CACHE_NOTIFY_RECONNECT_MS:1000}
+  redis:
+    url: ${CODENAVI_REDIS_URL:}
+    connect-timeout-ms: ${CODENAVI_REDIS_CONNECT_TIMEOUT_MS:500}
+    read-timeout-ms: ${CODENAVI_REDIS_READ_TIMEOUT_MS:500}
+    detail-ttl-seconds: ${CODENAVI_REDIS_DETAIL_TTL_SECONDS:300}
+    revision-ttl-seconds: ${CODENAVI_REDIS_REVISION_TTL_SECONDS:21600}
   rate-limit:
     enabled: ${CODENAVI_RATE_LIMIT_ENABLED:true}
     max-requests: ${CODENAVI_RATE_LIMIT_MAX:120}
+    auth-max-requests: ${CODENAVI_AUTH_RATE_LIMIT_MAX:60}
     window-seconds: ${CODENAVI_RATE_LIMIT_WINDOW_SECONDS:60}
   outbox:
     enabled: ${CODENAVI_OUTBOX_ENABLED:false}

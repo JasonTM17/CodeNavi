@@ -54,7 +54,7 @@ export function draftKey(targetInfo) {
     if (!isObject(targetInfo)) return null;
     const { domainId, userId } = targetInfo;
     if (!hasValue(domainId) || !hasValue(userId)) return null;
-    return `${DRAFT_PREFIX}:${encodeURIComponent(String(domainId))}:${String(userId)}:${draftTarget(targetInfo)}`;
+    return `${DRAFT_PREFIX}:${encodeURIComponent(String(domainId))}:${encodeURIComponent(String(userId))}:${draftTarget(targetInfo)}`;
 }
 
 function isValidDraft(value) {

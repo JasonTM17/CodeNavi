@@ -124,8 +124,9 @@ class GameService(
         val weekKey = CampaignProgression.weekKeyOf(now)
         val cap = CampaignProgression.solutionHintStarCapOf(manifest)
         val rawRows = gameRecordReadPort.weeklyBestStars(domainId, window.weekStartUtc, window.weekEndUtc)
+        val hintsByUid = gameApi.findSolutionHintLevelIdsBatch(domainId, rawRows.map { it.uid }.distinct())
         val rows = rawRows.groupBy { it.uid }.flatMap { (uid, userRows) ->
-            val solutionHints = gameApi.findSolutionHintLevelIds(domainId, uid)
+            val solutionHints = hintsByUid[uid].orEmpty()
             userRows.map { row ->
                 val cappedStars = if (row.pid.toString() in solutionHints || "lvl-${row.pid}" in solutionHints) {
                     CampaignProgression.effectiveStars(cap, row.bestStars, solutionUnlocked = true)

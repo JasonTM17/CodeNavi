@@ -1051,6 +1051,9 @@ export async function renderAuthorView(main, ctx) {
         let manifest;
         try {
             manifest = JSON.parse(raw.value);
+            if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+                throw new Error('Manifest must be a JSON object');
+            }
         } catch (err) {
             // S5: inline manifest parse error, no POST
             const message = errorMessage({ code: 'INVALID_JSON' });
@@ -1104,7 +1107,7 @@ export async function renderAuthorView(main, ctx) {
             history.replaceState(
                 null,
                 '',
-                `${base}/author?problemId=${problemId}&revisionId=${revisionId}`,
+                `${base}/author?problemId=${encodeURIComponent(String(problemId))}&revisionId=${encodeURIComponent(String(revisionId))}`,
             );
             updateActions();
             notice('');

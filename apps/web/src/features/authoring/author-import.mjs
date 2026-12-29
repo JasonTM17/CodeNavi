@@ -45,6 +45,9 @@ export function validateImportFile(file) {
 export function parseImportManifest(rawText) {
     try {
         const parsed = JSON.parse(String(rawText ?? ''));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return { ok: false, manifest: null, code: 'INVALID_JSON' };
+        }
         return { ok: true, manifest: parsed, code: null };
     } catch {
         return { ok: false, manifest: null, code: 'INVALID_JSON' };

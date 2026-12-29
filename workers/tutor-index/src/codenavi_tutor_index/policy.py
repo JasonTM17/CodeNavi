@@ -321,7 +321,7 @@ class TutorRequestPipeline:
             dom_v = ch.get("domain_id", ch.get("domainId"))
             if acl_v != ctx.get("aclScope") or dom_v != ctx.get("domainId"):
                 continue
-            if ch.get("hidden", False):
+            if not ch.get("not_hidden", True) or ch.get("hidden", False):
                 continue
             if int(ch.get("revocationEpoch", 0)) > int(ctx.get("revocationEpoch", 0)):
                 continue

@@ -178,19 +178,22 @@ class SubmissionService(
         } else {
             summary.revisionId ?: throw ConflictError("REVISION_UNAVAILABLE")
         }
-        val judgeInput = submissionApi.findJudgeInput(principal.domainId, recordId, summary.generation)
+        val rejudgeSource = submissionApi.findJudgeInputForRejudge(principal.domainId, recordId, summary.generation)
+        val judgeInput = rejudgeSource?.input
+            ?: submissionApi.findJudgeInput(principal.domainId, recordId, summary.generation)
+            ?: throw ConflictError("PAYLOAD_UNAVAILABLE")
+        val ownerUid = rejudgeSource?.uid ?: principal.uid
         val generation = submissionApi.prepareRejudge(
             principal.domainId,
             recordId,
             targetRevisionId,
+            summary.generation,
             now,
         ) ?: throw ConflictError("ATTEMPT_CONFLICT")
-        val mode = judgeInput?.mode ?: SubmissionRuntimePolicy.MODE_RUNTIMES.entries
-            .firstOrNull { summary.runtimeId in it.value }?.key
-            ?: "stdin_stdout"
+        val mode = judgeInput.mode
         val command = AdmitSubmissionCommand(
             domainId = principal.domainId,
-            uid = principal.uid,
+            uid = ownerUid,
             pid = summary.pid,
             contestId = null,
             revisionId = targetRevisionId,
@@ -200,13 +203,13 @@ class SubmissionService(
             mode = mode,
             runtimeId = summary.runtimeId,
             idempotencyKey = "rejudge-$recordId-g$generation",
-            sourceCode = judgeInput?.source ?: "",
-            customInput = judgeInput?.customInput,
+            sourceCode = judgeInput.source,
+            customInput = judgeInput.customInput,
         )
         val accepted = vn.codenavi.submission.api.AcceptedSubmission(
             recordId = recordId,
             domainId = principal.domainId,
-            uid = principal.uid,
+            uid = ownerUid,
             pid = summary.pid,
             generation = generation,
             lifecycle = "queued",
