@@ -292,7 +292,7 @@ const SQL_WORKER_LAYER_DEPENDENCIES = {
 
 const DOCKER_LAYOUT = {
     app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
-    gateway: ['Caddyfile', 'Caddyfile.postgres'],
+    gateway: ['Caddyfile'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
     sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml'],
     sql: ['sql-entrypoint.py'],
@@ -683,7 +683,7 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     const entries = directoryEntries(dockerRoot);
     assert.deepEqual(
         entries.map((entry) => entry.name).sort(),
-        ['app', 'compose.polyglot.yaml', 'compose.postgres.yaml', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
+        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
         'infra/docker/ root may hold only compose.yaml, images.lock.json and service folders',
     );
     for (const [group, files] of Object.entries(DOCKER_LAYOUT)) {
@@ -691,8 +691,9 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     }
 
     const compose = read(`${dockerRoot}/compose.yaml`);
-    for (const match of compose.matchAll(/^\s*dockerfile:\s*(\S+)\s*$/gm)) {
-        assert.ok(exists(match[1]), `compose.yaml dockerfile path does not exist: ${match[1]}`);
+    for (const match of compose.matchAll(/context:\s*(\S+)\s*\n\s*dockerfile:\s*(\S+)/g)) {
+        const resolvedDockerfile = relative(root, resolve(path(dockerRoot), match[1], match[2])).replaceAll('\\', '/');
+        assert.ok(exists(resolvedDockerfile), `compose.yaml dockerfile path does not exist: ${resolvedDockerfile}`);
     }
     for (const match of compose.matchAll(/(?:-\s+|\[")\.\/([A-Za-z0-9_./-]+):/g)) {
         assert.ok(exists(`${dockerRoot}/${match[1]}`), `compose.yaml bind mount does not exist: ${match[1]}`);

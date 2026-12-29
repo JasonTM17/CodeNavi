@@ -1,30 +1,12 @@
 name: ${COMPOSE_PROJECT_NAME:-codenavi}
-# One image carries every Node role, so extracting a tier is a new service on the same build rather
-# than a second Dockerfile that can drift away from the first.
-x-app-build: &app-build
-  context: ../..
-  dockerfile: infra/docker/app/Dockerfile.web
-  args:
-    NODE_IMAGE: ${NODE_IMAGE:?Run prepare-local.mjs}
-    SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
-x-judge-environment: &judge-environment
-  CODENAVI_SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:?Run prepare-local.mjs}
-  CODENAVI_GOJUDGE_URL: ${CODENAVI_GOJUDGE_URL:-}
-  CODENAVI_GOJUDGE_ATTESTATION: ${CODENAVI_GOJUDGE_ATTESTATION:-}
-  CODENAVI_GOJUDGE_EVIDENCE_SHA256: ${CODENAVI_GOJUDGE_EVIDENCE_SHA256:-}
-  CODENAVI_PATTERN_GOJUDGE_URL: ${CODENAVI_PATTERN_GOJUDGE_URL:-}
-  CODENAVI_PATTERN_ATTESTATION: ${CODENAVI_PATTERN_ATTESTATION:-}
-  CODENAVI_PATTERN_EVIDENCE_SHA256: ${CODENAVI_PATTERN_EVIDENCE_SHA256:-}
-  CODENAVI_RUNTIME_IMAGE_DIGEST: ${CODENAVI_RUNTIME_IMAGE_DIGEST:-}
-  CODENAVI_SQL_CERT: ${CODENAVI_SQL_CERT:-}
-  CODENAVI_SQL_EVIDENCE_SHA256: ${CODENAVI_SQL_EVIDENCE_SHA256:-}
+
 services:
   gateway:
-    image: ${CADDY_IMAGE:?Run prepare-local.mjs}
+    image: ${CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     ports: ["127.0.0.1:${CODENAVI_HTTP_PORT:-8080}:8080"]
     volumes: ["./gateway/Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
-      web: {condition: service_healthy}
+      spring-server: {condition: service_healthy}
     networks: [frontend]
     read_only: true
     tmpfs:
@@ -33,102 +15,85 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
-  web:
-    build: *app-build
+
+  spring-server:
+    build:
+      context: ../../apps/server
+      dockerfile: Dockerfile
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
     environment:
-      <<: *judge-environment
-      # Default `all` keeps the single-container topology that has always judged its own submissions.
-      # Flip to `http` together with the `split` profile to hand judging to the dispatcher tier.
+      PORT: "8080"
       CODENAVI_ROLE: ${CODENAVI_ROLE:-all}
-      CODENAVI_SEED_PROBLEMS: ${CODENAVI_SEED_PROBLEMS:-0}
-      CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
-    volumes:
-      - ${CODENAVI_STATE_ROOT:?Run prepare-local.mjs}/data:/data/codenavi
-      - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
-    secrets: [mongo_app_password, bootstrap_admin_password, session_key, sql_token]
+      CODENAVI_SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:-dev}
+      CODENAVI_PG_URL: ${CODENAVI_PG_URL:-jdbc:postgresql://postgres:5432/${CODENAVI_PG_DB:-codenavi}?prepareThreshold=0}
+      CODENAVI_PG_USER: ${CODENAVI_PG_USER:-codenavi_app}
+      CODENAVI_PG_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      CODENAVI_SESSION_SECRET: ${CODENAVI_SESSION_SECRET:-}
+      CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
+      CODENAVI_FLYWAY_ENABLED: ${CODENAVI_FLYWAY_ENABLED:-true}
+      CODENAVI_SECURE_COOKIES: ${CODENAVI_SECURE_COOKIES:-false}
+      CODENAVI_REDIS_URL: ${CODENAVI_REDIS_URL:-}
+      CODENAVI_CACHE_NOTIFY_ENABLED: ${CODENAVI_CACHE_NOTIFY_ENABLED:-false}
     depends_on:
-      mongo: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      redis-cache: {condition: service_healthy, required: false}
       sandbox: {condition: service_healthy, required: false}
       sql-worker: {condition: service_healthy, required: false}
-    networks: [frontend, database, control]
+    networks: [frontend, database, cache, control]
     read_only: true
     tmpfs:
       - /tmp:size=128m
       - /var/tmp:size=32m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    pids_limit: 128
-    mem_limit: 2g
-    stop_grace_period: 45s
+    pids_limit: 256
+    mem_limit: 1g
+    stop_grace_period: 30s
     healthcheck:
-      test: [CMD, node, -e, "fetch('http://127.0.0.1:8888/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 20s
+      test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
       timeout: 5s
-      start_period: 60s
+      start_period: 45s
       retries: 6
     restart: unless-stopped
-  dispatcher:
-    profiles: [split]
-    build: *app-build
-    user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
     environment:
-      <<: *judge-environment
-      CODENAVI_ROLE: worker
-      CODENAVI_INSTANCE_ID: dispatcher
+      POSTGRES_DB: ${CODENAVI_PG_DB:-codenavi}
+      POSTGRES_USER: ${CODENAVI_PG_USER:-codenavi_app}
+      POSTGRES_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      POSTGRES_INITDB_ARGS: "--data-checksums --encoding=UTF8 --locale=C"
+    command:
+      - postgres
+      - -c
+      - fsync=on
+      - -c
+      - full_page_writes=on
+      - -c
+      - synchronous_commit=on
     volumes:
-      - ${CODENAVI_STATE_ROOT}/certificates:/run/codenavi-certificates:ro
-    secrets: [mongo_app_password, sql_token]
-    depends_on:
-      mongo: {condition: service_healthy}
-      sandbox: {condition: service_healthy, required: false}
-      sql-worker: {condition: service_healthy, required: false}
-    networks: [database, control]
-    read_only: true
-    tmpfs:
-      - /tmp:size=128m
-      - /var/tmp:size=32m
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    pids_limit: 128
-    mem_limit: 2g
-    stop_grace_period: 45s
-    healthcheck:
-      test: [CMD, node, /app/infra/docker/app/dispatcher-health.mjs]
-      interval: 20s
-      timeout: 10s
-      start_period: 60s
-      retries: 6
-    restart: unless-stopped
-  mongo:
-    image: ${MONGO_IMAGE:?Run prepare-local.mjs}
-    entrypoint: [/bin/bash, /etc/codenavi/mongo-entrypoint.sh]
-    command: [mongod, --bind_ip_all]
-    tmpfs:
-      - "/run/codenavi-mongo:size=1m,mode=0700"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: codenavi_admin
-      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
-    secrets: [mongo_root_password, mongo_app_password]
-    volumes:
-      - mongo-data:/data/db
-      - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/10-codenavi.js:ro
-      - ./mongo/mongo-entrypoint.sh:/etc/codenavi/mongo-entrypoint.sh:ro
+      - postgres-data:/var/lib/postgresql/data
     networks: [database]
     healthcheck:
-      test: [CMD, mongosh, --quiet, --eval, "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_USER:-codenavi_app} -d ${CODENAVI_PG_DB:-codenavi}"]
       interval: 10s
       timeout: 5s
       retries: 12
     restart: unless-stopped
+
   sandbox:
     profiles: [judge]
     build:
       context: ../..
       dockerfile: infra/docker/sandbox/Dockerfile.sandbox
-      args: {NODE_IMAGE: "${NODE_IMAGE}"}
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530}
     privileged: true
     cgroup: private
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 20s
     networks: [control]
     healthcheck:
       test: [CMD, /usr/bin/node, /sandbox/healthcheck.mjs]
@@ -136,24 +101,25 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+
   sql-worker:
     profiles: [judge]
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
-    group_add: ["${CODENAVI_DOCKER_GID:?Docker socket group required}"]
+    group_add: ["${CODENAVI_DOCKER_GID:-0}"]
     build:
       context: ../..
       dockerfile: workers/sql/Dockerfile
       args:
-        PYTHON_IMAGE: ${PYTHON_IMAGE:?Run prepare-local.mjs}
-        DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:?Run prepare-local.mjs}
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64}
+        DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:-docker:cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25}
     environment:
-      CODENAVI_POSTGRES_IMAGE: ${CODENAVI_POSTGRES_IMAGE:?Run prepare-local.mjs}
-      CODENAVI_MYSQL_IMAGE: ${CODENAVI_MYSQL_IMAGE:?Run prepare-local.mjs}
-      CODENAVI_SQL_SLOT_ROOT: ${CODENAVI_SQL_SLOT_ROOT:?Run prepare-local.mjs}
+      CODENAVI_POSTGRES_IMAGE: ${CODENAVI_POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
+      CODENAVI_MYSQL_IMAGE: ${CODENAVI_MYSQL_IMAGE:-mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00}
+      CODENAVI_SQL_SLOT_ROOT: ${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}
     secrets: [sql_token]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${CODENAVI_SQL_SLOT_ROOT}:${CODENAVI_SQL_SLOT_ROOT}
+      - ${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}:${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}
       - ./sql/sql-entrypoint.py:/app/sql-entrypoint.py:ro
     entrypoint: [python, /app/sql-entrypoint.py]
     command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
@@ -173,15 +139,52 @@ services:
       start_period: 30s
       retries: 6
     restart: unless-stopped
+
+  redis-cache:
+    profiles: [polyglot]
+    image: ${REDIS_IMAGE:-redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe}
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    networks: [cache]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  mongo-projection:
+    profiles: [polyglot]
+    image: ${MONGO_IMAGE:-mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01}
+    ports: ["127.0.0.1:${CODENAVI_PROJECTION_MONGO_PORT:-27018}:27017"]
+    volumes:
+      - mongo-projection-data:/data/db
+    networks: [projection]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
 networks:
   frontend:
   database: {internal: true}
+  cache: {internal: true}
   control: {internal: true}
+  projection:
+
 volumes:
-  mongo-data:
+  postgres-data:
+  mongo-projection-data:
+
 secrets:
-  mongo_root_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-root"}
-  mongo_app_password: {file: "${CODENAVI_STATE_ROOT}/secrets/mongo-app"}
-  bootstrap_admin_password: {file: "${CODENAVI_STATE_ROOT}/secrets/bootstrap-admin-password"}
-  session_key: {file: "${CODENAVI_STATE_ROOT}/secrets/session-key"}
-  sql_token: {file: "${CODENAVI_STATE_ROOT}/secrets/sql-token"}
+  sql_token: {file: "${CODENAVI_STATE_ROOT:-../../.codenavi}/secrets/sql-token"}

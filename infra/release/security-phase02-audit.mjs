@@ -414,7 +414,7 @@ function readSourceAudit(rootDir) {
     const blocks = parseComposeServices(composeText);
     const sandbox = blocks['sandbox'] || '';
     const sqlWorker = blocks['sql-worker'] || '';
-    const web = blocks['web'] || '';
+    const web = blocks['spring-server'] || blocks['web'] || '';
     const gateway = blocks['gateway'] || '';
     const privilegedServices = Object.entries(blocks)
         .filter(([, block]) => /^\s+privileged:\s*true\s*$/m.test(block))

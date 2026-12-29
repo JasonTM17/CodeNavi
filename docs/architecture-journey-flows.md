@@ -1,3 +1,4 @@
+<!-- layout: historical — Phase 19 baseline snapshot captured at e6e4d51 before Spring PG17 cutover -->
 # Đường đi của một lượt học — Run, Submit và đọc kết quả trên bốn trụ cột
 
 Tài liệu này là bằng chứng của Phase 19 (TC-19): mỗi cạnh của đường đi được gắn giao thức, định danh tương quan, lớp dữ liệu đi qua, quyền ghi và điểm truy vết. Số liệu route lấy trực tiếp từ cây nguồn tại thời điểm chụp, không chép lại từ báo cáo cũ.

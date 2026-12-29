@@ -68,7 +68,7 @@ test('robots.txt and Spring denied-agent-products.txt maintain 1:1 parity', () =
 });
 
 test('Caddyfiles enforce anti-AI, scanner/trap 403, AI opt-out headers, and compression', () => {
-    for (const rel of ['infra/docker/gateway/Caddyfile', 'infra/docker/gateway/Caddyfile.postgres']) {
+    for (const rel of ['infra/docker/gateway/Caddyfile']) {
         const text = read(path.join(ROOT, rel));
         assert.match(text, /encode zstd gzip/);
         assert.match(text, /@denied_ai_agents/);
