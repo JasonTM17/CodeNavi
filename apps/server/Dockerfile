@@ -6,7 +6,7 @@ WORKDIR /workspace/apps/server
 COPY gradlew gradlew.bat settings.gradle.kts build.gradle.kts gradle.properties* ./
 COPY gradle ./gradle
 
-RUN chmod +x gradlew
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 
 COPY platform ./platform
 COPY modules ./modules

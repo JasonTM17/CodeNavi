@@ -34,6 +34,13 @@ fi
   sha256sum --check --strict "$(basename "$SHA_FILE")"
 )
 
+# Drop and recreate target database so pg_restore --clean --if-exists does not fail
+# on inherited constraints of partitioned tables (e.g. audit.events_default_pkey).
+docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d postgres -v ON_ERROR_STOP=1 -c \
+  "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${PG_DATABASE}' AND pid <> pg_backend_pid();" \
+  -c "DROP DATABASE IF EXISTS \"${PG_DATABASE}\";" \
+  -c "CREATE DATABASE \"${PG_DATABASE}\" OWNER \"${PG_USER}\";"
+
 docker exec -i "$PG_CONTAINER" pg_restore \
   -U "$PG_USER" \
   -d "$PG_DATABASE" \
