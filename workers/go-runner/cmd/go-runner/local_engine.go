@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"codenavi.dev/workers/go-runner/internal/springclient"
@@ -28,7 +29,17 @@ func newLocalEngine(node, script, capability string) (localEngine, error) {
 func (e localEngine) command(ctx context.Context, action string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, e.node, e.script, action, e.capability)
 	// Keep Spring and database credentials out of the local adapter process.
-	for _, key := range []string{"PATH", "SYSTEMROOT", "SystemDrive", "TEMP", "TMP", "GO_JUDGE_URL", "CODENAVI_SQL_URL", "CODENAVI_SQL_TOKEN", "CODENAVI_SQL_IMAGE_DIGEST"} {
+	keys := []string{"PATH", "SYSTEMROOT", "SystemDrive", "TEMP", "TMP", "CODENAVI_LOCAL_FREE_SOURCE"}
+	switch {
+	case e.capability == "sql_query:mysql":
+		keys = append(keys, "CODENAVI_SQL_URL", "CODENAVI_SQL_TOKEN", "CODENAVI_MYSQL_IMAGE_DIGEST")
+	case e.capability == "sql_query:postgresql":
+		keys = append(keys, "CODENAVI_SQL_URL", "CODENAVI_SQL_TOKEN", "CODENAVI_SQL_IMAGE_DIGEST")
+	case strings.HasPrefix(e.capability, "stdin_stdout:"), strings.HasPrefix(e.capability, "design_pattern:"):
+		keys = append(keys, "GO_JUDGE_URL")
+	}
+	cmd.Env = make([]string, 0, len(keys))
+	for _, key := range keys {
 		if value, ok := os.LookupEnv(key); ok {
 			cmd.Env = append(cmd.Env, key+"="+value)
 		}

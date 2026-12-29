@@ -469,6 +469,9 @@ func TestWorkerLoopCleanupTimeoutQuarantinesSlotAndHoldsBudgetUntilExit(t *testi
 		c.RunBudget = 2
 		c.TaskDeadline = 30 * time.Millisecond
 		c.CleanupTimeout = 60 * time.Millisecond
+		// The immediate heartbeat can race the next claim reservation.
+		// Observe periodic heartbeats within the two-second assertion window.
+		c.HeartbeatTTL = 1
 	})
 	hangStarted := make(chan struct{}, 1)
 	releaseHang := make(chan struct{})
