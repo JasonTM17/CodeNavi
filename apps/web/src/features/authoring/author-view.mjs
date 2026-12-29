@@ -882,14 +882,14 @@ export async function renderAuthorView(main, ctx) {
 
     const save = el('button', {
         type: 'submit',
-        class: 'cn-button cn-author-save',
+        class: 'cn-button primary cn-author-save',
         text: '',
     });
     tx(save, 'Lưu bản nháp mới', 'Save new draft');
     const validate = button('', () => action('validate'));
     validate.classList.add('cn-author-validate');
     tx(validate, 'Kiểm định', 'Validate');
-    const publish = button('', () => action('publish'), true);
+    const publish = button('', () => action('publish'), false);
     publish.classList.add('cn-author-publish');
     tx(publish, 'Xuất bản', 'Publish');
     const archive = button('', () => action('archive'));
@@ -932,10 +932,14 @@ export async function renderAuthorView(main, ctx) {
 
     function updateActions() {
         const canPublish = Boolean(clientState.session?.permissions?.publish);
+        const publishReady = Boolean(revisionId) && canPublish;
         save.disabled = busy || Boolean(clientState.sessionInvalid);
         validate.disabled = busy || !revisionId;
-        publish.disabled = busy || !revisionId || !canPublish;
-        archive.disabled = busy || !revisionId || !canPublish;
+        publish.disabled = busy || !publishReady;
+        archive.disabled = busy || !publishReady;
+        // Highlight Save until a revision exists and can actually be published.
+        save.classList.toggle('primary', !publishReady);
+        publish.classList.toggle('primary', publishReady);
         file.disabled = busy;
         filePicker.classList.toggle('is-disabled', busy);
         filePicker.setAttribute('aria-busy', String(busy));

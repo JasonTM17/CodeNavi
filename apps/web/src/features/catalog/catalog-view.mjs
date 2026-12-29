@@ -192,7 +192,7 @@ export async function renderCatalogView(main, ctx) {
             plans: [
                 {
                     id: 'algorithm',
-                    title: t('Algorithms', 'Algorithms'),
+                    title: t('Thuật toán', 'Algorithms'),
                     tagline: t('DP · Graph · Tree', 'DP · Graph · Tree'),
                     badge: `${counts ? counts.algorithm : fallback.algorithm}`,
                     count: counts ? counts.algorithm : fallback.algorithm,
@@ -200,7 +200,7 @@ export async function renderCatalogView(main, ctx) {
                 },
                 {
                     id: 'sql',
-                    title: t('SQL Lab', 'SQL Lab'),
+                    title: t('Thực hành SQL', 'SQL Lab'),
                     tagline: t('Window · CTE · Cohort', 'Window · CTE · Cohort'),
                     badge: `${counts ? counts.sql : fallback.sql}`,
                     count: counts ? counts.sql : fallback.sql,
@@ -208,7 +208,7 @@ export async function renderCatalogView(main, ctx) {
                 },
                 {
                     id: 'system_design',
-                    title: t('SysDesign Game', 'SysDesign Game'),
+                    title: t('Game thiết kế', 'SysDesign Game'),
                     tagline: t('SLO · Chaos · RAG', 'SLO · Chaos · RAG'),
                     badge: `${counts ? counts.system_design : fallback.system_design}`,
                     count: counts ? counts.system_design : fallback.system_design,
@@ -218,7 +218,7 @@ export async function renderCatalogView(main, ctx) {
                 },
                 {
                     id: 'design_pattern',
-                    title: t('Design Patterns', 'Design Patterns'),
+                    title: t('Mẫu thiết kế', 'Design Patterns'),
                     tagline: t('GoF · SOLID · AST', 'GoF · SOLID · AST'),
                     badge: `${counts ? counts.design_pattern : fallback.design_pattern}`,
                     count: counts ? counts.design_pattern : fallback.design_pattern,
@@ -345,7 +345,7 @@ export async function renderCatalogView(main, ctx) {
                         : t('0 ngày liên tiếp', '0d streak'),
                 summaryLabel: t(
                     `${heatmapModel.activeDays} ngày · ${heatmapModel.totalSubmissions} bài nộp`,
-                    `${heatmapModel.activeDays} active days · ${heatmapModel.totalSubmissions} subs`,
+                    `${heatmapModel.activeDays} active ${heatmapModel.activeDays === 1 ? 'day' : 'days'} · ${heatmapModel.totalSubmissions} ${heatmapModel.totalSubmissions === 1 ? 'sub' : 'subs'}`,
                 ),
                 emptyHint: t('Đăng nhập & nộp bài để lên chuỗi ngày', 'Sign in & submit to build your streak'),
                 lessLabel: t('Ít', 'Less'),
@@ -363,13 +363,13 @@ export async function renderCatalogView(main, ctx) {
             ),
             recommendations: lastRecs,
             campaign: {
-                badge: t('Interactive Lab', 'Interactive Lab'),
-                title: t('Chiến dịch GonnaCrash', 'GonnaCrash Campaign'),
+                badge: t('Phòng thực hành Game', 'Interactive Lab'),
+                title: t('Game kiến trúc & mẫu mã', 'GonnaCrash Campaign'),
                 subtitle: t(
-                    'Xử lý sự cố tải cao, Chaos đa vùng AZ, AI/RAG & refactor Design Patterns theo thời gian thực.',
+                    'Xử lý sự cố tải cao, Chaos đa vùng AZ, AI/RAG & refactor mẫu thiết kế theo thời gian thực.',
                     'Survive traffic surges, multi-AZ chaos, AI/RAG governance & live Design Pattern refactors.',
                 ),
-                ctaLabel: t('Mở bản đồ chiến dịch', 'Launch Campaign Map'),
+                ctaLabel: t('Mở bản đồ Game', 'Launch Campaign Map'),
                 href: `${base}/game`,
             },
             onPrefetch: (problemId) => prefetchProblem(problemId),
@@ -600,7 +600,7 @@ export async function renderCatalogView(main, ctx) {
         mode,
         progress,
         moreFiltersBtn,
-        el('button', { class: 'cn-button', type: 'submit', text: t('Lọc', 'Filter') }),
+        el('button', { class: 'cn-button cn-filter-submit', type: 'submit', text: t('Áp dụng', 'Apply') }),
     ]);
     const form = el(
         'form',

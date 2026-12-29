@@ -14,7 +14,7 @@ import {
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
 import { countdown, serverClockOffset } from '../../domain/server-time.mjs';
-import { createFocusTrap } from '../../core/ui/overlay.mjs';
+import { createFocusTrap, lockBackgroundScroll, setBackgroundInert } from '../../core/ui/overlay.mjs';
 import { setModal } from '../../core/interactions/shortcuts.mjs';
 import {
     CONTEST_MIN_DURATION_MS,
@@ -38,13 +38,13 @@ const CREATION_MODAL_KIND = 'contest-create';
 
 function closeCreationModal() {
     if (!creationModal) return;
-    const { backdrop, onKeydown, opener, trap, inertTargets, bodyWasLocked } = creationModal;
+    const { backdrop, onKeydown, opener, trap, inertHandle, scrollLock } = creationModal;
     creationModal = null;
     document.removeEventListener('keydown', onKeydown, true);
     trap?.deactivate();
     setModal(CREATION_MODAL_KIND, false);
-    for (const entry of inertTargets || []) entry.node.inert = entry.wasInert;
-    if (!bodyWasLocked) document.body.classList.remove('cn-modal-open');
+    inertHandle?.restore();
+    scrollLock?.restore();
     backdrop.remove();
     if (opener && opener.isConnected) {
         opener.setAttribute('aria-expanded', 'false');
@@ -89,19 +89,8 @@ function openCreationModal({ form, opener, firstField }) {
     backdrop.append(dialog);
     const trap = createFocusTrap(dialog, { scope: 'document' });
     const overlayRoot = document.querySelector('#cn-overlay-root');
-    const inertTargets = [];
-    const app = document.querySelector('#codenavi');
-    if (app) {
-        const targets = overlayRoot && app.contains(overlayRoot)
-            ? [...app.children].filter((child) => child !== overlayRoot)
-            : [app];
-        for (const node of targets) {
-            inertTargets.push({ node, wasInert: Boolean(node.inert) });
-            node.inert = true;
-        }
-    }
-    const bodyWasLocked = document.body.classList.contains('cn-modal-open');
-    document.body.classList.add('cn-modal-open');
+    const inertHandle = setBackgroundInert(backdrop);
+    const scrollLock = lockBackgroundScroll(document.body);
     const onKeydown = (event) => {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -113,7 +102,7 @@ function openCreationModal({ form, opener, firstField }) {
     trap.activate();
     setModal(CREATION_MODAL_KIND, true);
     if (opener) opener.setAttribute('aria-expanded', 'true');
-    creationModal = { backdrop, onKeydown, opener, trap, inertTargets, bodyWasLocked };
+    creationModal = { backdrop, onKeydown, opener, trap, inertHandle, scrollLock };
     firstField.focus();
 }
 

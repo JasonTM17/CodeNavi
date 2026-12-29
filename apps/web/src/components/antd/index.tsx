@@ -8,7 +8,6 @@ import {
     TrackPrepKit,
 } from './CatalogWidgets';
 import {
-    HistoryQuickFilters,
     HistorySidebarPanel,
     LeaderboardPodiumWidget,
     ProfileStripWidget,
@@ -19,7 +18,6 @@ const REGISTRY: Record<string, React.ComponentType<any>> = {
     TrackPrepKit,
     CatalogQuickControls,
     CatalogSidebar,
-    HistoryQuickFilters,
     HistorySidebarPanel,
     ProfileStripWidget,
     LeaderboardPodiumWidget,

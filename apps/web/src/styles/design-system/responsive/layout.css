@@ -81,15 +81,21 @@
     .cn-study-plans {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .cn-track-tabs-scroll::after {
+        opacity: 1;
+    }
     .cn-track-tabs {
         display: flex;
         flex-wrap: nowrap;
         overflow-x: auto;
+        padding-right: var(--space-6);
         scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
     }
     .cn-track-tab {
         flex: 0 0 auto;
         min-height: 36px;
+        scroll-snap-align: start;
     }
     .cn-hero {
         padding: var(--space-7);
@@ -205,6 +211,9 @@
     .cn-daily-strip-title { flex: 1; }
     .cn-catalog .cn-plan-card { padding-block: var(--space-2); }
     .cn-catalog .cn-plan-tagline { display: none; }
+    .cn-catalog .cn-plan-foot { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+    .cn-catalog .cn-plan-meter { flex: 1 1 100%; min-width: 0; }
+    .cn-catalog .cn-plan-launch { margin-left: auto; }
     .cn-catalog .cn-filters-primary :is(input, select) { font-size: var(--text-2xl); }
     .cn-catalog .cn-filters-primary > *,
     .cn-catalog .cn-filters-primary :is(input, select),

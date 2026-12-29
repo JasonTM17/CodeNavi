@@ -5,6 +5,7 @@ import { api, base, guardedApi, freshSession, clientState } from '../../core/htt
 import { fetchAllProblems, prefetchProblem } from '../../core/http/catalog-cache.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 import { mountAntdWidget } from '../../components/antd-bridge.mjs';
+import { computeLcsOps, LCS_TOO_LARGE } from '../../domain/lcs.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader
 // pattern as the workspace (replicated locally to avoid cross-worker coupling).
@@ -82,41 +83,27 @@ function shortRuntime(runtimeId) {
     return SHORT_RUNTIME_LABELS[runtimeId] || RUNTIME_LABELS[runtimeId] || runtimeId || '—';
 }
 
-/**
- * Small local line diff (LCS) for "So sánh" — duplicated on purpose instead of
- * importing a phase-03 component to avoid cross-worker coupling. Pure: no DOM.
- */
+/** Reuse the shared bounded LCS diff helper for submission comparison rows. */
 function diffLines(aText, bText) {
-    const a = String(aText ?? '').split('\n');
-    const b = String(bText ?? '').split('\n');
+    const a = String(aText ?? '').replace(/\r\n/g, '\n').split('\n');
+    const b = String(bText ?? '').replace(/\r\n/g, '\n').split('\n');
     const LIMIT = 800;
-    if (a.length * b.length > LIMIT * LIMIT) {
-        return { truncated: true, rows: [] };
+    let ops;
+    try {
+        ops = computeLcsOps(a, b, { maxCells: (LIMIT + 1) * (LIMIT + 1) });
+    } catch (err) {
+        if (err?.code === LCS_TOO_LARGE) return { truncated: true, rows: [] };
+        throw err;
     }
-    const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
-    for (let i = a.length - 1; i >= 0; i--) {
-        for (let j = b.length - 1; j >= 0; j--) {
-            dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const rows = ops.map((op) => {
+        if (op.type === 'equal') {
+            return { mark: ' ', text: a[op.aIndex], aLine: op.aIndex + 1, bLine: op.bIndex + 1 };
         }
-    }
-    const rows = [];
-    let i = 0;
-    let j = 0;
-    while (i < a.length && j < b.length) {
-        if (a[i] === b[j]) {
-            rows.push({ mark: ' ', text: a[i], aLine: i + 1, bLine: j + 1 });
-            i++;
-            j++;
-        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-            rows.push({ mark: '-', text: a[i], aLine: i + 1, bLine: null });
-            i++;
-        } else {
-            rows.push({ mark: '+', text: b[j], aLine: null, bLine: j + 1 });
-            j++;
+        if (op.type === 'delete') {
+            return { mark: '-', text: a[op.aIndex], aLine: op.aIndex + 1, bLine: null };
         }
-    }
-    while (i < a.length) rows.push({ mark: '-', text: a[i], aLine: i + 1, bLine: null }), i++;
-    while (j < b.length) rows.push({ mark: '+', text: b[j], aLine: null, bLine: j + 1 }), j++;
+        return { mark: '+', text: b[op.bIndex], aLine: null, bLine: op.bIndex + 1 };
+    });
     return { truncated: false, rows };
 }
 

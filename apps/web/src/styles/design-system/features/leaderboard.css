@@ -422,7 +422,7 @@ html[data-skin='sketch'] .cn-app .cn-podium-card.is-rank-1 {
     }
 }
 
-/* A-to-Z: flat podium + AA medal badge (inline rank color #fbbf24 sits on dark tile). */
+/* A-to-Z: flat podium + AA medal badge using theme tokens. */
 .cn-app .cn-leaderboard-section .cn-podium-card,
 .cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 {
     box-shadow: none;
@@ -436,9 +436,9 @@ html[data-skin='sketch'] .cn-app .cn-podium-card.is-rank-1 {
 .cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank {
     min-height: 24px;
     padding: 2px 8px;
-    border: 1px solid rgba(251, 191, 36, 0.32);
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--line));
     border-radius: var(--radius-xs);
-    background: #1c180f;
+    background: var(--warn-soft);
 }
 html[data-skin='sketch'] .cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank {
     border-radius: 3px;
