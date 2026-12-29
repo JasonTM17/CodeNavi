@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -114,8 +115,8 @@ func (l *LocalSandbox) Run(ctx context.Context, workspace string, approvedArgv [
 	}
 	cmd := exec.CommandContext(ctx, cmdArgv[0], cmdArgv[1:]...)
 	cmd.Dir = workspace
-	// Minimal fixed environment (never inherit learner secrets or host DB creds).
-	cmd.Env = append(os.Environ(), "CODENAVI_SANDBOX_HELPER=1")
+	// Minimal fixed allowlist environment (never inherit worker tokens or host DB creds).
+	cmd.Env = append(minimalChildEnv(), "CODENAVI_SANDBOX_HELPER=1")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -177,4 +178,26 @@ func (f *FaultSandbox) Cleanup(ctx context.Context, ws string) error {
 		return f.CleanupFunc(ctx, ws)
 	}
 	return f.Inner.Cleanup(ctx, ws)
+}
+
+// minimalChildEnv returns only OS/toolchain runtime variables and excludes all
+// application secrets, database credentials, and worker tokens.
+func minimalChildEnv() []string {
+	allow := map[string]bool{
+		"PATH": true, "PATHEXT": true, "SYSTEMROOT": true, "WINDIR": true,
+		"SYSTEMDRIVE": true, "COMSPEC": true, "TEMP": true, "TMP": true,
+		"TMPDIR": true, "HOME": true, "USERPROFILE": true, "LOCALAPPDATA": true,
+		"LANG": true, "LC_ALL": true, "LC_CTYPE": true,
+	}
+	var out []string
+	for _, entry := range os.Environ() {
+		eq := strings.IndexByte(entry, '=')
+		if eq <= 0 {
+			continue
+		}
+		if allow[strings.ToUpper(entry[:eq])] {
+			out = append(out, entry)
+		}
+	}
+	return out
 }

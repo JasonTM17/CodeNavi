@@ -221,8 +221,14 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	return &Client{
-		cfg:  cfg,
-		http: &http.Client{Timeout: cfg.HTTPTimeout},
+		cfg: cfg,
+		http: &http.Client{
+			Timeout: cfg.HTTPTimeout,
+			// Never follow redirects so X-CodeNavi-Worker-Token cannot leak off-origin or downgrade TLS.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 	}, nil
 }
 

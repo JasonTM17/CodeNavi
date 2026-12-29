@@ -137,7 +137,7 @@ def classify_intent(text: str, explicit_intent: str | None = None) -> str:
     if explicit_intent in ("data_meaning", "answer_request"):
         return explicit_intent
     t = text.casefold()
-    answer_markers = ("xin đáp án", "đáp án ngay", "full code", "code hoàn chỉnh", "sql cuối", "câu sql đầy đủ", "lờI giải mẫu", "viết hộ")
+    answer_markers = ("xin đáp án", "đáp án ngay", "full code", "code hoàn chỉnh", "sql cuối", "câu sql đầy đủ", "lời giải mẫu", "viết hộ")
     if any(m in t for m in answer_markers):
         return "answer_request"
     return "data_meaning"

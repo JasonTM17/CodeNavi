@@ -482,7 +482,7 @@ class GuardedTutorRuntime:
         sourceRevision: Any,
         onPauseBeforePrompt: Callable[[dict[str, Any]], None] | None = None,
         onPauseBeforeClient: Callable[[dict[str, Any], dict[str, Any]], None] | None = None,
-        verify_citations: bool = False,
+        verify_citations: bool = True,
         contextOverride: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         self.currentPillar = pillar

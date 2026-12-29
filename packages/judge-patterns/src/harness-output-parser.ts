@@ -50,19 +50,31 @@ export function parseHarnessOutput(
         return { valid: false, reasonCode: 'HARNESS_PROTOCOL_VIOLATION' };
     }
 
-    const toPhasePreview = (raw: any): DesignPatternPhasePreview => ({
-        passed: Boolean(raw.passed),
-        ...(Number.isSafeInteger(raw.passedCount) && raw.passedCount >= 0 ? { passedCount: raw.passedCount } : {}),
-        ...(Number.isSafeInteger(raw.totalCount) && raw.totalCount >= 0 ? { totalCount: raw.totalCount } : {}),
-        ...(typeof raw.reasonCode === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(raw.reasonCode)
-            ? { reasonCode: raw.reasonCode }
-            : {}),
-    });
+    const toPhasePreview = (raw: any): DesignPatternPhasePreview | null => {
+        const hasPassed = Number.isSafeInteger(raw.passedCount) && raw.passedCount >= 0;
+        const hasTotal = Number.isSafeInteger(raw.totalCount) && raw.totalCount >= 0;
+        if (hasPassed && hasTotal && raw.passedCount > raw.totalCount) return null;
+        return {
+            passed: Boolean(raw.passed),
+            ...(hasPassed ? { passedCount: raw.passedCount } : {}),
+            ...(hasTotal ? { totalCount: raw.totalCount } : {}),
+            ...(typeof raw.reasonCode === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(raw.reasonCode)
+                ? { reasonCode: raw.reasonCode }
+                : {}),
+        };
+    };
+
+    const phaseA = toPhasePreview(seen.get('A'));
+    const phaseB = toPhasePreview(seen.get('B'));
+    const phaseC = purpose !== 'run' && seen.has('C') ? toPhasePreview(seen.get('C')) : undefined;
+    if (!phaseA || !phaseB || (purpose !== 'run' && !phaseC)) {
+        return { valid: false, reasonCode: 'HARNESS_PROTOCOL_VIOLATION' };
+    }
 
     return {
         valid: true,
-        phaseA: toPhasePreview(seen.get('A')),
-        phaseB: toPhasePreview(seen.get('B')),
-        ...(purpose !== 'run' && seen.has('C') ? { phaseC: toPhasePreview(seen.get('C')) } : {}),
+        phaseA,
+        phaseB,
+        ...(phaseC ? { phaseC } : {}),
     };
 }
