@@ -640,9 +640,12 @@ function ruleUsesToken(rule, propertyPrefix, tokenName) {
     );
 }
 
-/** Parse Ant Design theme-provider.tsx dynamic token bindings from real source. */
+/** Parse Ant Design theme-provider.tsx dynamic token bindings from real source (empty when AntD is sunsetted). */
 export function parseAntdThemeBindings(sourceText) {
     const source = stripCssComments(String(sourceText ?? '')).replace(/^\s*\/\/.*$/gm, '');
+    if (!source.trim() || !source.includes('token: {')) {
+        return { dynamic: [], staticValues: [], localBindings: [] };
+    }
     const locals = {};
     for (const m of source.matchAll(/const\s+(\w+)\s*=\s*token\('([^']+)'\)/g)) {
         locals[m[1]] = `--${m[2]}`;

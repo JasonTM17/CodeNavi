@@ -9,7 +9,7 @@ Tài liệu này khóa hiện trạng phân tách, điểm vào, yêu cầu HTTP
 | `apps/web/src/main.mjs` | Router SPA, `renderSeq`, `activeRenderController`, `scrollPositions`, gọi `dispose()` của view cũ trước khi mount view mới, gọi `refresh()` khi đổi ngôn ngữ. | Không lưu trạng thái riêng của từng bài trong biến toàn cục; view cũ không được ghi đè view mới. |
 | `apps/web/src/core/` | `http/api.mjs`, `http/catalog-cache.mjs`, `http/poll.mjs`, `state/state.mjs`, `i18n/i18n.mjs`, `ui/{dom,icons,overlay,skin,theme}.mjs`, `interactions/{palette,shortcuts,tour}.mjs`. | Không thêm file ngoài danh mục `folder-layout.test.mjs`; không tạo listener đổi ngôn ngữ toàn cục ngoài registry theo view (`createLocaleBinder`). |
 | `apps/web/src/features/<tên>/` | Ghép dữ liệu, điều phối HTTP, quản lý nháp/phiên, và trả `{ dispose, refresh? }`. | Không import chéo giữa feature anh em (ví dụ Game không lấy helper từ Workspace). |
-| `apps/web/src/components/` | Widget dùng lại (`code-editor-gutter.mjs`, `diff-view.mjs`, `problem-drawer.mjs`, `pattern-studio/`, `system-design/`, `antd-bridge.mjs`). Nhận dữ liệu, phát callback và trả `dispose()`. | Không tự đọc phiên để cộng sao/nộp bài; không tự mount overlay trực tiếp lên `document.body` (ngoại lệ duy nhất: textarea ẩn sao chép `.cn-hidden-copy` trong `workspace-view.mjs`). |
+| `apps/web/src/components/` | Widget dùng lại (`code-editor-gutter.mjs`, `diff-view.mjs`, `problem-drawer.mjs`, `pattern-studio/`, `system-design/`, `ui-widgets.mjs`). Nhận dữ liệu, phát callback và trả `dispose()`. | Không tự đọc phiên để cộng sao/nộp bài; không tự mount overlay trực tiếp lên `document.body` (ngoại lệ duy nhất: textarea ẩn sao chép `.cn-hidden-copy` trong `workspace-view.mjs`). |
 | `apps/web/src/domain/` | Logic thuần, không phụ thuộc DOM/fetch/localStorage (`primitives.mjs`, `tracks.mjs`, `lcs.mjs`, `graph-traversal.mjs`, `recommendations.mjs`, `drawer-keyboard-model.mjs`, `ui-tokens/`). | Không import simulator server hay quyết định verdict chính thức trên trình duyệt. |
 
 ## 2. Bản đồ Route → View → HTTP → Tài nguyên cần dọn
@@ -26,7 +26,7 @@ Tài liệu này khóa hiện trạng phân tách, điểm vào, yêu cầu HTTP
 | `/history` | `features/history/history-view.mjs` (`renderHistoryView`) | `/submissions`, `/submissions/:id` | `sidebarWidget` (AntD `HistorySidebarPanel`), `stripHandle` (AntD `ProfileStripWidget`), `monacoEditor` (read-only), request sequence + `AbortController` | Hủy `monacoEditor`, `sidebarWidget`, `stripHandle` và bỏ qua phản hồi chi tiết/diff cũ. |
 | `/account` | `features/auth/auth-view.mjs` (`renderAuthView`) | `/auth/session`, `/auth/login`, `/auth/register`, `/auth/logout` | Form listeners, toggle mật khẩu, `AbortController` | Gỡ listener và bỏ phản hồi muộn khi rời route. |
 | `/author` | `features/authoring/author-view.mjs` (`renderAuthorView`) | `/author/problems`, `/author/revisions`, preview | `statementSplit`, preview debounce timer, `beforeunload` (chỉ khi dirty), `createLocaleBinder`, `author-import.mjs` (thuần) | Dọn `statementSplit`, timer preview, `beforeunload`, gỡ registry i18n; tải revision cũ về muộn không ghi đè bản đang sửa. |
-| Trang mẫu độc lập | `features/design-system/sample-gallery.mjs` + `apps/web/spring-local.html` (`features/spring-local/practice.mjs`) | Không dùng trong SPA chính (`spring-local.html` chỉ chạy loopback với profile `local-judge`) | `spring-local` giữ `activeWatch` (`AbortController`) + `drafts` `Map` | `activeWatch?.abort()` khi đổi phiên hoặc logout; không import judge manifest vào trình duyệt. |
+| Trang mẫu độc lập | `features/design-system/sample-gallery.mjs` (`apps/web/design-system.html`) | Trang gallery nội bộ `noindex` | Dùng pure vanilla `el()` + `overlay.mjs` | Không import judge manifest hay React/AntD vào trình duyệt. |
 
 ## 3. Luồng chống đua `A → B → A` khi phản hồi API muộn
 
@@ -35,13 +35,10 @@ Tài liệu này khóa hiện trạng phân tách, điểm vào, yêu cầu HTTP
 3. Với `workspace-view.mjs` và `level-view.mjs`, `submission-session.mjs` và `level-session.mjs` giữ thêm generation/recordId guard và `disposed` flag: phản hồi poll hoặc submit đến sau `dispose()` hoặc thuộc `recordId`/phiên cũ đều bị bỏ qua im lặng.
 4. Khi đổi tài khoản: `draft-session.mjs` chặn `flushDraft()` nếu chủ phiên đổi (`sessionInvalid` / `suppressDraftWrite`) để không ghi nháp của tài khoản cũ sang tài khoản mới.
 
-## 4. Cầu nối Ant Design v5 (`components/antd-bridge.mjs` ↔ `components/antd/index.tsx`)
+## 4. Widget UI thuần Vanilla (`apps/web/src/components/ui-widgets.mjs`)
 
-- **Điểm nhập duy nhất:** `apps/web/src/components/antd-bridge.mjs` (lazy `import('/codenavi/assets/antd-ui.js')` — không kéo React/AntD vào luồng Node test hay khi chưa mount widget).
-- **Quản lý React root:** `components/antd/index.tsx` gọi `createRoot(container)` đúng một lần mỗi `mountWidget(container, widgetName, initialProps)`, trả `{ update, unmount }`. Trong `mountAntdWidget`:
-  - `update(nextProps)` cập nhật `pendingProps` nếu bundle đang tải chậm, hoặc gọi `handle.update(nextProps)` nếu đã mount.
-  - `dispose()` đặt `disposed = true` idempotent; nếu bundle tải xong sau `dispose()`, callback thoát sớm và không gọi `createRoot`. Nếu đã mount thì gọi `handle.unmount()` đúng một lần.
-- **Dự phòng khi bundle lỗi:** `loadAntdBundle()` bắt lỗi, đặt lại `bundlePromise = null` để lần sau thử lại, và trả `null` — trang vẫn giữ thao tác cơ bản (catalog native table, form, editor fallback).
+- **Điểm nhập duy nhất:** `apps/web/src/components/ui-widgets.mjs` (`mountWidget(container, widgetName, initialProps)` — pure vanilla `el()` / `svgEl()`, Node-safe khi thiếu `document`, không kéo React/AntD).
+- **Quản lý vòng đời:** mỗi lần `mountWidget` tạo `AbortController` cục bộ, `update(nextProps)` abort listener cũ và re-render sạch vào `container`, `dispose()` đặt `disposed = true` idempotent, abort mọi listener và dọn `container`.
 
 ## 5. Bằng chứng kiểm thử vòng đời đã có
 

@@ -743,6 +743,26 @@ html[data-skin='sketch'] .cn-app .cn-empty-mark {
     width: 8px;
     height: 8px;
     border-radius: 2px;
+    background-color: var(--muted);
+}
+.cn-history-legend-swatch[data-tone='ok'] { background-color: var(--ok); }
+.cn-history-legend-swatch[data-tone='danger'] { background-color: var(--danger); }
+.cn-history-legend-swatch[data-tone='warn'] { background-color: var(--warn); }
+.cn-history-legend-swatch[data-tone='accent'] { background-color: var(--accent); }
+.cn-history-legend-swatch[data-tone='muted'] { background-color: var(--muted); }
+.cn-history-select {
+    width: 100%;
+}
+.cn-history-multi-select {
+    min-height: 76px;
+}
+.cn-history-purpose-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cn-history-purpose-group .cn-diff-pill {
+    justify-content: center;
 }
 .cn-history-legend-code {
     font-family: var(--font-mono);
@@ -1315,8 +1335,7 @@ html[data-skin='sketch'] .cn-app .cn-profile-strip .cn-profile-stat {
 .cn-app .cn-history-legend-btn.is-active {
     background: var(--soft);
 }
-.cn-app .cn-history-section .ant-input-sm,
-.cn-app .cn-history-section input.ant-input {
+.cn-app .cn-history-section .cn-history-query-input {
     min-height: 30px;
     height: 30px;
 }
@@ -1433,14 +1452,7 @@ html[data-skin='sketch'] .cn-app .cn-history-card {
 }
 
 /* A-to-Z History: >=24px pointer hit areas on filter link and clear affordance. */
-.cn-app .cn-history-section .ant-btn-link {
-    min-height: 24px;
-}
-.cn-app .cn-history-section .ant-input-clear-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
+.cn-app .cn-history-section .cn-history-reset-btn {
     min-height: 24px;
 }
 .cn-app .cn-filter-chip button {

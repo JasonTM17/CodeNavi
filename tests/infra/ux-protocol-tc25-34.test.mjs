@@ -314,14 +314,6 @@ async function attachVirtualOriginRoutes(context, state, data) {
             return json({});
         }
 
-        if (pathname.endsWith(`/assets/${'antd-ui.js'}`)) {
-            return route.fulfill({
-                status: 200,
-                contentType: 'text/javascript; charset=utf-8',
-                body: 'export function mountWidget(){ return { update(){}, unmount(){} }; }\n',
-            });
-        }
-
         if (pathname === TOKEN_PAGE_PATH) {
             return route.fulfill({
                 status: 200,

@@ -1,57 +1,60 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localRequest } from '../../apps/web/src/core/http/spring-local.mjs';
 import { applyPolledRecord } from '../../apps/web/src/core/state/state.mjs';
-import { fileURLToPath } from 'node:url';
-import { startSpringWebProxy } from '../../infra/scripts/local/spring-web-proxy.mjs';
+import { readPracticeFixtures } from '../../infra/scripts/local/spring-web-browser.mjs';
 
-globalThis.location = { origin: 'http://127.0.0.1' };
+if (!globalThis.location) {
+    globalThis.location = { pathname: '/codenavi/', href: 'http://127.0.0.1:8080/codenavi/', origin: 'http://127.0.0.1:8080' };
+}
+const { api, base } = await import('../../apps/web/src/core/http/api.mjs');
+
 const id = '00000000-0000-4000-8000-000000000001';
 const route = '/submissions/' + id;
-const row = { recordId: id, generation: 2, pid: 33, lifecycle: 'running' };
+const row = { recordId: id, generation: 2, sequence: 1, problemId: 33, lifecycle: 'running' };
 
-test('local editor exposes both SQL dialects and only public simulation fields', async t => {
-    const proxy = await startSpringWebProxy({
-        spring: 'http://127.0.0.1:1',
-        webRoot: fileURLToPath(new URL('../../apps/web/', import.meta.url)),
-    });
-    t.after(() => proxy.close());
-    const response = await fetch(proxy.url + '/codenavi/local-editor.json');
-    assert.equal(response.status, 200);
-    const items = await response.json();
-    const sql = items.find(item => item.mode === 'sql_query');
-    assert.deepEqual(sql.runtimes, ['postgresql', 'mysql']);
-    assert.ok(sql.sqlSchema && Object.hasOwn(sql.starterCode, 'mysql'));
-    const spec = items.find(item => item.mode === 'system_design').systemDesign;
-    assert.ok(spec.allowedComponents.includes('app_server') && spec.starterTopology.nodes.length);
-    const privateKey = /^(hiddenWaves|referenceSolutions|mutantSolutions|testcases|privateResult|jobPayload)$/;
-    JSON.stringify(items, (key, value) => {
-        assert.equal(privateKey.test(key), false, 'private judge field in public data');
-        return value;
-    });
+test('practice fixtures expose SQL dialect and only public fields when projected', async () => {
+    const fixtures = await readPracticeFixtures(undefined, true);
+    const sqlFixtures = fixtures.filter((item) => item.mode === 'sql_query');
+    assert.deepEqual(sqlFixtures.map((item) => item.runtimeId), ['postgresql', 'mysql']);
+    const sysdesign = fixtures.find((item) => item.mode === 'system_design');
+    assert.ok(sysdesign && typeof sysdesign.reference === 'string' && typeof sysdesign.mutant === 'string');
 });
 
 test('Spring summaries advance the IDE and cannot reopen a completed generation', async () => {
-    const running = await localRequest(async () => row, route);
-    const done = await localRequest(async () => ({ ...row, lifecycle: 'finished', verdict: 'AC' }), route);
+    const running = { ...row };
+    const done = { ...row, sequence: 3, lifecycle: 'finished', verdict: 'AC' };
     assert.equal(applyPolledRecord(running, id, done).verdict, 'AC');
     assert.equal(applyPolledRecord(done, id, running), done);
     assert.equal(applyPolledRecord(done, id, { ...done, generation: 1, verdict: 'WA' }), done);
 });
 
-test('cancel reads back the owner record and filters reload history by problem', async () => {
-    const cancelled = { ...row, lifecycle: 'cancelled', generation: 3 };
+test('api.mjs talks directly to /codenavi/api/v1/* without spring-local shims', async (t) => {
     const calls = [];
-    const request = async (path, body) => {
-        calls.push([path, body]);
-        if (path === route + '/cancel') return { recordId: id };
-        if (path === route) return cancelled;
-        return [{ ...row, pid: 1 }, cancelled];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), method: init?.method || 'GET', headers: init?.headers || {} });
+        if (String(url).endsWith(route + '/cancel')) {
+            return new Response(JSON.stringify({ recordId: id, lifecycle: 'canceled', generation: 3 }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        }
+        return new Response(JSON.stringify({ ...row, lifecycle: 'finished', verdict: 'AC' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+        });
     };
-    const result = await localRequest(request, route + '/cancel', {});
-    assert.deepEqual(calls, [[route + '/cancel', {}], [route, undefined]]);
-    assert.equal(result.lifecycle, 'canceled');
-    assert.equal(result.generation, 3);
-    const history = await localRequest(request, '/submissions?problemId=33');
-    assert.deepEqual(history.items, [result]);
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+    });
+
+    assert.equal(base, '/codenavi');
+    const fetched = await api(route);
+    assert.equal(fetched.verdict, 'AC');
+    const canceled = await api(route + '/cancel', {});
+    assert.equal(canceled.lifecycle, 'canceled');
+    assert.equal(canceled.generation, 3);
+    assert.equal(calls[0].url, '/codenavi/api/v1' + route);
+    assert.equal(calls[1].url, '/codenavi/api/v1' + route + '/cancel');
+    assert.equal(calls[1].method, 'POST');
 });

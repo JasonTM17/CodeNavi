@@ -164,9 +164,6 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
                 body: '<!doctype html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/layout.css"></head><body><div id="codenavi" class="cn-app"><button id="open-drawer" type="button" class="cn-button">Danh sách bài</button><div id="cn-overlay-root"></div></div></body></html>',
             });
         }
-        if (pathname.endsWith('/assets/antd-ui.js')) {
-            return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: 'export function mountWidget(){ return { update(){}, dispose(){} }; }\n' });
-        }
         const rel = normalize(pathname.replace(/^\/+/, '').replace(/^codenavi\//, ''));
         if (rel.includes('..')) return route.fulfill({ status: 403, body: 'forbidden' });
         const file = join(WEB, rel);

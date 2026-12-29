@@ -592,17 +592,11 @@
 .cn-catalog-toolbar .cn-active-filters {
     margin: var(--space-2) 0 0;
 }
+.cn-quick-controls,
 .cn-antd-quick-controls {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-}
-.cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label {
-    line-height: var(--space-7);
-    padding-inline: var(--space-3);
-}
-.cn-antd-seg-wrap .ant-segmented {
-    border: 1px solid var(--line);
 }
 .cn-seg-diff-label.is-easy {
     color: var(--ok);
@@ -616,6 +610,7 @@
     color: var(--danger-ink);
     font-weight: var(--w-600);
 }
+.cn-topic-tag,
 .cn-antd-topic-tag {
     display: inline-flex;
     align-items: center;
@@ -635,10 +630,13 @@
         background var(--dur-1) var(--ease-out),
         color var(--dur-1) var(--ease-out);
 }
+.cn-topic-tag:focus-visible,
 .cn-antd-topic-tag:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
 }
+.cn-topic-tag:hover,
+.cn-topic-tag.is-active,
 .cn-antd-topic-tag:hover,
 .cn-antd-topic-tag.is-active {
     background: var(--soft);
@@ -649,21 +647,38 @@
     font-size: var(--text-2xs);
     color: var(--muted);
 }
+.cn-topic-tag.is-active .cn-topic-count,
 .cn-antd-topic-tag.is-active .cn-topic-count {
     color: var(--accent-ink);
 }
+.cn-sidebar-stack,
 .cn-antd-sidebar-stack {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
 }
+.cn-side-card,
 .cn-antd-progress-card,
 .cn-antd-rec-card,
 .cn-antd-campaign-card {
-    border-color: var(--line);
+    border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: var(--panel);
+    overflow: hidden;
 }
+.cn-side-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    min-height: 40px;
+    border-bottom: 1px solid var(--line);
+}
+.cn-side-card-body {
+    padding: var(--space-3) var(--space-4);
+}
+.cn-campaign-card,
 .cn-antd-campaign-card {
     background: var(--surface-hero);
     border-color: var(--surface-hero-line);
@@ -714,6 +729,30 @@
 .cn-campaign-cta {
     font-weight: var(--w-700);
 }
+.cn-donut-ring-wrap {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+}
+.cn-progress-donut-svg {
+    display: block;
+    width: 96px;
+    height: 96px;
+}
+.cn-donut-ring-wrap .cn-donut-text {
+    position: absolute;
+    inset: 0;
+}
+.cn-diff-meter-bar {
+    display: block;
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+}
+.cn-donut-text,
 .cn-antd-donut-text {
     display: inline-flex;
     flex-direction: column;
@@ -723,11 +762,13 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
 }
+.cn-donut-text strong,
 .cn-antd-donut-text strong {
     font-size: var(--text-3xl);
     font-weight: var(--w-750);
     color: var(--text);
 }
+.cn-donut-text span,
 .cn-antd-donut-text span {
     font-size: var(--text-2xs);
     color: var(--muted);
@@ -741,6 +782,7 @@
     gap: var(--space-2);
     width: 100%;
 }
+.cn-strip-inner,
 .cn-antd-strip-inner {
     display: flex;
     flex-wrap: wrap;
@@ -1080,6 +1122,7 @@
     border-color: var(--line-strong);
     color: var(--text);
 }
+.cn-quick-controls .cn-saved-toggle.active,
 .cn-antd-quick-controls .cn-saved-toggle.active {
     background: var(--warn-soft);
     border-color: color-mix(in srgb, var(--gold) 45%, var(--line));
@@ -1418,8 +1461,12 @@ textarea.cn-input {
     background: color-mix(in srgb, var(--track, var(--accent)) 20%, transparent);
     text-decoration: none;
 }
-.cn-app a.cn-campaign-cta,
-.cn-app .ant-btn-primary.cn-campaign-cta {
+.cn-app a.cn-campaign-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: 100%;
     min-height: 38px;
     background: var(--accent);
     border-color: var(--accent);
@@ -1428,8 +1475,7 @@ textarea.cn-input {
     font-weight: var(--w-600);
     box-shadow: none;
 }
-.cn-app a.cn-campaign-cta:hover,
-.cn-app .ant-btn-primary.cn-campaign-cta:hover {
+.cn-app a.cn-campaign-cta:hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--text));
     border-color: color-mix(in srgb, var(--accent) 88%, var(--text));
     color: var(--on-accent);
@@ -1570,10 +1616,6 @@ textarea.cn-input {
     border: 0;
     color: var(--muted);
     font-size: var(--text-sm);
-}
-.cn-app .ant-progress-bg[style^='width: 0'],
-.cn-app .ant-progress-bg[style*='width: 0%;'] {
-    display: none;
 }
 .cn-app .cn-catalog .cn-input,
 .cn-app .cn-catalog .cn-select {

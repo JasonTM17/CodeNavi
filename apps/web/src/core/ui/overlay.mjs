@@ -95,9 +95,10 @@ export function nextFocusIndex(count, currentIndex, backwards = false) {
  *   escaped to body; 'root' only traps while focus is inside the root (used
  *   for the non-modal onboarding bubble).
  */
-export function createFocusTrap(root, { scope = 'document' } = {}) {
+export function createFocusTrap(root, { scope = 'document', signal = null } = {}) {
     let active = false;
     let listenerTarget = null;
+    let trapController = null;
 
     const onKeydown = (event) => {
         if (!active || event.key !== 'Tab' || event.defaultPrevented) return;
@@ -127,23 +128,29 @@ export function createFocusTrap(root, { scope = 'document' } = {}) {
         }
     };
 
+    const deactivate = () => {
+        if (!active) return;
+        active = false;
+        trapController?.abort();
+        trapController = null;
+        listenerTarget?.removeEventListener?.('keydown', onKeydown);
+        listenerTarget = null;
+    };
+
     return {
         activate() {
-            if (active) return;
+            if (active || signal?.aborted) return;
             active = true;
+            trapController = new AbortController();
             if (scope === 'root') {
                 listenerTarget = root;
             } else {
                 listenerTarget = (root && root.ownerDocument) || (typeof document !== 'undefined' ? document : null);
             }
-            listenerTarget?.addEventListener('keydown', onKeydown);
+            listenerTarget?.addEventListener?.('keydown', onKeydown, { signal: trapController.signal });
+            signal?.addEventListener?.('abort', deactivate, { once: true, signal: trapController.signal });
         },
-        deactivate() {
-            if (!active) return;
-            active = false;
-            listenerTarget?.removeEventListener('keydown', onKeydown);
-            listenerTarget = null;
-        },
+        deactivate,
         isActive: () => active,
         handleKeydown: onKeydown,
     };
@@ -308,7 +315,7 @@ const TOOLTIP_CLOSE_DELAY_MS = 120;
 export function tooltip(
     target,
     content,
-    { placement = 'top', id = null, portal = null, closeDelay = TOOLTIP_CLOSE_DELAY_MS } = {},
+    { placement = 'top', id = null, portal = null, closeDelay = TOOLTIP_CLOSE_DELAY_MS, signal = null } = {},
 ) {
     if (!target) throw new Error('tooltip target element is required');
     const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -331,6 +338,7 @@ export function tooltip(
     host?.append?.(tip);
 
     const unlinkDescribedBy = appendDescribedBy(target, tipId);
+    const controller = new AbortController();
     let open = false;
     let disposed = false;
     let pointerOnTarget = false;
@@ -358,7 +366,7 @@ export function tooltip(
         open = true;
         tip.hidden = false;
         positionTooltip(target, tip, placement);
-        doc.addEventListener?.('keydown', onEscape, true);
+        doc.addEventListener?.('keydown', onEscape, { capture: true, signal: controller.signal });
     };
 
     const hide = () => {
@@ -424,12 +432,35 @@ export function tooltip(
         hide();
     };
 
-    target.addEventListener?.('pointerenter', onTargetEnter);
-    target.addEventListener?.('pointerleave', onTargetLeave);
-    target.addEventListener?.('focus', onFocus);
-    target.addEventListener?.('blur', onBlur);
-    tip.addEventListener?.('pointerenter', onTipEnter);
-    tip.addEventListener?.('pointerleave', onTipLeave);
+    const dispose = () => {
+        if (disposed) return;
+        pointerOnTarget = false;
+        pointerOnTip = false;
+        targetFocused = false;
+        hide();
+        disposed = true;
+        controller.abort();
+        unlinkDescribedBy();
+        target.removeEventListener?.('pointerenter', onTargetEnter);
+        target.removeEventListener?.('pointerleave', onTargetLeave);
+        target.removeEventListener?.('focus', onFocus);
+        target.removeEventListener?.('blur', onBlur);
+        tip.removeEventListener?.('pointerenter', onTipEnter);
+        tip.removeEventListener?.('pointerleave', onTipLeave);
+        tip.remove?.();
+    };
+
+    if (signal?.aborted) {
+        dispose();
+    } else {
+        target.addEventListener?.('pointerenter', onTargetEnter, { signal: controller.signal });
+        target.addEventListener?.('pointerleave', onTargetLeave, { signal: controller.signal });
+        target.addEventListener?.('focus', onFocus, { signal: controller.signal });
+        target.addEventListener?.('blur', onBlur, { signal: controller.signal });
+        tip.addEventListener?.('pointerenter', onTipEnter, { signal: controller.signal });
+        tip.addEventListener?.('pointerleave', onTipLeave, { signal: controller.signal });
+        signal?.addEventListener?.('abort', dispose, { once: true, signal: controller.signal });
+    }
 
     return {
         tip,
@@ -437,21 +468,6 @@ export function tooltip(
         show,
         hide,
         isOpen: () => open,
-        dispose() {
-            if (disposed) return;
-            pointerOnTarget = false;
-            pointerOnTip = false;
-            targetFocused = false;
-            hide();
-            disposed = true;
-            unlinkDescribedBy();
-            target.removeEventListener?.('pointerenter', onTargetEnter);
-            target.removeEventListener?.('pointerleave', onTargetLeave);
-            target.removeEventListener?.('focus', onFocus);
-            target.removeEventListener?.('blur', onBlur);
-            tip.removeEventListener?.('pointerenter', onTipEnter);
-            tip.removeEventListener?.('pointerleave', onTipLeave);
-            tip.remove?.();
-        },
+        dispose,
     };
 }

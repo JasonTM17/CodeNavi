@@ -472,13 +472,12 @@ const U16_U17_GROUP_DEFS = [
             'apps/web/src/core/http/catalog-cache.mjs',
             'apps/web/src/core/state/state.mjs',
             'apps/web/src/core/interactions/shortcuts.mjs',
-            'apps/web/src/components/antd-bridge.mjs',
-            'apps/web/src/components/antd/index.tsx',
+            'apps/web/src/components/ui-widgets.mjs',
         ],
         proposedModules: [],
         targetResponsibilities: [
             'Giữ tên module mà router và bản dựng đang nhập; nối mount/render/attachListeners/dispose vào phiên hiển thị router.',
-            'Bridge Ant Design unmount đúng một lần qua handle dispose, không tạo React root lần hai trên cùng container.',
+            'Widget vanilla ui-widgets.mjs unmount đúng một lần qua handle dispose, cleanup listener bằng AbortController.',
         ],
         curatedSuites: [
             'tests/e2e/view-lifecycle.test.mjs',

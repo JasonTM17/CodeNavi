@@ -113,7 +113,7 @@
     .cn-catalog .cn-problem-title,
     .cn-catalog .cn-tag { overflow-wrap: anywhere; white-space: normal; }
     .cn-catalog .cn-inline-tags { min-width: 0; }
-    .cn-catalog .cn-diff-controls .ant-segmented-item-label {
+    .cn-catalog .cn-diff-controls .cn-diff-pill {
         padding-inline: var(--space-1);
         font-size: var(--text-xs);
     }
@@ -219,9 +219,9 @@
     .cn-catalog .cn-filters-primary :is(input, select),
     .cn-catalog-header-right :is(button, a),
     .cn-nav a { min-height: var(--target-touch); }
-    .cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label {
+    .cn-catalog .cn-seg-wrap .cn-diff-pill {
         padding-inline: var(--space-2);
-        line-height: var(--target-touch);
+        min-height: var(--target-touch);
     }
     .cn-app h1 {
         font-size: 26px;

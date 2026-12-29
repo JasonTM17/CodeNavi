@@ -4,7 +4,7 @@ import { t, getLocale, errorMessage } from '../../core/i18n/i18n.mjs';
 
 import { api, base, clientState } from '../../core/http/api.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
-import { mountAntdWidget } from '../../components/antd-bridge.mjs';
+import { mountWidget } from '../../components/ui-widgets.mjs';
 
 export async function renderLeaderboardView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
@@ -98,7 +98,7 @@ export async function renderLeaderboardView(main, ctx) {
         const topThree = items.slice(0, 3);
         const podiumHost = el('div', { class: 'cn-leader-podium-host' });
         podiumHandle?.dispose();
-        podiumHandle = mountAntdWidget(podiumHost, 'LeaderboardPodiumWidget', {
+        podiumHandle = mountWidget(podiumHost, 'LeaderboardPodiumWidget', {
             locale: getLocale(),
             entries: topThree.map((row) => ({
                 uid: Number(row.uid),

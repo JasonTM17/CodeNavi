@@ -225,7 +225,7 @@ Nhấn **Run một lần bằng `Enter` thật** sau 10 chu kỳ vào/rờI (ở
 - Số lệnh `window.fetch` `POST /api/v1/runs` tăng đúng **1** (`runFetchDelta = 1`).
 - Route mock phía server nhận đúng **1** request `POST /codenavi/api/v1/runs` (không bắn 10 request từ 10 handler cũ).
 
-Chưa chạy (`NOT_RUN`): kiểm React root của `apps/web/src/components/antd-bridge.mjs` khi điều hướng nhanh A→B→A, so ảnh pixel-diff trước/sau khi tách CSS và kiểm thứ tự cascade CSS đầu ra, và đo rò listener khi đổi tài khoản trực tiếp qua luồng session thật.
+Chưa chạy (`NOT_RUN`): đo rò listener khi đổi tài khoản trực tiếp qua luồng session thật và so ảnh pixel-diff trước/sau khi tách CSS. (Cầu nối AntD cũ trước P07 đã được thay thế bằng `apps/web/src/components/ui-widgets.mjs` thuần vanilla với `AbortController`.)
 
 ## 7. Bảng đề xuất tick / giữ mở từng dòng checklist
 

@@ -31,7 +31,7 @@ import {
 import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 
 import { pickRandomProblem } from '../../components/problem-drawer.mjs';
-import { mountAntdWidget } from '../../components/antd-bridge.mjs';
+import { mountWidget } from '../../components/ui-widgets.mjs';
 import { recommendProblems, formatRecommendationReason } from '../../domain/recommendations.mjs';
 import { buildActivityHeatmap, pickDailyChallenge } from '../../domain/engagement.mjs';
 import { projectShareableQuery } from '../../domain/navigation/route-state.mjs';
@@ -633,10 +633,10 @@ export async function renderCatalogView(main, ctx) {
     mainColumn.append(studyPlansHost, trackTabsHost, toolbarCard, results);
     content.append(mainColumn, sideColumn);
 
-    studyPlansWidget = mountAntdWidget(studyPlansHost, 'StudyPlansWidget', getStudyPlansProps());
-    trackWidget = mountAntdWidget(trackTabsHost, 'TrackPrepKit', getTrackProps());
-    quickWidget = mountAntdWidget(quickBar, 'CatalogQuickControls', getQuickProps());
-    sidebarWidget = mountAntdWidget(sideColumn, 'CatalogSidebar', getSidebarProps());
+    studyPlansWidget = mountWidget(studyPlansHost, 'StudyPlansWidget', getStudyPlansProps());
+    trackWidget = mountWidget(trackTabsHost, 'TrackPrepKit', getTrackProps());
+    quickWidget = mountWidget(quickBar, 'CatalogQuickControls', getQuickProps());
+    sidebarWidget = mountWidget(sideColumn, 'CatalogSidebar', getSidebarProps());
     loadHeatmapData();
 
     function renderRecommendations() {

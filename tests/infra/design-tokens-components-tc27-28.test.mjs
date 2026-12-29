@@ -8,7 +8,7 @@
  * TC2728_RESULT_OUT outside the repo captures measured numbers for documentation.
  */
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -210,10 +210,15 @@ test('3-layer inventory, duplicate colour/dimension inventory, 4 states and CSS-
 test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Android transparent focus token truthfully', () => {
     const ev = buildDesignTokensEvidence({ root: ROOT });
     const ta = ev.tokenAnalysis;
-    const antdSource = readFileSync(resolve(ROOT, 'apps/web/src/components/antd/theme-provider.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const antdThemePath = resolve(ROOT, 'apps/web/src/components/antd/theme-provider.tsx');
+    const antdSource = existsSync(antdThemePath) ? readFileSync(antdThemePath, 'utf8').replace(/\r\n/g, '\n') : '';
     const parsedAntd = parseAntdThemeBindings(antdSource);
-    assert.ok(parsedAntd.dynamic.length >= 20, `expected >=20 real AntD token() bindings, got ${parsedAntd.dynamic.length}`);
-    assert.ok(ta.antdAdapter.staticValues.some((s) => s.antdTokenKey === 'borderRadius'));
+    if (antdSource) {
+        assert.ok(parsedAntd.dynamic.length >= 20, `expected >=20 real AntD token() bindings, got ${parsedAntd.dynamic.length}`);
+        assert.ok(ta.antdAdapter.staticValues.some((s) => s.antdTokenKey === 'borderRadius'));
+    } else {
+        assert.equal(parsedAntd.dynamic.length, 0, 'AntD sunsetted: zero AntD token bindings');
+    }
 
     const tokenNames = new Set(ta.tokens.map((t) => t.name));
     const existingKotlinCss = new Set();
@@ -231,7 +236,6 @@ test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Androi
         if (row.composeTokenStatus === 'existing') {
             assert.equal(row.composeKotlinHexVerified, true);
             assert.ok(row.composeTokenName.startsWith('MaterialTheme.colorScheme.'));
-            assert.ok(antdSource.length > 0);
             existingKotlinCss.add(row.cssToken);
         } else {
             assert.ok(row.composeTokenName.startsWith('DesignTokens.LIGHT_HEX_'));

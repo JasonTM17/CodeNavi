@@ -42,7 +42,7 @@ Số đo bằng bộ quét CSS trong `infra/release/design-layout-audit.mjs` (lo
 
 ### 2.2 Ánh xạ sang Ant Design và Compose
 
-- **Ant Design (web)** — ánh xạ thật đã có trong `apps/web/src/components/antd/theme-provider.tsx`: `colorPrimary ← --accent`, `colorTextLightSolid ← --on-accent`, `colorInfo ← --accent-2`, `colorSuccess ← --ok`, `colorWarning ← --warn`, `colorError ← --danger`, `colorBgBase/colorBgLayout ← --bg`, `colorBgContainer ← --panel`, `colorBgElevated ← --surface-hero-elev`, `colorBorder/colorBorderSecondary ← --line`, `colorText ← --text`, `colorTextSecondary ← --muted`, `borderRadius* ← --radius-*`, `fontFamily ← --font-ui`.
+- **Ant Design (web, lịch sử trước P07)** — ánh xạ trước đây trong `theme-provider.tsx` (nay đã thay bằng CSS token trực tiếp trong `apps/web/src/components/ui-widgets.mjs`): `colorPrimary ← --accent`, `colorTextLightSolid ← --on-accent`, `colorInfo ← --accent-2`, `colorSuccess ← --ok`, `colorWarning ← --warn`, `colorError ← --danger`, `colorBgBase/colorBgLayout ← --bg`, `colorBgContainer ← --panel`, `colorBgElevated ← --surface-hero-elev`, `colorBorder/colorBorderSecondary ← --line`, `colorText ← --text`, `colorTextSecondary ← --muted`, `borderRadius* ← --radius-*`, `fontFamily ← --font-ui`.
 - **Jetpack Compose (`CompositionLocal`, Phase 76)** — ánh xạ `infra/release/android-compose-tokens-v1.json` (chi tiết mục 5): mỗi token màu ngữ nghĩa là một `Color(0xAARRGGBB)` (chuỗi `#AARRGGBB` 8 ký tự hex sẵn sàng chuyển thành `Long` không dấu kèm `0x...L`), spacing → `dp`, font size → `sp`. Không có trục skin `Soft`/`Sketch` trên Android theo quyết định lock.
 
 ## 3. Kết quả tương phản TC-27 trên Chromium thật

@@ -1398,156 +1398,10 @@
       "token": "--focus-ring"
     },
     "antdAdapter": {
-      "dynamicBindingCount": 25,
-      "localBindings": [
-        {
-          "cssToken": "--panel",
-          "localName": "bgContainer"
-        },
-        {
-          "cssToken": "--surface-hero-elev",
-          "localName": "bgElevated"
-        },
-        {
-          "cssToken": "--bg",
-          "localName": "bgLayout"
-        },
-        {
-          "cssToken": "--line",
-          "localName": "border"
-        },
-        {
-          "cssToken": "--line",
-          "localName": "borderSecondary"
-        },
-        {
-          "cssToken": "--danger",
-          "localName": "error"
-        },
-        {
-          "cssToken": "--accent",
-          "localName": "primary"
-        },
-        {
-          "cssToken": "--ok",
-          "localName": "success"
-        },
-        {
-          "cssToken": "--text",
-          "localName": "text"
-        },
-        {
-          "cssToken": "--muted",
-          "localName": "textSecondary"
-        },
-        {
-          "cssToken": "--warn",
-          "localName": "warning"
-        }
-      ],
-      "staticValueCount": 20,
-      "staticValues": [
-        {
-          "antdTokenKey": "borderRadius",
-          "antdTokenPath": "components.Avatar.borderRadius",
-          "expression": "radius"
-        },
-        {
-          "antdTokenKey": "borderRadius",
-          "antdTokenPath": "components.Button.borderRadius",
-          "expression": "radius"
-        },
-        {
-          "antdTokenKey": "borderRadiusSM",
-          "antdTokenPath": "components.Button.borderRadiusSM",
-          "expression": "radiusSM"
-        },
-        {
-          "antdTokenKey": "dangerShadow",
-          "antdTokenPath": "components.Button.dangerShadow",
-          "expression": "'none'"
-        },
-        {
-          "antdTokenKey": "defaultShadow",
-          "antdTokenPath": "components.Button.defaultShadow",
-          "expression": "'none'"
-        },
-        {
-          "antdTokenKey": "fontWeight",
-          "antdTokenPath": "components.Button.fontWeight",
-          "expression": "600"
-        },
-        {
-          "antdTokenKey": "primaryShadow",
-          "antdTokenPath": "components.Button.primaryShadow",
-          "expression": "'none'"
-        },
-        {
-          "antdTokenKey": "borderRadiusLG",
-          "antdTokenPath": "components.Card.borderRadiusLG",
-          "expression": "radiusLG"
-        },
-        {
-          "antdTokenKey": "headerFontSize",
-          "antdTokenPath": "components.Card.headerFontSize",
-          "expression": "14"
-        },
-        {
-          "antdTokenKey": "headerHeight",
-          "antdTokenPath": "components.Card.headerHeight",
-          "expression": "40"
-        },
-        {
-          "antdTokenKey": "paddingLG",
-          "antdTokenPath": "components.Card.paddingLG",
-          "expression": "16"
-        },
-        {
-          "antdTokenKey": "circleTextFontSize",
-          "antdTokenPath": "components.Progress.circleTextFontSize",
-          "expression": "'15px'"
-        },
-        {
-          "antdTokenKey": "borderRadius",
-          "antdTokenPath": "components.Segmented.borderRadius",
-          "expression": "radius"
-        },
-        {
-          "antdTokenKey": "borderRadiusSM",
-          "antdTokenPath": "components.Segmented.borderRadiusSM",
-          "expression": "radiusSM"
-        },
-        {
-          "antdTokenKey": "borderRadiusSM",
-          "antdTokenPath": "components.Tag.borderRadiusSM",
-          "expression": "radiusSM"
-        },
-        {
-          "antdTokenKey": "borderRadius",
-          "antdTokenPath": "token.borderRadius",
-          "expression": "radius"
-        },
-        {
-          "antdTokenKey": "borderRadiusLG",
-          "antdTokenPath": "token.borderRadiusLG",
-          "expression": "radiusLG"
-        },
-        {
-          "antdTokenKey": "borderRadiusSM",
-          "antdTokenPath": "token.borderRadiusSM",
-          "expression": "radiusSM"
-        },
-        {
-          "antdTokenKey": "controlHeight",
-          "antdTokenPath": "token.controlHeight",
-          "expression": "34"
-        },
-        {
-          "antdTokenKey": "wireframe",
-          "antdTokenPath": "token.wireframe",
-          "expression": "false"
-        }
-      ]
+      "dynamicBindingCount": 0,
+      "localBindings": [],
+      "staticValueCount": 0,
+      "staticValues": []
     },
     "contrastPairs": [
       {
@@ -3316,7 +3170,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 46,
+            "consumerSelectorCount": 45,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
@@ -3375,13 +3229,13 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 164,
+            "consumerSelectorCount": 167,
             "consumerSelectorsSample": [
               ".cn-ac-progress",
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
-              ".cn-antd-topic-tag:focus-visible",
-              ".cn-app"
+              ".cn-app",
+              ".cn-app .cn-auth-avatar"
             ],
             "name": "--accent",
             "valueDark": "#6ee7b7",
@@ -3406,13 +3260,13 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 106,
+            "consumerSelectorCount": 105,
             "consumerSelectorsSample": [
               ".cn-accent",
               ".cn-actions #cn-account:hover",
-              ".cn-antd-topic-tag.is-active .cn-topic-count",
-              ".cn-antd-topic-tag:hover, .cn-antd-topic-tag.is-active",
-              ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a"
+              ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
+              ".cn-app .cn-auth-mark",
+              ".cn-app .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(1) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(2) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(3) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(4) .cn-auth-pillar-icon"
             ],
             "name": "--accent-ink",
             "valueDark": "#6ee7b7",
@@ -3436,7 +3290,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 13,
+            "consumerSelectorCount": 12,
             "consumerSelectorsSample": [
               ".cn-app",
               ".cn-contest-section, .cn-leaderboard-section",
@@ -3475,7 +3329,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 163,
+            "consumerSelectorCount": 162,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3530,8 +3384,8 @@
               ".cn-actions #cn-cmdk",
               ".cn-actions .cn-palette-btn",
               ".cn-actions select, .cn-actions button",
-              ".cn-antd-donut-text span",
-              ".cn-antd-topic-tag"
+              ".cn-app #cn-run-submit-hint",
+              ".cn-app .cn-auth-hint"
             ],
             "name": "--muted",
             "valueDark": "#a3adba",
@@ -3548,8 +3402,8 @@
               ".cn-app .cn-auth-avatar",
               ".cn-app .cn-button.primary:not(:disabled):focus-visible",
               ".cn-app .cn-leaderboard-section .cn-avatar",
-              ".cn-app a.cn-campaign-cta, .cn-app .ant-btn-primary.cn-campaign-cta",
-              ".cn-app a.cn-campaign-cta:hover, .cn-app .ant-btn-primary.cn-campaign-cta:hover"
+              ".cn-app a.cn-campaign-cta",
+              ".cn-app a.cn-campaign-cta:hover"
             ],
             "name": "--on-accent",
             "valueDark": "#04170f",
@@ -3603,13 +3457,13 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 175,
+            "consumerSelectorCount": 173,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk:hover",
               ".cn-actions .cn-palette-btn:hover",
               ".cn-antd-heatmap-card",
-              ".cn-antd-progress-card, .cn-antd-rec-card, .cn-antd-campaign-card"
+              ".cn-app .cn-author-actions"
             ],
             "name": "--panel",
             "valueDark": "#13171c",
@@ -3621,10 +3475,10 @@
             "consumerSelectorCount": 66,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
-              ".cn-antd-topic-tag:hover, .cn-antd-topic-tag.is-active",
               ".cn-app .cn-auth-mark",
               ".cn-app .cn-empty-mark",
-              ".cn-app .cn-history-legend-btn.is-active"
+              ".cn-app .cn-history-legend-btn.is-active",
+              ".cn-app .cn-palette-item.active"
             ],
             "name": "--soft",
             "valueDark": "#122a21",
@@ -3644,7 +3498,7 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 4,
             "consumerSelectorsSample": [
-              ".cn-antd-campaign-card",
+              ".cn-campaign-card, .cn-antd-campaign-card",
               ".cn-podium-card.is-rank-1",
               ".cn-tour-card",
               ".cn-tour-card::after"
@@ -3701,13 +3555,13 @@
         "tokens": [
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 10,
+            "consumerSelectorCount": 12,
             "consumerSelectorsSample": [
-              ".cn-antd-quick-controls .cn-saved-toggle.active",
               ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
               ".cn-pill.is-gold",
-              ".cn-row-bookmark.is-bookmarked",
-              ".cn-row-bookmark:hover:not(:disabled)"
+              ".cn-podium-avatar.is-rank-1",
+              ".cn-podium-rank.is-rank-1",
+              ".cn-quick-controls .cn-saved-toggle.active, .cn-antd-quick-controls .cn-saved-toggle.active"
             ],
             "name": "--gold",
             "valueDark": "#f6bc6d",
@@ -3897,11 +3751,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 125,
             "consumerSelectorsSample": [
-              ".cn-antd-donut-text",
               ".cn-app .cn-editor",
               ".cn-app .cn-game .cn-markdown code",
               ".cn-app .cn-game-pattern-editor",
-              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-insp-node-id"
+              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-insp-node-id",
+              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-range-head strong"
             ],
             "name": "--font-mono",
             "valueDark": "\"JetBrains Mono\", ui-monospace, Consolas, monospace",
@@ -3967,9 +3821,9 @@
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
-              ".cn-antd-topic-tag",
               ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
-              ".cn-app .cn-difficulty"
+              ".cn-app .cn-difficulty",
+              ".cn-app .cn-md-table th"
             ],
             "name": "--w-600",
             "valueDark": "600",
@@ -4010,11 +3864,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 42,
             "consumerSelectorsSample": [
-              ".cn-antd-donut-text strong",
               ".cn-app .cn-countdown",
               ".cn-app .cn-shortcut-group-title",
               ".cn-auth-avatar",
-              ".cn-auth-heading"
+              ".cn-auth-heading",
+              ".cn-author-revisions-head h2"
             ],
             "name": "--w-750",
             "valueDark": "650",
@@ -5215,9 +5069,9 @@
             "consumerSelectorsSample": [
               ".cn-app .cn-nav a",
               ".cn-app :is(.cn-author-page, .cn-contest-form, .cn-auth-form, .cn-history-section) :is(.cn-input, .cn-select)",
-              ".cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label",
               ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a), .cn-nav a",
-              ".cn-catalog .cn-saved-toggle"
+              ".cn-catalog .cn-saved-toggle",
+              ".cn-catalog .cn-seg-wrap .cn-diff-pill"
             ],
             "name": "--target-touch",
             "valueDark": "44px",
@@ -5329,9 +5183,9 @@
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
-              ".cn-antd-topic-tag",
               ".cn-app .cn-catalog .cn-input, .cn-app .cn-catalog .cn-select",
-              ".cn-auth-card .cn-input"
+              ".cn-auth-card .cn-input",
+              ".cn-author-page .cn-file-zone"
             ],
             "name": "--dur-1",
             "valueDark": "160ms",
@@ -5371,9 +5225,9 @@
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
-              ".cn-antd-topic-tag",
               ".cn-app .cn-catalog .cn-input, .cn-app .cn-catalog .cn-select",
-              ".cn-app .cn-skip"
+              ".cn-app .cn-skip",
+              ".cn-auth-card .cn-input"
             ],
             "name": "--ease-out",
             "valueDark": "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -5521,10 +5375,10 @@
             "consumerSelectorCount": 64,
             "consumerSelectorsSample": [
               ".cn-antd-heatmap-card",
-              ".cn-antd-progress-card, .cn-antd-rec-card, .cn-antd-campaign-card",
               ".cn-app .cn-author-actions",
               ".cn-app .cn-empty-mark",
-              ".cn-app .cn-modal.cn-contest-modal"
+              ".cn-app .cn-modal.cn-contest-modal",
+              ".cn-app .cn-palette-inputrow .cn-palette-input"
             ],
             "name": "--radius-lg",
             "valueDark": "8px",
@@ -5533,7 +5387,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 68,
+            "consumerSelectorCount": 69,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk",
@@ -5595,11 +5449,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 74,
             "consumerSelectorsSample": [
-              ".cn-antd-topic-tag",
               ".cn-app .cn-catalog .cn-plan-launch",
               ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
               ".cn-app .cn-mark",
-              ".cn-app .cn-sample-btn"
+              ".cn-app .cn-sample-btn",
+              ".cn-app .cn-sd-cat-pill"
             ],
             "name": "--radius-xs",
             "valueDark": "4px",
@@ -5669,7 +5523,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 346,
+            "consumerSelectorCount": 348,
             "consumerSelectorsSample": [
               ".cn-ac-cell",
               ".cn-actions",
@@ -5699,13 +5553,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 168,
+            "consumerSelectorCount": 170,
             "consumerSelectorsSample": [
-              ".cn-antd-sidebar-stack",
-              ".cn-antd-strip-inner",
               ".cn-app .cn-auth-intro",
               ".cn-app .cn-auth-layout",
-              ".cn-app .cn-auth-proof"
+              ".cn-app .cn-auth-proof",
+              ".cn-app .cn-author-actions",
+              ".cn-app .cn-author-page .cn-author-toolbar, .cn-app .cn-author-page .cn-author-section, .cn-app .cn-author-editor-card, .cn-app .cn-author-page .cn-author-advanced"
             ],
             "name": "--space-4",
             "valueDark": "16px",
@@ -5744,7 +5598,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 16,
+            "consumerSelectorCount": 15,
             "consumerSelectorsSample": [
               ".cn-app .cn-empty",
               ".cn-app .cn-profile-stats",
@@ -5797,7 +5651,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 37,
+            "consumerSelectorCount": 38,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.hard",
               ".cn-app .cn-toast.error",
@@ -5872,7 +5726,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 25,
+            "consumerSelectorCount": 24,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.easy",
               ".cn-auth-status.is-ok",
@@ -5902,7 +5756,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 58,
+            "consumerSelectorCount": 60,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-hint.is-invalid",
               ".cn-app .cn-auth-status.is-warn",
@@ -5919,11 +5773,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 29,
             "consumerSelectorsSample": [
-              ".cn-antd-quick-controls .cn-saved-toggle.active",
               ".cn-app .cn-difficulty.medium",
               ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
               ".cn-app .cn-profile-badges .cn-badge.is-gold",
-              ".cn-auth-status.is-warn"
+              ".cn-auth-status.is-warn",
+              ".cn-clarification-kind.announcement"
             ],
             "name": "--warn-soft",
             "valueDark": "#2b2112",
@@ -6031,7 +5885,7 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 8,
             "consumerSelectorsSample": [
-              ".cn-antd-campaign-card",
+              ".cn-campaign-card, .cn-antd-campaign-card",
               ".cn-campaign-title",
               ".cn-podium-card.is-rank-1",
               ".cn-podium-card.is-rank-1 .cn-podium-name, .cn-podium-card.is-rank-1 .cn-podium-stat strong",
@@ -6046,7 +5900,7 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 5,
             "consumerSelectorsSample": [
-              ".cn-antd-campaign-card",
+              ".cn-campaign-card, .cn-antd-campaign-card",
               ".cn-podium-card.is-rank-1",
               ".cn-tour-btn",
               ".cn-tour-card",
@@ -6226,11 +6080,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 70,
             "consumerSelectorsSample": [
-              ".cn-antd-donut-text span",
-              ".cn-antd-topic-tag",
               ".cn-app .cn-mark",
               ".cn-app:has(.cn-workspace) .cn-footer",
-              ".cn-app:has(.cn-workspace) .cn-mark"
+              ".cn-app:has(.cn-workspace) .cn-mark",
+              ".cn-author-meta",
+              ".cn-campaign-badge"
             ],
             "name": "--text-2xs",
             "valueDark": "11px",
@@ -6241,11 +6095,11 @@
             "browserCheckCategories": [],
             "consumerSelectorCount": 12,
             "consumerSelectorsSample": [
-              ".cn-antd-donut-text strong",
               ".cn-app .cn-empty h2",
               ".cn-app .cn-profile-stat strong",
               ".cn-app .cn-results .cn-result-title .cn-verdict",
-              ".cn-app h2"
+              ".cn-app h2",
+              ".cn-auth-account-identity .cn-auth-heading"
             ],
             "name": "--text-3xl",
             "valueDark": "20px",
@@ -6760,10 +6614,10 @@
     ],
     "nameMappings": [
       {
-        "antdBindingExpression": "token('accent-2')",
-        "antdTokenKey": "colorInfo",
-        "antdTokenPath": "token.colorInfo",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "secondary",
         "composeJsonKey": "--accent-2",
         "composeJsonKeyPresentDark": true,
@@ -6779,14 +6633,14 @@
         "cssResolvedDark": "#5eead4",
         "cssResolvedLight": "#0f766e",
         "cssToken": "--accent-2",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--accent-2|token.colorInfo"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--accent-2|unbound"
       },
       {
-        "antdBindingExpression": "primary",
-        "antdTokenKey": "colorPrimary",
-        "antdTokenPath": "token.colorPrimary",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "primary",
         "composeJsonKey": "--accent",
         "composeJsonKeyPresentDark": true,
@@ -6802,14 +6656,14 @@
         "cssResolvedDark": "#6ee7b7",
         "cssResolvedLight": "#047857",
         "cssToken": "--accent",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--accent|token.colorPrimary"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--accent|unbound"
       },
       {
-        "antdBindingExpression": "bgLayout",
-        "antdTokenKey": "colorBgBase",
-        "antdTokenPath": "token.colorBgBase",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "background",
         "composeJsonKey": "--bg",
         "composeJsonKeyPresentDark": true,
@@ -6825,77 +6679,8 @@
         "cssResolvedDark": "#0c0f12",
         "cssResolvedLight": "#f4f6f7",
         "cssToken": "--bg",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--bg|token.colorBgBase"
-      },
-      {
-        "antdBindingExpression": "bgLayout",
-        "antdTokenKey": "colorBgLayout",
-        "antdTokenPath": "token.colorBgLayout",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "background",
-        "composeJsonKey": "--bg",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF0C0F12",
-        "composeJsonValueLight": "#FFF4F6F7",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.background",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_BG",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_BG",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#0c0f12",
-        "cssResolvedLight": "#f4f6f7",
-        "cssToken": "--bg",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--bg|token.colorBgLayout"
-      },
-      {
-        "antdBindingExpression": "token('code')",
-        "antdTokenKey": "trackBg",
-        "antdTokenPath": "components.Segmented.trackBg",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--code",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF0A0D11",
-        "composeJsonValueLight": "#FFEDF1EF",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_CODE / DARK_HEX_CODE",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_CODE",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_CODE",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#0a0d11",
-        "cssResolvedLight": "#edf1ef",
-        "cssToken": "--code",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--code|components.Segmented.trackBg"
-      },
-      {
-        "antdBindingExpression": "token('code')",
-        "antdTokenKey": "defaultBg",
-        "antdTokenPath": "components.Tag.defaultBg",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--code",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF0A0D11",
-        "composeJsonValueLight": "#FFEDF1EF",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_CODE / DARK_HEX_CODE",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_CODE",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_CODE",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#0a0d11",
-        "cssResolvedLight": "#edf1ef",
-        "cssToken": "--code",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--code|components.Tag.defaultBg"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--bg|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -6944,10 +6729,10 @@
         "rowKey": "--danger-soft|unbound"
       },
       {
-        "antdBindingExpression": "error",
-        "antdTokenKey": "colorError",
-        "antdTokenPath": "token.colorError",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "error",
         "composeJsonKey": "--danger",
         "composeJsonKeyPresentDark": true,
@@ -6963,8 +6748,8 @@
         "cssResolvedDark": "#ffb4ab",
         "cssResolvedLight": "#c81e3f",
         "cssToken": "--danger",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--danger|token.colorError"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--danger|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -7013,52 +6798,6 @@
         "rowKey": "--focus-ring|unbound"
       },
       {
-        "antdBindingExpression": "token('font-mono')",
-        "antdTokenKey": "fontFamilyCode",
-        "antdTokenPath": "token.fontFamilyCode",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--font-mono",
-        "composeJsonKeyPresentDark": false,
-        "composeJsonKeyPresentLight": false,
-        "composeJsonValueDark": null,
-        "composeJsonValueLight": null,
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_FONT_MONO / DARK_HEX_FONT_MONO",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_FONT_MONO",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_FONT_MONO",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "primitive",
-        "cssResolvedDark": "\"JetBrains Mono\", ui-monospace, Consolas, monospace",
-        "cssResolvedLight": "\"JetBrains Mono\", ui-monospace, Consolas, monospace",
-        "cssToken": "--font-mono",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--font-mono|token.fontFamilyCode"
-      },
-      {
-        "antdBindingExpression": "token('font-ui')",
-        "antdTokenKey": "fontFamily",
-        "antdTokenPath": "token.fontFamily",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--font-ui",
-        "composeJsonKeyPresentDark": false,
-        "composeJsonKeyPresentLight": false,
-        "composeJsonValueDark": null,
-        "composeJsonValueLight": null,
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_FONT_UI / DARK_HEX_FONT_UI",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_FONT_UI",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_FONT_UI",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "primitive",
-        "cssResolvedDark": "\"IBM Plex Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "cssResolvedLight": "\"IBM Plex Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "cssToken": "--font-ui",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--font-ui|token.fontFamily"
-      },
-      {
         "antdBindingExpression": null,
         "antdTokenKey": null,
         "antdTokenPath": null,
@@ -7082,10 +6821,10 @@
         "rowKey": "--line-strong|unbound"
       },
       {
-        "antdBindingExpression": "border",
-        "antdTokenKey": "remainingColor",
-        "antdTokenPath": "components.Progress.remainingColor",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "outlineVariant",
         "composeJsonKey": "--line",
         "composeJsonKeyPresentDark": true,
@@ -7101,60 +6840,14 @@
         "cssResolvedDark": "#252b33",
         "cssResolvedLight": "#e2e7e5",
         "cssToken": "--line",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--line|components.Progress.remainingColor"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--line|unbound"
       },
       {
-        "antdBindingExpression": "border",
-        "antdTokenKey": "colorBorder",
-        "antdTokenPath": "token.colorBorder",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "outlineVariant",
-        "composeJsonKey": "--line",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF252B33",
-        "composeJsonValueLight": "#FFE2E7E5",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.outlineVariant",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_LINE",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_LINE",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#252b33",
-        "cssResolvedLight": "#e2e7e5",
-        "cssToken": "--line",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--line|token.colorBorder"
-      },
-      {
-        "antdBindingExpression": "borderSecondary",
-        "antdTokenKey": "colorBorderSecondary",
-        "antdTokenPath": "token.colorBorderSecondary",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "outlineVariant",
-        "composeJsonKey": "--line",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF252B33",
-        "composeJsonValueLight": "#FFE2E7E5",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.outlineVariant",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_LINE",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_LINE",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#252b33",
-        "cssResolvedLight": "#e2e7e5",
-        "cssToken": "--line",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--line|token.colorBorderSecondary"
-      },
-      {
-        "antdBindingExpression": "textSecondary",
-        "antdTokenKey": "itemColor",
-        "antdTokenPath": "components.Segmented.itemColor",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "onSurfaceVariant",
         "composeJsonKey": "--muted",
         "composeJsonKeyPresentDark": true,
@@ -7170,54 +6863,8 @@
         "cssResolvedDark": "#a3adba",
         "cssResolvedLight": "#535f59",
         "cssToken": "--muted",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--muted|components.Segmented.itemColor"
-      },
-      {
-        "antdBindingExpression": "textSecondary",
-        "antdTokenKey": "defaultColor",
-        "antdTokenPath": "components.Tag.defaultColor",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "onSurfaceVariant",
-        "composeJsonKey": "--muted",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FFA3ADBA",
-        "composeJsonValueLight": "#FF535F59",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.onSurfaceVariant",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_TEXT_MUTED",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_MUTED",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#a3adba",
-        "cssResolvedLight": "#535f59",
-        "cssToken": "--muted",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--muted|components.Tag.defaultColor"
-      },
-      {
-        "antdBindingExpression": "textSecondary",
-        "antdTokenKey": "colorTextSecondary",
-        "antdTokenPath": "token.colorTextSecondary",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "onSurfaceVariant",
-        "composeJsonKey": "--muted",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FFA3ADBA",
-        "composeJsonValueLight": "#FF535F59",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.onSurfaceVariant",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_TEXT_MUTED",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_MUTED",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#a3adba",
-        "cssResolvedLight": "#535f59",
-        "cssToken": "--muted",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--muted|token.colorTextSecondary"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--muted|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -7243,33 +6890,10 @@
         "rowKey": "--ok-soft|unbound"
       },
       {
-        "antdBindingExpression": "success",
-        "antdTokenKey": "colorSuccess",
-        "antdTokenPath": "token.colorSuccess",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--ok",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF7AD9A9",
-        "composeJsonValueLight": "#FF067357",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_OK / DARK_HEX_OK",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_OK",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_OK",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#7ad9a9",
-        "cssResolvedLight": "#067357",
-        "cssToken": "--ok",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--ok|token.colorSuccess"
-      },
-      {
-        "antdBindingExpression": "token('on-accent')",
-        "antdTokenKey": "colorTextLightSolid",
-        "antdTokenPath": "token.colorTextLightSolid",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "onPrimary",
         "composeJsonKey": "--on-accent",
         "composeJsonKeyPresentDark": true,
@@ -7285,8 +6909,8 @@
         "cssResolvedDark": "#04170f",
         "cssResolvedLight": "#ffffff",
         "cssToken": "--on-accent",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--on-accent|token.colorTextLightSolid"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--on-accent|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -7312,10 +6936,10 @@
         "rowKey": "--on-danger|unbound"
       },
       {
-        "antdBindingExpression": "bgContainer",
-        "antdTokenKey": "colorBgContainer",
-        "antdTokenPath": "token.colorBgContainer",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "surface",
         "composeJsonKey": "--panel",
         "composeJsonKeyPresentDark": true,
@@ -7331,14 +6955,14 @@
         "cssResolvedDark": "#13171c",
         "cssResolvedLight": "#ffffff",
         "cssToken": "--panel",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--panel|token.colorBgContainer"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--panel|unbound"
       },
       {
-        "antdBindingExpression": "token('soft')",
-        "antdTokenKey": "itemHoverBg",
-        "antdTokenPath": "components.Segmented.itemHoverBg",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "surfaceVariant",
         "composeJsonKey": "--soft",
         "composeJsonKeyPresentDark": true,
@@ -7354,31 +6978,8 @@
         "cssResolvedDark": "#122a21",
         "cssResolvedLight": "#e6f5ee",
         "cssToken": "--soft",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--soft|components.Segmented.itemHoverBg"
-      },
-      {
-        "antdBindingExpression": "bgElevated",
-        "antdTokenKey": "colorBgElevated",
-        "antdTokenPath": "token.colorBgElevated",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--surface-hero-elev",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF1A2028",
-        "composeJsonValueLight": "#FFF4F8F6",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_SURFACE_HERO_ELEV / DARK_HEX_SURFACE_HERO_ELEV",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_SURFACE_HERO_ELEV",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_SURFACE_HERO_ELEV",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "component-variant",
-        "cssResolvedDark": "#1a2028",
-        "cssResolvedLight": "#f4f8f6",
-        "cssToken": "--surface-hero-elev",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--surface-hero-elev|token.colorBgElevated"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--soft|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -7519,10 +7120,10 @@
         "rowKey": "--syn-type|unbound"
       },
       {
-        "antdBindingExpression": "text",
-        "antdTokenKey": "itemHoverColor",
-        "antdTokenPath": "components.Segmented.itemHoverColor",
-        "antdTokenStatus": "existing-consumed-by-adapter",
+        "antdBindingExpression": null,
+        "antdTokenKey": null,
+        "antdTokenPath": null,
+        "antdTokenStatus": "not-overridden-in-adapter",
         "composeColorSchemeSlot": "onBackground",
         "composeJsonKey": "--text",
         "composeJsonKeyPresentDark": true,
@@ -7538,77 +7139,8 @@
         "cssResolvedDark": "#e8edf2",
         "cssResolvedLight": "#141b18",
         "cssToken": "--text",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--text|components.Segmented.itemHoverColor"
-      },
-      {
-        "antdBindingExpression": "text",
-        "antdTokenKey": "colorText",
-        "antdTokenPath": "token.colorText",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": "onBackground",
-        "composeJsonKey": "--text",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FFE8EDF2",
-        "composeJsonValueLight": "#FF141B18",
-        "composeKotlinHexVerified": true,
-        "composeTokenName": "MaterialTheme.colorScheme.onBackground",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_TEXT",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_TEXT",
-        "composeTokenStatus": "existing",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#e8edf2",
-        "cssResolvedLight": "#141b18",
-        "cssToken": "--text",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--text|token.colorText"
-      },
-      {
-        "antdBindingExpression": "token('track-active-bg')",
-        "antdTokenKey": "itemSelectedBg",
-        "antdTokenPath": "components.Segmented.itemSelectedBg",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--track-active-bg",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF14332A",
-        "composeJsonValueLight": "#FFDFF3E9",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_TRACK_ACTIVE_BG / DARK_HEX_TRACK_ACTIVE_BG",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_TRACK_ACTIVE_BG",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_TRACK_ACTIVE_BG",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "component-variant",
-        "cssResolvedDark": "#14332a",
-        "cssResolvedLight": "#dff3e9",
-        "cssToken": "--track-active-bg",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--track-active-bg|components.Segmented.itemSelectedBg"
-      },
-      {
-        "antdBindingExpression": "token('track-active-ink')",
-        "antdTokenKey": "itemSelectedColor",
-        "antdTokenPath": "components.Segmented.itemSelectedColor",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--track-active-ink",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FF6EE7B7",
-        "composeJsonValueLight": "#FF065F46",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_TRACK_ACTIVE_INK / DARK_HEX_TRACK_ACTIVE_INK",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_TRACK_ACTIVE_INK",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_TRACK_ACTIVE_INK",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "component-variant",
-        "cssResolvedDark": "#6ee7b7",
-        "cssResolvedLight": "#065f46",
-        "cssToken": "--track-active-ink",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--track-active-ink|components.Segmented.itemSelectedColor"
+        "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
+        "rowKey": "--text|unbound"
       },
       {
         "antdBindingExpression": null,
@@ -7632,29 +7164,6 @@
         "cssToken": "--warn-soft",
         "noteVi": "CSS token không được override trực tiếp trong theme-provider.tsx; AntD suy sinh token dẫn xuất từ các seed đã map.",
         "rowKey": "--warn-soft|unbound"
-      },
-      {
-        "antdBindingExpression": "warning",
-        "antdTokenKey": "colorWarning",
-        "antdTokenPath": "token.colorWarning",
-        "antdTokenStatus": "existing-consumed-by-adapter",
-        "composeColorSchemeSlot": null,
-        "composeJsonKey": "--warn",
-        "composeJsonKeyPresentDark": true,
-        "composeJsonKeyPresentLight": true,
-        "composeJsonValueDark": "#FFF6BC6D",
-        "composeJsonValueLight": "#FF9A5400",
-        "composeKotlinHexVerified": null,
-        "composeTokenName": "DesignTokens.LIGHT_HEX_WARN / DARK_HEX_WARN",
-        "composeTokenNameDark": "DesignTokens.DARK_HEX_WARN",
-        "composeTokenNameLight": "DesignTokens.LIGHT_HEX_WARN",
-        "composeTokenStatus": "proposed",
-        "cssLayer": "semantic",
-        "cssResolvedDark": "#f6bc6d",
-        "cssResolvedLight": "#9a5400",
-        "cssToken": "--warn",
-        "noteVi": "Key được theme-provider.tsx đọc trực tiếp từ getComputedStyle(.cn-app) hoặc map từ biến local đã đọc token.",
-        "rowKey": "--warn|token.colorWarning"
       }
     ],
     "nonTokenCustomPropertyDeclarationCount": 15,
@@ -7811,6 +7320,7 @@
             "--track",
             "accent-color",
             "background",
+            "background-color",
             "border",
             "border-bottom",
             "border-bottom-color",
@@ -7849,12 +7359,11 @@
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 164,
+          "selectorCount": 167,
           "selectors": [
             ".cn-ac-progress",
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
-            ".cn-antd-topic-tag:focus-visible",
             ".cn-app",
             ".cn-app .cn-auth-avatar",
             ".cn-app .cn-auth-card .cn-button.primary:not(:disabled):hover",
@@ -7862,7 +7371,8 @@
             ".cn-app .cn-button.primary:not(:disabled):focus-visible",
             ".cn-app .cn-catalog .cn-input:focus, .cn-app .cn-catalog .cn-select:focus",
             ".cn-app .cn-catalog .cn-plan-launch",
-            ".cn-app .cn-catalog .cn-plan-launch:hover"
+            ".cn-app .cn-catalog .cn-plan-launch:hover",
+            ".cn-app .cn-contest-progress::-moz-progress-bar"
           ]
         },
         "group": "core-semantic-palette",
@@ -7930,8 +7440,6 @@
       {
         "consumers": {
           "cssProperties": [
-            "background",
-            "border-color",
             "color"
           ],
           "files": [
@@ -7953,15 +7461,12 @@
             "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/tokens/base.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 106,
+          "selectorCount": 105,
           "selectors": [
             ".cn-accent",
             ".cn-actions #cn-account:hover",
-            ".cn-antd-topic-tag.is-active .cn-topic-count",
-            ".cn-antd-topic-tag:hover, .cn-antd-topic-tag.is-active",
             ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
             ".cn-app .cn-auth-mark",
             ".cn-app .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(1) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(2) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(3) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(4) .cn-auth-pillar-icon",
@@ -7969,7 +7474,9 @@
             ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
             ".cn-app .cn-empty-mark",
             ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag:first-child",
-            ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code"
+            ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code",
+            ".cn-app .cn-problem-title:hover .cn-problem-name",
+            ".cn-app .cn-row-bookmark:hover"
           ]
         },
         "group": "core-semantic-palette",
@@ -8077,10 +7584,9 @@
             "apps/web/src/styles/design-system/features/game-hints.css",
             "apps/web/src/styles/design-system/features/game/game-verdict.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/tokens/themes.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 13,
+          "selectorCount": 12,
           "selectors": [
             ".cn-app",
             ".cn-contest-section, .cn-leaderboard-section",
@@ -8091,9 +7597,9 @@
             ".cn-game-pattern-blueprint",
             ".cn-game-pattern-editor-wrap .cn-editor-gutter",
             ".cn-sd-workbench",
-            ".cn-spring-practice",
             ".cn-topbar",
-            ".cn-work-header"
+            ".cn-work-header",
+            ".cn-workspace"
           ]
         },
         "group": "core-semantic-palette",
@@ -8247,23 +7753,22 @@
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/responsive/layout.css",
-            "apps/web/src/styles/design-system/tokens/base.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 163,
+          "selectorCount": 162,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select:hover, .cn-actions button:hover",
-            ".cn-antd-topic-tag",
             ".cn-app .cn-author-editor-pane textarea.cn-input",
             ".cn-app .cn-game-pattern-editor",
             ".cn-app .cn-history-legend-btn:hover",
             ".cn-app .cn-markdown .cn-table-wrap .cn-md-table th, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:first-child, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:last-child",
             ".cn-app .cn-md-table th",
-            ".cn-app .cn-palette-inputrow .cn-palette-input"
+            ".cn-app .cn-palette-inputrow .cn-palette-input",
+            ".cn-app .cn-palette-inputrow .cn-palette-input:focus-visible"
           ]
         },
         "group": "core-semantic-palette",
@@ -8365,6 +7870,7 @@
         "consumers": {
           "cssProperties": [
             "background",
+            "background-color",
             "border",
             "border-color",
             "border-left-color",
@@ -8385,7 +7891,7 @@
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css"
           ],
-          "selectorCount": 37,
+          "selectorCount": 38,
           "selectors": [
             ".cn-app .cn-difficulty.hard",
             ".cn-app .cn-toast.error",
@@ -8697,7 +8203,6 @@
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
-            ".cn-antd-topic-tag",
             ".cn-app .cn-catalog .cn-input, .cn-app .cn-catalog .cn-select",
             ".cn-auth-card .cn-input",
             ".cn-author-page .cn-file-zone",
@@ -8706,7 +8211,8 @@
             ".cn-contest-problem",
             ".cn-daily-strip",
             ".cn-diff-pill",
-            ".cn-game-hint"
+            ".cn-game-hint",
+            ".cn-game-hint-chevron"
           ]
         },
         "group": "motion-scale",
@@ -8834,7 +8340,6 @@
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
-            ".cn-antd-topic-tag",
             ".cn-app .cn-catalog .cn-input, .cn-app .cn-catalog .cn-select",
             ".cn-app .cn-skip",
             ".cn-auth-card .cn-input",
@@ -8843,7 +8348,8 @@
             ".cn-catalog .cn-saved-toggle",
             ".cn-contest-problem",
             ".cn-daily-strip",
-            ".cn-diff-pill"
+            ".cn-diff-pill",
+            ".cn-drawer-panel"
           ]
         },
         "group": "motion-scale",
@@ -9121,7 +8627,6 @@
           ],
           "selectorCount": 125,
           "selectors": [
-            ".cn-antd-donut-text",
             ".cn-app .cn-editor",
             ".cn-app .cn-game .cn-markdown code",
             ".cn-app .cn-game-pattern-editor",
@@ -9132,7 +8637,8 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-zoom-label",
             ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-sd-inspector .cn-sd-insp-node-id",
             ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code",
-            ".cn-app .cn-problem-num"
+            ".cn-app .cn-problem-num",
+            ".cn-app .cn-profile-stat strong"
           ]
         },
         "group": "font-family-scale",
@@ -12423,11 +11929,13 @@
             "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css"
           ],
-          "selectorCount": 10,
+          "selectorCount": 12,
           "selectors": [
-            ".cn-antd-quick-controls .cn-saved-toggle.active",
             ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
             ".cn-pill.is-gold",
+            ".cn-podium-avatar.is-rank-1",
+            ".cn-podium-rank.is-rank-1",
+            ".cn-quick-controls .cn-saved-toggle.active, .cn-antd-quick-controls .cn-saved-toggle.active",
             ".cn-row-bookmark.is-bookmarked",
             ".cn-row-bookmark:hover:not(:disabled)",
             ".cn-sd-best-stars",
@@ -12715,7 +12223,6 @@
             "apps/web/src/styles/design-system/responsive/layout.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
-            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 351,
@@ -12727,11 +12234,11 @@
             ".cn-actions .cn-palette-btn",
             ".cn-actions select:hover, .cn-actions button:hover",
             ".cn-antd-heatmap-card",
-            ".cn-antd-progress-card, .cn-antd-rec-card, .cn-antd-campaign-card",
-            ".cn-antd-quick-controls .cn-saved-toggle.active",
-            ".cn-antd-seg-wrap .ant-segmented",
             ".cn-app",
-            ".cn-app .cn-actions"
+            ".cn-app .cn-actions",
+            ".cn-app .cn-auth-intro",
+            ".cn-app .cn-auth-pillar:nth-child(-n+2)",
+            ".cn-app .cn-auth-pillar:nth-child(odd)"
           ]
         },
         "group": "border",
@@ -12785,10 +12292,9 @@
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/skins.css",
-            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 46,
+          "selectorCount": 45,
           "selectors": [
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
@@ -12829,6 +12335,7 @@
         "consumers": {
           "cssProperties": [
             "background",
+            "background-color",
             "color",
             "fill"
           ],
@@ -12851,7 +12358,6 @@
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/tokens/base.css",
-            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 250,
@@ -12859,15 +12365,15 @@
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select, .cn-actions button",
-            ".cn-antd-donut-text span",
-            ".cn-antd-topic-tag",
             ".cn-app #cn-run-submit-hint",
             ".cn-app .cn-auth-hint",
             ".cn-app .cn-auth-status",
             ".cn-app .cn-author-actions-hint",
             ".cn-app .cn-author-meta",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
-            ".cn-app .cn-contest-progress-text"
+            ".cn-app .cn-contest-progress-text",
+            ".cn-app .cn-contest-progress-wrap > .cn-result-meta",
+            ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived"
           ]
         },
         "group": "core-semantic-palette",
@@ -12995,6 +12501,7 @@
         "consumers": {
           "cssProperties": [
             "background",
+            "background-color",
             "border",
             "border-color",
             "border-left-color",
@@ -13015,8 +12522,7 @@
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/features/system-design/workbench.css"
           ],
           "selectorCount": 68,
           "selectors": [
@@ -13070,10 +12576,9 @@
             "apps/web/src/styles/design-system/features/pattern-studio.css",
             "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/features/system-design/workbench.css"
           ],
-          "selectorCount": 25,
+          "selectorCount": 24,
           "selectors": [
             ".cn-app .cn-difficulty.easy",
             ".cn-auth-status.is-ok",
@@ -13177,16 +12682,15 @@
             "apps/web/src/styles/design-system/features/contests.css",
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/tokens/base.css",
-            "apps/web/src/styles/features/spring-local.css"
+            "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 20,
           "selectors": [
             ".cn-app .cn-auth-avatar",
             ".cn-app .cn-button.primary:not(:disabled):focus-visible",
             ".cn-app .cn-leaderboard-section .cn-avatar",
-            ".cn-app a.cn-campaign-cta, .cn-app .ant-btn-primary.cn-campaign-cta",
-            ".cn-app a.cn-campaign-cta:hover, .cn-app .ant-btn-primary.cn-campaign-cta:hover",
+            ".cn-app a.cn-campaign-cta",
+            ".cn-app a.cn-campaign-cta:hover",
             ".cn-auth-mark",
             ".cn-author-actions .cn-author-save.primary",
             ".cn-avatar",
@@ -13356,23 +12860,22 @@
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/tokens/base.css",
-            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 175,
+          "selectorCount": 173,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk:hover",
             ".cn-actions .cn-palette-btn:hover",
             ".cn-antd-heatmap-card",
-            ".cn-antd-progress-card, .cn-antd-rec-card, .cn-antd-campaign-card",
             ".cn-app .cn-author-actions",
             ".cn-app .cn-contest-modal > .cn-contest-modal-head",
             ".cn-app .cn-contest-section > .cn-table-wrap, .cn-app .cn-leaderboard-section > .cn-table-wrap",
             ".cn-app .cn-empty",
             ".cn-app .cn-history-card-head",
             ".cn-app .cn-history-inspector .cn-history-inspector-head, .cn-app .cn-history-inspector.is-ok .cn-history-inspector-head, .cn-app .cn-history-inspector.is-danger .cn-history-inspector-head, .cn-app .cn-history-inspector.is-warn .cn-history-inspector-head",
-            ".cn-app .cn-palette-modal, .cn-palette-modal"
+            ".cn-app .cn-palette-modal, .cn-palette-modal",
+            ".cn-app .cn-profile-strip"
           ]
         },
         "group": "core-semantic-palette",
@@ -13787,7 +13290,6 @@
           "selectorCount": 64,
           "selectors": [
             ".cn-antd-heatmap-card",
-            ".cn-antd-progress-card, .cn-antd-rec-card, .cn-antd-campaign-card",
             ".cn-app .cn-author-actions",
             ".cn-app .cn-empty-mark",
             ".cn-app .cn-modal.cn-contest-modal",
@@ -13797,7 +13299,8 @@
             ".cn-app .cn-skip",
             ".cn-app .cn-sql-schema-card",
             ".cn-auth-card",
-            ".cn-auth-intro"
+            ".cn-auth-intro",
+            ".cn-auth-pillar"
           ]
         },
         "group": "radius-scale",
@@ -13842,7 +13345,7 @@
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 68,
+          "selectorCount": 69,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk",
@@ -13854,7 +13357,7 @@
             ".cn-app .cn-history-inspector",
             ".cn-app .cn-profile-strip .cn-profile-stat",
             ".cn-app .cn-table-wrap",
-            ".cn-app a.cn-campaign-cta, .cn-app .ant-btn-primary.cn-campaign-cta",
+            ".cn-app a.cn-campaign-cta",
             ".cn-app input.cn-shortcut-search"
           ]
         },
@@ -14067,7 +13570,6 @@
           ],
           "selectorCount": 74,
           "selectors": [
-            ".cn-antd-topic-tag",
             ".cn-app .cn-catalog .cn-plan-launch",
             ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
             ".cn-app .cn-mark",
@@ -14078,7 +13580,8 @@
             ".cn-app .cn-shortcut-row",
             ".cn-app .cn-sort-btn",
             ".cn-app .cn-workspace .cn-markdown code",
-            ".cn-app:has(.cn-workspace) .cn-mark"
+            ".cn-app:has(.cn-workspace) .cn-mark",
+            ".cn-author-meta"
           ]
         },
         "group": "radius-scale",
@@ -14420,7 +13923,6 @@
           "selectorCount": 66,
           "selectors": [
             ".cn-actions #cn-account:hover",
-            ".cn-antd-topic-tag:hover, .cn-antd-topic-tag.is-active",
             ".cn-app .cn-auth-mark",
             ".cn-app .cn-empty-mark",
             ".cn-app .cn-history-legend-btn.is-active",
@@ -14430,7 +13932,8 @@
             ".cn-app .cn-sample-head .cn-button:hover, .cn-app .cn-sample-head button:hover",
             ".cn-app .cn-sd-cat-pill.active",
             ".cn-app .cn-sort-btn:hover",
-            ".cn-app button.cn-shortcut-filter[aria-pressed='true']"
+            ".cn-app button.cn-shortcut-filter[aria-pressed='true']",
+            ".cn-app button.cn-tag:hover, .cn-app button.cn-tag.is-active"
           ]
         },
         "group": "core-semantic-palette",
@@ -14570,7 +14073,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 346,
+          "selectorCount": 348,
           "selectors": [
             ".cn-ac-cell",
             ".cn-actions",
@@ -14580,10 +14083,10 @@
             ".cn-actions select, .cn-actions button",
             ".cn-active-filters",
             ".cn-antd-history-filters",
-            ".cn-antd-quick-controls",
             ".cn-app .cn-actions",
             ".cn-app .cn-actions #cn-account",
-            ".cn-app .cn-auth-account-head"
+            ".cn-app .cn-auth-account-head",
+            ".cn-app .cn-auth-intro"
           ]
         },
         "group": "space-scale",
@@ -14616,7 +14119,6 @@
             "padding",
             "padding-block-start",
             "padding-bottom",
-            "padding-inline",
             "padding-left",
             "padding-top",
             "right",
@@ -14724,10 +14226,8 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 168,
+          "selectorCount": 170,
           "selectors": [
-            ".cn-antd-sidebar-stack",
-            ".cn-antd-strip-inner",
             ".cn-app .cn-auth-intro",
             ".cn-app .cn-auth-layout",
             ".cn-app .cn-auth-proof",
@@ -14737,7 +14237,9 @@
             ".cn-app .cn-contest-hero",
             ".cn-app .cn-contest-meta",
             ".cn-app .cn-contest-modal > .cn-contest-form",
-            ".cn-app .cn-contest-modal > .cn-contest-modal-head"
+            ".cn-app .cn-contest-modal > .cn-contest-modal-head",
+            ".cn-app .cn-contest-modal > .cn-contest-modal-head, .cn-app .cn-contest-modal > .cn-contest-form",
+            ".cn-app .cn-editor"
           ]
         },
         "group": "space-scale",
@@ -14891,7 +14393,6 @@
           "cssProperties": [
             "gap",
             "height",
-            "line-height",
             "margin",
             "margin-block-end",
             "padding",
@@ -14907,7 +14408,7 @@
             "apps/web/src/styles/design-system/responsive/layout.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 16,
+          "selectorCount": 15,
           "selectors": [
             ".cn-app .cn-empty",
             ".cn-app .cn-profile-stats",
@@ -14916,11 +14417,11 @@
             ".cn-auth-layout",
             ".cn-auth-shell",
             ".cn-catalog",
-            ".cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label",
             ".cn-ds-section",
             ".cn-editor-toolbar .cn-select",
             ".cn-editor-toolgroup .cn-button.small",
-            ".cn-hero"
+            ".cn-hero",
+            ".cn-mark"
           ]
         },
         "group": "space-scale",
@@ -15069,7 +14570,7 @@
           ],
           "selectorCount": 4,
           "selectors": [
-            ".cn-antd-campaign-card",
+            ".cn-campaign-card, .cn-antd-campaign-card",
             ".cn-podium-card.is-rank-1",
             ".cn-tour-card",
             ".cn-tour-card::after"
@@ -15146,7 +14647,7 @@
           ],
           "selectorCount": 8,
           "selectors": [
-            ".cn-antd-campaign-card",
+            ".cn-campaign-card, .cn-antd-campaign-card",
             ".cn-campaign-title",
             ".cn-podium-card.is-rank-1",
             ".cn-podium-card.is-rank-1 .cn-podium-name, .cn-podium-card.is-rank-1 .cn-podium-stat strong",
@@ -15190,7 +14691,7 @@
           ],
           "selectorCount": 5,
           "selectors": [
-            ".cn-antd-campaign-card",
+            ".cn-campaign-card, .cn-antd-campaign-card",
             ".cn-podium-card.is-rank-1",
             ".cn-tour-btn",
             ".cn-tour-card",
@@ -15461,7 +14962,6 @@
         "consumers": {
           "cssProperties": [
             "height",
-            "line-height",
             "min-height",
             "min-width"
           ],
@@ -15474,9 +14974,9 @@
           "selectors": [
             ".cn-app .cn-nav a",
             ".cn-app :is(.cn-author-page, .cn-contest-form, .cn-auth-form, .cn-history-section) :is(.cn-input, .cn-select)",
-            ".cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label",
             ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a), .cn-nav a",
             ".cn-catalog .cn-saved-toggle",
+            ".cn-catalog .cn-seg-wrap .cn-diff-pill",
             ".cn-contest-tabs .cn-track-tab",
             ".cn-editor-toolbar :is(.cn-select, .cn-button.small)",
             ".cn-track-tab",
@@ -15530,7 +15030,6 @@
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css",
-            "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 170,
@@ -15540,13 +15039,13 @@
             ".cn-actions #cn-cmdk:hover",
             ".cn-actions .cn-palette-btn:hover",
             ".cn-actions select:hover, .cn-actions button:hover",
-            ".cn-antd-donut-text strong",
             ".cn-app",
             ".cn-app .cn-auth-card .cn-button.primary:not(:disabled):hover",
             ".cn-app .cn-author-tabs .cn-button:hover, .cn-app .cn-author-tabs .cn-button.primary:hover",
             ".cn-app .cn-catalog .cn-table tbody tr:hover, .cn-app .cn-catalog .cn-table tbody tr:hover td",
             ".cn-app .cn-countdown",
-            ".cn-app .cn-editor"
+            ".cn-app .cn-editor",
+            ".cn-app .cn-editor.has-highlight"
           ]
         },
         "group": "core-semantic-palette",
@@ -15637,8 +15136,6 @@
           ],
           "selectorCount": 70,
           "selectors": [
-            ".cn-antd-donut-text span",
-            ".cn-antd-topic-tag",
             ".cn-app .cn-mark",
             ".cn-app:has(.cn-workspace) .cn-footer",
             ".cn-app:has(.cn-workspace) .cn-mark",
@@ -15646,9 +15143,11 @@
             ".cn-campaign-badge",
             ".cn-daily-strip-kicker",
             ".cn-donut-center span",
+            ".cn-donut-text span, .cn-antd-donut-text span",
             ".cn-editor-info .cn-draft-status",
             ".cn-filter-chip button",
-            ".cn-hm-legend"
+            ".cn-hm-legend",
+            ".cn-hm-streak"
           ]
         },
         "group": "type-scale",
@@ -15684,7 +15183,6 @@
           ],
           "selectorCount": 12,
           "selectors": [
-            ".cn-antd-donut-text strong",
             ".cn-app .cn-empty h2",
             ".cn-app .cn-profile-stat strong",
             ".cn-app .cn-results .cn-result-title .cn-verdict",
@@ -15693,6 +15191,7 @@
             ".cn-author-revisions-head h2",
             ".cn-catalog .cn-kpi-card strong",
             ".cn-donut-center strong",
+            ".cn-donut-text strong, .cn-antd-donut-text strong",
             ".cn-game-hints-title",
             ".cn-game-pattern-title",
             ".cn-history-donut-center strong"
@@ -16567,7 +16066,6 @@
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
-            ".cn-antd-topic-tag",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
             ".cn-app .cn-difficulty",
             ".cn-app .cn-md-table th",
@@ -16576,7 +16074,8 @@
             ".cn-app .cn-sample-block-head strong",
             ".cn-app .cn-sd-cat-pill",
             ".cn-app .cn-shortcut-group-count",
-            ".cn-app .cn-sort-btn"
+            ".cn-app .cn-sort-btn",
+            ".cn-app .cn-sql-schema-head"
           ]
         },
         "group": "font-weight-scale",
@@ -16736,7 +16235,6 @@
           ],
           "selectorCount": 42,
           "selectors": [
-            ".cn-antd-donut-text strong",
             ".cn-app .cn-countdown",
             ".cn-app .cn-shortcut-group-title",
             ".cn-auth-avatar",
@@ -16747,6 +16245,7 @@
             ".cn-contest-section > .cn-kpi-grid .cn-kpi-card strong",
             ".cn-daily-strip-status.is-solved",
             ".cn-donut-center strong",
+            ".cn-donut-text strong, .cn-antd-donut-text strong",
             ".cn-drawer-title"
           ]
         },
@@ -16854,6 +16353,7 @@
         "consumers": {
           "cssProperties": [
             "background",
+            "background-color",
             "border",
             "border-color",
             "border-left",
@@ -16877,7 +16377,7 @@
             "apps/web/src/styles/design-system/features/system-design/rag-status.css",
             "apps/web/src/styles/design-system/features/system-design/workbench.css"
           ],
-          "selectorCount": 58,
+          "selectorCount": 60,
           "selectors": [
             ".cn-app .cn-auth-hint.is-invalid",
             ".cn-app .cn-auth-status.is-warn",
@@ -16934,7 +16434,6 @@
           ],
           "selectorCount": 29,
           "selectors": [
-            ".cn-antd-quick-controls .cn-saved-toggle.active",
             ".cn-app .cn-difficulty.medium",
             ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
             ".cn-app .cn-profile-badges .cn-badge.is-gold",
@@ -16945,7 +16444,8 @@
             ".cn-game-hint-cost.is-cost",
             ".cn-game-hint-state.is-error",
             ".cn-game-hint-warning",
-            ".cn-game-pattern-unavailable"
+            ".cn-game-pattern-unavailable",
+            ".cn-history-inspector.is-warn .cn-history-inspector-head"
           ]
         },
         "group": "status",

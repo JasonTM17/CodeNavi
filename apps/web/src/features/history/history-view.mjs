@@ -4,7 +4,7 @@ import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs'
 import { api, base, guardedApi, freshSession, clientState } from '../../core/http/api.mjs';
 import { fetchAllProblems, prefetchProblem } from '../../core/http/catalog-cache.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
-import { mountAntdWidget } from '../../components/antd-bridge.mjs';
+import { mountWidget } from '../../components/ui-widgets.mjs';
 import { computeLcsOps, LCS_TOO_LARGE } from '../../domain/lcs.mjs';
 
 // Read-only Monaco in the detail drawer uses the same host-injected lazy loader
@@ -437,7 +437,7 @@ export async function renderHistoryView(main, ctx) {
             onReset: resetAllFilters,
         };
         if (!sidebarWidget) {
-            sidebarWidget = mountAntdWidget(sidebarHost, 'HistorySidebarPanel', props);
+            sidebarWidget = mountWidget(sidebarHost, 'HistorySidebarPanel', props);
         } else {
             sidebarWidget.update(props);
         }

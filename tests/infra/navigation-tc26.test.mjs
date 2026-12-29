@@ -5,7 +5,7 @@
  * `git archive HEAD` sạch) với:
  *   - HTTP tĩnh bind 127.0.0.1 cổng ephemeral (0), bám đúng `static-controller.ts`
  *     (`DEFAULT_SPA_ROUTES`, `STATIC_PAGES`) và `system-controller.ts` (`/` → 302).
- *   - Gói Ant Design widgets được dựng trong RAM bằng `esbuild` (không ghi file).
+ *   - Các widget UI sử dụng `apps/web/src/components/ui-widgets.mjs` thuần vanilla DOM (không bundle AntD).
  *   - API backend được mock ở tầng mạng bằng `context.route` với dữ liệu thật từ
  *     `content/` (qua đúng projector `publicProblem` của HEAD) và các payload mẫu
  *     trong `packages/contracts/fixtures/mobile-v1/route-samples.json`.
@@ -311,7 +311,7 @@ function mKey(a, b) {
     return `${a}:${b}`;
 }
 
-function startStaticServer(antdJs) {
+function startStaticServer() {
     const spaRegexes = buildSpaRegexes();
     const server = createServer((req, res) => {
         try {
@@ -335,7 +335,6 @@ function startStaticServer(antdJs) {
                 return;
             }
             let file = null;
-            let buffer = null;
             if (pathname.startsWith('/codenavi/src/')) {
                 file = join(WEB, 'src', pathname.slice('/codenavi/src/'.length));
                 const norm = normalize(file);
@@ -343,8 +342,6 @@ function startStaticServer(antdJs) {
                     res.writeHead(403).end('Forbidden');
                     return;
                 }
-            } else if (pathname === '/codenavi/assets/antd-ui.js') {
-                buffer = Buffer.from(antdJs, 'utf8');
             } else if (pathname === '/codenavi/design-system' || pathname === '/codenavi/design-system.html') {
                 file = join(WEB, 'design-system.html');
             } else if (spaRegexes.some((re) => re.test(pathname))) {
@@ -354,11 +351,6 @@ function startStaticServer(antdJs) {
                 // aliases of SPA routes 302 to the slash-free URL while preserving the query.
                 res.writeHead(302, { Location: `${pathname.slice(0, -1)}${url.search}`, 'Cache-Control': 'no-store' });
                 res.end();
-                return;
-            }
-            if (buffer !== null) {
-                res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-                res.end(buffer);
                 return;
             }
             if (file && existsSync(file)) {
@@ -487,22 +479,7 @@ let harnessPromise = null;
 async function getHarness() {
     if (!harnessPromise) harnessPromise = (async () => {
         const fixtures = buildFixtures();
-        const esbuild = require('esbuild');
-        const buildResult = await esbuild.build({
-            entryPoints: [join(WEB, 'src/components/antd/index.tsx')],
-            bundle: true,
-            write: false,
-            minify: true,
-            format: 'esm',
-            platform: 'browser',
-            target: ['es2022'],
-            jsx: 'automatic',
-            define: { 'process.env.NODE_ENV': '"production"' },
-            legalComments: 'none',
-            logLevel: 'silent',
-        });
-        const antdJs = buildResult.outputFiles[0].text;
-        const server = await startStaticServer(antdJs);
+        const server = await startStaticServer();
         const origin = `http://127.0.0.1:${server.address().port}`;
         const { chromium } = await resolvePlaywright();
         const executablePath = detectBrowserExecutable();
@@ -883,12 +860,12 @@ test('bộ lọc URL chia sẻ được, Back khôi phục lựa chọn, tab m�
     try {
         await app.page.goto(`${h.origin}/codenavi`);
         await waitCatalogReady(app.page);
-        await app.page.waitForSelector('.cn-antd-seg-wrap label');
+        await app.page.waitForSelector('.cn-seg-wrap .cn-diff-pill');
 
         await app.page.click('.cn-plan-card[data-plan="sql"]');
         await app.page.waitForFunction(() => location.search.includes('track=sql'), { timeout: 10000 });
         await app.page.waitForSelector('tr[data-pillar="sql"]', { timeout: 10000 });
-        await app.page.locator('.cn-antd-seg-wrap label').filter({ hasText: 'Cơ bản' }).click();
+        await app.page.locator('.cn-seg-wrap .cn-diff-pill').filter({ hasText: 'Cơ bản' }).click();
         await app.page.waitForFunction(() => location.search.includes('difficulty=easy'), { timeout: 10000 });
         await app.page.locator('input[aria-label="Tìm bài"]').fill('paid');
         await app.page.waitForFunction(() => location.search.includes('q=paid'), { timeout: 10000 });

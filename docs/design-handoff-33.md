@@ -217,12 +217,11 @@ Tệp tracked hiện có (8 tệp, chi tiết `publicExports`/`publicSelectors` 
 - `apps/web/src/core/http/catalog-cache.mjs` — `CATALOG_TTL_MS`, `PROBLEM_TTL_MS`, `fetchAllProblems`, `fetchProblemCached`, `getCatalogVersion`, `invalidateCatalog`, `invalidateProblem`, `prefetchProblem` … (+1 nữa); 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 5 module web import ngược lại, 6 test tham chiếu trực tiếp.
 - `apps/web/src/core/state/state.mjs` — `SYSDESIGN_COMPONENT_COSTS`, `TRACKS`, `applyPolledRecord`, `autoLayoutTopology`, `boundedDelay`, `cellText`, `computeTopologyCost`, `customInputDraftKey` … (+19 nữa); 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 15 module web import ngược lại, 10 test tham chiếu trực tiếp.
 - `apps/web/src/core/interactions/shortcuts.mjs` — `anyModalOpen`, `isEditableTarget`, `mountShortcuts`, `openShortcutHelp`, `registerShortcut`, `setModal`; 5 cạnh import trực tiếp, 5 phụ thuộc nội bộ, 7 module web import ngược lại, 2 test tham chiếu trực tiếp.
-- `apps/web/src/components/antd-bridge.mjs` — `mountAntdWidget`; 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 4 module web import ngược lại, 0 test tham chiếu trực tiếp.
-- `apps/web/src/components/antd/index.tsx` — `mountWidget`; 5 cạnh import trực tiếp, 3 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
+- `apps/web/src/components/ui-widgets.mjs` — `mountWidget`; widget vanilla DOM thuần `el()`, 0 phụ thuộc React/AntD, 4 module web import ngược lại.
 
 API công khai đại diện của nhóm (51 tên hợp nhất): `API_TIMEOUTS`, `CATALOG_TTL_MS`, `PROBLEM_TTL_MS`, `SYSDESIGN_COMPONENT_COSTS`, `TRACKS`, `anyModalOpen`, `api`, `applyPolledRecord`, `autoLayoutTopology`, `base`, `boundedDelay`, `cellText`, `clientState`, `computeTopologyCost`, `customInputDraftKey`, `customRunInput`, `draftKey`, `fetchAllProblems`, `fetchProblemCached`, `filterCatalogItems`, `freshSession`, `getCatalogVersion`, `getClientState`, `guardedApi` ….
 
-Phụ thuộc: 26 đường dẫn nội bộ khác nhau được import nội bộ trong nhóm; bare/external specifier (2): `react`, `react-dom/client`.
+Phụ thuộc: 26 đường dẫn nội bộ khác nhau được import nội bộ trong nhóm; zero bare/external UI specifiers (AntD/React đã được thay thế bởi `ui-widgets.mjs`).
 
 Bộ kiểm hồi quy gắn với nhóm (30 tệp tồn tại thật, gồm tham chiếu trực tiếp và suite curated — danh sách rút gọn 16 đầu tiên):
 - `tests/api/app.test.ts`
