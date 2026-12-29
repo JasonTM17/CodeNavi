@@ -997,6 +997,7 @@
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
@@ -1100,6 +1101,7 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
@@ -2004,7 +2006,9 @@
     },
     {
       "consumerCount": 1,
-      "directTestReferences": [],
+      "directTestReferences": [
+        "tests/e2e/phase26-28-unit.test.mjs"
+      ],
       "existsAtHead": true,
       "format": "mjs",
       "groups": [
@@ -2036,6 +2040,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/domain/navigation/route-state.mjs",
+          "specifier": "../../domain/navigation/route-state.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/game/world-diagrams.mjs",
           "specifier": "./world-diagrams.mjs"
         }
@@ -2045,6 +2054,7 @@
         "apps/web/src/core/i18n/strings/game.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
+        "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/features/game/world-diagrams.mjs"
       ],
       "path": "apps/web/src/features/game/game-view.mjs",
@@ -2055,6 +2065,7 @@
       "publicSelectors": null,
       "regressionTests": [
         "tests/e2e/ide-components.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
@@ -2767,7 +2778,8 @@
       "consumerCount": 0,
       "directTestReferences": [
         "tests/e2e/design-system-page.test.mjs",
-        "tests/e2e/design-system.test.mjs"
+        "tests/e2e/design-system.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -2853,6 +2865,7 @@
       "regressionTests": [
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs"
       ]
     },
@@ -5656,7 +5669,8 @@
     {
       "consumerCount": 0,
       "directTestReferences": [
-        "tests/e2e/design-system.test.mjs"
+        "tests/e2e/design-system.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -5958,6 +5972,7 @@
       "regressionTests": [
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs"
       ]
     },
@@ -6304,6 +6319,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/navigation-phase26-fixes.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
@@ -6371,6 +6387,7 @@
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/editor-settings.mjs",
+        "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
         "apps/web/src/domain/sysdesign/topology.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
@@ -6471,6 +6488,7 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/pattern-content.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/algorithm-debug-transfer-tc56-57.test.mjs",
@@ -6729,6 +6747,7 @@
         "tests/e2e/catalog-mobile.test.mjs",
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
@@ -6935,6 +6954,7 @@
         "tests/e2e/ide-components.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
+        "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",

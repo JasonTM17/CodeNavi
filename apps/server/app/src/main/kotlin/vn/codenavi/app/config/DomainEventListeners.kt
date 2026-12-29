@@ -40,6 +40,17 @@ class DomainEventListeners(
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onContestSubmissionChanged(event: ContestSubmissionChangedEvent) {
-        contestService.rebuildStandingsIfExists(event.domainId, event.contestId, event.occurredAt)
+        try {
+            contestService.rebuildStandingsIfExists(event.domainId, event.contestId, event.occurredAt)
+        } catch (ex: Exception) {
+            // Fail-open post-commit hook: standings rebuild failure never fails a committed submission mutation.
+            log.warn(
+                "Post-commit contest submission event handling failed domain={} contestId={} occurredAt={}",
+                event.domainId,
+                event.contestId,
+                event.occurredAt,
+                ex,
+            )
+        }
     }
 }

@@ -651,7 +651,7 @@
         "pathname": "/codenavi/game",
         "returnHref": null,
         "returnText": "Xóa bộ lọc",
-        "search": "",
+        "search": "?q=zzzz-no-level-nav26",
         "title": "Game — CodeNavi",
         "visibleWorldsCount": 0,
         "worldsCount": 12
@@ -1174,7 +1174,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "3825b56c60d5a902cd9fa3efe14c6a2dc60a6e9362146c2c537897cf96d6890d",
+  "payloadSha256": "1ca3330012b450eff4fbc734fa44ba1c7312455e19c61549855a7215f9590add",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",

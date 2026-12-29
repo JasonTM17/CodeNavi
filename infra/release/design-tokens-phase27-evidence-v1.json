@@ -1239,79 +1239,112 @@
         "titleInGallery": "Verdict"
       },
       {
-        "componentStatus": "gap-native-title-only",
+        "componentStatus": "implemented",
         "cssSelectors": [
+          ".cn-tooltip",
           ".cn-ds-tooltip"
         ],
-        "declaredStateCount": 1,
+        "declaredStateCount": 2,
         "error": {
           "applicable": false,
           "declaredState": null,
           "domContract": "không có",
-          "reasonVi": "Native title không có trạng thái error."
+          "reasonVi": "Tooltip hiển thị mô tả tĩnh, không có trạng thái error."
         },
         "events": [
           {
-            "detailVi": "CSS :hover trên phần tử title gốc; native tooltip popup nằm ngoài DOM",
+            "detailVi": "pointerenter mở bubble, pointerleave đóng (hỗ trợ hover vào bubble WCAG 1.4.13)",
             "type": "pointer:hover"
+          },
+          {
+            "detailVi": "focus bàn phím mở bubble và blur đóng",
+            "type": "focus/blur"
+          },
+          {
+            "detailVi": "Escape đóng tooltip khi đang mở",
+            "type": "key:Escape"
           }
         ],
         "focusRecovery": {
-          "applicable": false,
-          "ruleVi": "Slot tooltip hiện là native title trên span không focusable, chưa có custom tooltip component để kiểm focus recovery.",
+          "applicable": true,
+          "ruleVi": "Escape chỉ ẩn bubble .cn-tooltip; focus vẫn nằm nguyên trên trigger có aria-describedby.",
           "selector": ".cn-ds-tooltip",
-          "target": null
+          "target": "trigger"
         },
         "id": "tooltip",
-        "label": "Tooltip (native title gap)",
+        "label": "Tooltip",
         "pending": {
           "applicable": false,
           "declaredState": null,
           "domContract": "không có",
-          "reasonVi": "Native title không có trạng thái loading."
+          "reasonVi": "Tooltip hiển thị mô tả tĩnh, không có trạng thái loading."
         },
         "props": [
           {
-            "name": "title",
+            "name": "content",
             "required": true,
-            "source": "gallery tooltip slot dùng title=\"Tooltip gốc của trình duyệt\"",
-            "type": "string native attribute"
+            "source": "overlay.mjs tooltip(target, content, opts)",
+            "type": "string"
           },
           {
-            "name": "data-gap",
+            "name": "role",
             "required": true,
-            "source": "sample-gallery.mjs đánh dấu khoảng trống component tooltip",
-            "type": "\"tooltip-component-absent\""
+            "source": "bubble mang role=\"tooltip\" liên kết qua aria-describedby",
+            "type": "\"tooltip\""
+          },
+          {
+            "name": "placement",
+            "required": false,
+            "source": "tự đảo khi chạm mép viewport",
+            "type": "\"top\"|\"bottom\"|\"left\"|\"right\""
           }
         ],
         "states": [
           {
             "action": {
               "expected": {
-                "attrEquals": {
-                  "data-gap": "tooltip-component-absent"
-                },
-                "attrNonEmpty": "title",
-                "pseudo": ":hover"
+                "attrNonEmpty": "aria-describedby",
+                "pseudo": ":hover",
+                "selectorCountAtLeast": {
+                  "min": 1,
+                  "selector": "[role=\"tooltip\"]:not([hidden])"
+                }
               },
               "op": "hover",
               "selector": ".cn-ds-tooltip"
             },
             "bindingMode": "real-dom-contract-renderer",
             "state": "hover"
+          },
+          {
+            "action": {
+              "expected": {
+                "activeElementMatches": true,
+                "attrNonEmpty": "aria-describedby",
+                "pseudo": ":focus-visible",
+                "selectorCountAtLeast": {
+                  "min": 1,
+                  "selector": "[role=\"tooltip\"]:not([hidden])"
+                }
+              },
+              "op": "tab-to",
+              "selector": ".cn-ds-tooltip"
+            },
+            "bindingMode": "real-dom-contract-renderer",
+            "state": "focus"
           }
         ],
         "titleInGallery": "Tooltip"
       }
     ],
-    "declaredStateCount": 39,
+    "declaredStateCount": 40,
     "galleryCardCountExcludedFromCoverage": true,
     "liveAnnouncementPolicy": {
       "chromeEvidence": "tests/infra/design-tokens-components-tc27-28.test.mjs: production level-view error 503 + retry success; real screen reader (NVDA/VoiceOver/TalkBack) NOT_RUN.",
       "productionExample": "apps/web/src/features/game/level-view.mjs tách .cn-game-status (trực quan, không role/aria-live) khỏi .cn-game-status-live.cn-sr-only[role=\"status\"][aria-live=\"polite\"]; pending 0 mutation, final 1 batch/1 record.",
       "ruleVi": "Trạng thái chờ chỉ hiển thị trực quan (text + aria-busy/disabled) và không ghi vào live region; chỉ trạng thái cuối được ghi đúng một lần vào live region role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"."
     },
-    "reproductionDescriptorCount": 39,
+    "reproductionDescriptorCount": 40,
     "sampleComponentIds": [
       "button",
       "input",
@@ -3273,7 +3306,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 41,
+            "consumerSelectorCount": 42,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
@@ -3527,7 +3560,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 166,
+            "consumerSelectorCount": 167,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk:hover",
@@ -3582,7 +3615,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 162,
+            "consumerSelectorCount": 163,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3726,7 +3759,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 7,
+            "consumerSelectorCount": 8,
             "consumerSelectorsSample": [
               ".cn-app",
               ".cn-app .cn-auth-card",
@@ -5056,7 +5089,7 @@
         "group": "layout-primitive",
         "layer": "primitive",
         "owner": "Design System · nền tảng scale (primitives.css)",
-        "tokenCount": 7,
+        "tokenCount": 12,
         "tokens": [
           {
             "browserCheckCategories": [],
@@ -5140,8 +5173,43 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 4,
+            "consumerSelectorCount": 3,
             "consumerSelectorsSample": [
+              ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet",
+              ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay",
+              ".cn-drawer-overlay"
+            ],
+            "name": "--z-drawer",
+            "valueDark": "50",
+            "valueKind": "number",
+            "valueLight": "50"
+          },
+          {
+            "browserCheckCategories": [],
+            "consumerSelectorCount": 0,
+            "consumerSelectorsSample": [],
+            "name": "--z-dropdown",
+            "valueDark": "30",
+            "valueKind": "number",
+            "valueLight": "30"
+          },
+          {
+            "browserCheckCategories": [],
+            "consumerSelectorCount": 2,
+            "consumerSelectorsSample": [
+              ".cn-overlay",
+              ".cn-overlay.cn-modal-backdrop"
+            ],
+            "name": "--z-modal",
+            "valueDark": "60",
+            "valueKind": "number",
+            "valueLight": "60"
+          },
+          {
+            "browserCheckCategories": [],
+            "consumerSelectorCount": 5,
+            "consumerSelectorsSample": [
+              ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-backdrop",
               ".cn-author-actions",
               ".cn-contest-section .cn-table thead th, .cn-leaderboard-section .cn-table thead th",
               ".cn-game-controls",
@@ -5151,6 +5219,30 @@
             "valueDark": "10",
             "valueKind": "number",
             "valueLight": "10"
+          },
+          {
+            "browserCheckCategories": [],
+            "consumerSelectorCount": 3,
+            "consumerSelectorsSample": [
+              ".cn-route-progress",
+              ".cn-toasts",
+              ".cn-tooltip"
+            ],
+            "name": "--z-toast",
+            "valueDark": "70",
+            "valueKind": "number",
+            "valueLight": "70"
+          },
+          {
+            "browserCheckCategories": [],
+            "consumerSelectorCount": 1,
+            "consumerSelectorsSample": [
+              ".cn-tour-card"
+            ],
+            "name": "--z-tour",
+            "valueDark": "80",
+            "valueKind": "number",
+            "valueLight": "80"
           }
         ]
       },
@@ -5400,7 +5492,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 58,
+            "consumerSelectorCount": 59,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions .cn-palette-btn",
@@ -5506,7 +5598,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 324,
+            "consumerSelectorCount": 325,
             "consumerSelectorsSample": [
               ".cn-ac-cell",
               ".cn-actions",
@@ -5521,7 +5613,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 239,
+            "consumerSelectorCount": 240,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -5536,7 +5628,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 167,
+            "consumerSelectorCount": 168,
             "consumerSelectorsSample": [
               ".cn-antd-sidebar-stack",
               ".cn-antd-strip-inner",
@@ -6188,7 +6280,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 163,
+            "consumerSelectorCount": 164,
             "consumerSelectorsSample": [
               ".cn-actions .cn-palette-btn",
               ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
@@ -6284,7 +6376,7 @@
             "group": "heatmap-ramp"
           },
           {
-            "count": 7,
+            "count": 12,
             "group": "layout-primitive"
           },
           {
@@ -6306,7 +6398,7 @@
         ],
         "layer": "primitive",
         "owner": "Design System · nền tảng scale (primitives.css)",
-        "tokenCount": 55,
+        "tokenCount": 60,
         "tokens": [
           "--app-max",
           "--cursor-row",
@@ -6362,7 +6454,12 @@
           "--w-750",
           "--w-800",
           "--w-850",
-          "--z-sticky"
+          "--z-drawer",
+          "--z-dropdown",
+          "--z-modal",
+          "--z-sticky",
+          "--z-toast",
+          "--z-tour"
         ]
       },
       {
@@ -7620,7 +7717,7 @@
         "verifiedAgainstCss": true
       }
     ],
-    "tokenCount": 203,
+    "tokenCount": 208,
     "tokens": [
       {
         "consumers": {
@@ -12492,7 +12589,7 @@
             "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 41,
+          "selectorCount": 42,
           "selectors": [
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
@@ -13063,7 +13160,7 @@
             "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 166,
+          "selectorCount": 167,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk:hover",
@@ -13658,7 +13755,7 @@
             "apps/web/src/styles/design-system/responsive/layout.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 58,
+          "selectorCount": 59,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions .cn-palette-btn",
@@ -13896,12 +13993,13 @@
           ],
           "files": [
             "apps/web/src/styles/design-system/components/auth.css",
+            "apps/web/src/styles/design-system/components/overlays.css",
             "apps/web/src/styles/design-system/components/workspace.css",
             "apps/web/src/styles/design-system/features/leaderboard.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 7,
+          "selectorCount": 8,
           "selectors": [
             ".cn-app",
             ".cn-app .cn-auth-card",
@@ -13909,7 +14007,8 @@
             ".cn-app[data-theme='dark'], html[data-theme='dark'] .cn-app",
             ".cn-author-actions",
             ".cn-card",
-            ".cn-leaderboard-section .cn-podium-card.is-rank-1"
+            ".cn-leaderboard-section .cn-podium-card.is-rank-1",
+            ".cn-tooltip"
           ]
         },
         "group": "elevation-shadow",
@@ -14269,7 +14368,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 324,
+          "selectorCount": 325,
           "selectors": [
             ".cn-ac-cell",
             ".cn-actions",
@@ -14346,7 +14445,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 239,
+          "selectorCount": 240,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -14423,7 +14522,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 167,
+          "selectorCount": 168,
           "selectors": [
             ".cn-antd-sidebar-stack",
             ".cn-antd-strip-inner",
@@ -15226,7 +15325,7 @@
             "apps/web/src/styles/features/spring-local.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 162,
+          "selectorCount": 163,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -15764,7 +15863,7 @@
             "apps/web/src/styles/design-system/features/system-design/workbench.css",
             "apps/web/src/styles/design-system/responsive/layout.css"
           ],
-          "selectorCount": 163,
+          "selectorCount": 164,
           "selectors": [
             ".cn-actions .cn-palette-btn",
             ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
@@ -16707,13 +16806,107 @@
             "z-index"
           ],
           "files": [
+            "apps/web/src/styles/design-system/components/overlays.css",
+            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+          ],
+          "selectorCount": 3,
+          "selectors": [
+            ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet",
+            ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay",
+            ".cn-drawer-overlay"
+          ]
+        },
+        "group": "layout-primitive",
+        "layer": "primitive",
+        "name": "--z-drawer",
+        "owner": "Design System · nền tảng scale (primitives.css)",
+        "rawDark": "50",
+        "rawLight": "50",
+        "resolvedDark": "50",
+        "resolvedLight": "50",
+        "scopes": [
+          ":root"
+        ],
+        "sourceFiles": [
+          "apps/web/src/styles/design-system/tokens/primitives.css"
+        ],
+        "tokenDependencies": [],
+        "usedByTokenCount": 0,
+        "valueKind": "number"
+      },
+      {
+        "consumers": {
+          "cssProperties": [],
+          "files": [],
+          "selectorCount": 0,
+          "selectors": []
+        },
+        "group": "layout-primitive",
+        "layer": "primitive",
+        "name": "--z-dropdown",
+        "owner": "Design System · nền tảng scale (primitives.css)",
+        "rawDark": "30",
+        "rawLight": "30",
+        "resolvedDark": "30",
+        "resolvedLight": "30",
+        "scopes": [
+          ":root"
+        ],
+        "sourceFiles": [
+          "apps/web/src/styles/design-system/tokens/primitives.css"
+        ],
+        "tokenDependencies": [],
+        "usedByTokenCount": 0,
+        "valueKind": "number"
+      },
+      {
+        "consumers": {
+          "cssProperties": [
+            "z-index"
+          ],
+          "files": [
+            "apps/web/src/styles/design-system/components/overlays.css",
+            "apps/web/src/styles/design-system/features/contests.css"
+          ],
+          "selectorCount": 2,
+          "selectors": [
+            ".cn-overlay",
+            ".cn-overlay.cn-modal-backdrop"
+          ]
+        },
+        "group": "layout-primitive",
+        "layer": "primitive",
+        "name": "--z-modal",
+        "owner": "Design System · nền tảng scale (primitives.css)",
+        "rawDark": "60",
+        "rawLight": "60",
+        "resolvedDark": "60",
+        "resolvedLight": "60",
+        "scopes": [
+          ":root"
+        ],
+        "sourceFiles": [
+          "apps/web/src/styles/design-system/tokens/primitives.css"
+        ],
+        "tokenDependencies": [],
+        "usedByTokenCount": 0,
+        "valueKind": "number"
+      },
+      {
+        "consumers": {
+          "cssProperties": [
+            "z-index"
+          ],
+          "files": [
             "apps/web/src/styles/design-system/components/shell.css",
             "apps/web/src/styles/design-system/components/workspace.css",
             "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css"
+            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
+            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
           ],
-          "selectorCount": 4,
+          "selectorCount": 5,
           "selectors": [
+            ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-backdrop",
             ".cn-author-actions",
             ".cn-contest-section .cn-table thead th, .cn-leaderboard-section .cn-table thead th",
             ".cn-game-controls",
@@ -16728,6 +16921,72 @@
         "rawLight": "10",
         "resolvedDark": "10",
         "resolvedLight": "10",
+        "scopes": [
+          ":root"
+        ],
+        "sourceFiles": [
+          "apps/web/src/styles/design-system/tokens/primitives.css"
+        ],
+        "tokenDependencies": [],
+        "usedByTokenCount": 0,
+        "valueKind": "number"
+      },
+      {
+        "consumers": {
+          "cssProperties": [
+            "z-index"
+          ],
+          "files": [
+            "apps/web/src/styles/design-system/components/feedback.css",
+            "apps/web/src/styles/design-system/components/overlays.css",
+            "apps/web/src/styles/design-system/components/shell.css"
+          ],
+          "selectorCount": 3,
+          "selectors": [
+            ".cn-route-progress",
+            ".cn-toasts",
+            ".cn-tooltip"
+          ]
+        },
+        "group": "layout-primitive",
+        "layer": "primitive",
+        "name": "--z-toast",
+        "owner": "Design System · nền tảng scale (primitives.css)",
+        "rawDark": "70",
+        "rawLight": "70",
+        "resolvedDark": "70",
+        "resolvedLight": "70",
+        "scopes": [
+          ":root"
+        ],
+        "sourceFiles": [
+          "apps/web/src/styles/design-system/tokens/primitives.css"
+        ],
+        "tokenDependencies": [],
+        "usedByTokenCount": 0,
+        "valueKind": "number"
+      },
+      {
+        "consumers": {
+          "cssProperties": [
+            "z-index"
+          ],
+          "files": [
+            "apps/web/src/styles/design-system/components/onboarding.css"
+          ],
+          "selectorCount": 1,
+          "selectors": [
+            ".cn-tour-card"
+          ]
+        },
+        "group": "layout-primitive",
+        "layer": "primitive",
+        "name": "--z-tour",
+        "owner": "Design System · nền tảng scale (primitives.css)",
+        "rawDark": "80",
+        "rawLight": "80",
+        "resolvedDark": "80",
+        "resolvedLight": "80",
         "scopes": [
           ":root"
         ],

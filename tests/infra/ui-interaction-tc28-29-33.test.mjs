@@ -547,12 +547,12 @@ test('Phase 28 supplemental: component catalog, 12 states, 6 mouse/keyboard/touc
             return {
                 sectionCount: sections.length,
                 sections,
-                tooltipGap: Boolean(document.querySelector('[data-gap="tooltip-component-absent"]')),
-                tooltipGapText: document.querySelector('[data-gap="tooltip-component-absent"] .cn-ds-note')?.textContent,
+                tooltipSlot: Boolean(document.querySelector('[data-component="tooltip"] .cn-ds-tooltip')),
+                tooltipNote: document.querySelector('[data-component="tooltip"] .cn-ds-note')?.textContent,
             };
         });
         assert.equal(catalog.sectionCount, 12, 'gallery renders 12 component sections');
-        assert.equal(catalog.tooltipGap, true, 'tooltip-component-absent gap is explicitly marked');
+        assert.equal(catalog.tooltipSlot, true, 'tooltip component slot is rendered');
 
         const samples = [];
 
@@ -687,7 +687,7 @@ test('Phase 28 supplemental: component catalog, 12 states, 6 mouse/keyboard/touc
         const nonApplicableStates = [
             { component: 'Verdict badge (static)', states: ['hover', 'active', 'disabled', 'selected'], reason: 'Read-only status label with no action; adding disabled/selected would falsely imply interactivity. Interactive state belongs to row/card, not badge.' },
             { component: 'Table container', states: ['disabled'], reason: 'Tables do not have a native disabled state; read-only/empty/loading are expressed by row content, skeleton or aria-busy.' },
-            { component: 'Tooltip (native title fallback)', states: ['selected', 'disabled', 'error'], reason: 'Tooltip is a transient description popup, not a value-bearing control; hover/focus visibility is the applicable axis. Dedicated component remains an explicit gap (tooltip-component-absent).' },
+            { component: 'Tooltip (.cn-tooltip)', states: ['selected', 'disabled', 'error'], reason: 'Tooltip is a transient description popup, not a value-bearing control; hover/focus visibility is the applicable axis.' },
             { component: 'Skeleton placeholder', states: ['hover', 'focus', 'error', 'selected'], reason: 'Skeleton is non-interactive loading placeholder (aria-hidden/busy surface), not an actionable control.' },
         ];
         writeReport('phase28-samples', {
@@ -704,14 +704,14 @@ test('Phase 28 supplemental: component catalog, 12 states, 6 mouse/keyboard/touc
                     Toast: 'toast section (#cn-toasts role=status aria-live=polite, error item role=alert)',
                     EmptyState: 'table/skeleton empty slots using dom.mjs empty()',
                     VerdictBadge: 'verdict section (dom.mjs verdictBadge with AC/WA/CE/... text codes)',
-                    Tooltip: 'tooltip section explicitly marked data-gap="tooltip-component-absent"',
+                    Tooltip: 'tooltip section rendering .cn-ds-tooltip with overlay.mjs .cn-tooltip',
                 },
             },
             samples,
             nonApplicableStates,
             labelLength,
             catalogPage1Calls,
-            tooltipGap: catalog.tooltipGapText,
+            tooltipNote: catalog.tooltipNote,
             result: 'PASS',
         });
     } finally {

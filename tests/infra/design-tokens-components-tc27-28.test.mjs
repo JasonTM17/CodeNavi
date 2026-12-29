@@ -282,7 +282,7 @@ test('P28 pure component contract table records real props/events/pending/error/
     assert.equal(cc.componentTypeCount, 12);
     assert.deepEqual(cc.components.map((c) => c.id), cc.sampleComponentIds);
     assert.equal(cc.declaredStateCount, cc.components.reduce((sum, c) => sum + c.states.length, 0));
-    assert.equal(cc.declaredStateCount, 39);
+    assert.equal(cc.declaredStateCount, 40);
     assert.deepEqual(cc.unusedReproductionDescriptorKeys, []);
 
     for (const c of cc.components) {
@@ -591,6 +591,7 @@ test('Chromium: computed light/dark token values, computed contrast pairs, real 
  * and wires explicit harness handlers only where gallery slots are static. */
 async function mountContractCaseInBrowser({ component, state }) {
     const D = await import('/src/core/ui/dom.mjs');
+    const O = await import('/src/core/ui/overlay.mjs');
     let host = document.getElementById('contract-host');
     if (!host) {
         host = document.createElement('div');
@@ -808,8 +809,12 @@ async function mountContractCaseInBrowser({ component, state }) {
             target = badge;
         }
     } else if (component === 'tooltip') {
-        const tip = D.el('span', { class: 'cn-ds-tooltip', title: 'Tooltip gốc của trình duyệt', 'data-gap': 'tooltip-component-absent', text: 'Giữ chuột để xem title' });
+        if (state === 'focus') {
+            caseRoot.append(D.el('button', { type: 'button', id: 'contract-sentinel', class: 'cn-button', text: 'Trước' }));
+        }
+        const tip = D.el('button', { type: 'button', class: 'cn-button cn-ds-tooltip', text: 'Giữ chuột hoặc Tab để xem tooltip' });
         caseRoot.append(tip);
+        O.tooltip(tip, { text: 'Tooltip của CodeNavi' });
         target = tip;
     } else {
         throw new Error(`Unhandled contract mount ${component}:${state}`);

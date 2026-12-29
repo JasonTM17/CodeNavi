@@ -133,13 +133,13 @@ try {
         ).size,
         tableWrap: !!document.querySelector('.cn-table-wrap .cn-table'),
         dialogSlot: !!document.querySelector('[data-component="dialog"] .cn-button.primary'),
-        tooltipGap: !!document.querySelector('[data-gap="tooltip-component-absent"]'),
+        tooltipSlot: !!document.querySelector('[data-component="tooltip"] .cn-ds-tooltip'),
     }));
     assert.equal(counts.sections, 12, 'twelve component sections');
     assert.equal(counts.legendStates, 12, 'twelve state chips');
     assert.equal(counts.legendComponents, 12, 'twelve component chips');
     assert.equal(counts.states, 12, 'all twelve states have at least one slot');
-    assert.ok(counts.tableWrap && counts.dialogSlot && counts.tooltipGap);
+    assert.ok(counts.tableWrap && counts.dialogSlot && counts.tooltipSlot);
 
     // Real hover state from the shipped CSS.
     const primary = page.locator('[data-component="button"] [data-state="default"] .cn-button.primary').first();
