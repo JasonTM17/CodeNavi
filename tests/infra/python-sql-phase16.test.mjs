@@ -39,8 +39,8 @@ test('Python SQL unit suites normalize contracts, policy, comparator and cleanup
     const unit = liveEvidence.python.unitDiscovery;
     assert.equal(unit.exitCode, 0);
     assert.equal(unit.ok, true);
-    assert.equal(unit.ran, 121);
-    assert.equal(unit.passed, 113);
+    assert.equal(unit.ran, 126);
+    assert.equal(unit.passed, 118);
     assert.equal(unit.skipped, 8);
     assert.equal(unit.failed, 0);
     assert.equal(unit.errors, 0);
@@ -52,10 +52,11 @@ test('Python SQL unit suites normalize contracts, policy, comparator and cleanup
     }
     const byModule = new Map(unit.suites.map((suite) => [suite.module, suite]));
     assert.equal(byModule.get('test_comparator').passed, 35);
-    assert.equal(byModule.get('test_policy').passed, 19);
+    assert.equal(byModule.get('test_policy').passed, 20);
     assert.equal(byModule.get('test_contract_transport').passed, 20);
+    assert.equal(byModule.get('test_execution_order').passed, 8);
     assert.equal(byModule.get('test_phase49_cleanup_edges').passed, 2);
-    assert.equal(byModule.get('test_slots').passed, 5);
+    assert.equal(byModule.get('test_slots').passed, 7);
     assert.equal(byModule.get('test_spring_bridge').passed, 4);
     assert.equal(byModule.get('test_sql_defect_regressions').passed, 8);
     assert.equal(byModule.get('test_sql_defect_regressions').skipped, 3);

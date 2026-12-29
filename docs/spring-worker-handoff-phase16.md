@@ -75,6 +75,23 @@ Chỉ dùng trên máy thử với PostgreSQL 17 riêng, khóa phiên tổng h�
 
 ### Kiểm tra tải và phục hồi qua HTTP
 
+#### Tùy chọn tăng tốc và chống chấm trùng trên local
+
+Chỉ đặt biến trong tiến trình Python của worker thử. Hai tính năng độc lập và mặc định tắt.
+
+- `CODENAVI_SQL_LOOKAHEAD=1` cho phép khởi động trước tối đa một container sạch tiếp theo cho mỗi bài. Worker HTTP phải nghe trên `127.0.0.1` và có tối đa bốn slot nhận bài. Hai slot có thể dùng tới bốn container cùng lúc, mỗi container bị giới hạn 512 MiB theo cấu hình mặc định. Cần dành thêm tài nguyên cho Docker, Spring và các dịch vụ khác. Nếu RAM thấp hoặc CPU bị tranh chấp, bỏ biến này. Từng bộ dữ liệu vẫn có DB riêng, nạp và chạy SQL tuần tự. Thời gian chờ kết nối khi đo là phần chờ còn lại sau khi khởi động chồng lấp.
+- Để bật Redis cho worker Python 3.12 local, cài extra `redis` của `workers/sql` hoặc dùng `uv pip install --python workers/sql/.venv/Scripts/python.exe redis==5.2.1` trên Windows. Dùng Redis 7 chuyên biệt, chỉ mở cổng loopback, có mật khẩu, giới hạn bộ nhớ và ưu tiên `noeviction`. Đặt `CODENAVI_SQL_REDIS_PORT` và `CODENAVI_SQL_REDIS_PASSWORD` giống nhau cho các worker. Không đưa mật khẩu vào đối số lệnh, mã nguồn hoặc báo cáo. Bản image worker mặc định không cài extra này.
+- Redis chỉ giữ khóa tạm `cn:sql:active:v1:<digest>` với giá trị chủ sở hữu ngẫu nhiên. Thời hạn bằng ngân sách bài cộng 60 giây. Worker khác gặp cùng identity đang chạy trả HTTP 409. Lần thử có lease mới dùng khóa khác. Lua chỉ xóa khóa nếu chủ sở hữu còn đúng. Không lưu mã SQL, dữ liệu chấm, đáp án hay verdict vào Redis.
+- Nếu Redis không kết nối được, worker vẫn chống trùng trong tiến trình và ghi cảnh báo. Có thể chấm thừa giữa các tiến trình trong khoảng đó. Spring kiểm lease và ghi kết quả cuối vào PostgreSQL. Redis không chuyển tiếp lệnh hủy sang máy khác, nên gửi hủy tới đúng worker. Khi quay lui, bỏ hai biến Redis và khởi động lại worker sau khi các bài đang chạy hoàn tất. Không xóa hàng loạt khóa.
+
+#### Đo và xác minh
+
+Để phân tích tốc độ SQL, đặt `CODENAVI_SQL_PROFILE=1` riêng trong tiến trình Python cục bộ trước khi mở WorkerServer. Tắt sau khi đo. Chỉ bài AC xuất một dòng JSON tổng hợp trên stderr. Không có câu SQL, dữ liệu ẩn, khóa hay thông tin kết nối. Không dùng số dòng log để suy ra tỷ lệ đạt, phải kiểm thêm lịch sử, lỗi và mã thoát.
+
+Các trường `ms` đo bằng đồng hồ hiệu năng, tính tổng trên toàn bộ dataset của một bài. `preflight` kiểm tra host và image, `container` chuẩn bị thư mục, tạo và mở container, `ready` chờ kết nối quản trị thành công. `seed` tính lệnh tạo schema và nạp dữ liệu, `setup` là phần chuẩn bị còn lại gồm phân quyền. `query` gồm kết nối thí sinh, chạy và đọc kết quả. `cleanup` gồm xóa, xác nhận container không còn và dọn thư mục. `parse` đo kiểm tra chính sách, `compare` đo so sánh và `total` đo toàn bộ executor sau khi giải mã job. Thời gian qua Spring còn gồm xếp hàng và đọc lại qua HTTP.
+
+Mỗi dataset vẫn dùng một container mới. PostgreSQL bỏ đồng bộ cuối initdb riêng trên tmpfs dùng một lần. Không áp dụng tùy chọn này cho CSDL Spring. MySQL dùng UTC số và không nạp bảng múi giờ có tên. Nếu bổ sung hàm chuyển múi giờ vào chính sách SQL, phải xem lại tùy chọn này.
+
 Dùng bản sao tạm ngoài workspace, Spring loopback và CSDL thử mới theo bước 1–4. Cấp `CN_LOCAL_GO_RUNNER` là đường dẫn tuyệt đối tới binary Go. Dùng hai slot SQL có cả hai image đã ghim, không chạy worker khác trên hàng đợi này. Bài thử tạo tài khoản tạm và dùng lời giải tham chiếu, kể cả Python cho Algorithm. Không cần mở Chrome.
 
 - `node infra/scripts/local/spring-web-proof.mjs --runtime-load` chạy lần lượt ba bước dưới đây. Chỉ kết luận đạt khi lệnh trả mã 0 và đủ mẫu.
@@ -82,7 +99,9 @@ Dùng bản sao tạm ngoài workspace, Spring loopback và CSDL thử mới the
 - Thêm `--load-only` để thử hai đợt Submit, mỗi đợt sáu cấu hình của bốn môn. Đợt đầu đợi đủ sáu bài vào hàng trước khi mở Go. Cả hai đợt đều đợi đủ sáu lease riêng trước khi cho chấm.
 - Thêm `--series-only` để chỉ đo 30 lần dừng Go trên mỗi cấu hình, chạy các cấu hình song song. Có thể lặp `--key=stdin_stdout:python` và `--key=design_pattern:javascript` để khoanh vùng. Chạy lại trên hàng đợi mới nếu lần trước còn bài dang dở.
 
-Lease thử 5 giây. Từ lúc yêu cầu dừng, đo riêng thời điểm nhận lại bài, GET thấy AC và GET lại cùng kết quả. Lấy mẫu thứ 29 trong 30 giá trị tăng dần của từng cột. Không ghép các đợt dở dang. Đây là thời gian API, chưa tính hiển thị IDE.
+Trước khi đăng ký tài khoản, bộ thử kiểm đủ sáu cặp môn và runtime, kể cả khi chỉ đo một cặp. Chỉ dùng một tùy chọn chọn bước mỗi lần. Khóa lặp, khóa lạ hoặc cờ sai sẽ dừng lệnh. Chạy `node --test tests/infra/spring-runtime-load.test.mjs` để kiểm các trường hợp này.
+
+Lease thử 5 giây. Từ lúc yêu cầu dừng, đo riêng thời điểm nhận lại bài, GET thấy AC và GET lại cùng kết quả. Lấy mẫu thứ 29 trong 30 giá trị tăng dần của từng cột. Nếu Docker dừng hoặc lịch sử không đọc được, giữ log lỗi và chạy lại đủ chuỗi trên CSDL thử mới. Không ghép các đợt dở dang. Đây là thời gian API, chưa tính hiển thị IDE.
 
 Sau khi dựng lại image sandbox, Compose kiểm tra bằng `/sandbox/healthcheck.mjs`. Nếu `/version` trả 200 nhưng lệnh nhỏ qua `/run` lỗi, ngừng cấp bài cho máy đó, kiểm tra cgroup và dựng lại máy chấm thử riêng. Healthcheck chỉ báo trạng thái, không tự khởi động lại máy.
 

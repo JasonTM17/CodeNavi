@@ -29,7 +29,11 @@ async function learner(spring) {
     }, 201);
     token = session.token;
     assert.ok(token);
-    const read = id => request('/submissions/' + id);
+    const read = async id => {
+        const row = await request('/submissions/' + id);
+        assert.equal(row.recordId, id, 'Spring returned another submission');
+        return row;
+    };
     return {
         read,
         async submit({ problemId, mode, runtimeId, reference }) {
@@ -71,7 +75,7 @@ async function learner(spring) {
     };
 }
 
-async function concurrent(lanes, startWorker) {
+async function concurrent(lanes, startWorker, waves = 2) {
     // No worker can consume the first wave until every admission has returned.
     const start = performance.now();
     const ids = await Promise.all(lanes.map(({ user, fixture }) => user.submit(fixture)));
@@ -80,7 +84,7 @@ async function concurrent(lanes, startWorker) {
     assert.ok(queued.every(row => row.lifecycle !== 'finished'));
     const admittedMs = Math.round(performance.now() - start);
     await withLoadWorkers(lanes, startWorker, async release => {
-        for (let wave = 1; wave <= 2; wave++) {
+        for (let wave = 1; wave <= waves; wave++) {
             const begin = wave === 1 ? start : performance.now();
             const batch = wave === 1 ? ids : await Promise.all(lanes.map(l => l.user.submit(l.fixture)));
             await release(batch);
@@ -108,11 +112,39 @@ async function recover({ user, fixture, name }, spring, startWorker) {
     }, 30);
 }
 
-export async function runRuntimeLoad({ spring, startWorker }) {
-    const selectors = ['--ack-only', '--load-only', '--series-only'].filter(flag => process.argv.includes(flag));
+export function selectRuntimeLoad(fixtures, args) {
+    assert.deepEqual(fixtures.map(key).sort(), requiredKeys, 'Expected all six distinct local capabilities');
+    const stages = ['--ack-only', '--load-only', '--series-only'];
+    const selectors = args.filter(flag => stages.includes(flag));
     assert.ok(selectors.length <= 1, 'Select only one runtime-load stage');
-    const targets = new Set(process.argv.filter(arg => arg.startsWith('--key=')).map(arg => arg.slice(6)));
-    assert.ok(!targets.size || selectors.includes('--series-only'), 'Use --key with --series-only');
+    const [stage] = selectors;
+    let waves;
+    const targets = new Set();
+    for (const arg of args) {
+        if (arg === '--runtime-load' || arg === stage) continue;
+        if (arg.startsWith('--waves=')) {
+            assert.ok(stage === '--load-only' && waves === undefined && /^--waves=([1-9]|[1-9][0-9]|100)$/.test(arg),
+                'Use one --waves=1..100 with --load-only');
+            waves = Number(arg.slice(8));
+            continue;
+        }
+        assert.ok(arg.startsWith('--key='), 'Unknown runtime-load option');
+        assert.equal(stage, '--series-only', 'Use --key with --series-only');
+        const target = arg.slice(6);
+        assert.ok(requiredKeys.includes(target), 'Unknown runtime key');
+        assert.ok(!targets.has(target), 'Duplicate runtime key');
+        targets.add(target);
+    }
+    return {
+        ack: !stage || stage === '--ack-only',
+        load: !stage || stage === '--load-only',
+        ...(waves === undefined ? {} : { waves }),
+        series: !stage || stage === '--series-only',
+        active: stage === '--ack-only' ? [] : fixtures.filter(f => !targets.size || targets.has(key(f))),
+    };
+}
+
+export async function runRuntimeLoad({ spring, startWorker }) {
     const origin = new URL(spring);
     assert.ok(origin.protocol === 'http:' && origin.hostname === '127.0.0.1' && origin.port && !origin.username && !origin.password);
     const fixtures = await readPracticeFixtures(undefined, true);
@@ -121,11 +153,8 @@ export async function runRuntimeLoad({ spring, startWorker }) {
     const reference = data.referenceSolutions.python;
     assert.ok(reference);
     fixtures.push({ problemId, mode, runtimeId: 'python', reference });
-    assert.deepEqual(fixtures.map(key).sort(), requiredKeys, 'Expected all six distinct local capabilities');
-    if (targets.size) {
-        assert.equal(fixtures.filter(f => targets.has(key(f))).length, targets.size, 'Unknown runtime key');
-    }
-    const lanes = await Promise.all(fixtures.map(async fixture => ({
+    const plan = selectRuntimeLoad(fixtures, process.argv.slice(2));
+    const lanes = await Promise.all(plan.active.map(async fixture => ({
         user: await learner(spring), fixture, name: key(fixture).replace(':', '-'),
     })));
     const failures = [];
@@ -135,7 +164,7 @@ export async function runRuntimeLoad({ spring, startWorker }) {
             console.error('FAIL', name, error.name, error.message.split('\n')[0].slice(0, 120));
         }
     };
-    if (!selectors.length || selectors.includes('--ack-only')) {
+    if (plan.ack) {
         await stage('ack', async () => {
             const { proveLostAck } = await import('./spring-result-ack.mjs');
             const fixture = fixtures.find(f => f.mode === 'system_design');
@@ -145,10 +174,9 @@ export async function runRuntimeLoad({ spring, startWorker }) {
             console.log(JSON.stringify({ ack, history: 1 }));
         });
     }
-    if (!selectors.length || selectors.includes('--load-only')) await stage('concurrent', () => concurrent(lanes, startWorker));
-    if (!process.argv.includes('--ack-only') && !process.argv.includes('--load-only')) {
-        const selected = lanes.filter(lane => !targets.size || targets.has(key(lane.fixture)));
-        await Promise.all(selected.map(lane => stage(key(lane.fixture), () => recover(lane, spring, startWorker))));
+    if (plan.load) await stage('concurrent', () => concurrent(lanes, startWorker, plan.waves));
+    if (plan.series) {
+        await Promise.all(lanes.map(lane => stage(key(lane.fixture), () => recover(lane, spring, startWorker))));
     }
     for (const { user, fixture } of lanes) {
         await stage('history-' + key(fixture), async () => {

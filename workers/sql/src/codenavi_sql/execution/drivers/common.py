@@ -21,11 +21,14 @@ def final_socket_ready(slot: Slot, socket_name: str) -> bool:
 
 
 def wait_ready(connect: Callable[[], T], slot: Slot, deadline: float, cancel: threading.Event) -> T:
+    start = time.perf_counter()
     while time.monotonic() < deadline:
         if cancel.is_set():
             raise JudgeError("CANCELED")
         try:
-            return connect()
+            connection = connect()
+            slot.ready_ms = (time.perf_counter() - start) * 1000
+            return connection
         except Exception:
             if cancel.wait(0.1):
                 raise JudgeError("CANCELED") from None

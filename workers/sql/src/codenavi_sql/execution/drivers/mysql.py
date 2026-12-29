@@ -45,10 +45,12 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                 with author.cursor() as cursor:
                     cursor.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                     cursor.execute("SET SESSION innodb_lock_wait_timeout = 1")
+                    seed_start = time.perf_counter()
                     for statement in dataset["schema"] + dataset["seed"]:
                         if cancel.is_set():
                             raise JudgeError("CANCELED")
                         cursor.execute(statement)
+                    slot.seed_ms = (time.perf_counter() - seed_start) * 1000
             with admin.cursor() as cursor:
                 cursor.execute(f"GRANT SELECT ON codenavi.* TO 'codenavi_candidate'@'{user_host}'")
             return {"dialect": "mysql", "serverVersion": server_version, "driverVersion": version("PyMySQL")}

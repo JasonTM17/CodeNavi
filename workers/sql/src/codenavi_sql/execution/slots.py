@@ -5,6 +5,7 @@ receives its socket. SQL always goes through database drivers, never this CLI.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import json
 import os
@@ -63,13 +64,16 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
     if not PINNED_IMAGE.fullmatch(image):
         return {"available": False, "reasonCode": "ENGINE_DIGEST_REQUIRED"}
     try:
-        info = json.loads(_docker(config, ["info", "--format", "{{json .}}"], timeout=5).stdout)
+        # Independent read-only probes. Always recheck both before each slot.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            inspection = pool.submit(_docker, config, ["image", "inspect", image], timeout=5)
+            info = json.loads(_docker(config, ["info", "--format", "{{json .}}"], timeout=5).stdout)
         if info.get("OSType") != "linux" or not info.get("MemoryLimit") or not info.get("PidsLimit") or not (info.get("CPUCfsQuota") or info.get("CpuCfsQuota")):
             raise ConfigurationError("LINUX_RESOURCE_ISOLATION_REQUIRED")
         sec_opts = [str(o).lower() for o in info.get("SecurityOptions", [])]
         if not any("seccomp" in option and "unconfined" not in option for option in sec_opts):
             raise ConfigurationError("SECCOMP_REQUIRED")
-        image_info = json.loads(_docker(config, ["image", "inspect", image], timeout=5).stdout)[0]
+        image_info = json.loads(inspection.result().stdout)[0]
         digest = image.split("@", 1)[1]
         if not any(ref.endswith("@"+digest) for ref in image_info.get("RepoDigests", [])):
             raise ConfigurationError("ENGINE_DIGEST_MISMATCH")
@@ -81,7 +85,10 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
 def _base_create_args(config: SlotConfig, dialect: str, slot_id: str, socket_mount: str, initdb_mount: str) -> list[str]:
     win_tcp = os.name == "nt"
     container_port = 5432 if dialect == "postgresql" else 3306
-    return ["create", "--name", "codenavi-sql-"+slot_id,
+    # The manifest already tracks the unique name if detached startup fails
+    # before Docker returns the id. Keep the socket path on Linux unchanged.
+    return [*(["run", "--detach"] if win_tcp else ["create"]), "--pull=never",
+            "--name", "codenavi-sql-"+slot_id,
             "--label", MANAGED_LABEL+"=sql-slot", "--label", "io.codenavi.slot="+slot_id,
             *(["--publish", f"127.0.0.1::{container_port}"] if win_tcp else ["--network", "none"]),
             "--read-only", "--cap-drop", "ALL",
@@ -107,9 +114,12 @@ class Slot:
         self.tcp_port: int | None = None
         self.attempt_id = attempt_id
         self.runtime: dict = {}
+        self.preflight_ms = self.ready_ms = self.seed_ms = 0.0
 
     def __enter__(self) -> "Slot":
+        start = time.perf_counter()
         capability = preflight(self.config, self.dialect)
+        self.preflight_ms = (time.perf_counter() - start) * 1000
         if not capability["available"]:
             raise ConfigurationError(capability["reasonCode"])
         self.runtime = capability
@@ -130,13 +140,17 @@ class Slot:
         common = _base_create_args(self.config, self.dialect, self.id, self._socket_mount(), self._initdb_mount())
         env: dict = {}
         if self.dialect == "postgresql":
-            env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256", "PGDATA": "/var/lib/postgresql/data"}
+            # Only initdb on the single-use tmpfs can skip the final sync.
+            env = {"POSTGRES_PASSWORD": self.password, "POSTGRES_USER": "codenavi_bootstrap", "POSTGRES_DB": "codenavi", "POSTGRES_INITDB_ARGS": "--auth-local=scram-sha-256 --auth-host=scram-sha-256 --no-sync", "PGDATA": "/var/lib/postgresql/data"}
             common += ["--tmpfs", f"/var/lib/postgresql/data:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0700",
                        "--tmpfs", "/var/run/postgresql:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
             listen_args = ["-c", "listen_addresses=*", "-c", "port=5432"] if win_tcp else ["-c", "unix_socket_directories=/run/codenavi,/var/run/postgresql", "-c", "listen_addresses="]
             command = ["postgres", *listen_args, "-c", "max_parallel_workers_per_gather=0", "-c", "shared_buffers=64MB", "-c", "work_mem=4MB", "-c", "temp_file_limit=65536", "-c", "max_connections=12", "-c", "log_statement=none", "-c", "log_min_error_statement=panic", "-c", "log_min_messages=panic", "-c", "log_connections=off", "-c", "log_disconnections=off"]
         else:
-            env = {"MYSQL_ROOT_PASSWORD": self.password, "MYSQL_DATABASE": "codenavi"}
+            # The query policy excludes named zones. Both server and learner
+            # sessions use the numeric UTC offset, independent of timezone tables.
+            env = {"MYSQL_ROOT_PASSWORD": self.password, "MYSQL_DATABASE": "codenavi",
+                   "MYSQL_INITDB_SKIP_TZINFO": "1"}
             common += ["--tmpfs", f"/var/lib/mysql:rw,noexec,nosuid,size={self.config.disk_bytes},uid=999,gid=999,mode=0750",
                        "--tmpfs", "/var/run/mysqld:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=0755"]
             net_args = ["--port=3306", "--bind-address=0.0.0.0"] if win_tcp else ["--skip-networking", "--socket=/run/codenavi/mysql.sock"]
@@ -151,7 +165,8 @@ class Slot:
             self.container_id = cid
             self.manifest.update(containerId=cid, state="starting")
             self._write_manifest()
-            _docker(self.config, ["start", cid])
+            if not win_tcp:
+                _docker(self.config, ["start", cid])
             if win_tcp:
                 port_out = _docker(self.config, ["port", cid, f"{container_port}/tcp"], timeout=5).stdout.strip().splitlines()[0]
                 self.tcp_port = int(port_out.rsplit(":", 1)[-1])
@@ -204,6 +219,19 @@ class Slot:
             "socketMountPresent": socket_mounted,
             "productionIsolationEvidence": network_mode == "none" and transport == "unix-socket" and socket_mounted,
         }
+
+    def usage(self) -> dict | None:
+        """Read counters in the private cgroup before removing this SQL slot."""
+        if not self.container_id:
+            return None
+        try:
+            lines = _docker(self.config, ["exec", self.container_id, "cat",
+                          "/sys/fs/cgroup/memory.peak", "/sys/fs/cgroup/cpu.stat"], timeout=3).stdout.splitlines()
+            counters = dict(line.split() for line in lines[1:])
+            return {"peakBytes": int(lines[0]), "cpuUs": int(counters["usage_usec"]),
+                    "throttledUs": int(counters["throttled_usec"])}
+        except (JudgeError, ValueError, IndexError, KeyError):
+            return None
 
     def terminate(self) -> None:
         if self.container_id:

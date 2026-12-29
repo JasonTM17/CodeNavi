@@ -26,6 +26,10 @@ def fake_subprocess(run):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_mysql_named_timezone_tables_are_outside_query_contract(self):
+        with self.assertRaises(JudgeError):
+            _inspect("SELECT CONVERT_TZ('2020-01-01', 'UTC', 'Asia/Tokyo')", "mysql", [], Limits())
+
     def test_read_queries(self):
         queries = [
             "SELECT id FROM orders WHERE amount > 0",

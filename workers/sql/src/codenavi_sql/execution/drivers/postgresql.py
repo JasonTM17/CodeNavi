@@ -75,10 +75,12 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                 admin.execute(sql.SQL("ALTER ROLE {} SET idle_in_transaction_session_timeout = '3000ms'").format(sql.Identifier(role)))
             with _connect(slot, "codenavi_author", slot.author_password) as author:
                 author.execute("SET search_path = exercise, pg_catalog")
+                seed_start = time.perf_counter()
                 for statement in dataset["schema"] + dataset["seed"]:
                     if cancel.is_set():
                         raise JudgeError("CANCELED")
                     author.execute(statement, prepare=True)
+                slot.seed_ms = (time.perf_counter() - seed_start) * 1000
             admin.execute("GRANT SELECT ON ALL TABLES IN SCHEMA exercise TO codenavi_candidate")
             admin.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA exercise FROM PUBLIC, codenavi_candidate")
             return {"dialect": "postgresql", "serverVersion": version, "driverVersion": psycopg.__version__}
