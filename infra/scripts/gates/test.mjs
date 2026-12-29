@@ -18,10 +18,9 @@ const tests = walk(join(root, 'tests'))
 
 if (!tests.length) throw new Error('No CodeNavi test files found');
 
-// Each file can start its own Chromium, Docker or Go process tree. On Windows
-// concurrent pattern/go/docker suites contend on $env:TEMP\codenavi-pattern-*
-// and independent deadline probes, so run sequentially.
-const concurrency = process.platform === 'win32' ? ['--test-concurrency=1'] : [];
-const result = spawnSync(process.execPath, ['--test', ...concurrency, ...tests], { cwd: root, stdio: 'inherit' });
+// Each file can start its own Chromium, Docker or Go process tree and asserts
+// zero leaked temp dirs globally ($TEMP/codenavi-pattern-*), so run sequentially
+// on every platform to avoid cross-suite contention.
+const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...tests], { cwd: root, stdio: 'inherit' });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
