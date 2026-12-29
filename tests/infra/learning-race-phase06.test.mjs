@@ -255,8 +255,8 @@ test('Phase 06: TC-06 four-subject HTTP race, Chromium current-intent DOM harnes
     assert.equal(dom.aLateNeverNavigatedAwayFromB, true);
 
     const h06 = s.authoringLifecycle06h;
-    assert.equal(h06.lifecycleSupport.totalRouteCatalogEndpoints, 60);
-    assert.equal(h06.lifecycleSupport.authoringRouteCount, 10);
+    assert.equal(h06.lifecycleSupport.totalRouteCatalogEndpoints, 62);
+    assert.equal(h06.lifecycleSupport.authoringRouteCount, 11);
     assert.equal(h06.lifecycleSupport.reviewOrApproveRoutePresent, false);
     assert.equal(h06.lifecycleSupport.reportOrIssueRoutePresent, false);
     assert.equal(h06.lifecycleSupport.expectedVersionBodySupported, false);

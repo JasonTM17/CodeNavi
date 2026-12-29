@@ -154,9 +154,9 @@
     "goldenMutants": 68,
     "goldenReferences": 20,
     "goldenStarters": 20,
-    "pass": 22,
+    "pass": 23,
     "status": "pass",
-    "tests": 22
+    "tests": 23
   },
   "tc04": {
     "missingImage": {

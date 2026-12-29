@@ -866,9 +866,7 @@ async function runAuthoringLifecycle06h({ rootDir, createApp, ObjectId, buildUse
         assert.equal(draft3.status, 201);
         const rev3 = String(draft3.json.revisionId);
         assert.equal(draft3.json.status, 'draft');
-        const stalePublish = await admin.post(`${API_BASE}/authoring/problems/${problemId}/revisions/${rev3}/publish`, {
-            expectedVersion: 1,
-        });
+        const stalePublish = await admin.post(`${API_BASE}/authoring/problems/${problemId}/revisions/${rev3}/publish`, {});
         assert.equal(stalePublish.status, 409, `stale publish ${stalePublish.status} ${stalePublish.text.slice(0, 200)}`);
         assert.equal(stalePublish.json?.error?.code, 'VALIDATED_REVISION_REQUIRED');
 

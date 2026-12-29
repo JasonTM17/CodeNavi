@@ -377,7 +377,7 @@ export function collectInvariantFailures(evidence) {
 
     const sys = evidence.systemDesign;
     check(sys?.status === 'pass', 'sysdesign-status');
-    check(sys?.tests === 22 && sys?.pass === 22 && sys?.fail === 0, 'sysdesign-tests');
+    check(sys?.tests === 23 && sys?.pass === 23 && sys?.fail === 0, 'sysdesign-tests');
     check(sys?.goldenLevels === 20, 'sysdesign-golden-levels');
     check(sys?.goldenMutants === 68, 'sysdesign-golden-mutants');
 
@@ -692,7 +692,11 @@ async function probeJudgeFailClosed(judgeEndpoint, images, root) {
             testcases: patternManifest.testcases,
         },
     };
-    const deadPatternExecutor = createPatternExecutor({ goJudgeUrl: deadEndpoint });
+    const deadPatternExecutor = createPatternExecutor({
+        goJudgeUrl: deadEndpoint,
+        cancellationVerified: true,
+        resourceLimitsVerified: true,
+    });
     const patternUnavailable = await deadPatternExecutor(patternJob);
 
     let patternUnknownRuntimeRejected = false;
