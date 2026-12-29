@@ -631,8 +631,8 @@
     justify-content: flex-start;
 }
 .cn-game-board .cn-sd-node-rep {
-    padding: 0 3px;
-    font-size: 9px;
+    padding: 0 4px;
+    font-size: 11px;
 }
 .cn-game-board .cn-sd-node-row {
     gap: 6px;
@@ -680,7 +680,7 @@
 .cn-game-board .cn-sd-node-meta {
     justify-content: flex-start;
     gap: 4px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.2;
     color: var(--game-muted);
 }
@@ -712,7 +712,7 @@
 .cn-game-board .cn-sd-node-meter-fill.is-crash { fill: var(--game-coral-strong); }
 .cn-game-board .cn-sd-node-load-text {
     color: var(--game-muted);
-    font-size: 8.5px;
+    font-size: 11px;
     line-height: 1.1;
 }
 .cn-game-board .cn-sd-node.selected {
@@ -738,24 +738,24 @@
 }
 .cn-game-board .cn-sd-orphan-pill {
     position: absolute;
-    top: -11px;
+    top: -13px;
     left: 10px;
-    z-index: 4;
+    z-index: var(--z-sticky);
     padding: 1px 6px;
     border: 1px solid var(--game-gold);
     border-radius: 4px;
     background: var(--game-surface);
     color: var(--game-gold);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1.3;
     white-space: nowrap;
 }
 .cn-game-board .cn-sd-crash-pill {
     position: absolute;
-    top: -12px;
+    top: -14px;
     left: 10px;
-    z-index: 4;
+    z-index: var(--z-sticky);
     display: inline-flex;
     align-items: center;
     padding: 1px 7px;
@@ -764,10 +764,10 @@
     background: var(--game-coral-soft);
     color: var(--game-coral-text);
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.5;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
     box-shadow: none;
 }
 .cn-game-board .cn-sd-port {
