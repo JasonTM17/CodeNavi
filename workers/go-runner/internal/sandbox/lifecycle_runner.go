@@ -747,7 +747,10 @@ func (l *LocalSandbox) RunPhase(ctx context.Context, workspace string, approvedA
 	cmd.Stdout = outW
 	cmd.Stderr = errW
 	runErr := cmd.Run()
-	exited := cmd.ProcessState != nil && cmd.ProcessState.Exited()
+	// On POSIX, ProcessState.Exited() is false when a child is terminated by
+	// a signal (e.g. SIGKILL from context cancellation or output-limit kill).
+	// Non-nil ProcessState means Wait() reaped the process and it is no longer running.
+	exited := cmd.ProcessState != nil
 
 	return PhaseRunResult{
 		Stdout:              outW.String(),
