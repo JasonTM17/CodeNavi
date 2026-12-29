@@ -326,7 +326,7 @@
       "InternalCertificationController",
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 77,
+    "kotlinFilesScanned": 94,
     "oidcEndpointMappings": 0,
     "passwordHashingReferences": 23,
     "passwordResetEndpointMappings": 0,
@@ -1381,9 +1381,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 31,
-      "testMethodsTotal": 91,
-      "testSourceFiles": 32
+      "testFilesWithMethods": 37,
+      "testMethodsTotal": 111,
+      "testSourceFiles": 38
     }
   },
   "sessionRotation": {
@@ -1417,7 +1417,7 @@
     "suites": {
       "architecture": {
         "files": 2,
-        "methods": 14,
+        "methods": 16,
         "testFiles": 2
       },
       "contract": {
@@ -1426,19 +1426,19 @@
         "testFiles": 3
       },
       "integration": {
-        "files": 21,
-        "methods": 52,
-        "testFiles": 20
+        "files": 23,
+        "methods": 58,
+        "testFiles": 22
       },
       "unit": {
-        "files": 6,
-        "methods": 17,
-        "testFiles": 6
+        "files": 10,
+        "methods": 29,
+        "testFiles": 10
       }
     },
-    "testFilesWithMethods": 31,
-    "testMethodsTotal": 91,
-    "testSourceFiles": 32
+    "testFilesWithMethods": 37,
+    "testMethodsTotal": 111,
+    "testSourceFiles": 38
   },
   "webCookie": {
     "authMethodFieldAbsent": true,

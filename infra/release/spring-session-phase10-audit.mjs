@@ -97,14 +97,14 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.run': 202,
 });
 export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 32,
-    testFilesWithMethods: 31,
-    testMethodsTotal: 91,
+    testSourceFiles: 38,
+    testFilesWithMethods: 37,
+    testMethodsTotal: 111,
     suites: Object.freeze({
-        architecture: Object.freeze({ files: 2, testFiles: 2, methods: 14 }),
+        architecture: Object.freeze({ files: 2, testFiles: 2, methods: 16 }),
         contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
-        integration: Object.freeze({ files: 21, testFiles: 20, methods: 52 }),
-        unit: Object.freeze({ files: 6, testFiles: 6, methods: 17 }),
+        integration: Object.freeze({ files: 23, testFiles: 22, methods: 58 }),
+        unit: Object.freeze({ files: 10, testFiles: 10, methods: 29 }),
     }),
 });
 
@@ -1115,6 +1115,9 @@ export function scanIdentitySources(repoRoot) {
         .filter((e) => e.rel.includes('/identity/') || e.rel.endsWith('/config/SecurityConfig.kt') || e.rel.endsWith('/config/AppConfiguration.kt'))
         .map((e) => e.text)
         .join('\n');
+    const authRateLimitScanText = authRelatedText
+        // Exclude WriteRateLimitFilter (protects judging writes, not /auth/login) so authRateLimit remains honest.
+        .replace(/WriteRateLimitFilter|rateLimitEnabled|rateLimitMaxRequests|rateLimitWindowSeconds|codenavi\.rate-limit/g, '');
     return {
         kotlinFilesScanned: entries.length,
         setCookieCalls: count(/Set-Cookie|addCookie\s*\(/gi),
@@ -1122,7 +1125,7 @@ export function scanIdentitySources(repoRoot) {
         secureCookiePropertyReads: count(/secureCookies|secure-cookies/g),
         oidcEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:oidc|oauth)/gi),
         passwordResetEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:password|reset|forgot)/gi),
-        authRateLimitReferences: count(/RateLimit|rateLimit|rate_limit/g, authRelatedText),
+        authRateLimitReferences: count(/RateLimit|rateLimit|rate_limit/g, authRateLimitScanText),
         emailPersistenceReferences: count(/email_tokens|email_hash|email_encrypted|emailVerification|verifyEmail/g),
         httpControllers: controllers,
         httpControllerCount: controllers.length,

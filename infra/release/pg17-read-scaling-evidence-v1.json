@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "scope": "local-loopback-docker",
+  "flywayMigrationsApplied": 16,
+  "seededProblems": 99,
+  "statsProbeOverhead": {
+    "xactCommit": 2,
+    "blksRead": 4,
+    "blksHit": 335,
+    "tupReturned": 155,
+    "tupFetched": 154
+  },
+  "coldStampede50": {
+    "statusCounts": {
+      "200": 50
+    },
+    "rps": 112,
+    "latency": {
+      "count": 50,
+      "p50Ms": 440.77,
+      "p95Ms": 445.18,
+      "p99Ms": 445.86,
+      "maxMs": 445.86
+    },
+    "dbDelta": {
+      "xactCommit": 31,
+      "blksRead": 141,
+      "blksHit": 47123,
+      "tupReturned": 26666,
+      "tupFetched": 25918
+    }
+  },
+  "warmCache1000x50": {
+    "statusCounts": {
+      "200": 1000
+    },
+    "rps": 1028.3,
+    "latency": {
+      "count": 1000,
+      "p50Ms": 48.65,
+      "p95Ms": 66.16,
+      "p99Ms": 83.78,
+      "maxMs": 89.93
+    },
+    "dbDelta": {
+      "xactCommit": 5,
+      "blksRead": 0,
+      "blksHit": 435,
+      "tupReturned": 200,
+      "tupFetched": 196
+    }
+  },
+  "conditional304x500": {
+    "statusCounts": {
+      "304": 500
+    },
+    "totalBodyBytes": 0,
+    "rps": 1971.5,
+    "latency": {
+      "count": 500,
+      "p50Ms": 20.93,
+      "p95Ms": 52.28,
+      "p99Ms": 68.81,
+      "maxMs": 83.73
+    },
+    "dbDelta": {
+      "xactCommit": 4,
+      "blksRead": 0,
+      "blksHit": 403,
+      "tupReturned": 185,
+      "tupFetched": 182
+    }
+  },
+  "compressionBrowse50": {
+    "uncompressedBytes": 8498,
+    "gzipEncoding": "gzip",
+    "gzipWireBytes": 920,
+    "savingsPct": 89.2
+  },
+  "immutableRevision": {
+    "status": 200,
+    "cacheControl": "public, max-age=31536000, immutable",
+    "vary": "accept-encoding",
+    "draftStatus": 404,
+    "canaryLeaked": false
+  },
+  "writeRateLimiter": {
+    "configuredMaxPerWindow": 5,
+    "statuses": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ],
+    "saw429": true,
+    "retryAfterPresent": true
+  },
+  "boundaries": {
+    "staging1kTo10kVu": "NOT_RUN_EXTERNAL_STAGING",
+    "redisL2Live": "NOT_RUN_REDIS_OPTIONAL",
+    "asyncReplicaLive": "NOT_RUN_SINGLE_NODE_LOCAL",
+    "caddyEdgeLive": "NOT_RUN_IN_THIS_SCRIPT"
+  }
+}

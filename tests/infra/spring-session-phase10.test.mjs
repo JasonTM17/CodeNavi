@@ -394,7 +394,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     const inventory = evidence.springTestSourceInventory;
     assert.deepEqual(inventory, EXPECTED_SPRING_TEST_SOURCE_INVENTORY);
     assert.equal(evidence.serviceHandoff.springTestEvidence.auditRunsGradle, false);
-    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, 91);
+    assert.equal(evidence.serviceHandoff.springTestEvidence.testMethodsTotal, EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testMethodsTotal);
     assert.equal(evidence.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc, 'docs/spring-session-phase10.md');
 
     const completionGaps = Object.entries(evidence.completion).filter(([key]) => key !== 'completionOK');
