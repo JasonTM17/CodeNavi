@@ -144,7 +144,7 @@ test('Phase 26: route-state exposes per-route shareable keys and strips junk/dup
     assert.match(gameViewSrc, /window\.removeEventListener\('popstate', onPopState\)/);
 });
 
-test('Phase 28: tooltip() handles hover, focus, Escape dismiss, aria-describedby and dispose()', () => {
+test('Phase 28: tooltip() handles hover, gap-crossing grace delay, focus, Escape dismiss, aria-describedby and dispose()', async () => {
     const doc = createFakeDocument();
     const host = createFakeElement('div', doc);
     doc.body.append(host);
@@ -152,29 +152,42 @@ test('Phase 28: tooltip() handles hover, focus, Escape dismiss, aria-describedby
     trigger.setAttribute('aria-describedby', 'existing-hint');
     host.append(trigger);
 
-    const handle = tooltip(trigger, 'Helpful tip', { placement: 'top', id: 'tip-1', portal: host });
+    const handle = tooltip(trigger, 'Helpful tip', { placement: 'top', id: 'tip-1', portal: host, closeDelay: 35 });
     assert.equal(handle.tip.getAttribute('role'), 'tooltip');
     assert.equal(handle.tip.textContent, 'Helpful tip');
     assert.equal(handle.tip.hidden, true);
     assert.equal(trigger.getAttribute('aria-describedby'), 'existing-hint tip-1');
     assert.equal(doc.listenerCount('keydown'), 0, 'no document keydown listener while closed');
 
-    // Hover open -> leave to tip stays open -> leave tip closes.
+    // Hover open -> cross gap (relatedTarget=null) -> enter tip within grace window stays open (WCAG 1.4.13).
     trigger.dispatch('pointerenter');
     assert.equal(handle.isOpen(), true);
     assert.equal(handle.tip.hidden, false);
     assert.equal(doc.listenerCount('keydown'), 1);
 
-    trigger.dispatch('pointerleave', { relatedTarget: handle.tip });
-    assert.equal(handle.isOpen(), true, 'hovering onto tooltip keeps it open (WCAG 1.4.13)');
+    trigger.dispatch('pointerleave', { relatedTarget: null });
+    assert.equal(handle.isOpen(), true, 'grace timer keeps tooltip open while crossing trigger-to-bubble gap');
+    await new Promise((r) => setTimeout(r, 12));
+    handle.tip.dispatch('pointerenter');
+    await new Promise((r) => setTimeout(r, 45));
+    assert.equal(handle.isOpen(), true, 'entering tooltip cancels close timer');
+
+    // Leaving tip without entering trigger closes after grace delay.
     handle.tip.dispatch('pointerleave', { relatedTarget: null });
+    assert.equal(handle.isOpen(), true);
+    await new Promise((r) => setTimeout(r, 55));
     assert.equal(handle.isOpen(), false);
     assert.equal(doc.listenerCount('keydown'), 0);
 
-    // Focus open -> Escape dismisses without breaking existing aria-describedby.
+    // Blur while pointer hovers trigger keeps tooltip open.
     doc.activeElement = trigger;
+    trigger.dispatch('pointerenter');
     trigger.dispatch('focus');
-    assert.equal(handle.isOpen(), true);
+    doc.activeElement = null;
+    trigger.dispatch('blur');
+    assert.equal(handle.isOpen(), true, 'blur does not hide while pointer hovers trigger');
+
+    // Escape dismisses immediately even while hovered.
     const esc = doc.dispatchKey('Escape');
     assert.equal(esc.stopped, true);
     assert.equal(handle.isOpen(), false);
@@ -223,6 +236,14 @@ test('Phase 28: z-index primitive tokens are strictly ascending and replace raw 
 
     const contests = read('apps/web/src/styles/design-system/features/contests.css');
     assert.match(contests, /\.cn-overlay\.cn-modal-backdrop\s*\{[^}]*z-index:\s*var\(--z-modal\);/s);
+
+    const mobileStudio = read('apps/web/src/styles/design-system/responsive/game/mobile-studio.css');
+    assert.match(mobileStudio, /\.cn-phone-sheet-overlay\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
+    assert.match(mobileStudio, /\.cn-phone-sheet-backdrop\s*\{[^}]*z-index:\s*var\(--z-sticky\);/s);
+    assert.match(mobileStudio, /\.cn-phone-sheet\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
+
+    const tourSrc = read('apps/web/src/core/interactions/tour.mjs');
+    assert.match(tourSrc, /if\s*\(anyModalOpen\(\)\)\s*\{\s*hide\(\);\s*return;\s*\}/s);
 });
 
 test('Phase 28: computeTourPlacement avoids topbar, filter bar, and Run/Submit dock at 390px', async () => {

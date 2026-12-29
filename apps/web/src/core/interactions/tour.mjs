@@ -316,7 +316,7 @@ function hide() {
     if (card && !card.hidden) card.hidden = true;
     clearHighlight();
     renderedAnchor = null;
-    if (active && focusWasInside) {
+    if (active && focusWasInside && !anyModalOpen()) {
         const target =
             returnFocus && returnFocus.isConnected && returnFocus !== document.body
                 ? returnFocus
@@ -327,6 +327,10 @@ function hide() {
 
 function poll() {
     if (!active) return;
+    if (anyModalOpen()) {
+        hide();
+        return;
+    }
     const firstVisible = STEPS.findIndex((s) => document.querySelector(s.selector));
     if (firstVisible === -1) {
         hide();
@@ -379,7 +383,7 @@ function finish() {
 }
 
 function reposition() {
-    if (!active || !card || card.hidden) return;
+    if (!active || !card || card.hidden || anyModalOpen()) return;
     const anchor = document.querySelector(STEPS[stepIndex]?.selector || '');
     if (anchor) position(anchor);
 }

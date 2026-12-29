@@ -1787,8 +1787,8 @@ const REPRO_SPECS = Object.freeze({
     'panel:long-data': { op: 'render-only', expected: { selectorCountAtLeast: { selector: '.cn-drawer-panel .cn-drawer-item', min: 14 } } },
     'verdict:default': { op: 'render-only', expected: { selectorTextsEqualSet: { selector: '.cn-verdict', values: ['AC', 'WA', 'CE', 'TLE', 'MLE', 'RE', 'SE'] } } },
     'verdict:loading': { op: 'render-only', expected: { classPresent: 'is-pending', textNotContains: '%' } },
-    'tooltip:hover': { op: 'hover', selector: '.cn-ds-tooltip', expected: { pseudo: ':hover', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]', min: 1 } } },
-    'tooltip:focus': { op: 'tab-to', selector: '.cn-ds-tooltip', expected: { activeElementMatches: true, pseudo: ':focus-visible', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]', min: 1 } } },
+    'tooltip:hover': { op: 'hover', selector: '.cn-ds-tooltip', expected: { pseudo: ':hover', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]:not([hidden])', min: 1 } } },
+    'tooltip:focus': { op: 'tab-to', selector: '.cn-ds-tooltip', expected: { activeElementMatches: true, pseudo: ':focus-visible', attrNonEmpty: 'aria-describedby', selectorCountAtLeast: { selector: '[role="tooltip"]:not([hidden])', min: 1 } } },
 });
 
 /** Component contract table built from real gallery state declarations. */

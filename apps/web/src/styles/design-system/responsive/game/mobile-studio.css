@@ -1095,7 +1095,7 @@
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay {
         position: fixed;
         inset: 0;
-        z-index: 60;
+        z-index: var(--z-drawer);
     }
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay[hidden] {
         display: none;
@@ -1103,7 +1103,7 @@
     .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-backdrop {
         position: absolute;
         inset: 0;
-        z-index: 55;
+        z-index: var(--z-sticky);
         background: rgb(16 24 40 / 0.48);
     }
     html[data-theme='dark'] .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-backdrop {
@@ -1114,7 +1114,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 60;
+        z-index: var(--z-drawer);
         display: flex;
         flex-direction: column;
         max-height: 82dvh;

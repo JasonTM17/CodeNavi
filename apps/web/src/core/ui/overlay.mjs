@@ -280,6 +280,12 @@ function positionTooltip(target, tip, placement) {
     } else if (resolvedPlacement === 'bottom' && y + bh > vh - edge && tr.top - gap - bh >= edge) {
         resolvedPlacement = 'top';
         y = tr.top - bh - gap;
+    } else if (resolvedPlacement === 'left' && x < edge && tr.right + gap + bw <= vw - edge) {
+        resolvedPlacement = 'right';
+        x = tr.right + gap;
+    } else if (resolvedPlacement === 'right' && x + bw > vw - edge && tr.left - gap - bw >= edge) {
+        resolvedPlacement = 'left';
+        x = tr.left - bw - gap;
     }
     x = Math.max(edge, Math.min(Math.max(edge, vw - bw - edge), x));
     y = Math.max(edge, Math.min(Math.max(edge, vh - bh - edge), y));
@@ -290,13 +296,20 @@ function positionTooltip(target, tip, placement) {
     }
 }
 
+const TOOLTIP_CLOSE_DELAY_MS = 120;
+
 /**
  * Attach an accessible tooltip bubble (`role="tooltip"`) to `target`.
- * Supports pointer hover, keyboard focus, hoverability over the bubble, and
- * Escape dismissal while keeping `aria-describedby` linked to the tooltip id.
- * Call `dispose()` to tear down listeners, ARIA linkage, and DOM node.
+ * Supports pointer hover, keyboard focus, hoverability over the bubble across the
+ * trigger-to-bubble gap (WCAG 1.4.13), and Escape dismissal while keeping
+ * `aria-describedby` linked to the tooltip id.
+ * Call `dispose()` to tear down timers, listeners, ARIA linkage, and DOM node.
  */
-export function tooltip(target, content, { placement = 'top', id = null, portal = null } = {}) {
+export function tooltip(
+    target,
+    content,
+    { placement = 'top', id = null, portal = null, closeDelay = TOOLTIP_CLOSE_DELAY_MS } = {},
+) {
     if (!target) throw new Error('tooltip target element is required');
     const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
     if (!doc || typeof doc.createElement !== 'function') throw new Error('tooltip requires a document');
@@ -320,6 +333,17 @@ export function tooltip(target, content, { placement = 'top', id = null, portal 
     const unlinkDescribedBy = appendDescribedBy(target, tipId);
     let open = false;
     let disposed = false;
+    let pointerOnTarget = false;
+    let pointerOnTip = false;
+    let targetFocused = false;
+    let closeTimer = null;
+
+    const cancelClose = () => {
+        if (closeTimer !== null) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+    };
 
     const onEscape = (event) => {
         if (!open || event?.key !== 'Escape') return;
@@ -329,6 +353,7 @@ export function tooltip(target, content, { placement = 'top', id = null, portal 
     };
 
     const show = () => {
+        cancelClose();
         if (disposed || open) return;
         open = true;
         tip.hidden = false;
@@ -337,30 +362,73 @@ export function tooltip(target, content, { placement = 'top', id = null, portal 
     };
 
     const hide = () => {
+        cancelClose();
         if (!open) return;
         open = false;
         tip.hidden = true;
         doc.removeEventListener?.('keydown', onEscape, true);
     };
 
-    const onTargetEnter = () => show();
+    const scheduleHide = () => {
+        cancelClose();
+        if (pointerOnTarget || pointerOnTip || targetFocused || !open) return;
+        const delay = Number.isFinite(closeDelay) && closeDelay > 0 ? closeDelay : 0;
+        if (delay === 0) {
+            hide();
+            return;
+        }
+        closeTimer = setTimeout(() => {
+            closeTimer = null;
+            if (!pointerOnTarget && !pointerOnTip && !targetFocused) hide();
+        }, delay);
+    };
+
+    const onTargetEnter = () => {
+        pointerOnTarget = true;
+        show();
+    };
     const onTargetLeave = (event) => {
-        if (event?.relatedTarget === tip) return;
-        hide();
+        pointerOnTarget = false;
+        if (event?.relatedTarget === tip) {
+            pointerOnTip = true;
+            cancelClose();
+            return;
+        }
+        scheduleHide();
+    };
+    const onTipEnter = () => {
+        pointerOnTip = true;
+        show();
     };
     const onTipLeave = (event) => {
-        if (event?.relatedTarget === target) return;
-        if (doc.activeElement === target) return;
+        pointerOnTip = false;
+        if (event?.relatedTarget === target) {
+            pointerOnTarget = true;
+            cancelClose();
+            return;
+        }
+        if (doc.activeElement === target) {
+            targetFocused = true;
+            cancelClose();
+            return;
+        }
+        scheduleHide();
+    };
+    const onFocus = () => {
+        targetFocused = true;
+        show();
+    };
+    const onBlur = () => {
+        targetFocused = false;
+        if (pointerOnTarget || pointerOnTip) return;
         hide();
     };
-    const onFocus = () => show();
-    const onBlur = () => hide();
 
     target.addEventListener?.('pointerenter', onTargetEnter);
     target.addEventListener?.('pointerleave', onTargetLeave);
     target.addEventListener?.('focus', onFocus);
     target.addEventListener?.('blur', onBlur);
-    tip.addEventListener?.('pointerenter', onTargetEnter);
+    tip.addEventListener?.('pointerenter', onTipEnter);
     tip.addEventListener?.('pointerleave', onTipLeave);
 
     return {
@@ -371,6 +439,9 @@ export function tooltip(target, content, { placement = 'top', id = null, portal 
         isOpen: () => open,
         dispose() {
             if (disposed) return;
+            pointerOnTarget = false;
+            pointerOnTip = false;
+            targetFocused = false;
             hide();
             disposed = true;
             unlinkDescribedBy();
@@ -378,7 +449,7 @@ export function tooltip(target, content, { placement = 'top', id = null, portal 
             target.removeEventListener?.('pointerleave', onTargetLeave);
             target.removeEventListener?.('focus', onFocus);
             target.removeEventListener?.('blur', onBlur);
-            tip.removeEventListener?.('pointerenter', onTargetEnter);
+            tip.removeEventListener?.('pointerenter', onTipEnter);
             tip.removeEventListener?.('pointerleave', onTipLeave);
             tip.remove?.();
         },
