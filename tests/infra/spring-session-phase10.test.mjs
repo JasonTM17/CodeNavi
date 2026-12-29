@@ -61,9 +61,9 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.spring.mongodb, false);
     assert.equal(evidence.spring.secureCookiesConfigured, true);
     assert.deepEqual(evidence.identitySourceScan.httpControllers, [...EXPECTED_HTTP_CONTROLLERS]);
-    assert.equal(evidence.identitySourceScan.httpControllerCount, 13);
+    assert.equal(evidence.identitySourceScan.httpControllerCount, 14);
     assert.deepEqual(evidence.identitySourceScan.publicApiControllers, [...EXPECTED_PUBLIC_API_CONTROLLERS]);
-    assert.equal(evidence.identitySourceScan.publicApiControllerCount, 11);
+    assert.equal(evidence.identitySourceScan.publicApiControllerCount, 12);
     assert.equal(evidence.identitySourceScan.internalWorkerControllerCount, 2);
     assert.equal(evidence.identitySourceScan.setCookieCalls, 4);
     assert.ok(evidence.identitySourceScan.passwordHashingReferences > 0);
@@ -274,7 +274,7 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.handoff.phase12.gameRunLifecycle, 'queued');
     assert.deepEqual(evidence.handoff.phase15.declaredRouteGroups, [...EXPECTED_DECLARED_ROUTE_GROUPS]);
     assert.equal(evidence.handoff.phase15.declaredRouteGroupsCount, 11);
-    assert.equal(evidence.handoff.phase15.publicApiControllerCount, 11);
+    assert.equal(evidence.handoff.phase15.publicApiControllerCount, 12);
     assert.deepEqual(evidence.handoff.phase15.publicApiControllers, [...EXPECTED_PUBLIC_API_CONTROLLERS]);
     assert.deepEqual(evidence.handoff.phase15.groupsWithPublicHttpController, [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER]);
     assert.deepEqual(evidence.handoff.phase15.groupsWithoutPublicHttpController, []);

@@ -12,6 +12,10 @@ data class SupportTicketView(
     val problemId: Int?,
     val summary: String,
     val createdAt: Instant,
+    val revisionId: UUID? = null,
+    val recordId: UUID? = null,
+    val resolutionNote: String? = null,
+    val updatedAt: Instant = createdAt,
 )
 
 /**
@@ -27,6 +31,7 @@ interface SupportApi {
         recordId: UUID?,
         summary: String,
         now: Instant,
+        revisionId: UUID? = null,
     ): SupportTicketView
 
     fun getTicket(
@@ -35,4 +40,21 @@ interface SupportApi {
         viewerUid: Long,
         isStaff: Boolean,
     ): SupportTicketView
+
+    fun listTickets(
+        domainId: String,
+        viewerUid: Long,
+        isStaff: Boolean,
+        status: String? = null,
+        limit: Int = 50,
+    ): List<SupportTicketView> = emptyList()
+
+    fun updateTicketStatus(
+        domainId: String,
+        ticketId: UUID,
+        status: String,
+        resolutionNote: String?,
+        revisionId: UUID?,
+        now: Instant,
+    ): SupportTicketView = throw UnsupportedOperationException("updateTicketStatus not implemented")
 }

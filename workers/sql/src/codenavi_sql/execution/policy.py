@@ -48,6 +48,15 @@ _VALIDATION_CACHE_BYTES = 0
 _VALIDATION_CACHE_LOCK = threading.Lock()
 _PARSER_WARMUP_LOCK = threading.Lock()
 _PARSER_WARMED = False
+_CHILD_READY_MARKER = "__CODENAVI_SQL_READY__"
+_NT_STARTUP_RETRY_LIMIT = 1
+
+
+def _child_entered_inspect(stderr: str | bytes | None) -> bool:
+    if not stderr:
+        return False
+    text = stderr.decode("utf-8", errors="ignore") if isinstance(stderr, bytes) else stderr
+    return _CHILD_READY_MARKER in text
 
 
 def _validation_cache_get(payload: str) -> dict | None:
@@ -188,10 +197,22 @@ def validate_sql(source: str, dialect: str, tables: tuple[str, ...], limits: Lim
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise PolicyError("SQL_PARSER_TIMEOUT")
-        try:
-            result = subprocess.run([sys.executable, "-m", "codenavi_sql.execution.policy", "--child"], input=payload, text=True, capture_output=True, timeout=remaining, env=env, check=False)
-        except subprocess.TimeoutExpired:
-            raise PolicyError("SQL_PARSER_TIMEOUT") from None
+        max_attempts = 1 + _NT_STARTUP_RETRY_LIMIT if os.name == "nt" and limits.parse_ms >= 500 else 1
+        result = None
+        for attempt in range(max_attempts):
+            attempt_timeout = remaining if attempt == 0 else parse_timeout
+            try:
+                result = subprocess.run([sys.executable, "-m", "codenavi_sql.execution.policy", "--child"], input=payload, text=True, capture_output=True, timeout=attempt_timeout, env=env, check=False)
+                break
+            except subprocess.TimeoutExpired as exc:
+                # On Windows, transient process-spawn / sqlglot-import spikes can exceed
+                # parse_timeout before _inspect() even starts; retry once only if the child
+                # never emitted its post-import ready marker, so runaway AST parses fail fast.
+                if attempt + 1 < max_attempts and not _child_entered_inspect(exc.stderr):
+                    continue
+                raise PolicyError("SQL_PARSER_TIMEOUT") from None
+        if result is None:
+            raise PolicyError("SQL_PARSER_TIMEOUT")
         if result.returncode != 0:
             raise JudgeError("SQL_PARSER_RESOURCE_LIMIT")
         try:
@@ -213,6 +234,11 @@ def _child() -> None:
         resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
     try:
         data = json.loads(sys.stdin.read(2*1024*1024))
+        if os.name == "nt":
+            # Signal after module import and before untrusted SQL parsing begins.
+            import sqlglot  # noqa: F401
+            sys.stderr.write(f"{_CHILD_READY_MARKER}\n")
+            sys.stderr.flush()
         output = _inspect(data["source"], data["dialect"], data["tables"], Limits.parse(data["limits"]), data["purpose"])
     except JudgeError as exc:
         output = {"error": exc.code, "verdict": exc.verdict}

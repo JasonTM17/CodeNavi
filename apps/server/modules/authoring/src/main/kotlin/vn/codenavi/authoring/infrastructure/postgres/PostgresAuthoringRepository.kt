@@ -19,8 +19,10 @@ import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
+import vn.codenavi.platform.domain.ForbiddenError
 import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.UuidV7
+import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.platform.postgres.AdvisoryLocks
 import vn.codenavi.platform.postgres.PgErrors
 import java.sql.ResultSet
@@ -286,6 +288,87 @@ open class PostgresAuthoringRepository(
         return RevisionActionResult(
             revisionId = revisionId,
             status = "validated",
+            publicationVersion = findPublication(domainId, problemId)?.controlEpoch ?: 0L,
+        )
+    }
+
+    @Transactional
+    override fun reviewRevision(
+        domainId: String,
+        problemId: Int,
+        revisionId: UUID,
+        decision: String,
+        actorUid: Long,
+        actorRole: String,
+        requestId: String?,
+        reason: String?,
+        now: Instant,
+    ): RevisionActionResult {
+        val revision = findRevision(domainId, problemId, revisionId)
+            ?: throw NotFoundError("REVISION_NOT_FOUND")
+        if (revision.authorUid == actorUid) throw ForbiddenError("SELF_REVIEW_FORBIDDEN")
+
+        val newStatus: String
+        val auditAction: String
+        val updated: Int
+        when (decision) {
+            REVIEW_APPROVE -> {
+                if (revision.status != VALIDATED_STATUS) throw ConflictError("VALIDATED_REVISION_REQUIRED")
+                newStatus = APPROVED_STATUS
+                auditAction = "revision.approve"
+                updated = jdbc.sql(
+                    """
+                    UPDATE authoring.revisions
+                    SET status = 'approved'
+                    WHERE id = :revisionId AND domain_id = :domainId AND problem_id = :problemId AND status = 'validated'
+                    """.trimIndent(),
+                )
+                    .param("revisionId", revisionId)
+                    .param("domainId", domainId)
+                    .param("problemId", problemId)
+                    .update()
+            }
+            REVIEW_REJECT -> {
+                if (revision.status != VALIDATED_STATUS && revision.status != APPROVED_STATUS) {
+                    throw ConflictError("VALIDATED_REVISION_REQUIRED")
+                }
+                newStatus = DRAFT_STATUS
+                auditAction = "revision.review_reject"
+                updated = jdbc.sql(
+                    """
+                    UPDATE authoring.revisions
+                    SET status = 'draft', validated_at = NULL
+                    WHERE id = :revisionId AND domain_id = :domainId AND problem_id = :problemId
+                      AND status IN ('validated', 'approved')
+                    """.trimIndent(),
+                )
+                    .param("revisionId", revisionId)
+                    .param("domainId", domainId)
+                    .param("problemId", problemId)
+                    .update()
+            }
+            else -> throw ValidationError("INVALID_REVIEW_DECISION")
+        }
+        if (updated == 0) throw ConflictError("REVISION_CONFLICT")
+        appendAudit(
+            domainId = domainId,
+            actorUid = actorUid,
+            actorRole = actorRole,
+            action = auditAction,
+            targetType = "revision",
+            targetId = revisionId.toString(),
+            requestId = requestId,
+            reason = reason,
+            metadata = mapOf(
+                "problemId" to problemId,
+                "decision" to decision,
+                "authorUid" to revision.authorUid,
+            ),
+            now = now,
+        )
+        return RevisionActionResult(
+            revisionId = revisionId,
+            status = newStatus,
             publicationVersion = findPublication(domainId, problemId)?.controlEpoch ?: 0L,
         )
     }
@@ -685,7 +768,11 @@ open class PostgresAuthoringRepository(
 
     companion object {
         private const val DRAFT_STATUS = "draft"
+        private const val VALIDATED_STATUS = "validated"
+        private const val APPROVED_STATUS = "approved"
         private const val ARCHIVED_STATUS = "archived"
+        private const val REVIEW_APPROVE = "approve"
+        private const val REVIEW_REJECT = "reject"
         private val PUBLISHABLE_STATUSES = setOf("validated", "approved", "published")
     }
 }

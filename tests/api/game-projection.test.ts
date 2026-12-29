@@ -28,7 +28,8 @@ async function session(app: any) {
     const res = await fetch(`${base}/codenavi/api/v1/session`);
     assert.equal(res.status, 200);
     const json: any = await res.json();
-    return { base, csrf: json.csrfToken };
+    const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
+    return { base, csrf: json.csrfToken, cookie };
 }
 
 test('the game projections replay finished records instead of storing counters', async () => {
@@ -156,6 +157,43 @@ test('a guest can read the public map while the personal profile stays protected
         assert.ok(map.worlds.length > 0);
         const profileResponse = await fetch(`${info.origin}/codenavi/api/v1/game/profile`, { headers: { Cookie: cookie } });
         assert.equal(profileResponse.status, 401);
+    } finally {
+        await app.close();
+    }
+});
+
+test('weekly leaderboard caps stars at 1 for levels with an opened solution hint', async () => {
+    const app = createApp({ devLocal: true, port: 0, worker: false });
+    const { base, csrf, cookie } = await session(app);
+    try {
+        const now = new Date();
+        const headers = { 'Content-Type': 'application/json', Origin: base, Cookie: cookie, 'X-CodeNavi-CSRF': csrf };
+        // Player 1 earns 3 AC stars on level 41 (system_design) and level 42 (system_design).
+        await app.service.records.insertOne(gameRecord(41, 3, 'system_design', now, 920001));
+        await app.service.records.insertOne(gameRecord(42, 3, 'system_design', now, 920002));
+        // Player 2 earns 3 AC stars on level 41 without opening any solution hint.
+        await app.service.records.insertOne({ ...gameRecord(41, 3, 'system_design', now, 920003), uid: 2 });
+
+        // Open a solution hint on level 41 and only a nudge hint on level 42 for player 1.
+        const solRes = await fetch(`${base}/codenavi/api/v1/game/hints`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ levelId: 41, tier: 'solution' }),
+        });
+        assert.equal(solRes.status, 200);
+        const nudgeRes = await fetch(`${base}/codenavi/api/v1/game/hints`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ levelId: 42, tier: 'nudge' }),
+        });
+        assert.equal(nudgeRes.status, 200);
+
+        const weekly: any = await (await fetch(`${base}/codenavi/api/v1/game/weekly`)).json();
+        // Level 41 is capped 3 -> 1 by solution hint; level 42 stays 3 (non-solution hint).
+        assert.equal(weekly.viewer?.points, 4, 'solution hint caps level 41 at 1 weekly point while level 42 stays 3');
+        assert.equal(weekly.viewer?.clearedLevels, 2);
+        const player2 = weekly.entries.find((entry: any) => entry.uid === 2);
+        assert.equal(player2?.points, 3, 'other players without a solution hint keep full 3 weekly points');
     } finally {
         await app.close();
     }

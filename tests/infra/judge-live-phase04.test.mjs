@@ -169,8 +169,8 @@ test('committed live judge evidence is canonical LF JSON and holds the real cont
 
     const sys = audit.systemDesign;
     assert.equal(sys.status, 'pass');
-    assert.equal(sys.tests, 22);
-    assert.equal(sys.pass, 22);
+    assert.equal(sys.tests, 23);
+    assert.equal(sys.pass, 23);
     assert.equal(sys.fail, 0);
     assert.equal(sys.goldenLevels, 20);
     assert.equal(sys.goldenReferences, 20);
@@ -206,7 +206,7 @@ test('tampered or over-claiming evidence is detected by the invariant checker', 
         ['pattern ref run short', (e) => { e.patterns.referenceRunAC = 59; }, 'patterns-ref-run'],
         ['pattern mutant short', (e) => { e.patterns.mutantsWA = 119; }, 'patterns-mutants'],
         ['pattern leaked artifact', (e) => { e.patterns.artifactsTrackedAfter = 1; }, 'patterns-artifacts'],
-        ['sysdesign failing test', (e) => { e.systemDesign.pass = 21; }, 'sysdesign-tests'],
+        ['sysdesign failing test', (e) => { e.systemDesign.pass = 22; }, 'sysdesign-tests'],
         ['sysdesign golden mutant count', (e) => { e.systemDesign.goldenMutants = 67; }, 'sysdesign-golden-mutants'],
         ['tc04 pull allowed', (e) => { e.tc04.missingImage.pullPolicy = 'missing'; }, 'tc04-pull-never'],
         ['tc04 inspect succeeded', (e) => { e.tc04.missingImage.inspectExitNonZero = false; }, 'tc04-inspect-failed'],

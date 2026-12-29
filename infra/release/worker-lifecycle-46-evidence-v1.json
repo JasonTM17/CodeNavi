@@ -22,7 +22,8 @@
       "TestPhase46HTTPLifecycleHappyPathAndJobV1RoundTrip",
       "TestPhase46HTTPTwoPhaseCancelRejectsLateResultAndHeartbeatSignalsCancel",
       "TestPhase46PublicDTORejectsWorkerOnlyFields",
-      "TestPhase46WorkerStateTransitionTable"
+      "TestPhase46WorkerStateTransitionTable",
+      "TestSharedContractFixtureParityLock"
     ],
     "protocolSummary": {
       "authMechanism": "HMAC-SHA256 short-lived service token bound to workerId + profileAllowlist + hostCertifiedProfiles via contract.VerifyServiceToken",
@@ -55,7 +56,7 @@
       ]
     },
     "topLevelTestsFailed": 0,
-    "topLevelTestsPassed": 11,
+    "topLevelTestsPassed": 12,
     "topLevelTestsSkipped": 0
   }
 }

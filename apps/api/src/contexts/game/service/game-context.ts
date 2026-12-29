@@ -160,13 +160,32 @@ export class GameContext {
         const raw = problemIds.length
             ? await this.repository.weeklyCampaignRecords(domainId, problemIds, win.start, win.end)
             : [];
-        const records = raw.map((record: any) => ({
-            uid: record.uid,
-            levelId: String(record.pid),
-            stars: Number.isSafeInteger(record?.codenavi?.stars) ? record.codenavi.stars : 0,
-            isBoss: bossByPid.get(Number(record.pid)) === true,
-            weekKey: progression.weekKeyOf(record?.codenavi?.createdAt),
+        const rawUids = [...new Set(raw.map((record: any) => Number(record.uid)).filter((uid: number) => Number.isSafeInteger(uid)))];
+        const hintTiersByUid = new Map<number, Map<string, string[]>>();
+        await Promise.all(rawUids.map(async (uid) => {
+            const hintRows = await this.repository.hintUnlockProjection(domainId, uid);
+            const byLevel = new Map<string, string[]>();
+            for (const hint of hintRows) {
+                const levelId = String(hint?.levelId ?? '');
+                if (!levelId || !hint?.tier) continue;
+                const tiers = byLevel.get(levelId) || [];
+                if (!tiers.includes(hint.tier)) tiers.push(hint.tier);
+                byLevel.set(levelId, tiers);
+            }
+            hintTiersByUid.set(uid, byLevel);
         }));
+        const records = raw.map((record: any) => {
+            const levelId = String(record.pid);
+            const rawStars = Number.isSafeInteger(record?.codenavi?.stars) ? record.codenavi.stars : 0;
+            const hintTiers = hintTiersByUid.get(Number(record.uid))?.get(levelId) || [];
+            return {
+                uid: record.uid,
+                levelId,
+                stars: progression.effectiveStarsFor(campaign, rawStars, hintTiers),
+                isBoss: bossByPid.get(Number(record.pid)) === true,
+                weekKey: progression.weekKeyOf(record?.codenavi?.createdAt),
+            };
+        });
         const viewerUid = user?.id ?? null;
         const board = progression.weeklyBoardOf(records, now, { limit: WEEKLY_BOARD_LIMIT, viewerUid });
         const uids = board.entries.map((entry: any) => entry.uid);

@@ -10,8 +10,10 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..', '..');
 
 function runCmd(cmd, args, opts) {
     const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', ...(opts.env || {}) };
-    for (const k of Object.keys(env)) {
-        if (k.toLowerCase() === 'path' && k !== 'Path') delete env[k];
+    if (process.platform === 'win32') {
+        for (const k of Object.keys(env)) {
+            if (k.toLowerCase() === 'path' && k !== 'Path') delete env[k];
+        }
     }
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(cmd, args, { ...opts, env, encoding: 'utf8', timeout: opts.timeoutMs || 180000, windowsHide: true });

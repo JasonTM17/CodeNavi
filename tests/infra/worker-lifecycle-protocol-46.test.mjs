@@ -17,7 +17,7 @@ test('Phase 46 worker-lifecycle-v1 Go protocol suite passes go vet and go test -
     assert.equal(s.goVetExitCode, 0);
     assert.equal(s.goTestRaceExitCode, 0);
     assert.equal(s.packagePassed, true);
-    assert.equal(s.topLevelTestsPassed, 11);
+    assert.equal(s.topLevelTestsPassed, 12);
     assert.equal(s.topLevelTestsFailed, 0);
     assert.equal(s.topLevelTestsSkipped, 0);
     assert.deepEqual(s.passedTestNamesSorted, [
@@ -32,6 +32,7 @@ test('Phase 46 worker-lifecycle-v1 Go protocol suite passes go vet and go test -
         'TestPhase46HTTPTwoPhaseCancelRejectsLateResultAndHeartbeatSignalsCancel',
         'TestPhase46PublicDTORejectsWorkerOnlyFields',
         'TestPhase46WorkerStateTransitionTable',
+        'TestSharedContractFixtureParityLock',
     ]);
 
     const p = s.protocolSummary;

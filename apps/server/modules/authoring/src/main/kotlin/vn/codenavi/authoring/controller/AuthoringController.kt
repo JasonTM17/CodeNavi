@@ -16,6 +16,7 @@ import vn.codenavi.authoring.dto.CreatedProblemResponse
 import vn.codenavi.authoring.dto.PublicRevisionDto
 import vn.codenavi.authoring.dto.RevisionActionResponse
 import vn.codenavi.authoring.dto.RevisionListResponse
+import vn.codenavi.authoring.dto.ReviewerRevisionResponse
 import vn.codenavi.authoring.dto.ValidateRevisionResponse
 import vn.codenavi.authoring.service.AuthoringService
 import vn.codenavi.platform.domain.Principal
@@ -68,6 +69,16 @@ class AuthoringController(
         return authoringService.getRevision(principal(request), pid, rid, reason, requestId(request))
     }
 
+    @GetMapping("/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/reviewer")
+    fun getReviewerRevision(
+        request: HttpServletRequest,
+        @PathVariable pid: String,
+        @PathVariable rid: String,
+        @RequestParam(required = false) reason: String?,
+    ): ReviewerRevisionResponse {
+        return authoringService.getReviewerRevision(principal(request), pid, rid, reason, requestId(request))
+    }
+
     @GetMapping("/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/preview")
     fun previewRevision(
         request: HttpServletRequest,
@@ -97,6 +108,16 @@ class AuthoringController(
         @RequestBody(required = false) body: JsonNode?,
     ): ValidateRevisionResponse {
         return authoringService.validateRevision(principal(request), pid, rid, body, requestId(request))
+    }
+
+    @PostMapping("/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/review")
+    fun reviewRevision(
+        request: HttpServletRequest,
+        @PathVariable pid: String,
+        @PathVariable rid: String,
+        @RequestBody(required = false) body: JsonNode?,
+    ): RevisionActionResponse {
+        return authoringService.reviewRevision(principal(request), pid, rid, body, requestId(request))
     }
 
     @PostMapping("/codenavi/api/v1/authoring/problems/{pid}/revisions/{rid}/publish")

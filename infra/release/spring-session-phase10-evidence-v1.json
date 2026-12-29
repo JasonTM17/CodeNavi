@@ -263,7 +263,7 @@
         "tutor"
       ],
       "groupsWithoutPublicHttpController": [],
-      "httpControllerCount": 13,
+      "httpControllerCount": 14,
       "httpControllers": [
         "AuditController",
         "AuthController",
@@ -276,6 +276,7 @@
         "JudgingController",
         "LeaderboardController",
         "SubmissionController",
+        "SupportController",
         "SystemController",
         "TutorController"
       ],
@@ -284,7 +285,7 @@
         "InternalCertificationController",
         "InternalJudgingWorkerController"
       ],
-      "publicApiControllerCount": 11,
+      "publicApiControllerCount": 12,
       "publicApiControllers": [
         "AuditController",
         "AuthController",
@@ -295,6 +296,7 @@
         "JudgingController",
         "LeaderboardController",
         "SubmissionController",
+        "SupportController",
         "SystemController",
         "TutorController"
       ]
@@ -305,7 +307,7 @@
     "authControllerPostMappings": 3,
     "authRateLimitReferences": 0,
     "emailPersistenceReferences": 0,
-    "httpControllerCount": 13,
+    "httpControllerCount": 14,
     "httpControllers": [
       "AuditController",
       "AuthController",
@@ -318,6 +320,7 @@
       "JudgingController",
       "LeaderboardController",
       "SubmissionController",
+      "SupportController",
       "SystemController",
       "TutorController"
     ],
@@ -326,11 +329,11 @@
       "InternalCertificationController",
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 95,
+    "kotlinFilesScanned": 96,
     "oidcEndpointMappings": 0,
     "passwordHashingReferences": 24,
     "passwordResetEndpointMappings": 0,
-    "publicApiControllerCount": 11,
+    "publicApiControllerCount": 12,
     "publicApiControllers": [
       "AuditController",
       "AuthController",
@@ -341,11 +344,12 @@
       "JudgingController",
       "LeaderboardController",
       "SubmissionController",
+      "SupportController",
       "SystemController",
       "TutorController"
     ],
     "roleAuthorizationChecksInControllers": 0,
-    "roleAuthorizationChecksInServices": 44,
+    "roleAuthorizationChecksInServices": 51,
     "secureCookiePropertyReads": 5,
     "setCookieCalls": 4
   },
@@ -1381,9 +1385,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 45,
-      "testMethodsTotal": 123,
-      "testSourceFiles": 46
+      "testFilesWithMethods": 48,
+      "testMethodsTotal": 134,
+      "testSourceFiles": 49
     }
   },
   "sessionRotation": {
@@ -1426,19 +1430,19 @@
         "testFiles": 3
       },
       "integration": {
-        "files": 23,
-        "methods": 58,
-        "testFiles": 22
+        "files": 24,
+        "methods": 60,
+        "testFiles": 23
       },
       "unit": {
-        "files": 18,
-        "methods": 41,
-        "testFiles": 18
+        "files": 20,
+        "methods": 50,
+        "testFiles": 20
       }
     },
-    "testFilesWithMethods": 45,
-    "testMethodsTotal": 123,
-    "testSourceFiles": 46
+    "testFilesWithMethods": 48,
+    "testMethodsTotal": 134,
+    "testSourceFiles": 49
   },
   "webCookie": {
     "authMethodFieldAbsent": true,

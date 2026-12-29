@@ -10,7 +10,7 @@ Quản lý vòng đời revision nội dung bài thi: tạo draft/import, xem/va
 
 - API: `AuthoringApi` trong `api/AuthoringApi.kt`; repository `PostgresAuthoringRepository` (`infrastructure/postgres/`) — publish dùng `FOR UPDATE NOWAIT` trên `publications` (`PUBLICATION_BUSY`) và kiểm `expectedEpoch` (`PUBLICATION_EPOCH_CONFLICT`); service/controller gọi thêm `AuditPort` cho vòng đời revision.
 - Service/Controller/DTO: `AuthoringService` (`service/`), `AuthoringController` (`controller/`), `AuthoringDtos.kt` (`dto/`).
-- Route: `/codenavi/api/v1/authoring/problems` (`POST` tạo bài; `GET/POST .../{pid}/revisions`; `POST .../{pid}/import`) và `.../{pid}/revisions/{rid}` (`GET`, `preview`, `export`, `validate`, `publish`, `archive`, `restore`).
+- Route: `/codenavi/api/v1/authoring/problems` (`POST` tạo bài; `GET/POST .../{pid}/revisions`; `POST .../{pid}/import`) và `.../{pid}/revisions/{rid}` (`GET`, `reviewer`, `preview`, `export`, `validate`, `review`, `publish`, `archive`, `restore`). `GET .../reviewer` trả `ReviewerRevisionResponse` (lược manifest/field ẩn); `POST .../review` thực thi separation of duties (`reviewer`/`admin`/`staff`, chặn self-review bằng `403 SELF_REVIEW_FORBIDDEN`, ghi audit `revision.approve` / `revision.review_reject`).
 - Lớp hiện có: `api/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên

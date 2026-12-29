@@ -19,12 +19,12 @@
       },
       "fullLifecycleProvenAtHead": false,
       "lifecycleSupport": {
-        "authoringRouteCount": 10,
+        "authoringRouteCount": 11,
         "expectedVersionBodySupported": false,
         "publishConflictMechanism": "revision status/digest + publication epoch fence (409); no expectedVersion contract field at HEAD",
         "reportOrIssueRoutePresent": false,
         "reviewOrApproveRoutePresent": false,
-        "totalRouteCatalogEndpoints": 60
+        "totalRouteCatalogEndpoints": 62
       },
       "oldSubmission": {
         "admissionStatus": 202,

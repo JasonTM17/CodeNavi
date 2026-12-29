@@ -237,6 +237,60 @@ class PolicyTests(unittest.TestCase):
                         validate_sql(f"SELECT {parse_ms} AS startup_probe FROM orders", "postgresql", ("orders",), Limits(parse_ms=parse_ms))
                         self.assertEqual(calls[-1], expected)
 
+    def test_windows_startup_timeout_retries_once_only_before_ready_marker(self):
+        original_defpath = policy.os.defpath
+
+        def run_case(os_name, parse_ms, outcomes):
+            calls = []
+
+            def fake_run(*args, **kwargs):
+                calls.append(kwargs["timeout"])
+                outcome = outcomes[len(calls) - 1]
+                if isinstance(outcome, BaseException):
+                    raise outcome
+                return outcome
+
+            with isolated_policy_state(warmed=True), \
+                 mock.patch.object(policy, "os", SimpleNamespace(name=os_name, defpath=original_defpath)), \
+                 mock.patch.object(policy, "subprocess", fake_subprocess(fake_run)), \
+                 mock.patch.object(policy, "time", SimpleNamespace(monotonic=lambda: 0.0)):
+                try:
+                    result = validate_sql(f"SELECT 1 AS retry_{os_name}_{parse_ms} FROM orders", "postgresql", ("orders",), Limits(parse_ms=parse_ms))
+                    return calls, result, None
+                except JudgeError as exc:
+                    return calls, None, exc.code
+
+        ok = subprocess.CompletedProcess([], 0, stdout='{"nodeCount":1,"depth":1,"parserVersion":"test"}', stderr=f"{policy._CHILD_READY_MARKER}\n")
+
+        # Windows transient startup stall (no ready marker) retries once and succeeds.
+        calls, result, err = run_case("nt", 1000, [subprocess.TimeoutExpired("py", 3.0, stderr=""), ok])
+        self.assertIsNone(err)
+        self.assertEqual(result["nodeCount"], 1)
+        self.assertEqual(calls, [3.0, 3.0])
+
+        # Windows repeated startup stall stops after 2 total attempts (bounded).
+        calls, result, err = run_case("nt", 1000, [
+            subprocess.TimeoutExpired("py", 3.0, stderr=""),
+            subprocess.TimeoutExpired("py", 3.0, stderr=b""),
+        ])
+        self.assertEqual(err, "SQL_PARSER_TIMEOUT")
+        self.assertIsNone(result)
+        self.assertEqual(calls, [3.0, 3.0])
+
+        # Windows timeout AFTER ready marker (runaway AST parse) never retries (str or bytes stderr).
+        for marker_stderr in (f"{policy._CHILD_READY_MARKER}\n", f"{policy._CHILD_READY_MARKER}\n".encode("utf-8")):
+            calls, result, err = run_case("nt", 1000, [subprocess.TimeoutExpired("py", 3.0, stderr=marker_stderr)])
+            self.assertEqual(err, "SQL_PARSER_TIMEOUT")
+            self.assertIsNone(result)
+            self.assertEqual(calls, [3.0])
+
+        # POSIX and tight parse budgets (<500ms) never retry even without ready marker.
+        for os_name, parse_ms, expected_timeout in [("posix", 1000, 1.75), ("nt", 100, 0.1)]:
+            calls, result, err = run_case(os_name, parse_ms, [subprocess.TimeoutExpired("py", expected_timeout, stderr="")])
+            self.assertEqual(err, "SQL_PARSER_TIMEOUT")
+            self.assertIsNone(result)
+            self.assertEqual(calls, [expected_timeout])
+
     def test_author_can_create_only_declared_table(self):
         _inspect("CREATE TABLE orders (id BIGINT, amount DECIMAL(12,2))", "postgresql", ["orders"], Limits(), "schema")
         with self.assertRaises(JudgeError):

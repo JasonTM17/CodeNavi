@@ -19,7 +19,7 @@ apps/server/
         domain/                    # policy thuần (không Spring/SQL/JDBC/servlet)
         service/                   # use case điều phối (khi cần)
         dto/                       # HTTP request/response DTO
-        controller/                # REST adapter Spring MVC (learning/support chưa có)
+        controller/                # REST adapter Spring MVC (learning chưa có)
         infrastructure/postgres/   # repository JDBC (JdbcClient) cài đặt interface api
       src/test/kotlin/vn/codenavi/<module>/   # unit test policy/repository
   app/
@@ -27,7 +27,6 @@ apps/server/
       CodeNaviServerApplication.kt
       config/                      # AppConfiguration, CatalogCacheInvalidationBus, DomainEventListeners, LearningSupportConfiguration, OutboxConfiguration, PublicRevisionReadAdapter, ReadWriteDataSourceConfig, SecretStartupValidator, SecurityConfig, WriteRateLimitFilter
       seed/                        # ContentSeedService, LocalJudgeSeedConfiguration
-      support/LearningAndSupportService.kt  # facade @Deprecated bọc LearningService/SupportService
       system/                      # GlobalExceptionHandler, SystemController
       worker/                      # InternalCertificationController, InternalJudgingWorkerController, JobV1WireCodec, JudgingRequeueScheduler, LocalJudgeWorkflow, OutboxDispatcher
     src/main/resources/
@@ -66,10 +65,10 @@ Không bắt buộc module nào cũng có đủ 6 thư mục ngay từ đầu; t
 | leaderboard | có | có | có | có | có | có |
 | learning | có | — | có | có | — | có |
 | submission | có | — | có | có | có | có |
-| support | có | có | có | có | — | có |
+| support | có | có | có | có | có | có |
 | tutor | có | có | có | có | có | có |
 
-Ngoài module: `app/` chứa wiring, sự kiện/cache, bảo mật, seed, system, facade `@Deprecated` (`support/`), worker bridge và outbox dispatcher; `platform/` chứa shared kernel.
+Ngoài module: `app/` chứa wiring (`OutboxConfiguration` đăng ký `ApplicationOutboxEventConsumer`), sự kiện/cache, bảo mật, seed, system, worker bridge và outbox dispatcher; `platform/` chứa shared kernel.
 
 ## 4. Hướng phụ thuộc
 
