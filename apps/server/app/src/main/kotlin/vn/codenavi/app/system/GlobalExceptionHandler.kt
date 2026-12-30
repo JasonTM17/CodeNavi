@@ -69,14 +69,18 @@ class GlobalExceptionHandler {
     @ExceptionHandler(CannotAcquireLockException::class)
     fun handleLockBusy(request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
         val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorEnvelope(ErrorBody("PUBLICATION_BUSY", reqId)))
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .header("Retry-After", "1")
+            .body(ErrorEnvelope(ErrorBody("PUBLICATION_BUSY", reqId)))
     }
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception, request: HttpServletRequest): ResponseEntity<ErrorEnvelope> {
         val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
         if (PgErrors.isLockNotAvailable(ex)) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorEnvelope(ErrorBody("PUBLICATION_BUSY", reqId)))
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header("Retry-After", "1")
+                .body(ErrorEnvelope(ErrorBody("PUBLICATION_BUSY", reqId)))
         }
         log.error("Unhandled request error requestId={}", reqId, ex)
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

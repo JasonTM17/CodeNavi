@@ -66,6 +66,10 @@ interface TutorApi {
 
     fun findConsentState(domainId: String, uid: Long, problemId: Int): String? = null
 
+    fun findLearnerContext(domainId: String, uid: Long, problemId: Int): TutorConsentRecord? = null
+
+    fun findLatestLearnerContext(domainId: String, uid: Long): TutorConsentRecord? = null
+
     fun eraseLearnerContextFields(domainId: String, uid: Long, now: Instant): Int = 0
 
     fun recordErasureRun(

@@ -21,7 +21,7 @@ class LearningSupportConfiguration {
     fun learningApi(jdbc: JdbcClient): LearningApi = PostgresLearningRepository(jdbc)
 
     @Bean
-    fun learningService(learningApi: LearningApi): LearningService = LearningService(learningApi)
+    fun learningService(learningApi: LearningApi, clock: Clock): LearningService = LearningService(learningApi, clock)
 
     @Bean
     fun supportApi(jdbc: JdbcClient): SupportApi = PostgresSupportRepository(jdbc)

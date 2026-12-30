@@ -107,6 +107,10 @@ data class TutorConsentResponse(
     val domainId: String,
     val problemId: Int,
     val consentState: String,
+    val granted: Boolean = consentState == "granted",
+    val policyVersion: String = vn.codenavi.tutor.domain.TutorContextPolicy.POLICY_VERSION,
+    val updatedAt: String? = null,
+    val erasureInProgress: Boolean = false,
     val hasDraftQuestion: Boolean,
     val hasCodeSelectionOptIn: Boolean,
 )

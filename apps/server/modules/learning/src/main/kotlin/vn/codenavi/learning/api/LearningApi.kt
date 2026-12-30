@@ -4,18 +4,32 @@ import java.time.Instant
 import java.util.UUID
 
 sealed interface DraftSyncResult {
-    data class Saved(val version: Long, val content: String) : DraftSyncResult
+    data class Saved(
+        val version: Long,
+        val content: String,
+        val updatedAt: Instant? = null,
+    ) : DraftSyncResult
+
     data class Conflict(
         val serverVersion: Long,
         val serverContent: String,
         val clientCandidateContent: String,
         val deleted: Boolean,
+        val updatedAt: Instant? = null,
     ) : DraftSyncResult
 }
+
+data class DraftSnapshot(
+    val version: Long,
+    val content: String,
+    val deleted: Boolean,
+    val updatedAt: Instant? = null,
+)
 
 data class PreferenceSnapshot(
     val version: Long,
     val settingsJson: String,
+    val updatedAt: Instant? = null,
 )
 
 /**
@@ -24,6 +38,14 @@ data class PreferenceSnapshot(
  * from resurrecting deleted drafts.
  */
 interface LearningApi {
+    fun getDraft(
+        domainId: String,
+        uid: Long,
+        problemId: Int,
+        language: String,
+        revisionId: UUID,
+    ): DraftSnapshot? = null
+
     fun syncDraft(
         domainId: String,
         uid: Long,

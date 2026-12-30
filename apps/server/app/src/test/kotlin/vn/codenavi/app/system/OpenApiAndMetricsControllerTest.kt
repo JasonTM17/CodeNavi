@@ -1,0 +1,135 @@
+package vn.codenavi.app.system
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+import com.fasterxml.jackson.module.kotlin.registerKotlinModule
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import jakarta.servlet.FilterChain
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
+import vn.codenavi.app.config.SessionAndCsrfFilter
+import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.platform.domain.Principal
+import vn.codenavi.platform.domain.UuidV7
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+class OpenApiAndMetricsControllerTest {
+    private val now = Instant.parse("2027-01-04T03:00:00Z")
+    private val clock = Clock.fixed(now, ZoneOffset.UTC)
+    private val mapper = ObjectMapper()
+        .registerKotlinModule()
+        .registerModule(JavaTimeModule())
+
+    @Test
+    fun `openapi endpoint serves OpenAPI 3_1_0 JSON with no-store`() {
+        val jdbc = mock(JdbcClient::class.java)
+        val controller = OpenApiAndMetricsController(jdbc, StartupReadinessGate(true), SimpleMeterRegistry(), clock)
+
+        val response = controller.openApiDocument()
+        assertThat(response.statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(response.headers.getFirst("Cache-Control")).isEqualTo("no-store")
+        assertThat(response.headers.contentType?.toString()).isEqualTo("application/json;charset=utf-8")
+
+        val json = mapper.readTree(response.body)
+        assertThat(json.get("openapi").asText()).isEqualTo("3.1.0")
+        assertThat(json.get("paths").has("/codenavi/api/v1/admin/users")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/admin/users/{uid}/status")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/openapi.json")).isTrue()
+        assertThat(json.get("paths").has("/system/metrics")).isTrue()
+    }
+
+    @Test
+    fun `metrics endpoint emits Prometheus v0_0_4 text with no-store and micrometer meters`() {
+        val jdbc = mock(JdbcClient::class.java)
+        `when`(jdbc.sql("SELECT 1")).thenThrow(RuntimeException("no db"))
+        val registry = SimpleMeterRegistry()
+        registry.counter("codenavi.requests", "route", "health").increment(3.0)
+        val gate = StartupReadinessGate(true)
+
+        val controller = OpenApiAndMetricsController(jdbc, gate, registry, clock)
+        val response = controller.metrics()
+        assertThat(response.statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(response.headers.getFirst("Cache-Control")).isEqualTo("no-store")
+        assertThat(response.headers.contentType?.toString()).contains("text/plain")
+        assertThat(response.body)
+            .contains("# TYPE codenavi_ready_state gauge")
+            .contains("codenavi_ready_state 0")
+            .contains("codenavi_uptime_seconds 0")
+            .contains("codenavi_requests_total{route=\"health\"} 3.0")
+    }
+
+    @Test
+    fun `SessionAndCsrfFilter enforces metricsToken or staff RBAC on all metrics paths`() {
+        val identityApi = mock(IdentityApi::class.java)
+        val learner = Principal("default", UuidV7.generate(now), 1L, "alice", setOf("learner"), "cookie")
+        val staff = Principal("default", UuidV7.generate(now), 2L, "ops", setOf("staff"), "cookie")
+        `when`(identityApi.findValidBearerPrincipal("codenavi-api.learner", "codenavi-api", now)).thenReturn(learner)
+        `when`(identityApi.findValidBearerPrincipal("codenavi-api.staff", "codenavi-api", now)).thenReturn(staff)
+
+        val metricsToken = "prom-scrape-secret-token-12345"
+        val filter = SessionAndCsrfFilter(
+            identityApi = identityApi,
+            clock = clock,
+            mapper = mapper,
+            allowPublicPrometheus = false,
+            metricsToken = metricsToken,
+        )
+
+        for (path in listOf("/codenavi/api/v1/system/metrics", "/system/metrics", "/metrics", "/actuator/prometheus")) {
+            val anonRes = MockHttpServletResponse()
+            filter.doFilter(MockHttpServletRequest("GET", path).apply { servletPath = path }, anonRes, FilterChain { _, _ -> error("blocked") })
+            assertThat(anonRes.status).isEqualTo(401)
+
+            val badTokRes = MockHttpServletResponse()
+            val badTokReq = MockHttpServletRequest("GET", path).apply {
+                servletPath = path
+                addHeader("Authorization", "Bearer wrong-token")
+            }
+            filter.doFilter(badTokReq, badTokRes, FilterChain { _, _ -> error("blocked") })
+            assertThat(badTokRes.status).isEqualTo(401)
+
+            var passedWithToken = false
+            val okTokRes = MockHttpServletResponse()
+            val okTokReq = MockHttpServletRequest("GET", path).apply {
+                servletPath = path
+                addHeader("Authorization", "Bearer $metricsToken")
+            }
+            filter.doFilter(okTokReq, okTokRes, FilterChain { _, _ -> passedWithToken = true })
+            assertThat(passedWithToken).isTrue()
+
+            val learnerRes = MockHttpServletResponse()
+            val learnerReq = MockHttpServletRequest("GET", path).apply {
+                servletPath = path
+                addHeader("Authorization", "Bearer codenavi-api.learner")
+            }
+            filter.doFilter(learnerReq, learnerRes, FilterChain { _, _ -> error("blocked") })
+            assertThat(learnerRes.status).isEqualTo(403)
+
+            var passedStaff = false
+            val staffRes = MockHttpServletResponse()
+            val staffReq = MockHttpServletRequest("GET", path).apply {
+                servletPath = path
+                addHeader("Authorization", "Bearer codenavi-api.staff")
+            }
+            filter.doFilter(staffReq, staffRes, FilterChain { _, _ -> passedStaff = true })
+            assertThat(passedStaff).isTrue()
+        }
+    }
+
+    @Test
+    fun `GlobalExceptionHandler sets Retry-After on lock busy 409 conflict`() {
+        val handler = GlobalExceptionHandler()
+        val res = handler.handleLockBusy(MockHttpServletRequest())
+        assertThat(res.statusCode).isEqualTo(HttpStatus.CONFLICT)
+        assertThat(res.headers.getFirst("Retry-After")).isEqualTo("1")
+        assertThat(res.body?.error?.code).isEqualTo("PUBLICATION_BUSY")
+    }
+}

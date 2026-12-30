@@ -2,6 +2,7 @@ package vn.codenavi.learning.infrastructure.postgres
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
+import vn.codenavi.learning.api.DraftSnapshot
 import vn.codenavi.learning.api.DraftSyncResult
 import vn.codenavi.learning.api.LearningApi
 import vn.codenavi.learning.api.PreferenceSnapshot
@@ -18,6 +19,38 @@ open class PostgresLearningRepository(
     private val jdbc: JdbcClient,
 ) : LearningApi {
 
+    override fun getDraft(
+        domainId: String,
+        uid: Long,
+        problemId: Int,
+        language: String,
+        revisionId: UUID,
+    ): DraftSnapshot? {
+        return jdbc.sql(
+            """
+            SELECT version, content, (deleted_at IS NOT NULL) AS deleted, updated_at
+            FROM learning.drafts
+            WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+              AND language = :language AND revision_id = :revisionId
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .param("language", language)
+            .param("revisionId", revisionId)
+            .query { rs, _ ->
+                DraftSnapshot(
+                    version = rs.getLong("version"),
+                    content = rs.getString("content"),
+                    deleted = rs.getBoolean("deleted"),
+                    updatedAt = rs.getTimestamp("updated_at")?.toInstant(),
+                )
+            }
+            .optional()
+            .orElse(null)
+    }
+
     @Transactional
     override fun syncDraft(
         domainId: String,
@@ -29,7 +62,7 @@ open class PostgresLearningRepository(
         content: String,
         now: Instant,
     ): DraftSyncResult {
-        data class CurrentRow(val version: Long, val content: String, val deleted: Boolean)
+        data class CurrentRow(val version: Long, val content: String, val deleted: Boolean, val updatedAt: Instant?)
 
         if (baseVersion == 0L) {
             val inserted = jdbc.sql(
@@ -48,13 +81,13 @@ open class PostgresLearningRepository(
                 .param("now", Timestamp.from(now))
                 .update()
             if (inserted == 1) {
-                return DraftSyncResult.Saved(1L, content)
+                return DraftSyncResult.Saved(1L, content, updatedAt = now)
             }
         }
 
         val current = jdbc.sql(
             """
-            SELECT version, content, (deleted_at IS NOT NULL) AS deleted
+            SELECT version, content, (deleted_at IS NOT NULL) AS deleted, updated_at
             FROM learning.drafts
             WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
               AND language = :language AND revision_id = :revisionId
@@ -66,19 +99,26 @@ open class PostgresLearningRepository(
             .param("problemId", problemId)
             .param("language", language)
             .param("revisionId", revisionId)
-            .query { rs, _ -> CurrentRow(rs.getLong("version"), rs.getString("content"), rs.getBoolean("deleted")) }
+            .query { rs, _ ->
+                CurrentRow(
+                    rs.getLong("version"),
+                    rs.getString("content"),
+                    rs.getBoolean("deleted"),
+                    rs.getTimestamp("updated_at")?.toInstant(),
+                )
+            }
             .optional()
             .orElse(null)
 
         if (current == null) {
-            return DraftSyncResult.Conflict(0L, "", content, deleted = false)
+            return DraftSyncResult.Conflict(0L, "", content, deleted = false, updatedAt = null)
         }
         // Deleted draft can NEVER be resurrected by an older offline edit.
         if (current.deleted) {
-            return DraftSyncResult.Conflict(current.version, "", content, deleted = true)
+            return DraftSyncResult.Conflict(current.version, "", content, deleted = true, updatedAt = current.updatedAt)
         }
         if (current.version != baseVersion) {
-            return DraftSyncResult.Conflict(current.version, current.content, content, deleted = false)
+            return DraftSyncResult.Conflict(current.version, current.content, content, deleted = false, updatedAt = current.updatedAt)
         }
 
         val nextVersion = current.version + 1
@@ -99,7 +139,7 @@ open class PostgresLearningRepository(
             .param("language", language)
             .param("revisionId", revisionId)
             .update()
-        return DraftSyncResult.Saved(nextVersion, content)
+        return DraftSyncResult.Saved(nextVersion, content, updatedAt = now)
     }
 
     @Transactional
@@ -192,11 +232,17 @@ open class PostgresLearningRepository(
 
     override fun getPreferences(domainId: String, uid: Long): PreferenceSnapshot? {
         return jdbc.sql(
-            "SELECT version, settings::text AS settings FROM learning.preferences WHERE domain_id = :domainId AND uid = :uid",
+            "SELECT version, settings::text AS settings, updated_at FROM learning.preferences WHERE domain_id = :domainId AND uid = :uid",
         )
             .param("domainId", domainId)
             .param("uid", uid)
-            .query { rs, _ -> PreferenceSnapshot(rs.getLong("version"), rs.getString("settings")) }
+            .query { rs, _ ->
+                PreferenceSnapshot(
+                    version = rs.getLong("version"),
+                    settingsJson = rs.getString("settings"),
+                    updatedAt = rs.getTimestamp("updated_at")?.toInstant(),
+                )
+            }
             .optional()
             .orElse(null)
     }

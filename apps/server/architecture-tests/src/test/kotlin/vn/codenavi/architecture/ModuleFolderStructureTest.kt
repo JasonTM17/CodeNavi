@@ -29,7 +29,7 @@ class ModuleFolderStructureTest {
     )
 
     /** Extracted internal modules that do not expose HTTP controllers directly yet. */
-    private val modulesWithoutHttpController = setOf("learning")
+    private val modulesWithoutHttpController = emptySet<String>()
 
     private val knownDbSchemas = expectedModules + "platform"
 

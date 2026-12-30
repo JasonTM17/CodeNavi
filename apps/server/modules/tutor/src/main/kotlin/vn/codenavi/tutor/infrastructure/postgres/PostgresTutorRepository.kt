@@ -277,6 +277,65 @@ open class PostgresTutorRepository(
             .optional()
             .orElse(null)
 
+    override fun findLearnerContext(domainId: String, uid: Long, problemId: Int): TutorConsentRecord? =
+        jdbc.sql(
+            """
+            SELECT domain_id, uid, problem_id, consent_state,
+                   (draft_question IS NOT NULL) AS has_draft_question,
+                   (code_selection_opt_in IS NOT NULL) AS has_code_selection_opt_in,
+                   expires_at, updated_at
+            FROM tutor.learner_context_records
+            WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .query { rs, _ ->
+                TutorConsentRecord(
+                    domainId = rs.getString("domain_id"),
+                    uid = rs.getLong("uid"),
+                    problemId = rs.getInt("problem_id"),
+                    consentState = rs.getString("consent_state"),
+                    hasDraftQuestion = rs.getBoolean("has_draft_question"),
+                    hasCodeSelectionOptIn = rs.getBoolean("has_code_selection_opt_in"),
+                    expiresAt = rs.getTimestamp("expires_at")?.toInstant(),
+                    updatedAt = rs.getTimestamp("updated_at").toInstant(),
+                )
+            }
+            .optional()
+            .orElse(null)
+
+    override fun findLatestLearnerContext(domainId: String, uid: Long): TutorConsentRecord? =
+        jdbc.sql(
+            """
+            SELECT domain_id, uid, problem_id, consent_state,
+                   (draft_question IS NOT NULL) AS has_draft_question,
+                   (code_selection_opt_in IS NOT NULL) AS has_code_selection_opt_in,
+                   expires_at, updated_at
+            FROM tutor.learner_context_records
+            WHERE domain_id = :domainId AND uid = :uid
+            ORDER BY updated_at DESC
+            LIMIT 1
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query { rs, _ ->
+                TutorConsentRecord(
+                    domainId = rs.getString("domain_id"),
+                    uid = rs.getLong("uid"),
+                    problemId = rs.getInt("problem_id"),
+                    consentState = rs.getString("consent_state"),
+                    hasDraftQuestion = rs.getBoolean("has_draft_question"),
+                    hasCodeSelectionOptIn = rs.getBoolean("has_code_selection_opt_in"),
+                    expiresAt = rs.getTimestamp("expires_at")?.toInstant(),
+                    updatedAt = rs.getTimestamp("updated_at").toInstant(),
+                )
+            }
+            .optional()
+            .orElse(null)
+
     @Transactional
     override fun eraseLearnerContextFields(domainId: String, uid: Long, now: Instant): Int =
         jdbc.sql(
