@@ -44,8 +44,9 @@ data class ProjectedStanding(
 )
 
 /**
- * Pure deterministic contest standings projector mirroring apps/api/src/domain/contest.cjs.
- * Zero Spring, SQL, or JDBC imports.
+ * Pure deterministic contest standings projector mirroring the shared golden vectors
+ * (`packages/contracts/domain/golden-vectors-v1.json`, `leaderboard.acmStandingsVector` and
+ * `leaderboard.oiStandingsVector`). Zero Spring, SQL, or JDBC imports.
  *
  * ACM tie-break order: solved_count DESC, penalty_sec ASC, last_ac_at ASC NULLS LAST, uid ASC.
  * OI tie-break order (explicitly gated): total_score DESC, solved_count DESC, penalty_sec ASC, last_ac_at ASC NULLS LAST, uid ASC.

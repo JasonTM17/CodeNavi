@@ -1,6 +1,7 @@
 package vn.codenavi.tutor.service
 
 import org.springframework.stereotype.Service
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.ForbiddenError
 import vn.codenavi.platform.domain.Principal
@@ -35,6 +36,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Tutor read, policy, privacy, and DeepSeek RAG Socratic orchestration slice (6=A+DeepSeek).
@@ -53,6 +55,18 @@ class TutorService(
     private val estimatedMaxRequestUsd: BigDecimal = DEFAULT_ESTIMATED_MAX_USD,
     private val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
 ) {
+    /**
+     * Thread-safe registry of `(domainId, targetUid)` pairs whose erasure run is currently executing
+     * (`BR-17`, `BR-18`). Entries are added before the destructive write and removed in a `finally`
+     * block, so a crash mid-erasure cannot leave a permanently stuck flag.
+     */
+    private val inFlightErasures: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private fun erasureKey(domainId: String, targetUid: Long): String = "$domainId:$targetUid"
+
+    private fun erasureInProgress(domainId: String, targetUid: Long): Boolean =
+        inFlightErasures.contains(erasureKey(domainId, targetUid))
+
     private fun runtimeLlmAllowed(): Boolean =
         llmClient?.isConfigured() == true && (killSwitchPort?.isEnabled() == true)
 
@@ -301,7 +315,7 @@ class TutorService(
                 granted = false,
                 policyVersion = TutorContextPolicy.POLICY_VERSION,
                 updatedAt = null,
-                erasureInProgress = false,
+                erasureInProgress = erasureInProgress(principal.domainId, principal.uid),
                 hasDraftQuestion = false,
                 hasCodeSelectionOptIn = false,
             )
@@ -313,7 +327,7 @@ class TutorService(
             granted = stored.consentState == "granted",
             policyVersion = TutorContextPolicy.POLICY_VERSION,
             updatedAt = stored.updatedAt.toString(),
-            erasureInProgress = false,
+            erasureInProgress = erasureInProgress(principal.domainId, principal.uid),
             hasDraftQuestion = stored.hasDraftQuestion,
             hasCodeSelectionOptIn = stored.hasCodeSelectionOptIn,
         )
@@ -326,6 +340,7 @@ class TutorService(
         val consentState = body.consentState?.trim() ?: throw ValidationError("INVALID_CONSENT_STATE")
         if (consentState !in TutorContextPolicy.CONSENT_STATES) throw ValidationError("INVALID_CONSENT_STATE")
         val ttlDays = (body.ttlDays ?: 7).coerceIn(1, 90)
+        if (erasureInProgress(principal.domainId, principal.uid)) throw ConflictError("ERASURE_IN_PROGRESS")
         val now = clock.instant()
         val expiresAt = now.plus(ttlDays.toLong(), ChronoUnit.DAYS)
         val stored = tutorApi.upsertLearnerContext(
@@ -362,33 +377,39 @@ class TutorService(
         val tombstonePort = erasureTombstonePort ?: error("TutorErasureTombstonePort is not configured")
         val now = clock.instant()
         val subjectHash = CryptoDigest.sha256Hex("${principal.domainId}:$targetUid")
-        val erasedRows = tutorApi.eraseLearnerContextFields(principal.domainId, targetUid, now)
-        val tombstoneId = tombstonePort.recordErasureTombstone(
-            domainId = principal.domainId,
-            subjectHash = subjectHash,
-            scope = ERASURE_SCOPE,
-            erasedAt = now,
-        )
-        val runId = UuidV7.generate()
-        tutorApi.recordErasureRun(
-            runId = runId,
-            domainId = principal.domainId,
-            subjectHash = subjectHash,
-            requestedByUid = principal.uid,
-            erasedRowCount = erasedRows,
-            tombstoneId = tombstoneId,
-            reason = reason.take(200),
-            executedAt = now,
-        )
-        return TutorPrivacyEraseResponse(
-            runId = runId.toString(),
-            domainId = principal.domainId,
-            subjectHash = subjectHash,
-            erasedRowCount = erasedRows,
-            tombstoneId = tombstoneId,
-            reason = reason.take(200),
-            executedAt = now.toString(),
-        )
+        val erasureKey = erasureKey(principal.domainId, targetUid)
+        if (!inFlightErasures.add(erasureKey)) throw ConflictError("ERASURE_IN_PROGRESS")
+        try {
+            val erasedRows = tutorApi.eraseLearnerContextFields(principal.domainId, targetUid, now)
+            val tombstoneId = tombstonePort.recordErasureTombstone(
+                domainId = principal.domainId,
+                subjectHash = subjectHash,
+                scope = ERASURE_SCOPE,
+                erasedAt = now,
+            )
+            val runId = UuidV7.generate()
+            tutorApi.recordErasureRun(
+                runId = runId,
+                domainId = principal.domainId,
+                subjectHash = subjectHash,
+                requestedByUid = principal.uid,
+                erasedRowCount = erasedRows,
+                tombstoneId = tombstoneId,
+                reason = reason.take(200),
+                executedAt = now,
+            )
+            return TutorPrivacyEraseResponse(
+                runId = runId.toString(),
+                domainId = principal.domainId,
+                subjectHash = subjectHash,
+                erasedRowCount = erasedRows,
+                tombstoneId = tombstoneId,
+                reason = reason.take(200),
+                executedAt = now.toString(),
+            )
+        } finally {
+            inFlightErasures.remove(erasureKey)
+        }
     }
 
     private fun estimateCostUsd(inputTokens: Int, outputTokens: Int): BigDecimal {

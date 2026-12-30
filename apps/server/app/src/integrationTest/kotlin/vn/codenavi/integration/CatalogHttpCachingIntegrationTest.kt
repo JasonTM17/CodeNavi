@@ -85,6 +85,26 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
         )
         assertThat(webList.statusCode()).isEqualTo(200)
         assertThat(webList.body()).contains("\"total\":99").contains("\"pageSize\":100").contains("\"problemId\":1")
+        // RFC 8594/8288 deprecation contract on the real Spring MVC proxy (OVL2-05): the legacy alias advertises
+        // its successor, while the canonical path and health probes stay permanent and non-deprecated.
+        assertThat(webList.headers().firstValue("Deprecation")).contains("true")
+        assertThat(webList.headers().firstValue("Link"))
+            .contains("</codenavi/api/v1/catalog/problems>; rel=\"successor-version\"")
+        val canonical = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems?pageSize=1"))
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofString(),
+        )
+        assertThat(canonical.statusCode()).isEqualTo(200)
+        assertThat(canonical.headers().firstValue("Deprecation")).isEmpty()
+        assertThat(canonical.headers().firstValue("Link")).isEmpty()
+        val health = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/healthz")).GET().build(),
+            HttpResponse.BodyHandlers.ofString(),
+        )
+        assertThat(health.statusCode()).isEqualTo(200)
+        assertThat(health.headers().firstValue("Deprecation")).isEmpty()
 
         // Verify all 4 pillar detail DTOs return rich public fields with zero private judge fields.
         val algo = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/1")).GET().build(), HttpResponse.BodyHandlers.ofString())

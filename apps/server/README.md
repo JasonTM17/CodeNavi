@@ -2,7 +2,7 @@
 
 Backend đích của CodeNavi: **modular monolith** viết bằng **Kotlin 2.1.21 + Spring Boot 3.4.5 + Flyway + Spring JDBC (`JdbcClient`) + PostgreSQL 17** — **0% MongoDB, 0% JPA/Hibernate**. Tài liệu kiến trúc đầy đủ ở [docs/backend/README.md](../../docs/backend/README.md) và [khuôn module](../../docs/backend/module-layout.md); quyết định nền tảng ở [ADR 0015](../../docs/adr/0015-spring-pure-postgresql-modular-monolith.md).
 
-> Hoàn toàn tách biệt với prototype Node `apps/api` và với các sandbox chấm SQL dùng một lần (`workers/sql`).
+> Hoàn toàn tách biệt với các sandbox chấm SQL dùng một lần (`workers/sql`); luật nghiệp vụ và golden vectors dùng chung được khóa tại `packages/contracts/domain/golden-vectors-v1.json`.
 
 ## Architecture Highlights (ADR 0015 v2)
 

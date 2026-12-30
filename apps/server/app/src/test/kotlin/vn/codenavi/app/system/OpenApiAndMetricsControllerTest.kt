@@ -44,6 +44,23 @@ class OpenApiAndMetricsControllerTest {
         assertThat(json.get("paths").has("/codenavi/api/v1/admin/users/{uid}/status")).isTrue()
         assertThat(json.get("paths").has("/codenavi/api/v1/openapi.json")).isTrue()
         assertThat(json.get("paths").has("/system/metrics")).isTrue()
+
+        // Phase 1 follow-up: the three paths that were still missing from the 68-path baseline
+        // (the two `/admin/users*` entries above were already documented at baseline).
+        assertThat(json.get("paths").has("/codenavi/api/v1/learning/drafts/{track}/{problemId}")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/learning/preferences")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/tutor/privacy/consent")).isTrue()
+
+        // Every Phase 1 surface path is documented exactly once; 68 baseline + 3 gaps = 71.
+        val phase1Paths = listOf(
+            "/codenavi/api/v1/learning/drafts/{track}/{problemId}",
+            "/codenavi/api/v1/learning/preferences",
+            "/codenavi/api/v1/tutor/privacy/consent",
+            "/codenavi/api/v1/admin/users",
+            "/codenavi/api/v1/admin/users/{uid}/status",
+        )
+        assertThat(json.get("paths").fieldNames().asSequence().toList()).hasSize(71)
+        assertThat(json.get("paths").fieldNames().asSequence().toList()).containsAll(phase1Paths)
     }
 
     @Test

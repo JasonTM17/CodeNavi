@@ -70,7 +70,14 @@ class ContestServiceTest {
         override fun listRecent(domainId: String, limit: Int): List<AuditEventView> = emptyList()
     }
 
-    private val service = ContestService(contestApi, leaderboardApi, standingsPort, auditPort, Clock.fixed(now, ZoneOffset.UTC))
+    private val service = ContestService(
+        contestApi,
+        leaderboardApi,
+        standingsPort,
+        auditPort,
+        Clock.fixed(now, ZoneOffset.UTC),
+        ContestScoreboardService(contestApi, leaderboardApi, standingsPort, auditPort, Clock.fixed(now, ZoneOffset.UTC)),
+    )
 
     @Test
     fun `draft contest is hidden from guests and non-managers, visible to owner and staff`() {

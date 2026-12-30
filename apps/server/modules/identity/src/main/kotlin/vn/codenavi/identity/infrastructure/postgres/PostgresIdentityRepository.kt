@@ -12,28 +12,18 @@ import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UuidV7
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.sql.ResultSet
-import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
-import javax.crypto.Cipher
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 open class PostgresIdentityRepository(
     private val jdbc: JdbcClient,
     private val sessionSecret: String,
 ) : IdentityApi {
 
-    private val emailAesKey: SecretKeySpec by lazy {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(("codenavi-email-cipher:" + sessionSecret).toByteArray(StandardCharsets.UTF_8))
-        SecretKeySpec(digest, "AES")
-    }
+    private val recovery = PostgresIdentityCredentialRecoverySupport(jdbc, sessionSecret)
+
 
     @Transactional
     override fun createUser(
@@ -89,8 +79,8 @@ open class PostgresIdentityRepository(
         val uid = nextUid(domainId, now)
         val id = UuidV7.generate(now)
         val normalizedEmail = email?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        val emailHash = normalizedEmail?.let { hashEmail(domainId, it) }
-        val emailEncrypted = normalizedEmail?.let { encryptEmail(it) }
+        val emailHash = normalizedEmail?.let { recovery.hashEmail(domainId, it) }
+        val emailEncrypted = normalizedEmail?.let { recovery.encryptEmail(it) }
         try {
             jdbc.sql(
                 """
@@ -115,7 +105,7 @@ open class PostgresIdentityRepository(
                 .param("now", Timestamp.from(now))
                 .update()
         } catch (ex: DataIntegrityViolationException) {
-            if (isUniqueViolation(ex)) {
+            if (recovery.isUniqueViolation(ex)) {
                 val msg = ex.message.orEmpty()
                 if (msg.contains("idx_users_domain_email_hash")) throw ConflictError("EMAIL_UNAVAILABLE")
                 throw ConflictError("USERNAME_UNAVAILABLE")
@@ -369,303 +359,6 @@ open class PostgresIdentityRepository(
             .orElse(0)
     }
 
-    override fun getEmailStatus(domainId: String, userId: UUID): EmailStatusRecord {
-        return jdbc.sql(
-            """
-            SELECT email_encrypted, email_verified_at
-            FROM identity.users
-            WHERE domain_id = :domainId AND id = :userId
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .query { rs, _ ->
-                val enc = rs.getBytes("email_encrypted")
-                val email = enc?.let(::decryptEmail)
-                val verifiedAt = rs.getTimestamp("email_verified_at")
-                EmailStatusRecord(email = email, verified = email != null && verifiedAt != null)
-            }
-            .optional()
-            .orElse(EmailStatusRecord(null, false))
-    }
-
-    @Transactional
-    override fun setEmail(domainId: String, userId: UUID, email: String, now: Instant): Boolean {
-        val normalized = email.trim().lowercase()
-        val hash = hashEmail(domainId, normalized)
-        val encrypted = encryptEmail(normalized)
-        val updated = try {
-            jdbc.sql(
-                """
-                UPDATE identity.users
-                SET email_hash = :hash,
-                    email_encrypted = :encrypted,
-                    email_verified_at = NULL,
-                    updated_at = :now
-                WHERE domain_id = :domainId AND id = :userId AND status = 'active'
-                """.trimIndent(),
-            )
-                .param("hash", hash)
-                .param("encrypted", encrypted)
-                .param("now", Timestamp.from(now))
-                .param("domainId", domainId)
-                .param("userId", userId)
-                .update()
-        } catch (ex: DataIntegrityViolationException) {
-            if (isUniqueViolation(ex)) throw ConflictError("EMAIL_UNAVAILABLE")
-            throw ex
-        }
-        if (updated == 0) return false
-        jdbc.sql(
-            """
-            DELETE FROM identity.email_tokens
-            WHERE domain_id = :domainId AND user_id = :userId AND consumed_at IS NULL
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        return true
-    }
-
-    @Transactional
-    override fun issueEmailVerificationToken(
-        domainId: String,
-        userId: UUID,
-        uid: Long,
-        rawToken: String,
-        ttlSeconds: Long,
-        now: Instant,
-    ): Boolean {
-        val tokenHash = CryptoDigest.hmacSha256Hex(sessionSecret, rawToken)
-        jdbc.sql(
-            """
-            DELETE FROM identity.email_tokens
-            WHERE domain_id = :domainId AND user_id = :userId AND purpose = 'verify' AND consumed_at IS NULL
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        val id = UuidV7.generate(now)
-        val inserted = jdbc.sql(
-            """
-            INSERT INTO identity.email_tokens (
-                id, domain_id, user_id, uid, token_hash, purpose, created_at, expires_at
-            )
-            SELECT :id, :domainId, :userId, :uid, :tokenHash, 'verify', :now, :expiresAt
-            FROM identity.users u
-            WHERE u.id = :userId AND u.domain_id = :domainId AND u.status = 'active' AND u.email_hash IS NOT NULL
-            """.trimIndent(),
-        )
-            .param("id", id)
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .param("uid", uid)
-            .param("tokenHash", tokenHash)
-            .param("now", Timestamp.from(now))
-            .param("expiresAt", Timestamp.from(now.plusSeconds(ttlSeconds)))
-            .update()
-        return inserted == 1
-    }
-
-    @Transactional
-    override fun verifyEmailToken(domainId: String, rawToken: String, now: Instant): Boolean {
-        val tokenHash = CryptoDigest.hmacSha256Hex(sessionSecret, rawToken)
-        val userId = jdbc.sql(
-            """
-            UPDATE identity.email_tokens
-            SET consumed_at = :now
-            WHERE token_hash = :tokenHash
-              AND domain_id = :domainId
-              AND purpose = 'verify'
-              AND consumed_at IS NULL
-              AND expires_at > :now
-            RETURNING user_id
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("tokenHash", tokenHash)
-            .param("domainId", domainId)
-            .query(UUID::class.java)
-            .optional()
-            .orElse(null) ?: return false
-
-        val marked = jdbc.sql(
-            """
-            UPDATE identity.users
-            SET email_verified_at = :now,
-                updated_at = :now
-            WHERE domain_id = :domainId
-              AND id = :userId
-              AND status = 'active'
-              AND email_hash IS NOT NULL
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        return marked == 1
-    }
-
-    @Transactional
-    override fun issuePasswordResetToken(
-        domainId: String,
-        userId: UUID,
-        uid: Long,
-        rawToken: String,
-        ttlSeconds: Long,
-        now: Instant,
-    ): Boolean {
-        val tokenHash = CryptoDigest.hmacSha256Hex(sessionSecret, rawToken)
-        jdbc.sql(
-            """
-            DELETE FROM identity.password_resets
-            WHERE domain_id = :domainId AND user_id = :userId AND consumed_at IS NULL
-            """.trimIndent(),
-        )
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        val inserted = jdbc.sql(
-            """
-            INSERT INTO identity.password_resets (
-                id, domain_id, user_id, uid, token_hash, created_at, expires_at
-            )
-            SELECT :id, :domainId, :userId, :uid, :tokenHash, :now, :expiresAt
-            FROM identity.users u
-            WHERE u.id = :userId AND u.domain_id = :domainId AND u.status = 'active'
-            """.trimIndent(),
-        )
-            .param("id", UuidV7.generate(now))
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .param("uid", uid)
-            .param("tokenHash", tokenHash)
-            .param("now", Timestamp.from(now))
-            .param("expiresAt", Timestamp.from(now.plusSeconds(ttlSeconds)))
-            .update()
-        return inserted == 1
-    }
-
-    @Transactional
-    override fun consumePasswordResetAndUpdatePassword(
-        domainId: String,
-        rawToken: String,
-        newPasswordHash: String,
-        now: Instant,
-    ): UUID? {
-        val tokenHash = CryptoDigest.hmacSha256Hex(sessionSecret, rawToken)
-        val userId = jdbc.sql(
-            """
-            UPDATE identity.password_resets
-            SET consumed_at = :now
-            WHERE token_hash = :tokenHash
-              AND domain_id = :domainId
-              AND consumed_at IS NULL
-              AND expires_at > :now
-            RETURNING user_id
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("tokenHash", tokenHash)
-            .param("domainId", domainId)
-            .query(UUID::class.java)
-            .optional()
-            .orElse(null) ?: return null
-
-        val updated = updatePasswordAndBumpAuthVersion(domainId, userId, newPasswordHash, now)
-        return if (updated) userId else null
-    }
-
-    @Transactional
-    override fun updatePasswordAndBumpAuthVersion(
-        domainId: String,
-        userId: UUID,
-        newPasswordHash: String,
-        now: Instant,
-    ): Boolean {
-        val updated = jdbc.sql(
-            """
-            UPDATE identity.users
-            SET password_hash = :passwordHash,
-                password_updated_at = :now,
-                failed_login_attempts = 0,
-                locked_until = NULL,
-                auth_version = auth_version + 1,
-                updated_at = :now
-            WHERE domain_id = :domainId AND id = :userId AND status = 'active'
-            """.trimIndent(),
-        )
-            .param("passwordHash", newPasswordHash)
-            .param("now", Timestamp.from(now))
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        if (updated != 1) return false
-        jdbc.sql("DELETE FROM identity.sessions WHERE domain_id = :domainId AND user_id = :userId")
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-        return true
-    }
-
-    @Transactional
-    override fun recordFailedLogin(
-        domainId: String,
-        userId: UUID,
-        maxAttempts: Int,
-        lockDurationSeconds: Long,
-        now: Instant,
-    ): Instant? {
-        val lockUntil = now.plusSeconds(lockDurationSeconds)
-        return jdbc.sql(
-            """
-            UPDATE identity.users
-            SET failed_login_attempts = CASE
-                    WHEN locked_until IS NOT NULL AND locked_until <= :now THEN 1
-                    ELSE failed_login_attempts + 1
-                END,
-                locked_until = CASE
-                    WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= :now THEN 1 ELSE failed_login_attempts + 1 END) >= :maxAttempts
-                    THEN CAST(:lockUntil AS timestamptz)
-                    ELSE CAST(NULL AS timestamptz)
-                END,
-                last_failed_login_at = :now,
-                updated_at = :now
-            WHERE domain_id = :domainId AND id = :userId
-            RETURNING locked_until
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("maxAttempts", maxAttempts)
-            .param("lockUntil", Timestamp.from(lockUntil))
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .query { rs, _ -> rs.getTimestamp("locked_until")?.toInstant() }
-            .optional()
-            .orElse(null)
-    }
-
-    @Transactional
-    override fun clearFailedLogins(domainId: String, userId: UUID, now: Instant) {
-        jdbc.sql(
-            """
-            UPDATE identity.users
-            SET failed_login_attempts = 0,
-                locked_until = NULL,
-                updated_at = :now
-            WHERE domain_id = :domainId
-              AND id = :userId
-              AND (failed_login_attempts > 0 OR locked_until IS NOT NULL)
-            """.trimIndent(),
-        )
-            .param("now", Timestamp.from(now))
-            .param("domainId", domainId)
-            .param("userId", userId)
-            .update()
-    }
 
     override fun storeOidcState(
         domainId: String,
@@ -727,27 +420,6 @@ open class PostgresIdentityRepository(
             .update()
     }
 
-    private fun hashEmail(domainId: String, normalizedEmail: String): String =
-        CryptoDigest.hmacSha256Hex(sessionSecret, "email:$domainId:$normalizedEmail")
-
-    private fun encryptEmail(email: String): ByteArray {
-        val iv = ByteArray(GCM_IV_BYTES).also(EMAIL_RANDOM::nextBytes)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, emailAesKey, GCMParameterSpec(GCM_TAG_BITS, iv))
-        val cipherText = cipher.doFinal(email.toByteArray(StandardCharsets.UTF_8))
-        return iv + cipherText
-    }
-
-    private fun decryptEmail(payload: ByteArray): String? {
-        if (payload.size <= GCM_IV_BYTES) return null
-        return runCatching {
-            val iv = payload.copyOfRange(0, GCM_IV_BYTES)
-            val cipherText = payload.copyOfRange(GCM_IV_BYTES, payload.size)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, emailAesKey, GCMParameterSpec(GCM_TAG_BITS, iv))
-            String(cipher.doFinal(cipherText), StandardCharsets.UTF_8)
-        }.getOrNull()
-    }
 
     private fun ResultSet.readRoles(): Set<String> {
         val sqlRoles = getArray("roles").array as Array<*>
@@ -771,18 +443,31 @@ open class PostgresIdentityRepository(
         )
     }
 
-    private fun isUniqueViolation(ex: DataIntegrityViolationException): Boolean {
-        var cause: Throwable? = ex
-        while (cause != null) {
-            if (cause is SQLException && cause.sqlState == "23505") return true
-            cause = cause.cause
-        }
-        return false
-    }
 
-    companion object {
-        private const val GCM_IV_BYTES = 12
-        private const val GCM_TAG_BITS = 128
-        private val EMAIL_RANDOM = SecureRandom()
-    }
+    override fun getEmailStatus(domainId: String, userId: UUID): EmailStatusRecord = recovery.getEmailStatus(domainId, userId)
+
+    @Transactional
+    override fun setEmail(domainId: String, userId: UUID, email: String, now: Instant): Boolean = recovery.setEmail(domainId, userId, email, now)
+
+    @Transactional
+    override fun issueEmailVerificationToken( domainId: String, userId: UUID, uid: Long, rawToken: String, ttlSeconds: Long, now: Instant, ): Boolean = recovery.issueEmailVerificationToken(domainId, userId, uid, rawToken, ttlSeconds, now)
+
+    @Transactional
+    override fun verifyEmailToken(domainId: String, rawToken: String, now: Instant): Boolean = recovery.verifyEmailToken(domainId, rawToken, now)
+
+    @Transactional
+    override fun issuePasswordResetToken( domainId: String, userId: UUID, uid: Long, rawToken: String, ttlSeconds: Long, now: Instant, ): Boolean = recovery.issuePasswordResetToken(domainId, userId, uid, rawToken, ttlSeconds, now)
+
+    @Transactional
+    override fun consumePasswordResetAndUpdatePassword( domainId: String, rawToken: String, newPasswordHash: String, now: Instant, ): UUID? = recovery.consumePasswordResetAndUpdatePassword(domainId, rawToken, newPasswordHash, now)
+
+    @Transactional
+    override fun updatePasswordAndBumpAuthVersion( domainId: String, userId: UUID, newPasswordHash: String, now: Instant, ): Boolean = recovery.updatePasswordAndBumpAuthVersion(domainId, userId, newPasswordHash, now)
+
+    @Transactional
+    override fun recordFailedLogin( domainId: String, userId: UUID, maxAttempts: Int, lockDurationSeconds: Long, now: Instant, ): Instant? = recovery.recordFailedLogin(domainId, userId, maxAttempts, lockDurationSeconds, now)
+
+    @Transactional
+    override fun clearFailedLogins(domainId: String, userId: UUID, now: Instant) = recovery.clearFailedLogins(domainId, userId, now)
+
 }

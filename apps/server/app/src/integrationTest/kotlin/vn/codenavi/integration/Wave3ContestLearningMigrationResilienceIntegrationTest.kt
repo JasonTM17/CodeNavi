@@ -91,11 +91,13 @@ class Wave3ContestLearningMigrationResilienceIntegrationTest : Postgres17Integra
 
         // Device 1 creates v1.
         val v1 = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 0L, "int v1() {}", now)
-        assertThat(v1).isEqualTo(DraftSyncResult.Saved(1L, "int v1() {}"))
+        // Oracle: the repository stamps `updatedAt` with the injected clock on save (PostgresLearningRepository.kt:84/142)
+        // and the 409 conflict body must carry `updatedAt` per packages/contracts/schema/http-error-v1.schema.json.
+        assertThat(v1).isEqualTo(DraftSyncResult.Saved(1L, "int v1() {}", updatedAt = now))
 
         // Device 2 edits online -> v2.
         val v2 = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int v2() {}", now.plusSeconds(1))
-        assertThat(v2).isEqualTo(DraftSyncResult.Saved(2L, "int v2() {}"))
+        assertThat(v2).isEqualTo(DraftSyncResult.Saved(2L, "int v2() {}", updatedAt = now.plusSeconds(1)))
 
         // Device 1 comes back offline with stale baseVersion=1 -> Conflict preserving BOTH contents, 0 auto-merge.
         val conflict = learningService.syncDraft(domain, 10L, 1, "cpp", revId, 1L, "int offline() {}", now.plusSeconds(2))

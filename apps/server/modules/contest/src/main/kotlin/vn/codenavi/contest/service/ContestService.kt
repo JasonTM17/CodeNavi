@@ -3,8 +3,6 @@ package vn.codenavi.contest.service
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Propagation
-import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.audit.api.AuditEntryCommand
 import vn.codenavi.audit.api.AuditPort
 import vn.codenavi.contest.api.ContestApi
@@ -21,18 +19,10 @@ import vn.codenavi.contest.dto.ContestResponse
 import vn.codenavi.contest.dto.RebuildStandingsResponse
 import vn.codenavi.contest.dto.RegisterResponse
 import vn.codenavi.contest.dto.ScoreboardHttpResult
-import vn.codenavi.contest.dto.ScoreboardProjectionDto
 import vn.codenavi.contest.dto.ScoreboardResponse
-import vn.codenavi.contest.dto.ScoreboardRowDto
-import vn.codenavi.leaderboard.api.ContestProjectionRequest
-import vn.codenavi.leaderboard.api.ContestRecordEntry
-import vn.codenavi.leaderboard.api.ContestRegistrationEntry
 import vn.codenavi.leaderboard.api.ContestStandingsPort
 import vn.codenavi.leaderboard.api.LeaderboardApi
-import vn.codenavi.leaderboard.api.StandingWriteRow
-import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.ConflictError
-import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.ForbiddenError
 import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
@@ -56,6 +46,7 @@ class ContestService(
     private val contestStandingsPort: ContestStandingsPort,
     private val auditPort: AuditPort,
     private val clock: Clock,
+    private val scoreboardService: ContestScoreboardService,
 ) {
     fun listContests(principal: Principal?, pageRaw: String?, limitRaw: String?): ContestListResponse {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
@@ -168,13 +159,15 @@ class ContestService(
         return ArchiveContestResponse(contestId = contestId, status = "archived")
     }
 
+
+
     fun scoreboard(
         principal: Principal?,
         contestIdRaw: String,
         fullRaw: String?,
         pageRaw: String?,
         limitRaw: String?,
-    ): ScoreboardResponse = scoreboardResult(principal, contestIdRaw, fullRaw, pageRaw, limitRaw).body
+    ): ScoreboardResponse = scoreboardService.scoreboard(principal, contestIdRaw, fullRaw, pageRaw, limitRaw)
 
     fun scoreboardResult(
         principal: Principal?,
@@ -182,240 +175,21 @@ class ContestService(
         fullRaw: String?,
         pageRaw: String?,
         limitRaw: String?,
-    ): ScoreboardHttpResult {
-        val domainId = principal?.domainId ?: DEFAULT_DOMAIN
-        val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(domainId, contestId, principal)
-        val full = fullRaw == "true"
-        if (full) {
-            val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
-            if (!isManager(contest, p)) throw ForbiddenError("PERMISSION_DENIED")
-        }
-        val pagination = parsePagination(pageRaw, limitRaw)
-        val now = clock.instant()
-        val (cutoffAt, frozen) = ContestWindowPolicy.projectionCutoff(contest.freezeAt, contest.endAt, now, full)
-        // Public reads serve public_frozen strictly during [freezeAt, endAt); outside that window
-        // (including after endAt) they read the unfrozen staff_live projection.
-        val scope = if (full || !frozen) "staff_live" else "public_frozen"
-        val scoringMode = if (contest.scoring == "oi") "oi" else "acm"
-        val standings = leaderboardApi.getStandings(domainId, contestId, scope, MAX_STANDINGS_ROWS, scoringMode)
-        var previousKey: String? = null
-        var previousRank = 0
-        val allRows = standings.mapIndexed { index, standing ->
-            val penaltyMinutes = standing.penaltySec / 60
-            val rankKey = if (scoringMode == "oi") {
-                "${standing.totalScore.stripTrailingZeros().toPlainString()}:${standing.solvedCount}:$penaltyMinutes"
-            } else {
-                "${standing.solvedCount}:$penaltyMinutes"
-            }
-            val rank = if (rankKey == previousKey) previousRank else index + 1
-            previousKey = rankKey
-            previousRank = rank
-            val attempts = (standing.detail["attempts"] as? Number)?.toInt()
-            val lastAcceptedAt = standing.lastAcAt?.let { formatIso(it) }
-                ?: (standing.detail["lastAcceptedAt"] as? String)
-            @Suppress("UNCHECKED_CAST")
-            val problems = standing.detail["problems"] as? Map<String, Any?>
-            ScoreboardRowDto(
-                rank = rank,
-                uid = standing.uid,
-                solved = standing.solvedCount,
-                solvedCount = standing.solvedCount,
-                penaltyMinutes = penaltyMinutes,
-                penaltySec = standing.penaltySec,
-                totalScore = standing.totalScore,
-                attempts = attempts,
-                lastAcceptedAt = lastAcceptedAt,
-                problems = problems,
-            )
-        }
-        val total = allRows.size
-        val rows: List<ScoreboardRowDto>
-        val page: Int?
-        val limit: Int?
-        val hasMore: Boolean?
-        if (pagination == null) {
-            rows = allRows
-            page = null
-            limit = null
-            hasMore = null
-        } else {
-            val start = (pagination.page - 1) * pagination.limit
-            rows = if (start >= allRows.size) emptyList() else allRows.drop(start).take(pagination.limit)
-            page = pagination.page
-            limit = pagination.limit
-            hasMore = start + rows.size < allRows.size
-        }
-        val freezeVersion = "fv1:$scope:$contestId:" + CryptoDigest.sha256Hex(
-            listOf(
-                scope,
-                contestId.toString(),
-                scoringMode,
-                frozen.toString(),
-                cutoffAt.toString(),
-                contest.status,
-                contest.startAt.toString(),
-                contest.freezeAt?.toString() ?: "",
-                contest.endAt.toString(),
-                contest.updatedAt.toString(),
-                allRows.joinToString(",") {
-                    "${it.uid}:${it.solvedCount}:${it.penaltySec}:${it.totalScore}:${it.lastAcceptedAt ?: ""}"
-                },
-            ).joinToString("|"),
-        )
-        val response = ScoreboardResponse(
-            contestId = contestId,
-            scoring = scoringMode,
-            generatedAt = formatIso(now),
-            serverNow = formatIso(now),
-            frozen = frozen,
-            cutoffAt = formatIso(cutoffAt),
-            participantCount = total,
-            total = total,
-            rows = rows,
-            page = page,
-            limit = limit,
-            hasMore = hasMore,
-            freezeVersion = freezeVersion,
-            projection = ScoreboardProjectionDto(
-                mode = scope,
-                source = "leaderboard-contest-standings",
-                replaySafe = true,
-            ),
-        )
-        // Strong ETag excludes generatedAt and serverNow so unchanged reads return 304.
-        val etagPayload = linkedMapOf<String, Any?>(
-            "freezeVersion" to freezeVersion,
-            "contestId" to contestId.toString(),
-            "scoring" to scoringMode,
-            "frozen" to frozen,
-            "cutoffAt" to formatIso(cutoffAt),
-            "participantCount" to total,
-            "total" to total,
-            "page" to page,
-            "limit" to limit,
-            "hasMore" to hasMore,
-            "rows" to rows.map { row ->
-                linkedMapOf<String, Any?>(
-                    "rank" to row.rank,
-                    "uid" to row.uid,
-                    "solved" to row.solved,
-                    "solvedCount" to row.solvedCount,
-                    "penaltyMinutes" to row.penaltyMinutes,
-                    "penaltySec" to row.penaltySec,
-                    "totalScore" to row.totalScore,
-                    "attempts" to row.attempts,
-                    "lastAcceptedAt" to row.lastAcceptedAt,
-                    "problems" to row.problems,
-                )
-            },
-        )
-        val etag = "\"" + CryptoDigest.sha256Hex(CanonicalJson.canonicalizeObject(etagPayload)) + "\""
-        val cacheControl = if (full) "private, no-store" else "private, no-cache"
-        return ScoreboardHttpResult(body = response, etag = etag, cacheControl = cacheControl)
-    }
+    ): ScoreboardHttpResult = scoreboardService.scoreboardResult(principal, contestIdRaw, fullRaw, pageRaw, limitRaw)
 
-    @Transactional
+    // No @Transactional here: the owning beans are ContestScoreboardService methods, so the proxy
+    // (including Propagation.REQUIRES_NEW) is always crossed for real (RT-DEEP-06).
     fun rebuildStandings(
         principal: Principal?,
         contestIdRaw: String,
         body: JsonNode?,
-    ): RebuildStandingsResponse {
-        val p = principal ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
-        requireEmptyObject(body)
-        val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
-        val contest = requireVisibleContest(p.domainId, contestId, p)
-        if (!isManager(contest, p)) throw ForbiddenError("PERMISSION_DENIED")
-        val now = clock.instant()
-        val rebuilt = rebuildForContest(contest, now)
-        appendAudit(
-            p,
-            "contest.scoreboard.rebuild",
-            contestId.toString(),
-            now,
-            mapOf(
-                "contestId" to contestId.toString(),
-                "publicFrozenCount" to rebuilt.publicFrozenCount,
-                "staffLiveCount" to rebuilt.staffLiveCount,
-                "publicFrozenEpoch" to rebuilt.publicFrozenEpoch,
-                "staffLiveEpoch" to rebuilt.staffLiveEpoch,
-            ),
-        )
-        return rebuilt
-    }
+    ): RebuildStandingsResponse = scoreboardService.rebuildStandings(principal, contestIdRaw, body)
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun rebuildStandingsIfExists(
         domainId: String,
         contestId: UUID,
         now: Instant = clock.instant(),
-    ): RebuildStandingsResponse? {
-        val contest = contestApi.findContest(domainId, contestId) ?: return null
-        if (contest.status == "archived") return null
-        return rebuildForContest(contest, now)
-    }
-
-    private fun rebuildForContest(contest: ContestRecord, now: Instant): RebuildStandingsResponse {
-        val scoringMode = if (contest.scoring == "oi") "oi" else "acm"
-        val request = ContestProjectionRequest(
-            contestId = contest.id,
-            startAt = contest.startAt,
-            freezeAt = contest.freezeAt,
-            endAt = contest.endAt,
-            problemIds = contest.problemIds,
-            penaltyMinutes = contest.penaltyMinutes,
-            scoringMode = scoringMode,
-        )
-        val registrations = contestApi.listRegistrations(contest.domainId, contest.id)
-            .map { ContestRegistrationEntry(uid = it.uid, joinedAt = it.joinedAt) }
-        val records = leaderboardApi.listContestRecords(contest.domainId, contest.id)
-            .map {
-                ContestRecordEntry(
-                    recordId = it.id,
-                    uid = it.uid,
-                    pid = it.pid,
-                    verdict = it.verdict,
-                    score = it.score,
-                    createdAt = it.createdAt,
-                )
-            }
-        val publicCutoff = contest.freezeAt ?: contest.endAt
-        val staffCutoff = contest.endAt
-
-        val publicRows = contestStandingsPort.project(request, registrations, records, publicCutoff)
-            .map { row ->
-                StandingWriteRow(
-                    uid = row.uid,
-                    solvedCount = row.solvedCount,
-                    totalScore = row.totalScore,
-                    penaltySec = row.penaltySec,
-                    lastAcAt = row.lastAcAt,
-                    detail = row.detail,
-                )
-            }
-        val staffRows = contestStandingsPort.project(request, registrations, records, staffCutoff)
-            .map { row ->
-                StandingWriteRow(
-                    uid = row.uid,
-                    solvedCount = row.solvedCount,
-                    totalScore = row.totalScore,
-                    penaltySec = row.penaltySec,
-                    lastAcAt = row.lastAcAt,
-                    detail = row.detail,
-                )
-            }
-
-        val publicEpoch = leaderboardApi.replaceStandingsScope(contest.domainId, contest.id, "public_frozen", publicRows, now)
-        val staffEpoch = leaderboardApi.replaceStandingsScope(contest.domainId, contest.id, "staff_live", staffRows, now)
-        return RebuildStandingsResponse(
-            contestId = contest.id,
-            publicFrozenCount = publicRows.size,
-            staffLiveCount = staffRows.size,
-            publicFrozenEpoch = publicEpoch,
-            staffLiveEpoch = staffEpoch,
-            rebuiltAt = formatIso(now),
-        )
-    }
+    ): RebuildStandingsResponse? = scoreboardService.rebuildStandingsIfExists(domainId, contestId, now)
 
     fun listClarifications(principal: Principal?, contestIdRaw: String): ClarificationListResponse {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
@@ -741,7 +515,6 @@ class ContestService(
         private const val MAX_DURATION_MS = 30L * 24 * 60 * 60 * 1000
         private const val DEFAULT_PAGE_LIMIT = 100
         private const val MAX_PAGE_LIMIT = 100
-        private const val MAX_STANDINGS_ROWS = 500
         private val CONTEST_CREATE_FIELDS = setOf(
             "title", "description", "problemIds", "startAt", "endAt", "freezeAt", "penaltyMinutes", "scoring",
         )

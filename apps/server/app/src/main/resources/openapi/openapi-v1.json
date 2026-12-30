@@ -41,6 +41,16 @@
         },
         "description": "Requested resource not found."
       },
+      "PayloadTooLarge": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        },
+        "description": "Payload exceeds the 256KB synchronous document cap."
+      },
       "ServiceUnavailable": {
         "content": {
           "application/json": {
@@ -186,6 +196,31 @@
         ],
         "type": "object"
       },
+      "DraftSyncRequest": {
+        "properties": {
+          "baseVersion": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "revisionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "baseVersion"
+        ],
+        "type": "object"
+      },
       "ErrorEnvelope": {
         "properties": {
           "error": {
@@ -315,6 +350,22 @@
         "required": [
           "ok"
         ],
+        "type": "object"
+      },
+      "PreferencesSyncRequest": {
+        "properties": {
+          "baseVersion": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "settingsJson": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ReadyResponse": {
@@ -2842,6 +2893,290 @@
         ]
       }
     },
+    "/codenavi/api/v1/learning/drafts/{track}/{problemId}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "Learning track discriminator.",
+            "in": "path",
+            "name": "track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Numeric problem id.",
+            "in": "path",
+            "name": "problemId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Tombstoned draft snapshot."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "summary": "Tombstone the current user draft (versioned soft delete)",
+        "tags": [
+          "Learning"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "Learning track discriminator.",
+            "in": "path",
+            "name": "track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Numeric problem id.",
+            "in": "path",
+            "name": "problemId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional language override.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional revision discriminator.",
+            "in": "query",
+            "name": "revisionId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Draft readback envelope (`exists=false` when absent or tombstoned)."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Read the current user draft for a track, problem, language and revision",
+        "tags": [
+          "Learning"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "Learning track discriminator.",
+            "in": "path",
+            "name": "track",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Numeric problem id.",
+            "in": "path",
+            "name": "problemId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional language override.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional revision discriminator.",
+            "in": "query",
+            "name": "revisionId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Saved draft snapshot with the new optimistic version."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "summary": "Upsert the current user draft with 256KB cap and optimistic version conflict snapshot",
+        "tags": [
+          "Learning"
+        ]
+      }
+    },
+    "/codenavi/api/v1/learning/preferences": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Learner preference snapshot (version 0 with `{}` settings when absent)."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Read the current user preference snapshot",
+        "tags": [
+          "Learning"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Saved preference snapshot with the new optimistic version."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "summary": "Upsert the current user preferences with optimistic version conflict snapshot",
+        "tags": [
+          "Learning"
+        ]
+      }
+    },
     "/codenavi/api/v1/openapi.json": {
       "get": {
         "responses": {
@@ -3365,6 +3700,86 @@
         ]
       }
     },
+    "/codenavi/api/v1/tutor/privacy/consent": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Optional numeric problem id; omit to read the latest learner consent context.",
+            "in": "query",
+            "name": "problemId",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Fail-closed consent readback with a live `erasureInProgress` flag."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Read tutor consent state and live erasure progress for the current learner",
+        "tags": [
+          "Tutor"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenericObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            },
+            "description": "Stored consent snapshot."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "summary": "Upsert tutor consent (409 ERASURE_IN_PROGRESS while an erasure run is executing)",
+        "tags": [
+          "Tutor"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "responses": {
@@ -3602,6 +4017,14 @@
     {
       "description": "Read-only staff operational audit trail.",
       "name": "Audit"
+    },
+    {
+      "description": "Learner draft and preference sync, tutor consent privacy readback, and Socratic policy evaluation.",
+      "name": "Learning"
+    },
+    {
+      "description": "Tutor consent/privacy readback and static-fallback Socratic hints.",
+      "name": "Tutor"
     }
   ]
 }

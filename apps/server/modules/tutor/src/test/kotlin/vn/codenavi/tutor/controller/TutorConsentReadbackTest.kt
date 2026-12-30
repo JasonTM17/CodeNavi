@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
 import vn.codenavi.platform.domain.ValidationError
@@ -22,6 +23,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class TutorConsentReadbackTest {
     private val now = Instant.parse("2027-01-04T03:00:00Z")
@@ -30,6 +34,10 @@ class TutorConsentReadbackTest {
 
     private class InMemoryConsentTutorApi : TutorApi {
         val records = mutableMapOf<String, TutorConsentRecord>()
+
+        /** Blocking seam so a concurrent erasure can be observed mid-flight. */
+        var eraseEntered: java.util.concurrent.CountDownLatch? = null
+        var eraseRelease: java.util.concurrent.CountDownLatch? = null
 
         override fun createActiveSnapshot(snapshotId: String, version: Long, checksumSha256: String, now: Instant) {}
         override fun indexChunk(snapshotId: String, chunkId: String, sourceId: String, revisionId: String, domainId: String, pillar: String, aclScope: String, content: String, exactTokens: List<String>) {}
@@ -69,6 +77,8 @@ class TutorConsentReadbackTest {
             records.values.filter { it.domainId == domainId && it.uid == uid }.maxByOrNull { it.updatedAt }
 
         override fun eraseLearnerContextFields(domainId: String, uid: Long, now: Instant): Int {
+            eraseEntered?.countDown()
+            eraseRelease?.await(5, java.util.concurrent.TimeUnit.SECONDS)
             var count = 0
             records.entries.toList().forEach { (k, v) ->
                 if (v.domainId == domainId && v.uid == uid) {
@@ -157,5 +167,72 @@ class TutorConsentReadbackTest {
         assertThat(afterErase.consentState).isEqualTo("revoked")
         assertThat(afterErase.hasDraftQuestion).isFalse()
         assertThat(afterErase.hasCodeSelectionOptIn).isFalse()
+    }
+
+    @Test
+    fun `concurrent erase reports erasureInProgress and rejects racing consent writes with 409`() {
+        val api = InMemoryConsentTutorApi()
+        val service = TutorService(
+            tutorApi = api,
+            erasureTombstonePort = TutorErasureTombstonePort { _, _, _, _ -> 202L },
+            clock = clock,
+        )
+        val controller = TutorController(service)
+        controller.upsertConsent(
+            authedReq(),
+            TutorConsentUpsertRequest(problemId = 12, consentState = "granted", draftQuestion = "why?"),
+        )
+
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        api.eraseEntered = entered
+        api.eraseRelease = release
+        val erased = AtomicReference<Throwable?>()
+        val worker = Thread {
+            try {
+                controller.erasePrivacyData(authedReq(), TutorPrivacyEraseRequest(reason = "race-test"))
+            } catch (t: Throwable) {
+                erased.set(t)
+            }
+        }
+        worker.start()
+        assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue()
+
+        // Mid-flight: readback advertises the live erasure flag.
+        val midFlight = controller.getConsent(authedReq(), MockHttpServletResponse(), 12)
+        assertThat(midFlight.erasureInProgress).isTrue()
+
+        // Mid-flight: a racing consent write is rejected with the stable 409 code.
+        assertThatThrownBy {
+            controller.upsertConsent(
+                authedReq(),
+                TutorConsentUpsertRequest(problemId = 12, consentState = "granted", draftQuestion = "racing"),
+            )
+        }.isInstanceOf(ConflictError::class.java)
+            .hasMessage("ERASURE_IN_PROGRESS")
+        val conflict = try {
+            controller.upsertConsent(
+                authedReq(),
+                TutorConsentUpsertRequest(problemId = 12, consentState = "granted"),
+            )
+            null
+        } catch (e: ConflictError) {
+            e
+        }
+        assertThat(conflict?.httpStatus).isEqualTo(409)
+
+        release.countDown()
+        worker.join(5_000)
+        assertThat(erased.get()).isNull()
+
+        // After `finally`: the flag is cleared (erasure already revoked the stored rows).
+        val after = controller.getConsent(authedReq(), MockHttpServletResponse(), 12)
+        assertThat(after.erasureInProgress).isFalse()
+        assertThat(after.consentState).isEqualTo("revoked")
+        val regranted = controller.upsertConsent(
+            authedReq(),
+            TutorConsentUpsertRequest(problemId = 12, consentState = "granted"),
+        )
+        assertThat(regranted.consentState).isEqualTo("granted")
     }
 }

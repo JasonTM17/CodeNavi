@@ -28,8 +28,10 @@ data class PracticeBoard(
 )
 
 /**
- * Pure practice leaderboard reducer mirroring apps/api/src/domain/leaderboard.cjs and its
- * limit-only DTO: max(1, min(100, floor(Number(raw)))) || 50. No Spring or JDBC types.
+ * Pure practice leaderboard reducer mirroring the shared golden vectors
+ * (`packages/contracts/domain/golden-vectors-v1.json` `leaderboard.penaltyVerdicts` /
+ * `nonScoringVerdicts`) and its limit-only DTO: max(1, min(100, floor(Number(raw)))) || 50.
+ * No Spring or JDBC types.
  */
 object PracticeLeaderboard {
     const val DEFAULT_LIMIT = 50

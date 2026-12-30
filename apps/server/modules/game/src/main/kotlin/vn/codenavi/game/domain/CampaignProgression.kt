@@ -8,9 +8,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Pure campaign progression policy mirroring the Node progression spine
- * (apps/api/src/domain/progression.cjs): title ranks, effective stars with the
- * solution-hint cap, world unlock ratios, badges, map position and weekly board.
+ * Pure campaign progression policy mirroring the shared cross-stack golden vectors
+ * (`packages/contracts/domain/golden-vectors-v1.json`, `progression` block): title ranks,
+ * effective stars with the solution-hint cap, world unlock ratios, badges, map position and weekly board.
  * No Spring, SQL, JDBC or servlet types are referenced here.
  */
 object CampaignProgression {

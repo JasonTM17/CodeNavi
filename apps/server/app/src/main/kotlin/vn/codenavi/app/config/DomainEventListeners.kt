@@ -6,7 +6,7 @@ import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 import vn.codenavi.authoring.api.PublicationChangedEvent
 import vn.codenavi.catalog.service.CatalogService
-import vn.codenavi.contest.service.ContestService
+import vn.codenavi.contest.service.ContestScoreboardService
 import vn.codenavi.submission.api.ContestSubmissionChangedEvent
 
 /**
@@ -17,7 +17,7 @@ import vn.codenavi.submission.api.ContestSubmissionChangedEvent
 @Component
 class DomainEventListeners(
     private val catalogService: CatalogService,
-    private val contestService: ContestService,
+    private val contestScoreboardService: ContestScoreboardService,
     private val cacheInvalidationBus: CatalogCacheInvalidationBus,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -43,7 +43,7 @@ class DomainEventListeners(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onContestSubmissionChanged(event: ContestSubmissionChangedEvent) {
         try {
-            contestService.rebuildStandingsIfExists(event.domainId, event.contestId, event.occurredAt)
+            contestScoreboardService.rebuildStandingsIfExists(event.domainId, event.contestId, event.occurredAt)
         } catch (ex: Exception) {
             // Fail-open post-commit hook: standings rebuild failure never fails a committed submission mutation.
             log.warn(

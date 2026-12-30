@@ -443,6 +443,26 @@ class ModuleFolderStructureTest {
         assertThat(findCrossSchemaSqlRefs("learning", sample)).containsExactly("submission.records")
     }
 
+    @Test
+    fun `mainKotlinFilesStayWithin600LocBudget`() {
+        val violations = mutableListOf<String>()
+        val scanRoots = businessModules().map { moduleRoot(it).resolve("src/main/kotlin") } +
+            listOf("app", "platform").map { serverRoot.resolve(it).resolve("src/main/kotlin") }
+        val ceiling = 600
+        for (root in scanRoots) {
+            if (!Files.isDirectory(root)) continue
+            for (file in kotlinFiles(root)) {
+                val loc = readText(file).lines().size
+                if (loc > ceiling) {
+                    violations += "${relativePath(file)}: $loc LOC exceeds the $ceiling LOC main-source budget"
+                }
+            }
+        }
+        assertThat(violations)
+            .describedAs("Main Kotlin sources over the $ceiling LOC budget: ${violations.joinToString("; ")}")
+            .isEmpty()
+    }
+
     private fun findCrossSchemaSqlRefs(owningModule: String, source: String): Set<String> {
         val code = stripComments(source)
         val stringLiterals = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\])*\"").findAll(code)
