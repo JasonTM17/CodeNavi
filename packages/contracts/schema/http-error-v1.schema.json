@@ -54,7 +54,13 @@
         },
         "serverVersion": { "type": "integer", "minimum": 0 },
         "serverCode": { "type": "string", "maxLength": 262144 },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "updatedAt": {
+          "oneOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ]
+        },
+        "deleted": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -135,7 +141,7 @@
     "retryAfterStatuses": [429, 503],
     "conflictPreservedBodyStatuses": [409],
     "conflictBodyFields": {
-      "draftConflict": ["serverVersion", "serverCode", "updatedAt"]
+      "draftConflict": ["serverVersion", "serverCode", "updatedAt", "deleted"]
     },
     "canonicalStatusCodes": {
       "401": ["SESSION_REQUIRED", "AUTHENTICATION_REQUIRED"],

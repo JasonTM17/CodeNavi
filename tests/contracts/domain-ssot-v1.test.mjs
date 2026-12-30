@@ -94,9 +94,13 @@ test('http-error-v1 schema defines RD-02 409 conflict snapshots and Retry-After 
     assert.deepEqual(schema['x-canonical-http-contract'].retryAfterStatuses, [429, 503]);
     assert.deepEqual(
         schema['x-canonical-http-contract'].conflictBodyFields.draftConflict,
-        ['serverVersion', 'serverCode', 'updatedAt'],
+        ['serverVersion', 'serverCode', 'updatedAt', 'deleted'],
     );
     assert.deepEqual(schema.$defs.draftConflict409.required, ['error', 'serverVersion', 'updatedAt']);
+    assert.deepEqual(schema.$defs.draftConflict409.properties.deleted, { type: 'boolean' });
+    assert.deepEqual(schema.$defs.draftConflict409.properties.updatedAt, {
+        oneOf: [{ type: 'string', format: 'date-time' }, { type: 'null' }],
+    });
     assert.equal(schema.$defs.rateLimited429.properties.retryAfterHeaderRequired.const, true);
     assert.equal(schema.$defs.payloadTooLarge413.properties.maxPayloadBytes.const, 262144);
     for (const code of ['DRAFT_CONFLICT', 'ERR_ATTEMPT_CANCELLED', 'ERR_ATTEMPT_STILL_ACTIVE']) {
