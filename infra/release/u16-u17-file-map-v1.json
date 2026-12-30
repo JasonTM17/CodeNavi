@@ -4,7 +4,6 @@
       "consumerCount": 3,
       "directTestReferences": [
         "tests/e2e/ide-components.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs"
       ],
@@ -46,7 +45,6 @@
       "regressionTests": [
         "tests/e2e/ide-components.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
@@ -205,6 +203,7 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/pattern-scenarios-tc65-68.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sql-pedagogy-tc59-62.test.mjs"
@@ -243,6 +242,7 @@
       "regressionTests": [
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/pattern-scenarios-tc65-68.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sql-pedagogy-tc59-62.test.mjs",
@@ -257,7 +257,8 @@
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
-        "tests/spec-models/domain/sysdesign.mjs"
+        "tests/spec-models/domain/sysdesign.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -284,7 +285,8 @@
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
-        "tests/spec-models/domain/sysdesign.mjs"
+        "tests/spec-models/domain/sysdesign.mjs",
+        "tests/web/submission-contract.test.mjs"
       ]
     },
     {
@@ -469,7 +471,8 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/infra/topology-editor-phase71.test.mjs"
+        "tests/infra/topology-editor-phase71.test.mjs",
+        "tests/web/no-dynamic-innerhtml.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -481,9 +484,9 @@
       ],
       "imports": [
         {
-          "kind": "side-effect",
-          "resolvedPath": null,
-          "specifier": ", "
+          "kind": "reexport",
+          "resolvedPath": "apps/web/src/components/system-design/graph-editor-view.mjs",
+          "specifier": "./graph-editor-view.mjs"
         },
         {
           "kind": "side-effect",
@@ -499,9 +502,15 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/domain/sysdesign/graph-edit-ops.mjs",
           "specifier": "../../domain/sysdesign/graph-edit-ops.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/components/system-design/graph-editor-view.mjs",
+          "specifier": "./graph-editor-view.mjs"
         }
       ],
       "internalDependencies": [
+        "apps/web/src/components/system-design/graph-editor-view.mjs",
         "apps/web/src/domain/sysdesign/graph-document.mjs",
         "apps/web/src/domain/sysdesign/graph-edit-ops.mjs"
       ],
@@ -518,7 +527,8 @@
         "tests/e2e/sysdesign-rag.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/topology-editor-phase71.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/no-dynamic-innerhtml.test.mjs"
       ]
     },
     {
@@ -657,7 +667,6 @@
     {
       "consumerCount": 4,
       "directTestReferences": [
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/navigation-tc26.test.mjs"
       ],
       "existsAtHead": true,
@@ -703,7 +712,6 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
@@ -718,7 +726,10 @@
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
-        "tests/infra/folder-layout.test.mjs"
+        "tests/infra/folder-layout.test.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -763,6 +774,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "../router/navigation.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/state/state.mjs",
           "specifier": "../state/state.mjs"
         },
@@ -774,11 +790,12 @@
       ],
       "internalDependencies": [
         "apps/web/src/core/i18n/i18n.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs"
       ],
       "path": "apps/web/src/core/http/api.mjs",
-      "publicExportCount": 8,
+      "publicExportCount": 10,
       "publicExports": [
         "API_TIMEOUTS",
         "ETAG_CACHE_MAX",
@@ -787,7 +804,9 @@
         "clearEtagCache",
         "clientState",
         "freshSession",
-        "guardedApi"
+        "guardedApi",
+        "renderAccountChangeNotice",
+        "setSessionNoticeSink"
       ],
       "publicSelectors": null,
       "regressionTests": [
@@ -802,7 +821,10 @@
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/folder-layout.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ]
     },
     {
@@ -952,7 +974,7 @@
       ]
     },
     {
-      "consumerCount": 28,
+      "consumerCount": 31,
       "directTestReferences": [
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/catalog-cache.test.mjs",
@@ -967,7 +989,11 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
-        "tests/infra/operation-feedback-tc31.test.mjs"
+        "tests/infra/operation-feedback-tc31.test.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/history-contract.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -997,12 +1023,15 @@
         "apps/web/src/features/catalog/catalog-widget-props.mjs",
         "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/level-view.mjs",
+        "apps/web/src/features/history/history-table.mjs",
+        "apps/web/src/features/history/history-view.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
         "apps/web/src/features/workspace/sql-sample-view.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-header-nav.mjs",
         "apps/web/src/features/workspace/workspace-statement-pane.mjs",
+        "apps/web/src/features/workspace/workspace-view.mjs",
         "apps/web/src/main.mjs"
       ],
       "imports": [
@@ -1034,7 +1063,7 @@
         "apps/web/src/domain/tracks.mjs"
       ],
       "path": "apps/web/src/core/state/state.mjs",
-      "publicExportCount": 28,
+      "publicExportCount": 33,
       "publicExports": [
         "SYSDESIGN_COMPONENT_COSTS",
         "THEMES",
@@ -1050,13 +1079,18 @@
         "filterCatalogItems",
         "getClientState",
         "invalidateSession",
+        "isTerminalLifecycle",
         "newerRecord",
         "nextNonOverlappingPos",
         "nodeMonthlyCost",
+        "normalizeLifecycle",
+        "normalizeSubmissionList",
+        "normalizeSubmissionRecord",
         "normalizeTopology",
         "operationFingerprint",
         "problemTrack",
         "pruneDrafts",
+        "resetClientSession",
         "sameSession",
         "setSession",
         "starGlyphs",
@@ -1089,7 +1123,11 @@
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/operation-feedback-tc31.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/history-contract.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ]
     },
     {
@@ -1150,7 +1188,8 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/e2e/custom-tests.test.mjs"
+        "tests/e2e/custom-tests.test.mjs",
+        "tests/web/draft-sync-conflict.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1202,7 +1241,8 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
-        "tests/e2e/recommendations.test.mjs"
+        "tests/e2e/recommendations.test.mjs",
+        "tests/web/draft-sync-conflict.test.mjs"
       ]
     },
     {
@@ -1277,7 +1317,6 @@
       "directTestReferences": [
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/ide-history.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
@@ -1353,7 +1392,6 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
@@ -1496,7 +1534,7 @@
       "importedBy": [
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/workbench-header.mjs",
-        "apps/web/src/domain/sysdesign/graph-document.mjs"
+        "apps/web/src/domain/sysdesign/graph-input-issues.mjs"
       ],
       "imports": [
         {
@@ -1621,7 +1659,8 @@
       "consumerCount": 1,
       "directTestReferences": [
         "tests/api/observability-openapi.test.ts",
-        "tests/infra/clean-core-hygiene.test.mjs"
+        "tests/web/auth-oidc-gating.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1649,6 +1688,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "../../core/router/navigation.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/ui/dom.mjs",
           "specifier": "../../core/ui/dom.mjs"
         },
@@ -1666,28 +1710,33 @@
       "internalDependencies": [
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/features/auth/auth-forms.mjs"
       ],
       "path": "apps/web/src/features/auth/auth-view.mjs",
-      "publicExportCount": 1,
+      "publicExportCount": 2,
       "publicExports": [
-        "renderAuthView"
+        "renderAuthView",
+        "resolveOidcProviders"
       ],
       "publicSelectors": null,
       "regressionTests": [
         "tests/api/observability-openapi.test.ts",
         "tests/e2e/dashboard.test.mjs",
         "tests/e2e/recommendations.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/auth-oidc-gating.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ]
     },
     {
       "consumerCount": 1,
-      "directTestReferences": [],
+      "directTestReferences": [
+        "tests/web/no-full-reload.test.mjs"
+      ],
       "existsAtHead": true,
       "format": "mjs",
       "groups": [
@@ -1707,6 +1756,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
           "specifier": "../../core/i18n/i18n.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "../../core/router/navigation.mjs"
         },
         {
           "kind": "static",
@@ -1742,6 +1796,7 @@
       "internalDependencies": [
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/features/authoring/author-draft.mjs",
@@ -1763,7 +1818,8 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ]
     },
     {
@@ -1897,7 +1953,8 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/e2e/server-clock-wiring.test.mjs"
+        "tests/e2e/server-clock-wiring.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1917,6 +1974,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
           "specifier": "../../core/i18n/i18n.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "../../core/router/navigation.mjs"
         },
         {
           "kind": "static",
@@ -1947,6 +2009,7 @@
       "internalDependencies": [
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/domain/server-time.mjs",
         "apps/web/src/features/contests/contest-clarifications.mjs",
@@ -1964,14 +2027,14 @@
         "tests/e2e/dashboard.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/server-clock-wiring.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ]
     },
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/e2e/phase26-28-unit.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs"
+        "tests/e2e/phase26-28-unit.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2043,7 +2106,6 @@
         "tests/e2e/ide-components.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
     },
@@ -2344,6 +2406,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/state/state.mjs",
+          "specifier": "../../core/state/state.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/ui/dom.mjs",
           "specifier": "../../core/ui/dom.mjs"
         },
@@ -2364,6 +2431,7 @@
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/problem-titles.mjs",
+        "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/features/history/history-detail-drawer.mjs",
         "apps/web/src/features/history/history-table.mjs"
@@ -2441,7 +2509,9 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/e2e/view-lifecycle.test.mjs"
+        "tests/e2e/view-lifecycle.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2489,7 +2559,9 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ]
     },
     {
@@ -2498,7 +2570,9 @@
         "tests/e2e/design-system.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2514,6 +2588,11 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/components/code-editor-gutter.mjs",
           "specifier": "../../components/code-editor-gutter.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/components/draft-conflict-modal.mjs",
+          "specifier": "../../components/draft-conflict-modal.mjs"
         },
         {
           "kind": "static",
@@ -2542,6 +2621,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/http/draft-sync-client.mjs",
+          "specifier": "../../core/http/draft-sync-client.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
           "specifier": "../../core/i18n/i18n.mjs"
         },
@@ -2554,6 +2638,16 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/core/interactions/shortcuts.mjs",
           "specifier": "../../core/interactions/shortcuts.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "../../core/router/navigation.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/state/state.mjs",
+          "specifier": "../../core/state/state.mjs"
         },
         {
           "kind": "static",
@@ -2603,14 +2697,18 @@
       ],
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
+        "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/sd-board.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
+        "apps/web/src/core/http/draft-sync-client.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/problem-titles.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
+        "apps/web/src/core/router/navigation.mjs",
+        "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/layout-controller.mjs",
@@ -2643,7 +2741,9 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ]
     },
     {
@@ -2653,12 +2753,15 @@
         "tests/api/production-hardening.test.ts",
         "tests/api/untrusted-content.test.ts",
         "tests/e2e/sysdesign-domain.test.mjs",
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/ci-suite-runner.test.mjs",
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
-        "tests/infra/ux-protocol-tc25-34.test.mjs"
+        "tests/infra/ux-protocol-tc25-34.test.mjs",
+        "tests/web/hashed-assets.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2739,6 +2842,16 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/navigation.mjs",
+          "specifier": "./core/router/navigation.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/router/scroll-restoration.mjs",
+          "specifier": "./core/router/scroll-restoration.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/state/state.mjs",
           "specifier": "./core/state/state.mjs"
         },
@@ -2769,6 +2882,8 @@
         "apps/web/src/core/interactions/palette.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
         "apps/web/src/core/interactions/tour.mjs",
+        "apps/web/src/core/router/navigation.mjs",
+        "apps/web/src/core/router/scroll-restoration.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
@@ -2796,13 +2911,16 @@
         "tests/e2e/state.test.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/ci-suite-runner.test.mjs",
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
-        "tests/infra/ux-protocol-tc25-34.test.mjs"
+        "tests/infra/ux-protocol-tc25-34.test.mjs",
+        "tests/web/hashed-assets.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ]
     },
     {
@@ -2862,8 +2980,10 @@
         "tests/e2e/catalog-mobile.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
+        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
-        "tests/infra/responsive-phase30-ext.test.mjs"
+        "tests/infra/responsive-phase30-ext.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -3747,9 +3867,11 @@
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
+        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
-        "tests/infra/responsive-phase30-ext.test.mjs"
+        "tests/infra/responsive-phase30-ext.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ]
     },
     {
@@ -3758,7 +3880,9 @@
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
-        "tests/infra/design-tokens-components-tc27-28.test.mjs"
+        "tests/infra/clean-core-hygiene.test.mjs",
+        "tests/infra/design-tokens-components-tc27-28.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -4382,8 +4506,10 @@
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/ui-targets.test.mjs",
+        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
-        "tests/infra/design-tokens-tc27.test.mjs"
+        "tests/infra/design-tokens-tc27.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ]
     },
     {
@@ -4632,7 +4758,8 @@
       "directTestReferences": [
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs"
+        "tests/infra/clean-core-hygiene.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -5255,7 +5382,8 @@
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/infra/clean-core-hygiene.test.mjs",
-        "tests/infra/design-tokens-tc27.test.mjs"
+        "tests/infra/design-tokens-tc27.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ]
     },
     {
@@ -5264,7 +5392,9 @@
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/tutor-drawer.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/clean-core-hygiene.test.mjs",
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -5870,8 +6000,10 @@
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/tutor-drawer.test.mjs",
+        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ]
     },
     {
@@ -5974,7 +6106,9 @@
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/tutor-drawer.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/clean-core-hygiene.test.mjs",
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -6007,8 +6141,10 @@
         "tests/e2e/design-system-page.test.mjs",
         "tests/e2e/design-system.test.mjs",
         "tests/e2e/tutor-drawer.test.mjs",
+        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-tc27.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/css-split-integrity.test.mjs"
       ]
     },
     {
@@ -6019,7 +6155,8 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/ui-tokens/token-contracts.mjs"
+        "tests/spec-models/domain/ui-tokens/token-contracts.mjs",
+        "tests/web/hashed-assets.test.mjs"
       ],
       "existsAtHead": true,
       "format": "css",
@@ -6067,7 +6204,8 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/ui-tokens/token-contracts.mjs"
+        "tests/spec-models/domain/ui-tokens/token-contracts.mjs",
+        "tests/web/hashed-assets.test.mjs"
       ]
     },
     {
@@ -6155,6 +6293,8 @@
         "apps/web/src/core/interactions/palette.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
         "apps/web/src/core/interactions/tour.mjs",
+        "apps/web/src/core/router/navigation.mjs",
+        "apps/web/src/core/router/scroll-restoration.mjs",
         "apps/web/src/core/state/draft-store.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
@@ -6209,6 +6349,7 @@
         "invalidateProblem",
         "invalidateSession",
         "isEditableTarget",
+        "isTerminalLifecycle",
         "loadCatalogPage",
         "mountShortcuts",
         "mountWidget",
@@ -6216,6 +6357,9 @@
         "nextNonOverlappingPos",
         "nodeMonthlyCost",
         "normalizeCatalogQuery",
+        "normalizeLifecycle",
+        "normalizeSubmissionList",
+        "normalizeSubmissionRecord",
         "normalizeTopology",
         "openShortcutHelp",
         "operationFingerprint",
@@ -6223,9 +6367,12 @@
         "problemTrack",
         "pruneDrafts",
         "registerShortcut",
+        "renderAccountChangeNotice",
+        "resetClientSession",
         "sameSession",
         "setModal",
         "setSession",
+        "setSessionNoticeSink",
         "starGlyphs",
         "stringifyJson",
         "touchDraft",
@@ -6257,6 +6404,7 @@
         "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
         "tests/infra/ci-suite-runner.test.mjs",
         "tests/infra/clean-core-hygiene.test.mjs",
@@ -6268,7 +6416,13 @@
         "tests/infra/operation-feedback-tc31.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/hashed-assets.test.mjs",
+        "tests/web/history-contract.test.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "rollbackSteps": [
         "Dừng mở rộng lát mới; trả router về import điểm vào `main.mjs` và adapter cũ của đợt A trước khi ghép tính năng mới.",
@@ -6300,6 +6454,7 @@
         "apps/web/src/components/code-editor-gutter.mjs",
         "apps/web/src/components/code-editor-syntax.mjs",
         "apps/web/src/components/diff-view.mjs",
+        "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/pattern-studio.mjs",
         "apps/web/src/components/pattern-studio/index.mjs",
         "apps/web/src/components/problem-drawer.mjs",
@@ -6310,10 +6465,12 @@
         "apps/web/src/components/tutor-drawer.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
+        "apps/web/src/core/http/draft-sync-client.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/game.mjs",
         "apps/web/src/core/i18n/strings/problem-titles.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/draft-store.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
@@ -6432,7 +6589,6 @@
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/algorithm-debug-transfer-tc56-57.test.mjs",
         "tests/infra/algorithm-learning-tc53-55.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/operation-feedback-tc31.test.mjs",
@@ -6441,7 +6597,9 @@
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
         "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
-        "tests/spec-models/domain/ui-tokens/token-contracts.mjs"
+        "tests/spec-models/domain/ui-tokens/token-contracts.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ],
       "rollbackSteps": [
         "Trả `workspace-view.mjs` hoặc `level-view.mjs` về điểm import trước lát vừa tách; chỉ quay lui riêng adapter vừa tách.",
@@ -6458,7 +6616,6 @@
     },
     {
       "externalSpecifiers": [
-        ", ",
         ": doImport(); break;\n            default: break;\n        }\n    }\n\n    function handleInput(evt) {\n        if (disposed) return;\n        if (evt.target?.dataset?.role === "
       ],
       "fileCount": 8,
@@ -6479,6 +6636,7 @@
         "apps/web/src/components/pattern-studio/verdict.mjs",
         "apps/web/src/components/system-design/canvas-geometry.mjs",
         "apps/web/src/components/system-design/canvas.mjs",
+        "apps/web/src/components/system-design/graph-editor-view.mjs",
         "apps/web/src/components/system-design/inspector.mjs",
         "apps/web/src/components/system-design/node-overlay-layout.mjs",
         "apps/web/src/components/system-design/palette.mjs",
@@ -6534,6 +6692,7 @@
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
         "tests/e2e/u16c-studio-modules.test.mjs",
+        "tests/infra/boundary-sunset-readiness.test.mjs",
         "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
@@ -6549,7 +6708,9 @@
         "tests/spec-models/domain/pattern-scenarios/verdict-projection.mjs",
         "tests/spec-models/domain/sysdesign.mjs",
         "tests/spec-models/domain/sysdesign/rag-flow-diagram.mjs",
-        "tests/spec-models/domain/sysdesign/rag-lab.mjs"
+        "tests/spec-models/domain/sysdesign/rag-lab.mjs",
+        "tests/web/no-dynamic-innerhtml.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "rollbackSteps": [
         "Quay lui riêng caller workbench hoặc canvas về module ổn định trước khi tách; giữ nguyên dữ liệu sơ đồ và lịch sử undo.",
@@ -6586,6 +6747,7 @@
         "apps/web/src/core/i18n/strings/game.mjs",
         "apps/web/src/core/i18n/strings/problem-titles.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
@@ -6614,7 +6776,8 @@
         "renderContestDetailView",
         "renderContestListView",
         "renderHistoryView",
-        "renderLeaderboardView"
+        "renderLeaderboardView",
+        "resolveOidcProviders"
       ],
       "regressionTests": [
         "tests/api/observability-openapi.test.ts",
@@ -6627,9 +6790,10 @@
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/server-clock-wiring.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/auth-oidc-gating.test.mjs",
+        "tests/web/no-full-reload.test.mjs"
       ],
       "rollbackSteps": [
         "Hoàn nguyên điểm import của catalog-view/author-view/contest-view về module trước tách lát; giữ bộ lọc URL và trạng thái màn đang mở.",
@@ -6690,7 +6854,9 @@
         "tests/infra/responsive-phase30-ext.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/ui-tokens/token-contracts.mjs"
+        "tests/spec-models/domain/ui-tokens/token-contracts.mjs",
+        "tests/web/css-split-integrity.test.mjs",
+        "tests/web/hashed-assets.test.mjs"
       ],
       "rollbackSteps": [
         "Lỗi riêng CSS thì khôi phục thứ tự `@import` trong facade (`contests.css`, `studios.css`, `layout.css`, `tokens.css`) về HEAD và đưa lại khối kiểu vừa chuyển về file nguồn ban đầu.",
@@ -6721,14 +6887,17 @@
       "id": "u17-a-value-display",
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
+        "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/sd-board.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
+        "apps/web/src/core/http/draft-sync-client.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/problem-titles.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
+        "apps/web/src/core/router/navigation.mjs",
         "apps/web/src/core/state/draft-store.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
@@ -6830,6 +6999,7 @@
         "isGradedSubmit",
         "isSettled",
         "isStale",
+        "isTerminalLifecycle",
         "layoutSnapshot",
         "learningDashboard",
         "listEntries",
@@ -6844,6 +7014,9 @@
         "nextRecommendation",
         "nodeMonthlyCost",
         "normaliseSettings",
+        "normalizeLifecycle",
+        "normalizeSubmissionList",
+        "normalizeSubmissionRecord",
         "normalizeTopology",
         "operationFingerprint",
         "ownerKeyOf",
@@ -6860,6 +7033,7 @@
         "renderWorkspaceView",
         "requestCancel",
         "requiresDraftConfirmation",
+        "resetClientSession",
         "resetSettings",
         "restoreAsNew",
         "restoreEntry",
@@ -6912,7 +7086,13 @@
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/api-http.test.mjs",
+        "tests/web/draft-sync-conflict.test.mjs",
+        "tests/web/history-contract.test.mjs",
+        "tests/web/no-full-reload.test.mjs",
+        "tests/web/session-invalidation.test.mjs",
+        "tests/web/submission-contract.test.mjs"
       ],
       "rollbackSteps": [
         "Nếu kết quả lệch giữa hai caller, quay lui riêng caller về hàm nội bộ trước gộp trong khi giữ nguyên module API cũ.",
@@ -7032,7 +7212,6 @@
         "tests/e2e/u16c-studio-modules.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/infra/algorithm-debug-transfer-tc56-57.test.mjs",
-        "tests/infra/clean-core-hygiene.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/service-boundaries.test.mjs",

@@ -323,7 +323,7 @@
       "userIsNull": true
     },
     "nextLoginResult": {
-      "focusTag": "BODY",
+      "focusTag": "MAIN",
       "helperDecisionForNext": {
         "allowed": true,
         "reason": "allowlisted",
@@ -356,7 +356,7 @@
     ],
     "topbarLoginStartHref": "/codenavi/account?next=%2F",
     "topbarRegisterAfter": {
-      "focusTag": "BODY",
+      "focusTag": "MAIN",
       "landedPath": "/codenavi",
       "title": "CodeNavi"
     }
@@ -1174,7 +1174,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "3a7d02b6c4b61902749103e59b8a5e14aaf90b6ee3a434aff8409837aaedd739",
+  "payloadSha256": "6bb226cd42fbad553fcf3dab16b49b24ce3c5b4a3468e9a0bb8aa64c8a7eedf8",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",

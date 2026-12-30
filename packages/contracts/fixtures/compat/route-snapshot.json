@@ -1561,9 +1561,10 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/web/api-http.test.mjs",
-        "tests/web/auth-oidc-gating.test.mjs",
-        "tests/web/session-invalidation.test.mjs"
+        "tests/infra/android-spring-handoff-phase77.test.mjs",
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
+        "tests/web/api-http.test.mjs"
       ],
       "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
@@ -2559,6 +2560,7 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/observability-openapi.test.ts",
         "tests/infra/certification-scripts.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
         "tests/web/draft-sync-conflict.test.mjs"
       ],
       "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
@@ -2611,7 +2613,10 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/e2e/navigation-phase26-fixes.test.mjs"
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/operation-feedback-tc31.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -2717,7 +2722,10 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/e2e/navigation-phase26-fixes.test.mjs"
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/operation-feedback-tc31.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -2784,7 +2792,10 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/e2e/navigation-phase26-fixes.test.mjs"
+        "tests/e2e/navigation-phase26-fixes.test.mjs",
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/operation-feedback-tc31.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -4121,7 +4132,8 @@
       "errorStatusCodes": [],
       "excludedFromProdClientSchema": false,
       "existingTests": [
-        "tests/api/openapi-contract.test.ts"
+        "tests/api/openapi-contract.test.ts",
+        "tests/infra/navigation-tc26.test.mjs"
       ],
       "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
       "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
@@ -4238,7 +4250,8 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/leaderboard-practice.test.ts"
+        "tests/api/leaderboard-practice.test.ts",
+        "tests/infra/navigation-tc26.test.mjs"
       ],
       "handler": "handleLeaderboardApi (apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts)",
       "handlerModule": "apps/api/src/contexts/leaderboard/controller/leaderboard-controller.ts",
@@ -5064,7 +5077,8 @@
         "tests/api/openapi-contract.test.ts",
         "tests/api/journey-baseline-19.test.ts",
         "tests/e2e/view-lifecycle.test.mjs",
-        "tests/web/session-invalidation.test.mjs"
+        "tests/infra/design-tokens-components-tc27-28.test.mjs",
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ],
       "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
       "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
