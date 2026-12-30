@@ -3153,7 +3153,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 351,
+            "consumerSelectorCount": 357,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -3229,7 +3229,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 167,
+            "consumerSelectorCount": 170,
             "consumerSelectorsSample": [
               ".cn-ac-progress",
               ".cn-actions #cn-account:hover",
@@ -3329,7 +3329,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 162,
+            "consumerSelectorCount": 165,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3379,7 +3379,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 250,
+            "consumerSelectorCount": 253,
             "consumerSelectorsSample": [
               ".cn-actions #cn-cmdk",
               ".cn-actions .cn-palette-btn",
@@ -3397,7 +3397,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 20,
+            "consumerSelectorCount": 21,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-avatar",
               ".cn-app .cn-button.primary:not(:disabled):focus-visible",
@@ -3457,7 +3457,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 173,
+            "consumerSelectorCount": 175,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk:hover",
@@ -3512,7 +3512,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 170,
+            "consumerSelectorCount": 175,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3676,7 +3676,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 9,
+            "consumerSelectorCount": 10,
             "consumerSelectorsSample": [
               ".cn-app",
               ".cn-app .cn-auth-card",
@@ -5065,11 +5065,11 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 10,
+            "consumerSelectorCount": 11,
             "consumerSelectorsSample": [
               ".cn-app .cn-nav a",
               ".cn-app :is(.cn-author-page, .cn-contest-form, .cn-auth-form, .cn-history-section) :is(.cn-input, .cn-select)",
-              ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a), .cn-nav a",
+              ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a)",
               ".cn-catalog .cn-saved-toggle",
               ".cn-catalog .cn-seg-wrap .cn-diff-pill"
             ],
@@ -5666,7 +5666,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 42,
+            "consumerSelectorCount": 43,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-status.is-error",
               ".cn-app .cn-diff-stat.is-del",
@@ -6228,7 +6228,7 @@
       "paletteMatchingTokenGroups": 0,
       "sampleNonPaletteHex": [
         {
-          "file": "apps/web/src/styles/design-system/components/shell.css",
+          "file": "apps/web/src/styles/design-system/components/shell-auth.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6236,7 +6236,7 @@
           "selector": ".cn-app .cn-nav"
         },
         {
-          "file": "apps/web/src/styles/design-system/components/shell.css",
+          "file": "apps/web/src/styles/design-system/components/shell-auth.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6244,7 +6244,7 @@
           "selector": ".cn-app .cn-nav"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6252,7 +6252,7 @@
           "selector": ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-palette-groups"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6260,7 +6260,7 @@
           "selector": ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-palette-groups"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6268,7 +6268,7 @@
           "selector": ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-right-rail .cn-sd-inspector, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6276,7 +6276,7 @@
           "selector": ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-right-rail .cn-sd-inspector, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -6284,7 +6284,7 @@
           "selector": ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar"
         },
         {
-          "file": "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+          "file": "apps/web/src/styles/design-system/features/game.css",
           "literal": "#000",
           "matchingTokens": [],
           "normalized": "#000000",
@@ -7336,30 +7336,17 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 167,
+          "selectorCount": 170,
           "selectors": [
             ".cn-ac-progress",
             ".cn-actions #cn-account:hover",
@@ -7403,10 +7390,9 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -7443,24 +7429,11 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 105,
@@ -7507,10 +7480,9 @@
             "padding"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -7545,7 +7517,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/overlays.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -7578,12 +7550,11 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 12,
@@ -7629,7 +7600,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/contests.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 3,
@@ -7665,8 +7636,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -7700,7 +7670,7 @@
             "height"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -7734,28 +7704,15 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 162,
+          "selectorCount": 165,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -7798,10 +7755,8 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 6,
           "selectors": [
@@ -7841,7 +7796,7 @@
             "transform"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -7880,16 +7835,10 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 38,
           "selectors": [
@@ -7935,18 +7884,13 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css"
           ],
-          "selectorCount": 42,
+          "selectorCount": 43,
           "selectors": [
             ".cn-app .cn-auth-status.is-error",
             ".cn-app .cn-diff-stat.is-del",
@@ -7990,15 +7934,10 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 32,
           "selectors": [
@@ -8045,10 +7984,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 7,
           "selectors": [
@@ -8187,17 +8123,11 @@
             "transition"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 31,
           "selectors": [
@@ -8240,13 +8170,9 @@
             "transition"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 9,
@@ -8287,7 +8213,7 @@
             "transition"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/feedback.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -8320,20 +8246,11 @@
             "transition"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 40,
@@ -8376,7 +8293,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -8411,8 +8328,8 @@
             "line-height"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -8447,7 +8364,7 @@
             "transform"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -8478,8 +8395,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -8514,15 +8430,10 @@
             "font-family"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 19,
           "selectors": [
@@ -8602,27 +8513,11 @@
             "font-family"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 125,
@@ -8666,9 +8561,9 @@
             "font-family"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 6,
@@ -8712,10 +8607,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 20,
           "selectors": [
@@ -8766,8 +8658,7 @@
             "border-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -8808,7 +8699,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 6,
           "selectors": [
@@ -8873,7 +8764,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -8909,7 +8800,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 6,
           "selectors": [
@@ -8948,7 +8839,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -8983,7 +8874,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -9072,7 +8963,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 6,
           "selectors": [
@@ -9112,7 +9003,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -9148,7 +9039,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -9183,8 +9074,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 8,
           "selectors": [
@@ -9226,10 +9116,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 5,
@@ -9268,13 +9155,7 @@
             "border-style"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 10,
           "selectors": [
@@ -9319,9 +9200,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 10,
@@ -9391,14 +9270,8 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 53,
           "selectors": [
@@ -9442,8 +9315,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 16,
           "selectors": [
@@ -9488,7 +9360,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -9524,11 +9396,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 14,
@@ -9579,12 +9447,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 17,
@@ -9632,11 +9495,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 20,
@@ -9681,9 +9540,7 @@
             "background-image"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -9718,8 +9575,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 15,
           "selectors": [
@@ -9770,10 +9626,7 @@
             "font-family"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 51,
@@ -9823,11 +9676,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 21,
@@ -9874,9 +9723,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 10,
           "selectors": [
@@ -9946,10 +9793,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 12,
@@ -9995,11 +9839,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 16,
           "selectors": [
@@ -10045,9 +9885,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 8,
@@ -10090,8 +9928,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 32,
           "selectors": [
@@ -10138,8 +9975,7 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -10179,8 +10015,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 13,
           "selectors": [
@@ -10231,7 +10066,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -10268,7 +10103,7 @@
             "border-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -10302,7 +10137,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -10373,15 +10208,8 @@
             "border-top-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 121,
@@ -10434,13 +10262,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/skins.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
@@ -10498,14 +10320,8 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 46,
@@ -10551,12 +10367,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 11,
           "selectors": [
@@ -10601,11 +10412,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 17,
           "selectors": [
@@ -10652,12 +10459,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 42,
@@ -10705,13 +10507,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 32,
@@ -10759,13 +10555,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 117,
@@ -10810,9 +10600,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -10848,9 +10636,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 7,
           "selectors": [
@@ -10894,7 +10680,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -10931,10 +10717,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 7,
@@ -10977,8 +10760,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 48,
           "selectors": [
@@ -11023,8 +10805,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 20,
           "selectors": [
@@ -11069,8 +10850,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 23,
           "selectors": [
@@ -11114,8 +10894,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -11149,10 +10928,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -11190,7 +10966,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 4,
@@ -11227,9 +11003,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -11266,7 +11040,7 @@
             "padding"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -11300,7 +11074,7 @@
             "padding"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -11337,7 +11111,7 @@
             "right"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -11374,7 +11148,7 @@
             "height"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -11407,7 +11181,7 @@
             "height"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -11442,7 +11216,7 @@
             "width"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -11480,7 +11254,7 @@
             "right"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -11518,7 +11292,7 @@
             "right"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -11553,7 +11327,7 @@
             "bottom"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -11589,13 +11363,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 53,
@@ -11641,13 +11409,7 @@
             "background-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 46,
           "selectors": [
@@ -11692,11 +11454,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 17,
           "selectors": [
@@ -11742,14 +11500,8 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 194,
@@ -11796,12 +11548,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-map.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 49,
           "selectors": [
@@ -11845,7 +11592,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/game/game-map.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -11878,8 +11625,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 10,
           "selectors": [
@@ -11924,10 +11670,9 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 12,
           "selectors": [
@@ -11973,7 +11718,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12006,7 +11751,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12039,7 +11784,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12072,7 +11817,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12105,7 +11850,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12142,9 +11887,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 19,
           "selectors": [
@@ -12201,31 +11944,17 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 351,
+          "selectorCount": 357,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -12275,21 +12004,11 @@
             "text-decoration"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/skins.css",
             "apps/web/src/styles/gallery.css"
@@ -12340,27 +12059,16 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 250,
+          "selectorCount": 253,
           "selectors": [
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
@@ -12403,7 +12111,7 @@
             "border"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12436,7 +12144,7 @@
             "border"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12469,8 +12177,7 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12511,18 +12218,11 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 68,
           "selectors": [
@@ -12567,16 +12267,11 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 24,
           "selectors": [
@@ -12624,10 +12319,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 12,
           "selectors": [
@@ -12674,17 +12366,14 @@
             "outline-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 20,
+          "selectorCount": 21,
           "selectors": [
             ".cn-app .cn-auth-avatar",
             ".cn-app .cn-button.primary:not(:disabled):focus-visible",
@@ -12727,8 +12416,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -12762,9 +12450,8 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/features/contests.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -12800,8 +12487,8 @@
             "padding"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -12840,29 +12527,16 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 173,
+          "selectorCount": 175,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk:hover",
@@ -12906,8 +12580,8 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -12941,7 +12615,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -12979,12 +12653,10 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 16,
           "selectors": [
@@ -13028,7 +12700,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -13062,8 +12734,8 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -13097,7 +12769,7 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -13134,9 +12806,9 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 12,
           "selectors": [
@@ -13180,8 +12852,8 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -13272,19 +12944,11 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 64,
@@ -13327,22 +12991,11 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 69,
@@ -13385,17 +13038,10 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 27,
@@ -13439,22 +13085,11 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
           "selectorCount": 60,
@@ -13497,18 +13132,11 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/responsive/contests.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 29,
           "selectors": [
@@ -13550,23 +13178,11 @@
             "border-radius"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 74,
           "selectors": [
@@ -13638,17 +13254,11 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
           "selectorCount": 20,
@@ -13694,15 +13304,15 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 9,
+          "selectorCount": 10,
           "selectors": [
             ".cn-app",
             ".cn-app .cn-auth-card",
@@ -13712,7 +13322,8 @@
             ".cn-card",
             ".cn-leaderboard-section .cn-podium-card.is-rank-1",
             ".cn-sd-node-actions",
-            ".cn-tooltip"
+            ".cn-tooltip",
+            ".cn-tutor-drawer"
           ]
         },
         "group": "elevation-shadow",
@@ -13741,10 +13352,7 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -13808,10 +13416,9 @@
             "box-shadow"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 13,
           "selectors": [
@@ -13860,8 +13467,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 8,
           "selectors": [
@@ -13902,23 +13508,11 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 66,
           "selectors": [
@@ -13972,21 +13566,11 @@
             "row-gap"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
-            "apps/web/src/styles/design-system/responsive/overlays.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 96,
@@ -14049,27 +13633,11 @@
             "top"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
-            "apps/web/src/styles/design-system/responsive/studios.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
@@ -14125,27 +13693,11 @@
             "top"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
-            "apps/web/src/styles/design-system/responsive/studios.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
@@ -14205,24 +13757,11 @@
             "right"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
@@ -14275,19 +13814,11 @@
             "padding-top"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/primitives.css"
           ],
           "selectorCount": 62,
@@ -14340,16 +13871,10 @@
             "transform"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/responsive/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/gallery.css"
@@ -14400,12 +13925,8 @@
             "width"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
             "apps/web/src/styles/gallery.css"
           ],
           "selectorCount": 15,
@@ -14454,12 +13975,8 @@
             "width"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
             "apps/web/src/styles/design-system/tokens/primitives.css"
           ],
           "selectorCount": 11,
@@ -14503,8 +14020,7 @@
             "padding"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -14564,9 +14080,9 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 4,
           "selectors": [
@@ -14603,8 +14119,8 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -14641,9 +14157,9 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 8,
           "selectors": [
@@ -14685,9 +14201,9 @@
             "border-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -14725,9 +14241,9 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 6,
           "selectors": [
@@ -14766,7 +14282,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14799,7 +14315,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14832,7 +14348,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14865,7 +14381,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14898,7 +14414,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14931,7 +14447,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -14966,19 +14482,20 @@
             "min-width"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
-          "selectorCount": 10,
+          "selectorCount": 11,
           "selectors": [
             ".cn-app .cn-nav a",
             ".cn-app :is(.cn-author-page, .cn-contest-form, .cn-auth-form, .cn-history-section) :is(.cn-input, .cn-select)",
-            ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a), .cn-nav a",
+            ".cn-catalog .cn-filters-primary > *, .cn-catalog .cn-filters-primary :is(input, select), .cn-catalog-header-right :is(button, a)",
             ".cn-catalog .cn-saved-toggle",
             ".cn-catalog .cn-seg-wrap .cn-diff-pill",
             ".cn-contest-tabs .cn-track-tab",
             ".cn-editor-toolbar :is(.cn-select, .cn-button.small)",
+            ".cn-nav a",
             ".cn-track-tab",
             ".cn-work-header .cn-actions > *",
             ".cn-work-header .cn-actions button"
@@ -15011,28 +14528,17 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
+            "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 170,
+          "selectorCount": 175,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -15075,12 +14581,8 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 11,
           "selectors": [
@@ -15122,17 +14624,10 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
-            "apps/web/src/styles/design-system/responsive/studios.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 70,
           "selectors": [
@@ -15174,12 +14669,9 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 12,
           "selectors": [
@@ -15222,14 +14714,9 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/responsive/contests.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/tokens/primitives.css"
           ],
           "selectorCount": 11,
@@ -15272,8 +14759,7 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/tokens/primitives.css"
           ],
           "selectorCount": 3,
@@ -15333,19 +14819,11 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
@@ -15390,24 +14868,11 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 66,
           "selectors": [
@@ -15450,23 +14915,11 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 93,
           "selectors": [
@@ -15508,11 +14961,8 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/responsive/layout.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 9,
           "selectors": [
@@ -15552,25 +15002,11 @@
             "font-size"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
-            "apps/web/src/styles/design-system/responsive/layout.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 178,
@@ -15614,7 +15050,7 @@
             "min-height"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/workspace.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -15652,7 +15088,7 @@
             "outline"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 9,
           "selectors": [
@@ -15696,10 +15132,8 @@
             "border-color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -15737,10 +15171,8 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 5,
           "selectors": [
@@ -15778,7 +15210,7 @@
             "color"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -15812,7 +15244,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/pattern-studio.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -15846,7 +15278,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/pattern-studio.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -15880,7 +15312,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/pattern-studio.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -15914,7 +15346,7 @@
             "fill"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/pattern-studio.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -15949,10 +15381,9 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 6,
@@ -15990,16 +15421,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 19,
           "selectors": [
@@ -16042,24 +15468,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 85,
@@ -16103,17 +15516,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 53,
           "selectors": [
@@ -16156,24 +15563,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/command-palette.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/onboarding.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css",
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
           "selectorCount": 104,
@@ -16217,21 +15611,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/shortcuts.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 42,
           "selectors": [
@@ -16273,16 +15657,11 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 15,
           "selectors": [
@@ -16324,7 +15703,7 @@
             "font-weight"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -16364,18 +15743,11 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 60,
           "selectors": [
@@ -16420,17 +15792,11 @@
             "background"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/auth.css",
-            "apps/web/src/styles/design-system/components/catalog.css",
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/features/contests.css",
-            "apps/web/src/styles/design-system/features/game-hints.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/features/pattern-studio.css",
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css",
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 29,
           "selectors": [
@@ -16478,10 +15844,7 @@
             "stroke"
           ],
           "files": [
-            "apps/web/src/styles/design-system/features/system-design/canvas-nodes.css",
-            "apps/web/src/styles/design-system/features/system-design/palette-hud.css",
-            "apps/web/src/styles/design-system/features/system-design/rag-status.css",
-            "apps/web/src/styles/design-system/features/system-design/workbench.css"
+            "apps/web/src/styles/design-system/features/studios.css"
           ],
           "selectorCount": 15,
           "selectors": [
@@ -16526,8 +15889,8 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 3,
           "selectors": [
@@ -16560,8 +15923,7 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 10,
           "selectors": [
@@ -16601,8 +15963,8 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/overlays.css",
-            "apps/web/src/styles/design-system/features/contests.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -16659,15 +16021,10 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/shell.css",
-            "apps/web/src/styles/design-system/components/workspace.css",
-            "apps/web/src/styles/design-system/features/game/game-arenas.css",
-            "apps/web/src/styles/design-system/features/game/game-level.css",
-            "apps/web/src/styles/design-system/features/game/game-verdict.css",
-            "apps/web/src/styles/design-system/features/leaderboard.css",
-            "apps/web/src/styles/design-system/responsive/game/base-breakpoints.css",
-            "apps/web/src/styles/design-system/responsive/game/desktop-studio.css",
-            "apps/web/src/styles/design-system/responsive/game/mobile-studio.css"
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game.css"
           ],
           "selectorCount": 20,
           "selectors": [
@@ -16709,8 +16066,7 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/feedback.css",
-            "apps/web/src/styles/design-system/components/shell.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 2,
           "selectors": [
@@ -16742,7 +16098,7 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/overlays.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [
@@ -16773,7 +16129,7 @@
             "z-index"
           ],
           "files": [
-            "apps/web/src/styles/design-system/components/onboarding.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
           "selectorCount": 1,
           "selectors": [

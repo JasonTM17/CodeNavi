@@ -1043,6 +1043,13 @@ async function wireContext(context, rootDir, servedSet, externalCounter) {
             await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: controllerJs, headers: { 'Cache-Control': 'no-store' } });
             return;
         }
+        if (pathname === '/src/domain/ui-layout/responsive-pane-model.mjs') {
+            const modelRel = 'tests/spec-models/domain/ui-layout/responsive-pane-model.mjs';
+            const body = readFileSync(join(rootDir, modelRel));
+            servedSet.add(modelRel);
+            await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body, headers: { 'Cache-Control': 'no-store' } });
+            return;
+        }
         const rel = normalize(pathname.replace(/^\/+/, ''));
         if (rel.startsWith('..') || !pathname.startsWith('/src/')) {
             await route.fulfill({ status: 404, body: 'not found' });

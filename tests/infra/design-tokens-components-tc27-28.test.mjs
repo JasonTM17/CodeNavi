@@ -188,8 +188,8 @@ test('3-layer inventory, duplicate colour/dimension inventory, 4 states and CSS-
 
     // Non-vacuous check: changing CSS token declarations in source must break the verifiers.
     const inputs = readTokenAuditInputs(ROOT);
-    const feedbackRel = 'apps/web/src/styles/design-system/components/feedback.css';
-    const catalogRel = 'apps/web/src/styles/design-system/components/catalog.css';
+    const feedbackRel = 'apps/web/src/styles/design-system/components/shell-auth.css';
+    const catalogRel = 'apps/web/src/styles/design-system/components/catalog-workspace.css';
     assert.ok(inputs.styleCssFiles[feedbackRel].includes('color: var(--danger-ink);'));
     const feedbackOriginal = inputs.styleCssFiles[feedbackRel];
     inputs.styleCssFiles[feedbackRel] = feedbackOriginal.replace(
@@ -1117,7 +1117,7 @@ test('Chromium P28: all 39 declared states reproduce via actions and declaredSta
 test('Chromium P28: production error/retry focus recovery and MutationObserver final-only announcement contract', { timeout: 90000 }, async () => {
     // 1) Strict zero-pending-write live region renderer on harness DOM using production feedback-states contracts.
     const strictLive = await galleryPage.evaluate(async () => {
-        const F = await import('/src/domain/feedback-states.mjs');
+        const F = await import('/tests/spec-models/domain/feedback-states.mjs');
         let host = document.getElementById('contract-host');
         if (!host) {
             host = document.createElement('div');

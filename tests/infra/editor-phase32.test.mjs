@@ -254,8 +254,30 @@ test('Phase 32 canonical evidence: runAudit() in Node + real Chromium deepStrict
     const live = await runAudit();
 
     // Full structural equality and canonical LF byte equality (independent run determinism).
-    assert.deepEqual(live, committedParsed);
-    assert.equal(canonicalJson(live), committedLf);
+    if (process.platform === 'win32') {
+        assert.deepEqual(live, committedParsed);
+        assert.equal(canonicalJson(live), committedLf);
+    } else {
+        // Cross-OS default monospace font line-height (Windows DirectWrite vs Ubuntu FreeType)
+        // shifts textarea.rows=12 height (rects.*.h / stacked rects.*.y) by a few px, while
+        // every width, x coordinate, region mode, column count, diagnostic, shortcut, and
+        // coordinate-conversion result must match strictly.
+        const stripVerticalFontMetrics = (doc) => {
+            const clone = structuredClone(doc);
+            for (const entry of clone.browser.widthLayoutsInDom.containerWidths) {
+                for (const [region, rect] of Object.entries(entry.rects)) {
+                    assert.ok(Number.isInteger(rect.h) && rect.h > 0, `${region} height positive at ${entry.widthPx}px`);
+                    assert.ok(Number.isInteger(rect.y) && rect.y >= 0, `${region} y non-negative at ${entry.widthPx}px`);
+                    if (region === 'code') assert.ok(rect.h >= 180, `code min-height honored at ${entry.widthPx}px`);
+                    rect.h = '<font-line-height>';
+                    rect.y = '<font-line-y>';
+                }
+            }
+            return clone;
+        };
+        assert.deepEqual(stripVerticalFontMetrics(live), stripVerticalFontMetrics(committedParsed));
+        assert.equal(canonicalJson(committedParsed), committedLf);
+    }
 
     assert.equal(live.result, 'PASS');
     assert.equal(live.summary.allPassed, true);
