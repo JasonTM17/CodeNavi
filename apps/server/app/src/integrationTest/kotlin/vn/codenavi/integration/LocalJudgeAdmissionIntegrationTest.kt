@@ -117,7 +117,7 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
         val csrf = UUID.randomUUID().toString()
         val source = "console.log('worker-only-canary')"
         fun run(runtime: String, key: String) = mvc.perform(
-            post("/codenavi/api/v1/runs")
+            post("/codenavi/api/v1/submissions/runs")
                 .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
                 .header("X-CodeNavi-CSRF", csrf)
                 .contentType(MediaType.APPLICATION_JSON)

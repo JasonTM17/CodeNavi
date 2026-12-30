@@ -232,7 +232,7 @@ class IdentityHttpAuthIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(jsonPath("$.permissions.author").value(false))
             .andExpect(jsonPath("$.permissions.rejudge").value(false))
             .andExpect(jsonPath("$.authMethod").doesNotExist())
-        mockMvc.perform(get("/codenavi/api/v1/session").cookie(sid1))
+        mockMvc.perform(get("/codenavi/api/v1/auth/session").cookie(sid1))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.authenticated").value(true))
             .andExpect(jsonPath("$.username").value(username))

@@ -88,7 +88,7 @@ class CustomInputExecutionTest : Postgres17IntegrationSupport() {
 
         // LBUG-02: the same input is accepted as a `run`.
         val accepted = mvc.perform(
-            authenticated("/codenavi/api/v1/runs").content(
+            authenticated("/codenavi/api/v1/submissions/runs").content(
                 mapper.writeValueAsString(
                     mapOf(
                         "problemId" to 903, "revisionId" to revision, "runtimeId" to "javascript",

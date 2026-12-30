@@ -12,7 +12,7 @@ import vn.codenavi.platform.domain.Principal
 class LeaderboardController(
     private val leaderboardService: LeaderboardService,
 ) {
-    @GetMapping("/codenavi/api/v1/leaderboard", "/codenavi/api/v1/leaderboard/practice")
+    @GetMapping("/codenavi/api/v1/leaderboard")
     fun practice(
         request: HttpServletRequest,
         @RequestParam(required = false) limit: String?,

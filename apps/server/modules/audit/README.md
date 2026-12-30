@@ -10,7 +10,7 @@ Nhật ký kiểm toán append-only có hash-chain theo domain, chống sửa/x�
 ## Hợp đồng & mã nguồn
 
 - API: `AuditPort` trong `api/AuditPort.kt`; domain thuần `AuditHashChain`; repository `PostgresAuditRepository` trong `infrastructure/postgres/` (advisory lock theo domain để nối chuỗi an toàn PgBouncer `transaction` pool).
-- Service/Controller/DTO: `AuditService` (`service/`), `AuditController` (`controller/`), `AuditDtos.kt` (`dto/`) — `GET /codenavi/api/v1/admin/audit` (alias `/codenavi/api/v1/admin/audit/logs`), response lược bỏ metadata thô để tránh rò rỉ dữ liệu riêng tư.
+- Service/Controller/DTO: `AuditService` (`service/`), `AuditController` (`controller/`), `AuditDtos.kt` (`dto/`) — `GET /codenavi/api/v1/admin/audit/logs`, response lược bỏ metadata thô để tránh rò rỉ dữ liệu riêng tư.
 - Lớp hiện có: `api/`, `domain/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`; unit test `src/test/kotlin/vn/codenavi/audit/domain/AuditHashChainTest.kt`.
 
 ## Phụ thuộc & biên

@@ -51,7 +51,8 @@ class OpenApiAndMetricsControllerTest {
         assertThat(json.get("paths").has("/codenavi/api/v1/learning/preferences")).isTrue()
         assertThat(json.get("paths").has("/codenavi/api/v1/tutor/privacy/consent")).isTrue()
 
-        // Every Phase 1 surface path is documented exactly once; 68 baseline + 3 gaps = 71.
+        // Phase 1 surface paths stay documented exactly once; 68 baseline + 3 gaps = 71 before
+        // Phase 6 Step 6.3 retired the 10 legacy aliases (9 of them were documented here, so 71 -> 62).
         val phase1Paths = listOf(
             "/codenavi/api/v1/learning/drafts/{track}/{problemId}",
             "/codenavi/api/v1/learning/preferences",
@@ -59,8 +60,34 @@ class OpenApiAndMetricsControllerTest {
             "/codenavi/api/v1/admin/users",
             "/codenavi/api/v1/admin/users/{uid}/status",
         )
-        assertThat(json.get("paths").fieldNames().asSequence().toList()).hasSize(71)
+        assertThat(json.get("paths").fieldNames().asSequence().toList()).hasSize(62)
         assertThat(json.get("paths").fieldNames().asSequence().toList()).containsAll(phase1Paths)
+
+        // Sunset oracle: none of the retired legacy alias paths survives in the served document, while
+        // every canonical successor is still documented with the same method.
+        val retiredAliasPaths = listOf(
+            "/codenavi/api/v1/admin/audit",
+            "/codenavi/api/v1/admin/operations",
+            "/codenavi/api/v1/capabilities",
+            "/codenavi/api/v1/leaderboard/practice",
+            "/codenavi/api/v1/problems",
+            "/codenavi/api/v1/problems/{pid}",
+            "/codenavi/api/v1/problems/{pid}/bookmark",
+            "/codenavi/api/v1/runs",
+            "/codenavi/api/v1/session",
+        )
+        for (retired in retiredAliasPaths) {
+            assertThat(json.get("paths").has(retired)).describedAs("retired path %s", retired).isFalse()
+        }
+        assertThat(json.get("paths").get("/codenavi/api/v1/admin/audit/logs").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/admin/judging/operations").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/judging/capabilities").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/leaderboard").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/catalog/problems").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/catalog/problems/{problemId}").has("get")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/catalog/problems/{problemId}/bookmark").has("post")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/submissions/runs").has("post")).isTrue()
+        assertThat(json.get("paths").get("/codenavi/api/v1/auth/session").has("get")).isTrue()
     }
 
     @Test

@@ -11,7 +11,7 @@ Quản lý người dùng, đăng ký/đăng nhập, session (cookie web hoặc 
 
 - API: `IdentityApi` (`api/IdentityApi.kt`); repository `PostgresIdentityRepository` (`infrastructure/postgres/`) — băm HMAC session/OIDC state, cấp `uid` nguyên tử qua `uid_counters`.
 - Service/Controller/DTO: `AuthService` (`service/`), `AuthController` (`controller/`), `AuthDtos.kt` (`dto/`).
-- Route: `GET /codenavi/api/v1/auth/session` (alias `/codenavi/api/v1/session`), `POST /codenavi/api/v1/auth/register`, `POST /codenavi/api/v1/auth/login`, `POST /codenavi/api/v1/auth/logout`.
+- Route: `GET /codenavi/api/v1/auth/session`, `POST /codenavi/api/v1/auth/register`, `POST /codenavi/api/v1/auth/login`, `POST /codenavi/api/v1/auth/logout`.
 - Lớp hiện có: `api/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên

@@ -528,7 +528,7 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/codenavi/api/v1/admin/audit": {
+    "/codenavi/api/v1/admin/audit/logs": {
       "get": {
         "parameters": [
           {
@@ -591,98 +591,7 @@
         ]
       }
     },
-    "/codenavi/api/v1/admin/audit/logs": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Filter by audit action key.",
-            "in": "query",
-            "name": "action",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filter by actor uid.",
-            "in": "query",
-            "name": "uid",
-            "required": false,
-            "schema": {
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Maximum audit rows.",
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Audit entries."
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "summary": "Query append-only audit trail (staff only, canonical alias of /admin/audit)",
-        "tags": [
-          "Audit"
-        ]
-      }
-    },
     "/codenavi/api/v1/admin/judging/operations": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Operational inventory and capabilities."
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "summary": "Operations overview for staff (canonical alias of /admin/operations)",
-        "tags": [
-          "Judging"
-        ]
-      }
-    },
-    "/codenavi/api/v1/admin/operations": {
       "get": {
         "responses": {
           "200": {
@@ -1329,7 +1238,7 @@
             "description": "Current session projection."
           }
         },
-        "summary": "Inspect current session and CSRF token (canonical alias of /session)",
+        "summary": "Inspect current session and CSRF token",
         "tags": [
           "Identity"
         ]
@@ -1953,26 +1862,6 @@
         ]
       }
     },
-    "/codenavi/api/v1/capabilities": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Capability list."
-          }
-        },
-        "summary": "List live verified capabilities in the shared registry",
-        "tags": [
-          "Judging"
-        ]
-      }
-    },
     "/codenavi/api/v1/catalog/problems": {
       "get": {
         "parameters": [
@@ -2064,7 +1953,7 @@
             "description": "Paged catalog projection."
           }
         },
-        "summary": "Browse published problems with filter/search/pagination (canonical alias of /problems)",
+        "summary": "Browse published problems with filter/search/pagination",
         "tags": [
           "Catalog"
         ]
@@ -2099,7 +1988,7 @@
             "$ref": "#/components/responses/NotFound"
           }
         },
-        "summary": "Get public problem detail for the active published revision (canonical alias of /problems/{pid})",
+        "summary": "Get public problem detail for the active published revision",
         "tags": [
           "Catalog"
         ]
@@ -2153,7 +2042,7 @@
             "csrfHeader": []
           }
         ],
-        "summary": "Set or clear problem bookmark for the current user (canonical alias of /problems/{pid}/bookmark)",
+        "summary": "Set or clear problem bookmark for the current user",
         "tags": [
           "Catalog"
         ]
@@ -2821,7 +2710,7 @@
             "description": "Capability list."
           }
         },
-        "summary": "List live verified capabilities in the shared registry (canonical alias of /capabilities)",
+        "summary": "List live verified capabilities in the shared registry",
         "tags": [
           "Judging"
         ]
@@ -2855,39 +2744,6 @@
           }
         },
         "summary": "Practice leaderboard derived from finished submissions",
-        "tags": [
-          "Leaderboard"
-        ]
-      }
-    },
-    "/codenavi/api/v1/leaderboard/practice": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Maximum rows.",
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Leaderboard rows."
-          }
-        },
-        "summary": "Practice leaderboard derived from finished submissions (canonical alias of /leaderboard)",
         "tags": [
           "Leaderboard"
         ]
@@ -3197,260 +3053,6 @@
         ]
       }
     },
-    "/codenavi/api/v1/problems": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Search text.",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Problem execution mode.",
-            "in": "query",
-            "name": "mode",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Difficulty filter.",
-            "in": "query",
-            "name": "difficulty",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Case-insensitive exact tag label.",
-            "in": "query",
-            "name": "tag",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Progress state filter.",
-            "in": "query",
-            "name": "progress",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Sort order.",
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "1-based page number.",
-            "in": "query",
-            "name": "page",
-            "required": false,
-            "schema": {
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Page size.",
-            "in": "query",
-            "name": "pageSize",
-            "required": false,
-            "schema": {
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Paged catalog projection."
-          }
-        },
-        "summary": "Browse published problems with filter/search/pagination",
-        "tags": [
-          "Catalog"
-        ]
-      }
-    },
-    "/codenavi/api/v1/problems/{pid}": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Numeric problem id.",
-            "in": "path",
-            "name": "pid",
-            "required": true,
-            "schema": {
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Public problem detail."
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        },
-        "summary": "Get public problem detail for the active published revision",
-        "tags": [
-          "Catalog"
-        ]
-      }
-    },
-    "/codenavi/api/v1/problems/{pid}/bookmark": {
-      "post": {
-        "parameters": [
-          {
-            "description": "Numeric problem id.",
-            "in": "path",
-            "name": "pid",
-            "required": true,
-            "schema": {
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BookmarkRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Updated bookmark state."
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": [],
-            "csrfHeader": []
-          }
-        ],
-        "summary": "Set or clear problem bookmark for the current user",
-        "tags": [
-          "Catalog"
-        ]
-      }
-    },
-    "/codenavi/api/v1/runs": {
-      "post": {
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmissionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionRecord"
-                }
-              }
-            },
-            "description": "Accepted run record."
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          },
-          "503": {
-            "$ref": "#/components/responses/ServiceUnavailable"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": [],
-            "csrfHeader": []
-          }
-        ],
-        "summary": "Enqueue an ungraded run against samples or certified custom input",
-        "tags": [
-          "Submissions"
-        ]
-      }
-    },
-    "/codenavi/api/v1/session": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            },
-            "description": "Current session projection."
-          }
-        },
-        "summary": "Inspect current session and CSRF token",
-        "tags": [
-          "Identity"
-        ]
-      }
-    },
     "/codenavi/api/v1/submissions": {
       "get": {
         "parameters": [
@@ -3589,7 +3191,7 @@
             "csrfHeader": []
           }
         ],
-        "summary": "Enqueue an ungraded run against samples or certified custom input (canonical alias of /runs)",
+        "summary": "Enqueue an ungraded run against samples or certified custom input",
         "tags": [
           "Submissions"
         ]

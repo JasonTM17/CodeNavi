@@ -34,7 +34,7 @@ class CatalogController(
         .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
         .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
 
-    @GetMapping("/codenavi/api/v1/catalog/problems", "/codenavi/api/v1/problems")
+    @GetMapping("/codenavi/api/v1/catalog/problems")
     fun browse(
         request: HttpServletRequest,
         @RequestParam(required = false) afterSortKey: Int?,
@@ -71,7 +71,7 @@ class CatalogController(
         return cachedResponse(request, body)
     }
 
-    @GetMapping("/codenavi/api/v1/catalog/problems/{problemId}", "/codenavi/api/v1/problems/{problemId}")
+    @GetMapping("/codenavi/api/v1/catalog/problems/{problemId}")
     fun detail(request: HttpServletRequest, @PathVariable problemId: Int): ResponseEntity<PublicProblemDetail> {
         val principal = request.getAttribute("codenavi.principal") as? Principal
         val domainId = principal?.domainId ?: "default"
@@ -93,7 +93,6 @@ class CatalogController(
      */
     @GetMapping(
         "/codenavi/api/v1/catalog/problems/{problemId}/revisions/{revisionId}",
-        "/codenavi/api/v1/problems/{problemId}/revisions/{revisionId}",
     )
     fun immutableRevision(
         request: HttpServletRequest,
@@ -132,7 +131,6 @@ class CatalogController(
 
     @PostMapping(
         "/codenavi/api/v1/catalog/problems/{problemId}/bookmark",
-        "/codenavi/api/v1/problems/{problemId}/bookmark",
     )
     fun bookmark(
         request: HttpServletRequest,

@@ -13,10 +13,10 @@ import vn.codenavi.platform.domain.UnauthorizedError
 class JudgingController(
     private val judgingService: JudgingService,
 ) {
-    @GetMapping("/codenavi/api/v1/judging/capabilities", "/codenavi/api/v1/capabilities")
+    @GetMapping("/codenavi/api/v1/judging/capabilities")
     fun capabilities(): CapabilitiesResponse = judgingService.capabilities()
 
-    @GetMapping("/codenavi/api/v1/admin/judging/operations", "/codenavi/api/v1/admin/operations")
+    @GetMapping("/codenavi/api/v1/admin/judging/operations")
     fun operations(request: HttpServletRequest): OperationsOverviewResponse {
         val principal = request.getAttribute(PRINCIPAL_ATTRIBUTE) as? Principal
             ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")

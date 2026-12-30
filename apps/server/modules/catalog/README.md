@@ -9,7 +9,7 @@ Phục vụ catalog bài tập công khai: danh sách keyset pagination, chi ti�
 ## Hợp đồng & mã nguồn
 
 - API: `ProblemReadPort` trong `api/ProblemReadPort.kt`; repository `PostgresCatalogRepository` trong `infrastructure/postgres/`.
-- Service/Controller: `CatalogService` (`service/CatalogService.kt`) và `CatalogController` (`controller/CatalogController.kt`) — `GET /codenavi/api/v1/catalog/problems` (alias `/codenavi/api/v1/problems`), `GET .../problems/{problemId}`, `POST .../problems/{problemId}/bookmark`.
+- Service/Controller: `CatalogService` (`service/CatalogService.kt`) và `CatalogController` (`controller/CatalogController.kt`) — `GET /codenavi/api/v1/catalog/problems`, `GET .../problems/{problemId}`, `POST .../problems/{problemId}/bookmark`.
 - Lớp hiện có: `api/`, `service/`, `dto/` (`SetBookmarkRequest`), `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên

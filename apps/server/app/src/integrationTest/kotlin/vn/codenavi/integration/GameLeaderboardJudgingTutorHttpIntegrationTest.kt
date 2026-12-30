@@ -403,7 +403,7 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
         )
         admitAndFinalize(otherDomain, 7L, 100, revId, "submit", "lb-other-ac", "AC", 3, t0.plusSeconds(60))
 
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice?limit=1").header("Authorization", bearer(viewerSid)))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard?limit=1").header("Authorization", bearer(viewerSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.total").value(2))
             .andExpect(jsonPath("$.items.length()").value(1))
@@ -434,23 +434,23 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
         assertThat(alice.path("acceptanceRate").asDouble()).isEqualTo(50.0)
 
         // Node limit DTO: 0 behaves like absent (50); negative clamps to 1; large clamps to 100.
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice?limit=0").header("Authorization", bearer(viewerSid)))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard?limit=0").header("Authorization", bearer(viewerSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items.length()").value(2))
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice?limit=-5").header("Authorization", bearer(viewerSid)))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard?limit=-5").header("Authorization", bearer(viewerSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items.length()").value(1))
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice?limit=1000").header("Authorization", bearer(viewerSid)))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard?limit=1000").header("Authorization", bearer(viewerSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items.length()").value(2))
 
         // Guest reads the public default-domain board without authentication.
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice"))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.projection.source").value("finished-public-submit-records"))
 
         // Domain scoping: another authenticated viewer sees only their own domain's board.
-        mockMvc.perform(get("/codenavi/api/v1/leaderboard/practice").header("Authorization", bearer(otherSid)))
+        mockMvc.perform(get("/codenavi/api/v1/leaderboard").header("Authorization", bearer(otherSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.total").value(1))
             .andExpect(jsonPath("$.items[0].uid").value(7))
@@ -494,7 +494,7 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
         assertThat(cppCap.path("customRunAvailable").asBoolean()).isFalse()
         assertThat(cppCap.size()).isEqualTo(5)
 
-        mockMvc.perform(get("/codenavi/api/v1/capabilities"))
+        mockMvc.perform(get("/codenavi/api/v1/judging/capabilities"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.contractVersion").value(1))
 
@@ -535,7 +535,7 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
             .containsExactlyInAnyOrder("capabilities", "ownRecentSubmissions", "activeValidations", "limitations")
         assertThat(opsJson.path("capabilities").first().size()).isEqualTo(5)
 
-        mockMvc.perform(get("/codenavi/api/v1/admin/operations").header("Authorization", bearer(adminSid)))
+        mockMvc.perform(get("/codenavi/api/v1/admin/judging/operations").header("Authorization", bearer(adminSid)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.activeValidations").value(1))
     }

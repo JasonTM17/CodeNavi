@@ -27,7 +27,7 @@ class AuthController(
     identityApi: IdentityApi,
     private val authService: AuthService = AuthService(identityApi),
 ) {
-    @GetMapping("/codenavi/api/v1/auth/session", "/codenavi/api/v1/session")
+    @GetMapping("/codenavi/api/v1/auth/session")
     fun session(request: HttpServletRequest, response: HttpServletResponse): SessionResponse {
         noStore(response)
         val principal = request.getAttribute(PRINCIPAL_ATTRIBUTE) as? Principal

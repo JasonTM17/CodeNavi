@@ -52,7 +52,6 @@ class SubmissionController(
 
     @PostMapping(
         "/codenavi/api/v1/submissions/runs",
-        "/codenavi/api/v1/runs",
     )
     @ResponseStatus(HttpStatus.ACCEPTED)
     fun run(

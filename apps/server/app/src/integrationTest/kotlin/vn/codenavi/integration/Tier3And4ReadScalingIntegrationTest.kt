@@ -214,11 +214,17 @@ class Tier3And4ReadScalingIntegrationTest : Postgres17IntegrationSupport() {
         }
 
         assertThat(invoke("POST", "/codenavi/api/v1/submissions").status).isEqualTo(200)
-        assertThat(invoke("POST", "/codenavi/api/v1/runs").status).isEqualTo(200)
+        assertThat(invoke("POST", "/codenavi/api/v1/submissions/runs").status).isEqualTo(200)
         val limited = invoke("POST", "/codenavi/api/v1/submissions")
         assertThat(limited.status).isEqualTo(429)
         assertThat(limited.getHeader("Retry-After")).isEqualTo("55")
         assertThat(limited.contentAsString).contains("RATE_LIMITED")
+        assertThat(invoke("POST", "/codenavi/api/v1/submissions/runs").status).isEqualTo(429)
+
+        // Phase 6 Step 6.3: the retired `POST /codenavi/api/v1/runs` alias no longer holds a rate-limit
+        // bucket (a dead path must never stay inside the protected write set). The single surviving run
+        // route is `/submissions/runs`, asserted protected above; the retired path is never throttled.
+        assertThat(invoke("POST", "/codenavi/api/v1/runs").status).isEqualTo(200)
 
         // Different client IP and safe GET catalog traffic are not blocked
         assertThat(invoke("POST", "/codenavi/api/v1/submissions", ip = "127.0.0.2").status).isEqualTo(200)

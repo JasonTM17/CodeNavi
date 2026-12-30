@@ -12,7 +12,7 @@ import vn.codenavi.platform.domain.Principal
 class AuditController(
     private val auditService: AuditService,
 ) {
-    @GetMapping("/codenavi/api/v1/admin/audit", "/codenavi/api/v1/admin/audit/logs")
+    @GetMapping("/codenavi/api/v1/admin/audit/logs")
     fun listRecent(
         request: HttpServletRequest,
         @RequestParam(required = false) action: String?,

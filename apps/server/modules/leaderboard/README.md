@@ -10,7 +10,7 @@ Lưu và truy vấn projection bảng xếp hạng contest theo phạm vi nhìn 
 ## Hợp đồng & mã nguồn
 
 - API: `LeaderboardApi` (`api/LeaderboardApi.kt`); domain `PracticeLeaderboard` (`domain/`); repository `PostgresLeaderboardRepository` (`infrastructure/postgres/`) — upsert idempotent theo `(domain_id, contest_id, view_scope, uid)`.
-- Service/Controller/DTO: `LeaderboardService` (`service/`), `LeaderboardController` (`controller/`), `LeaderboardDtos.kt` (`dto/`) — `GET /codenavi/api/v1/leaderboard` (alias `/codenavi/api/v1/leaderboard/practice`).
+- Service/Controller/DTO: `LeaderboardService` (`service/`), `LeaderboardController` (`controller/`), `LeaderboardDtos.kt` (`dto/`) — `GET /codenavi/api/v1/leaderboard`.
 - Lớp hiện có: `api/`, `domain/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên

@@ -321,13 +321,13 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
             .andExpect(jsonPath("$.publicationVersion").value(4))
 
         // 10. Audit endpoint role gates, filters and secret-free output.
-        mockMvc.perform(get("/codenavi/api/v1/admin/audit")).andExpect(status().isUnauthorized)
-        mockMvc.perform(get("/codenavi/api/v1/admin/audit").header("Authorization", bearer(learnerSid)))
+        mockMvc.perform(get("/codenavi/api/v1/admin/audit/logs")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/codenavi/api/v1/admin/audit/logs").header("Authorization", bearer(learnerSid)))
             .andExpect(status().isForbidden)
             .andExpect(jsonPath("$.error.code").value("PERMISSION_DENIED"))
 
         val auditResult = mockMvc.perform(
-            get("/codenavi/api/v1/admin/audit")
+            get("/codenavi/api/v1/admin/audit/logs")
                 .header("Authorization", bearer(adminSid))
                 .param("limit", "100"),
         )
@@ -361,10 +361,10 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
             .andExpect(jsonPath("$.items[0].action").value("problem.publish"))
             .andExpect(jsonPath("$.items[0].uid").value(author.uid))
 
-        mockMvc.perform(get("/codenavi/api/v1/admin/audit").header("Authorization", bearer(adminSid)).param("action", "BAD ACTION"))
+        mockMvc.perform(get("/codenavi/api/v1/admin/audit/logs").header("Authorization", bearer(adminSid)).param("action", "BAD ACTION"))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.error.code").value("INVALID_AUDIT_ACTION"))
-        mockMvc.perform(get("/codenavi/api/v1/admin/audit").header("Authorization", bearer(adminSid)).param("limit", "0"))
+        mockMvc.perform(get("/codenavi/api/v1/admin/audit/logs").header("Authorization", bearer(adminSid)).param("limit", "0"))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.error.code").value("INVALID_LIMIT"))
     }

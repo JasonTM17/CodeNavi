@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Bounded in-process fixed-window rate limiter protecting write-heavy judging endpoints
- * (POST /submissions, POST /runs, POST /game/runs) without touching read-heavy catalog traffic.
+ * (POST /submissions, POST /submissions/runs, POST /game/runs) without touching read-heavy catalog traffic.
  */
 class WriteRateLimitFilter(
     private val enabled: Boolean,
@@ -121,7 +121,6 @@ class WriteRateLimitFilter(
         private val PROTECTED_PATHS = setOf(
             "/codenavi/api/v1/submissions",
             "/codenavi/api/v1/submissions/runs",
-            "/codenavi/api/v1/runs",
             "/codenavi/api/v1/game/runs",
         )
         private val AUTH_PROTECTED_PATHS = setOf(

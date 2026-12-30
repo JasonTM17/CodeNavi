@@ -617,7 +617,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
 
         // Audit trail records reviewer's read with actorRole="reviewer".
         val auditRes = mockMvc.perform(
-            get("/codenavi/api/v1/admin/audit")
+            get("/codenavi/api/v1/admin/audit/logs")
                 .header("Authorization", bearer(adminSid))
                 .param("limit", "50"),
         ).andExpect(status().isOk).andReturn()

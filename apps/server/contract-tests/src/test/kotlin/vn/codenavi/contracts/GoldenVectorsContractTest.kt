@@ -2,12 +2,8 @@ package vn.codenavi.contracts
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.springframework.mock.web.MockHttpServletRequest
-import org.springframework.mock.web.MockHttpServletResponse
-import vn.codenavi.app.config.LegacyAliasDeprecationInterceptor
 import vn.codenavi.game.domain.CampaignProgression
 import vn.codenavi.leaderboard.domain.ContestProjectionSpec
 import vn.codenavi.leaderboard.domain.ContestRecordInput
@@ -23,12 +19,16 @@ import kotlin.math.ceil
 import kotlin.math.round
 
 /**
- * Contract parity for `packages/contracts/domain/golden-vectors-v1.json` (`OVL2-02`) plus the RFC 8594
- * deprecation contract for the exact `10` API v1 legacy aliases (`OVL2-05`, `RT-DEEP-04`).
+ * Contract parity for `packages/contracts/domain/golden-vectors-v1.json` (`OVL2-02`).
  *
  * Every expectation is read from the shared JSON, never hardcoded, so a contract change fails here.
+ *
+ * The former RFC 8594 deprecation oracle for the `10` API v1 legacy aliases (`OVL2-05`, `RT-DEEP-04`)
+ * moved to `vn.codenavi.integration.LegacyAliasSunsetIntegrationTest` in `:app:integrationTest` when
+ * Phase 6 Step 6.3 retired those aliases: that oracle now proves every legacy path answers `404` with
+ * no `Deprecation`/`Link` header while canonical successors stay routed.
  */
-class GoldenVectorsAndAliasDeprecationTest {
+class GoldenVectorsContractTest {
     private val mapper = ObjectMapper()
 
     private fun repoRoot(): File {
@@ -226,63 +226,6 @@ class GoldenVectorsAndAliasDeprecationTest {
         )
         assertThat(standings.single().totalScore).isEqualByComparingTo(BigDecimal(expectedDefaultScore))
     }
-
-    @Test
-    fun `all 10 legacy aliases emit Deprecation, successor Link and exactly one counter increment`() {
-        val aliases = LegacyAliasDeprecationInterceptor.legacyAliases()
-        assertThat(aliases).hasSize(10)
-        val registry = SimpleMeterRegistry()
-        val interceptor = LegacyAliasDeprecationInterceptor(registry)
-        for (alias in aliases) {
-            val concretePath = alias.legacy.replace("{problemId}", "42").replace("{revisionId}", "rev-01")
-            val request = MockHttpServletRequest(alias.method, concretePath)
-            val response = MockHttpServletResponse()
-            val before = counterCount(registry, alias)
-            interceptor.preHandle(request, response, Any())
-            assertThat(response.getHeader(LegacyAliasDeprecationInterceptor.DEPRECATION_HEADER))
-                .describedAs("Deprecation header for %s", alias.legacy).isEqualTo("true")
-            assertThat(response.getHeader(LegacyAliasDeprecationInterceptor.LINK_HEADER))
-                .describedAs("Link header for %s", alias.legacy)
-                .isEqualTo("<${alias.canonical}>; rel=\"successor-version\"")
-            assertThat(counterCount(registry, alias) - before)
-                .describedAs("counter delta for %s", alias.legacy).isEqualTo(1.0)
-        }
-        assertThat(registry.meters).hasSize(10)
-    }
-
-    @Test
-    fun `permanent probes, canonical successors, SPA routes and wrong verbs never emit Deprecation`() {
-        val registry = SimpleMeterRegistry()
-        val interceptor = LegacyAliasDeprecationInterceptor(registry)
-        val probes = LegacyAliasDeprecationInterceptor.permanentPaths()
-        for (path in probes) {
-            for (method in listOf("GET", "POST")) {
-                val request = MockHttpServletRequest(method, path)
-                val response = MockHttpServletResponse()
-                interceptor.preHandle(request, response, Any())
-                assertThat(response.getHeader(LegacyAliasDeprecationInterceptor.DEPRECATION_HEADER))
-                    .describedAs("%s %s must stay permanent", method, path).isNull()
-                assertThat(response.getHeader(LegacyAliasDeprecationInterceptor.LINK_HEADER))
-                    .describedAs("%s %s must carry no successor Link", method, path).isNull()
-            }
-        }
-        // Wrong verb on an aliased path must not be instrumented (`POST /runs` is the only deprecated one).
-        val wrongVerb = MockHttpServletResponse()
-        interceptor.preHandle(MockHttpServletRequest("GET", "/codenavi/api/v1/runs"), wrongVerb, Any())
-        assertThat(wrongVerb.getHeader(LegacyAliasDeprecationInterceptor.DEPRECATION_HEADER)).isNull()
-        assertThat(registry.meters).isEmpty()
-    }
-
-    private fun counterCount(registry: SimpleMeterRegistry, alias: LegacyAliasDeprecationInterceptor.Alias): Double =
-        registry.find(LegacyAliasDeprecationInterceptor.METRIC_NAME)
-            .tags(
-                "alias", alias.legacy,
-                "canonical", alias.canonical,
-                "method", alias.method,
-            )
-            .counter()
-            ?.count()
-            ?: 0.0
 
     private fun contestRecord(
         uid: Long,

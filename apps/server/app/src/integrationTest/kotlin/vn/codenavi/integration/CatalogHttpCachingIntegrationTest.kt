@@ -78,18 +78,24 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
 
         // Verify web-compatible catalog list pagination (pageSize=100&page=1) and problemId/total fields.
         val webList = client.send(
-            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems?pageSize=100&page=1"))
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems?pageSize=100&page=1"))
                 .GET()
                 .build(),
             HttpResponse.BodyHandlers.ofString(),
         )
         assertThat(webList.statusCode()).isEqualTo(200)
         assertThat(webList.body()).contains("\"total\":99").contains("\"pageSize\":100").contains("\"problemId\":1")
-        // RFC 8594/8288 deprecation contract on the real Spring MVC proxy (OVL2-05): the legacy alias advertises
-        // its successor, while the canonical path and health probes stay permanent and non-deprecated.
-        assertThat(webList.headers().firstValue("Deprecation")).contains("true")
-        assertThat(webList.headers().firstValue("Link"))
-            .contains("</codenavi/api/v1/catalog/problems>; rel=\"successor-version\"")
+        // Phase 6 Step 6.3 (OVL2-05): the retired legacy alias is gone (404, no RFC 8594/8288 headers),
+        // while the canonical list path and the permanent health probes stay non-deprecated.
+        val retiredAlias = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems?pageSize=1"))
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofString(),
+        )
+        assertThat(retiredAlias.statusCode()).isEqualTo(404)
+        assertThat(retiredAlias.headers().firstValue("Deprecation")).isEmpty()
+        assertThat(retiredAlias.headers().firstValue("Link")).isEmpty()
         val canonical = client.send(
             HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems?pageSize=1"))
                 .GET()
@@ -107,7 +113,7 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
         assertThat(health.headers().firstValue("Deprecation")).isEmpty()
 
         // Verify all 4 pillar detail DTOs return rich public fields with zero private judge fields.
-        val algo = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/1")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        val algo = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems/1")).GET().build(), HttpResponse.BodyHandlers.ofString())
         assertThat(algo.statusCode()).isEqualTo(200)
         assertThat(algo.body())
             .contains("\"problemId\":1")
@@ -119,15 +125,15 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
             .doesNotContain("mutantSolutions")
             .doesNotContain("testcases")
 
-        val sql = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/33")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        val sql = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems/33")).GET().build(), HttpResponse.BodyHandlers.ofString())
         assertThat(sql.statusCode()).isEqualTo(200)
         assertThat(sql.body()).contains("\"sqlSchema\":")
 
-        val sd = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/41")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        val sd = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems/41")).GET().build(), HttpResponse.BodyHandlers.ofString())
         assertThat(sd.statusCode()).isEqualTo(200)
         assertThat(sd.body()).contains("\"systemDesign\":{").doesNotContain("hiddenWaves")
 
-        val dp = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/62")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        val dp = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/catalog/problems/62")).GET().build(), HttpResponse.BodyHandlers.ofString())
         assertThat(dp.statusCode()).isEqualTo(200)
         assertThat(dp.body()).contains("\"designPattern\":{").doesNotContain("probeHarness")
     }

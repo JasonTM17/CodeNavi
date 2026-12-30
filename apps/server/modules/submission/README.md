@@ -11,7 +11,7 @@ Cổng nhận bài nộp có idempotency và hạn mức: tạo record/payload/o
 
 - API: `SubmissionApi` (`api/SubmissionApi.kt`) cùng command/view; repository `PostgresSubmissionRepository` (`infrastructure/postgres/`) — admission khóa advisory theo người dùng, kiểm idempotency trước quota, chặn trần active user/domain; replay trả record hiện tại; rejudge xóa verdict/score/stars cũ.
 - Service/Controller/DTO: `SubmissionService` (`service/`), `SubmissionController` (`controller/`), `SubmissionDtos.kt` (`dto/`).
-- Route: `GET /codenavi/api/v1/submissions`, `GET .../submissions/{rid}`, `POST .../submissions` (`202`), `POST .../submissions/runs` (alias `/codenavi/api/v1/runs`, `202`), `POST .../submissions/{rid}/cancel`, `POST .../admin/submissions/{rid}/rejudge`.
+- Route: `GET /codenavi/api/v1/submissions`, `GET .../submissions/{rid}`, `POST .../submissions` (`202`), `POST .../submissions/runs` (`202`), `POST .../submissions/{rid}/cancel`, `POST .../admin/submissions/{rid}/rejudge`.
 - Lớp hiện có: `api/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
 ## Phụ thuộc & biên

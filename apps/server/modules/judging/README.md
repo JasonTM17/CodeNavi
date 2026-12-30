@@ -10,7 +10,7 @@ Hàng đợi chấm bài bền vững trên PostgreSQL với lease đơn chủ: 
 ## Hợp đồng & mã nguồn
 
 - API: `JudgingApi` (`api/JudgingApi.kt`); domain `CapabilityProjection` (`domain/`); repository `PostgresJudgingRepository` (`infrastructure/postgres/`).
-- Service/Controller/DTO: `JudgingService` (`service/`), `JudgingController` (`controller/`), `JudgingDtos.kt` (`dto/`) — `GET /codenavi/api/v1/judging/capabilities` (alias `/codenavi/api/v1/capabilities`), `GET /codenavi/api/v1/admin/judging/operations` (alias `/codenavi/api/v1/admin/operations`).
+- Service/Controller/DTO: `JudgingService` (`service/`), `JudgingController` (`controller/`), `JudgingDtos.kt` (`dto/`) — `GET /codenavi/api/v1/judging/capabilities`, `GET /codenavi/api/v1/admin/judging/operations`.
 - HTTP worker bridge nằm ở `app`: `InternalJudgingWorkerController` phơi `POST /internal/judging/{heartbeat,claim,renew,result}` với header `X-CodeNavi-Worker-Token`.
 - Lớp hiện có: `api/`, `domain/`, `service/`, `dto/`, `controller/`, `infrastructure/postgres/`.
 
