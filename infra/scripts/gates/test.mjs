@@ -33,6 +33,7 @@ const HOST_TOOLING_TEST_BASENAMES = new Set([
     'mobile-v1.test.mjs',
     'pattern-curriculum-69-ext.test.mjs',
     'pattern-curriculum-tc69.test.mjs',
+    'pattern-strategy-tc64.test.mjs',
     'tc46-cross-language.test.mjs',
 ]);
 
