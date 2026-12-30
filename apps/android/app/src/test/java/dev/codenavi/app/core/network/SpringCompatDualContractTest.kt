@@ -351,7 +351,7 @@ class SpringCompatDualContractTest {
             assertEquals("native", loginReq.headers["x-codenavi-client"])
             assertTrue(loginReq.headers["content-type"].orEmpty().startsWith("application/json"))
 
-            val sessionReq = requests.first { it.method == "GET" && it.path.endsWith("/session") }
+            val sessionReq = requests.first { it.method == "GET" && it.path.endsWith("/codenavi/api/v1/auth/session") }
             assertTrue(sessionReq.headers["cookie"].orEmpty().contains("codenavi_sid=node-sid-1"))
             assertNull(sessionReq.headers["authorization"])
 
@@ -377,7 +377,7 @@ class SpringCompatDualContractTest {
             assertEquals("{}", logoutReq.body)
             assertTrue(logoutReq.headers["content-type"].orEmpty().startsWith("application/json"))
 
-            val afterLogoutSession = requests.last { it.method == "GET" && it.path.endsWith("/session") }
+            val afterLogoutSession = requests.last { it.method == "GET" && it.path.endsWith("/codenavi/api/v1/auth/session") }
             assertFalse(afterLogoutSession.headers["cookie"].orEmpty().contains("codenavi_sid=node-sid-1"))
         } finally {
             server.stop(0)
@@ -469,7 +469,7 @@ class SpringCompatDualContractTest {
             val catalogReq = requests.first { it.method == "GET" && it.path.endsWith("/catalog/problems") }
             assertEquals("Bearer $token", catalogReq.headers["authorization"])
             assertNull(catalogReq.headers["x-codenavi-csrf"])
-            val sessionReq = requests.first { it.method == "GET" && it.path.endsWith("/session") }
+            val sessionReq = requests.first { it.method == "GET" && it.path.endsWith("/codenavi/api/v1/auth/session") }
             assertEquals("Bearer $token", sessionReq.headers["authorization"])
             val bookmarkReq = requests.first { it.method == "POST" && it.path.endsWith("/bookmark") }
             assertEquals("Bearer $token", bookmarkReq.headers["authorization"])

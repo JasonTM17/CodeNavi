@@ -130,7 +130,8 @@ class CampaignCatalog private constructor(
     }
 
     /**
-     * Mirrors worldUnlocked in apps/api/src/domain/progression.cjs: first world per pillar is open,
+     * Mirrors `worldUnlocked` in packages/contracts/domain/golden-vectors-v1.json
+     * (`progression.constants.worldUnlockRatio`, BR-12): first world per pillar is open,
      * never-relock set is respected, and prior worlds of the SAME pillar must reach ceil(ratio*possible).
      */
     fun isWorldUnlocked(

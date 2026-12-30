@@ -1,5 +1,10 @@
 package dev.codenavi.app.feature.learning
 
+import java.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -161,11 +166,58 @@ class ContestSessionClockTest {
         assertNotNull(serverTimeFile)
         assertTrue(serverTimeFile!!.readText(Charsets.UTF_8).contains("expired ? 'Đã kết thúc' :"))
 
-        val contestDomainFile = FourGameEntryModel.findRepoFile("apps/api/src/domain/contest.cjs")
-        assertNotNull(contestDomainFile)
-        val contestDomainText = contestDomainFile!!.readText(Charsets.UTF_8)
-        assertTrue(contestDomainText.contains("if (current < +contest.endAt) return 'running'"))
-        assertTrue(contestDomainText.contains("frozen: true"))
+        // OVL2-02: cross-stack golden vectors are the single source of truth for contest boundaries.
+        val goldenVectorsFile = FourGameEntryModel.findRepoFile("packages/contracts/domain/golden-vectors-v1.json")
+        assertNotNull("packages/contracts/domain/golden-vectors-v1.json must exist on clean HEAD tree", goldenVectorsFile)
+        val goldenVectors = Json.parseToJsonElement(goldenVectorsFile!!.readText(Charsets.UTF_8)).jsonObject
+        val windowCases = goldenVectors.getValue("contest").jsonObject.getValue("windowCases").jsonArray
+        assertEquals(
+            listOf("before-start-upcoming", "exact-start-running", "during-freeze-hidden-verdicts", "exact-end-ended"),
+            windowCases.map { it.jsonObject.getValue("id").jsonPrimitive.content },
+        )
+        // Android exposes milestone phases only (no separate "upcoming"): start gating stays server-authoritative (BR-11).
+        val androidPhaseFor = mapOf("upcoming" to "open", "running" to "open", "frozen" to "freeze", "ended" to "closed")
+        for (windowCase in windowCases) {
+            val fields = windowCase.jsonObject
+            val caseId = fields.getValue("id").jsonPrimitive.content
+            val startAt = Instant.parse(fields.getValue("startAt").jsonPrimitive.content)
+            val freezeBoundary = Instant.parse(fields.getValue("freezeAt").jsonPrimitive.content)
+            val endAt = Instant.parse(fields.getValue("endAt").jsonPrimitive.content)
+            val now = Instant.parse(fields.getValue("now").jsonPrimitive.content)
+            val expectedState = fields.getValue("expectedState").jsonPrimitive.content
+            val acceptsContestSubmit = fields.getValue("acceptsContestSubmit").jsonPrimitive.content.toBooleanStrict()
+            val publicCutoffAt = Instant.parse(fields.getValue("publicCutoffAt").jsonPrimitive.content)
+
+            assertTrue("golden vector $caseId must keep freezeAt <= endAt", !freezeBoundary.isAfter(endAt))
+            val caseClock = MutableTestClock(wallMs = now.toEpochMilli(), monotonicMs = 5_000L)
+            val caseSession = ContestSessionClock(
+                contestId = "golden-$caseId",
+                mode = ContestMode.CONTEST,
+                startAtServerMs = startAt.toEpochMilli(),
+                freezeAtServerMs = freezeBoundary.toEpochMilli(),
+                closesAtServerMs = endAt.toEpochMilli(),
+                clock = caseClock,
+                serverNowAtSyncMs = now.toEpochMilli(),
+                monotonicAtSyncMs = caseClock.elapsedMonotonicMs(),
+            )
+            assertEquals(
+                "golden vector $caseId milestone phase",
+                androidPhaseFor.getValue(expectedState),
+                caseSession.phaseWire(),
+            )
+            assertEquals(
+                "golden vector $caseId remaining time",
+                maxOf(0L, endAt.toEpochMilli() - now.toEpochMilli()),
+                caseSession.remainingMs(),
+            )
+            assertEquals(
+                "golden vector $caseId submit acceptance (client hint; server decides start gating)",
+                acceptsContestSubmit || expectedState == "upcoming",
+                caseSession.canSubmitByClientTime(),
+            )
+            val expectedCutoff = if (!now.isBefore(endAt)) endAt else minOf(now, freezeBoundary)
+            assertEquals("golden vector $caseId public projection cutoff", expectedCutoff, publicCutoffAt)
+        }
 
         val spec = LearningTestEvidence.loadEvidenceSpec()
         val milestones = spec.getValue("contestMilestones").toString()
@@ -176,7 +228,7 @@ class ContestSessionClockTest {
         }
         LearningTestEvidence.writeMetrics(
             "tc81-milestones",
-            "{\"contestId\":\"${contest.contestId}\",\"rows\":[$rowsJson],\"freezeRuleNote\":\"public scoreboard frozen on [freezeAt, endAt), full projection after endAt per contest.cjs projectionCutoff\"}",
+            "{\"contestId\":\"${contest.contestId}\",\"rows\":[$rowsJson],\"freezeRuleNote\":\"public scoreboard frozen on [freezeAt, endAt), full projection after endAt per packages/contracts/domain/golden-vectors-v1.json windowCases projectionCutoff\"}",
         )
     }
 }

@@ -56,9 +56,9 @@ data class MilestoneComparisonRow(
  * Rules mirrored from repository sources on HEAD:
  * - apps/web/src/domain/server-time.mjs: countdown(serverNowMs, deadlineMs) never reads device clock,
  *   expired when remaining <= 0, textVi = "Đã kết thúc" or "Còn ...".
- * - apps/api/src/domain/contest.cjs: contestState running iff startAt <= now < endAt; projectionCutoff
- *   freezes public scoreboard at freezeAt when freezeAt <= now < endAt, and returns to full after endAt
- *   (see also docs/contest-projection.md and docs/adr/0008-replay-safe-contest-projection.md).
+ * - packages/contracts/domain/golden-vectors-v1.json (`contest.windowCases`, OVL2-02): contestState
+ *   running iff startAt <= now < endAt; projectionCutoff freezes the public scoreboard at freezeAt
+ *   when freezeAt <= now < endAt and returns to full after endAt (BR-11, BR-12, BR-13).
  * - apps/web/src/features/contests/contest-view.mjs: STATE_LABELS running = "Đang diễn ra", ended =
  *   "Đã kết thúc"; freezeNotice only shown when board.frozen.
  */
