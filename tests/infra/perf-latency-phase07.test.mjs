@@ -199,7 +199,7 @@ function assertObservedTimingsWellFormed(observed) {
 
 test('audit, model and test sources stay pure on import and free of forbidden references', () => {
     const auditSrc = fs.readFileSync(path.join(releaseDir, 'perf-latency-phase07-audit.mjs'), 'utf8');
-    const modelSrc = fs.readFileSync(path.join(root, 'apps', 'web', 'src', 'domain', 'latency-window-model.mjs'), 'utf8');
+    const modelSrc = fs.readFileSync(path.join(root, 'tests', 'spec-models', 'domain', 'latency-window-model.mjs'), 'utf8');
     const testSrc = fs.readFileSync(path.join(import.meta.dirname, 'perf-latency-phase07.test.mjs'), 'utf8');
     for (const src of [auditSrc, testSrc]) {
         assert.equal(src.includes('plans' + '/'), false, 'must not reference roadmap plan directory');

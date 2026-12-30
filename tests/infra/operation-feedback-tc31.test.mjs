@@ -202,6 +202,19 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
                 body: '<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body><div id="cn-overlay-root"></div><main id="game-root"></main></body></html>',
             });
         }
+        if (pathname === '/src/domain/feedback-states.mjs') {
+            return route.fulfill({ status: 200, contentType: MIME['.mjs'], body: readFileSync(join(ROOT, 'tests/spec-models/domain/feedback-states.mjs')) });
+        }
+        if (pathname.startsWith('/apps/web/')) {
+            const webRel = normalize(pathname.replace(/^\/+/, ''));
+            if (webRel.includes('..')) return route.fulfill({ status: 403, body: 'forbidden' });
+            const webFile = join(ROOT, webRel);
+            try {
+                return route.fulfill({ status: 200, contentType: MIME[extname(webFile)] || 'application/octet-stream', body: readFileSync(webFile) });
+            } catch {
+                return route.fulfill({ status: 404, body: 'not found' });
+            }
+        }
         const rel = normalize(pathname.replace(/^\/+/, '').replace(/^codenavi\//, ''));
         if (rel.includes('..')) return route.fulfill({ status: 403, body: 'forbidden' });
         const file = join(WEB, rel);

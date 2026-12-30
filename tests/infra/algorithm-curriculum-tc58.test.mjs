@@ -404,7 +404,7 @@ test('TC-58 static curriculum-dossier-v1.json is LF and byte-semantically equal 
 });
 
 test('TC-53..58 pure domain modules contain no node:* imports and import audit script has zero write side-effects', () => {
-    const dir = path.join(ROOT, 'apps/web/src/domain/algorithm-learning');
+    const dir = path.join(ROOT, 'tests/spec-models/domain/algorithm-learning');
     const mjsFiles = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs'));
     assert.ok(mjsFiles.length >= 6);
     for (const file of mjsFiles) {

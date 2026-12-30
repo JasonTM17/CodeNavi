@@ -120,9 +120,17 @@ const evidence = readJson('../../infra/release/sysdesign-learning-evidence-v1.js
 // ───────────────────────── Module hygiene ─────────────────────────
 
 test('New domain modules are browser-safe pure ESM (no node:*, apps/api or forbidden imports)', () => {
-    const modules = ['graph-traversal', 'learning-load', 'graph-document', 'simulation-ledger', 'failure-lab', 'rag-lab'];
-    for (const name of modules) {
-        const src = readText(`../../apps/web/src/domain/sysdesign/${name}.mjs`);
+    const modules = [
+        '../../apps/web/src/domain/sysdesign/graph-traversal.mjs',
+        '../../tests/spec-models/domain/sysdesign/learning-load.mjs',
+        '../../apps/web/src/domain/sysdesign/graph-document.mjs',
+        '../../apps/web/src/domain/sysdesign/simulation-ledger.mjs',
+        '../../tests/spec-models/domain/sysdesign/failure-lab.mjs',
+        '../../tests/spec-models/domain/sysdesign/rag-lab.mjs',
+    ];
+    for (const rel of modules) {
+        const src = readText(rel);
+        const name = rel.split('/').pop().replace(/\.mjs$/, '');
         assert.doesNotMatch(src, /from\s+['"]node:/, `${name} must not import node:*`);
         assert.doesNotMatch(src, /require\s*\(/, `${name} must not use require()`);
         assert.doesNotMatch(src, /apps\/api|packages\//, `${name} must not import server/engine internals directly`);

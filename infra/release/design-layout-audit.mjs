@@ -112,7 +112,19 @@ export async function openGalleryPage({ root = REPO_ROOT, browser, viewport = { 
     const servedRequests = [];
     await page.route(`${GALLERY_ORIGIN}/**`, async (route) => {
         const url = new URL(route.request().url());
-        const relative = normalize(decodeURIComponent(url.pathname).replace(/^\/+/, ''));
+        const rawPath = decodeURIComponent(url.pathname);
+        if (rawPath === CONTRAST_BROWSER_MODULE) {
+            const specContrast = join(root, 'tests/spec-models/domain/ui-layout/contrast.mjs');
+            servedRequests.push('tests/spec-models/domain/ui-layout/contrast.mjs');
+            await route.fulfill({
+                status: 200,
+                contentType: MIME['.mjs'],
+                body: readFileSync(specContrast),
+                headers: { 'Cache-Control': 'no-store' },
+            });
+            return;
+        }
+        const relative = normalize(rawPath.replace(/^\/+/, ''));
         if (relative.startsWith('..')) {
             await route.fulfill({ status: 403, body: 'forbidden' });
             return;
