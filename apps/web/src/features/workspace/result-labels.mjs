@@ -56,7 +56,7 @@ const REASON_LABELS = {
     CUSTOM_RUN_COMPLETED: ['Đã chạy xong', 'Run completed'],
 };
 
-export function reasonLabel(code) {
+export function judgeReasonLabel(code) {
     const pair = REASON_LABELS[code];
     return pair ? t(pair[0], pair[1]) : String(code || '');
 }

@@ -1,4 +1,5 @@
 import { el, markdown, uid } from '../../core/ui/dom.mjs';
+import { readStorageValue, writeStorageValue } from '../../core/state/draft-store.mjs';
 import { getLocale, t } from '../../core/i18n/i18n.mjs';
 import { tg, tgFor } from '../../core/i18n/strings/game.mjs';
 import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
@@ -253,7 +254,7 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
     const readExpanded = () => {
         try {
             if (!resolvedStorageKey) return null;
-            const raw = localStorage.getItem(resolvedStorageKey);
+            const raw = readStorageValue(resolvedStorageKey);
             if (!raw) return null;
             const parsed = JSON.parse(raw);
             if (!Array.isArray(parsed)) return null;
@@ -264,11 +265,7 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
     };
     let expanded = readExpanded() ?? new Set(initialOpened);
     const persistExpanded = () => {
-        try {
-            if (resolvedStorageKey) localStorage.setItem(resolvedStorageKey, JSON.stringify([...expanded]));
-        } catch {
-            // Storage is a convenience only; opening hints never depends on it.
-        }
+        if (resolvedStorageKey) writeStorageValue(resolvedStorageKey, JSON.stringify([...expanded]));
     };
     let stars = Number.isSafeInteger(engineStars) ? engineStars : 0;
     let pending = false;

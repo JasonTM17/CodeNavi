@@ -1,3 +1,5 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
 @import './design-system/features/contests-leaderboard.css' layer(features);
+@import './design-system/features/game-map.css' layer(features);
+@import './design-system/features/game-level.css' layer(features);
 @import './design-system/features/game.css' layer(features);

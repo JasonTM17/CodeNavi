@@ -1,32 +1,13 @@
 import { stringifyJson, starGlyphs } from '../state/state.mjs';
+import { readStorageValue, writeStorageValue, removeStorageValue } from '../state/draft-store.mjs';
 import { t, getLocale } from '../i18n/i18n.mjs';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const storage = {
-    get(key) {
-        try {
-            return localStorage.getItem(key);
-        } catch {
-            return null;
-        }
-    },
-    set(key, value) {
-        try {
-            localStorage.setItem(key, value);
-            return true;
-        } catch {
-            return false;
-        }
-    },
-    remove(key) {
-        try {
-            localStorage.removeItem(key);
-            return true;
-        } catch {
-            return false;
-        }
-    },
+    get: (key) => readStorageValue(key),
+    set: (key, value) => writeStorageValue(key, value),
+    remove: (key) => removeStorageValue(key),
 };
 
 const BLOCKED_EL_KEYS = new Set(['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc', 'style']);

@@ -4,18 +4,12 @@
  * or random dependency, no DOM access, no score mutation during replay.
  */
 
+import { deepFreeze } from '../primitives.mjs';
+
 export const DEFAULT_SEGMENT_SIZE = 16;
 export const DEFAULT_STEP_LIMIT = 2000;
 export const ALLOWED_SPEEDS = Object.freeze([0.5, 1, 2, 4]);
 export const PUBLIC_TRACE_LABEL = 'Ví dụ minh họa';
-
-function deepFreeze(value) {
-    if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-        Object.freeze(value);
-        for (const child of Object.values(value)) deepFreeze(child);
-    }
-    return value;
-}
 
 /** Pure step reducer over read-only snapshots: stack, queue, array, pointer. */
 export function reduceStepAction(state, action) {

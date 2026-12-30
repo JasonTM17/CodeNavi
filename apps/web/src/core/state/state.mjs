@@ -34,6 +34,8 @@ export function invalidateSession(session) {
     return clientStore;
 }
 
+export const THEMES = Object.freeze(['light', 'dark']);
+
 export const TRACKS = Object.freeze([
     { id: '', vi: 'Tất cả', en: 'All', count: 99 },
     { id: 'algorithm', vi: 'Thuật toán', en: 'Algorithms', count: 32 },

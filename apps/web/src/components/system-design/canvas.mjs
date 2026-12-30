@@ -2,11 +2,10 @@ import { el, svgEl } from '../../core/ui/dom.mjs';
 import { EDGE_KINDS, EDGE_KIND_META } from '../../domain/sysdesign/labels.mjs';
 import { suggestEdgeKind } from '../../domain/sysdesign/topology.mjs';
 import { CANVAS_W, CANVAS_H, NODE_W, NODE_H, MIN_SCALE, MAX_SCALE, clamp } from './view-helpers.mjs';
-import { buildNodeLoadMap, nodeLoadMetrics, wireBezier } from './canvas-geometry.mjs';
+import { buildNodeLoadMap, nodeLoadMetrics, wireBezier, edgePathD } from './canvas-geometry.mjs';
 import { applyNodeOverlayPlacement } from './node-overlay-layout.mjs';
 import {
     CANVAS_GRAPH_EDITOR_CONTROLLER,
-    edgePathD,
     positionEdgeLabel,
     drawCanvasMinimap,
     renderCanvasEdges,

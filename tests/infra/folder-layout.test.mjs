@@ -185,16 +185,16 @@ const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort
 const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'identity', 'judging', 'leaderboard', 'submission'];
 
 const WEB_CORE_LAYOUT = {
-    state: ['draft-store.mjs', 'state.mjs'],
-    i18n: ['i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
+    state: ['draft-author.mjs', 'draft-storage.mjs', 'draft-store.mjs', 'state.mjs'],
+    i18n: ['error-messages.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
     http: ['api.mjs', 'catalog-cache.mjs'],
-    interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
+    interactions: ['command-search.mjs', 'palette-commands.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 
 const WEB_CORE_LAYER_DEPENDENCIES = {
     state: ['state'],
-    i18n: ['i18n'],
+    i18n: ['state', 'i18n'],
     ui: ['state', 'i18n', 'ui'],
     http: ['state', 'i18n', 'ui', 'http'],
     interactions: ['state', 'i18n', 'ui', 'http', 'interactions'],

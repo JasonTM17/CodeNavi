@@ -25,6 +25,8 @@ const FACADES = {
     ],
     'contests.css': [
         './design-system/features/contests-leaderboard.css',
+        './design-system/features/game-map.css',
+        './design-system/features/game-level.css',
         './design-system/features/game.css',
     ],
 };

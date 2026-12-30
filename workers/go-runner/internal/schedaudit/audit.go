@@ -1,3 +1,5 @@
+//go:build audit
+
 package schedaudit
 
 import (
@@ -39,7 +41,7 @@ func RunFullAudit() (*FullAuditReport, error) {
 		binName += ".exe"
 	}
 	workerBin := filepath.Join(tmpRoot, binName)
-	build := exec.Command("go", "build", "-trimpath", "-o", workerBin, "./internal/schedaudit/workerbin")
+	build := exec.Command("go", "build", "-tags=audit", "-trimpath", "-o", workerBin, "./internal/schedaudit/workerbin")
 	build.Dir = moduleDir
 	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOPROXY=off")
 	out, err := build.CombinedOutput()

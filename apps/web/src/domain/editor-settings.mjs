@@ -31,6 +31,9 @@
  */
 
 import { deepFreeze, fail, plain } from './primitives.mjs';
+import { THEMES } from '../core/state/state.mjs';
+
+export { THEMES };
 
 /** Storage schema version written by `saveSettings`. */
 export const SETTINGS_VERSION = 1;
@@ -41,9 +44,6 @@ export const FONT_SIZE_MAX = 32;
 
 /** Discrete tab widths the editor supports. */
 export const TAB_SIZES = Object.freeze([2, 4, 8]);
-
-/** Editor themes the design system has tokens for. */
-export const THEMES = Object.freeze(['light', 'dark']);
 
 /** Panel height fraction bounds, shared with `split-pane.mjs:23-24`. */
 export const PANEL_HEIGHT_MIN = 0.15;

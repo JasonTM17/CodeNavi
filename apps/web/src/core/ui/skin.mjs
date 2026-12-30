@@ -1,3 +1,5 @@
+import { readStorageValue, writeStorageValue } from '../state/draft-store.mjs';
+
 export const SKIN_STORAGE_KEY = 'codenavi.skin';
 export const SKIN_EVENT = 'codenavi:skin';
 export const SKINS = Object.freeze(['soft', 'sketch']);
@@ -8,12 +10,7 @@ export function normalizeSkin(value) {
 
 /** Storage is an injected port so blocked privacy modes and Node tests are safe. */
 export function readStoredSkin(storageLike) {
-    try {
-        const store = storageLike ?? globalThis.localStorage;
-        return normalizeSkin(store?.getItem(SKIN_STORAGE_KEY));
-    } catch {
-        return 'soft';
-    }
+    return normalizeSkin(readStorageValue(SKIN_STORAGE_KEY, storageLike));
 }
 
 let currentSkin = readStoredSkin();
@@ -38,12 +35,7 @@ export function applySkin(value, { root, app } = {}) {
 
 export function setSkin(value, { storageLike, root, app, eventTarget } = {}) {
     currentSkin = normalizeSkin(value);
-    try {
-        const store = storageLike ?? globalThis.localStorage;
-        store?.setItem(SKIN_STORAGE_KEY, currentSkin);
-    } catch {
-        // The in-memory choice still works when storage is blocked.
-    }
+    writeStorageValue(SKIN_STORAGE_KEY, currentSkin, storageLike);
     applySkin(currentSkin, { root, app });
     const target = eventTarget ?? (typeof window !== 'undefined' ? window : null);
     if (target && typeof target.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {

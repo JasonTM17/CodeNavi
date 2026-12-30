@@ -3,6 +3,7 @@
  * Split from ./level-view.mjs (P11 / OVL-07).
  */
 import { el, markdown } from '../../core/ui/dom.mjs';
+import { readStorageValue, writeStorageValue } from '../../core/state/draft-store.mjs';
 import { getLocale, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { tg, gameTopicLabel } from '../../core/i18n/strings/game.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
@@ -28,10 +29,8 @@ export function createCodeArena({
     const codeHeadingId = `cn-game-code-title-${levelId}`;
     const runtimeStorageKey = `codenavi:game:code:runtime:${levelId}`;
     if (codeRuntimes.length) {
-        try {
-            const preferred = localStorage.getItem(runtimeStorageKey);
-            if (codeRuntimes.includes(preferred)) setRuntime(preferred);
-        } catch {}
+        const preferred = readStorageValue(runtimeStorageKey);
+        if (codeRuntimes.includes(preferred)) setRuntime(preferred);
     }
 
     const codeMeta = el('div', { class: 'cn-game-pattern-meta cn-game-code-meta' });
@@ -96,7 +95,7 @@ export function createCodeArena({
             codeDrafts.set(getRuntime(), codeEditor.value);
             persistCodeDraft();
             setRuntime(next);
-            try { localStorage.setItem(runtimeStorageKey, next); } catch {}
+            writeStorageValue(runtimeStorageKey, next);
             codeEditor.value = codeDrafts.has(next) ? codeDrafts.get(next) : restoreCodeDraft(next);
             codeDrafts.set(next, codeEditor.value);
             codeEditorGutter?.sync();

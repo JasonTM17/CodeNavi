@@ -866,7 +866,10 @@
       "serviceNames": [
         "gateway",
         "mongo-projection",
+        "pgbouncer",
         "postgres",
+        "postgres-primary",
+        "postgres-replica",
         "redis-cache",
         "sandbox",
         "spring-server",

@@ -1,3 +1,5 @@
+//go:build audit
+
 // Command workerbin is a real OS worker helper process for the Phase 51
 // local-os-process-kill-drill. It executes benign SHA-256 workloads, maintains a
 // local busy-slot counter and real temp workspace per attempt, delivers results

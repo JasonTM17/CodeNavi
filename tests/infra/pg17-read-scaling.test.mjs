@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const EVIDENCE_PATH = path.join(ROOT, 'infra', 'release', 'pg17-read-scaling-evidence-v1.json');
-const HA_COMPOSE_PATH = path.join(ROOT, 'apps', 'server', 'docker', 'docker-compose.postgres-ha.yml');
+const HA_COMPOSE_PATH = path.join(ROOT, 'infra', 'docker', 'compose.yaml');
 
 test('committed PG17 read-scaling evidence holds all Tier 1-4 invariants and honest boundaries', () => {
     const ev = JSON.parse(fs.readFileSync(EVIDENCE_PATH, 'utf8'));
@@ -53,11 +53,9 @@ test('committed PG17 read-scaling evidence holds all Tier 1-4 invariants and hon
 
 test('HA compose defines optional async read replica with hot_standby_feedback=off and ephemeral redis cache', () => {
     const yaml = fs.readFileSync(HA_COMPOSE_PATH, 'utf8');
-    assert.match(yaml, /postgres-replica:/);
-    assert.match(yaml, /profiles:\s*\["replica"\]/);
+    assert.match(yaml, /postgres-replica:[\s\S]*?profiles:\s*\[[^\]]*\breplica\b/);
     assert.match(yaml, /hot_standby_feedback=off/);
-    assert.match(yaml, /redis-cache:/);
-    assert.match(yaml, /profiles:\s*\["redis"\]/);
+    assert.match(yaml, /redis-cache:[\s\S]*?profiles:\s*\[[^\]]*\bredis\b/);
     assert.match(yaml, /--appendonly[\s\S]{0,20}"no"/);
     assert.match(yaml, /allkeys-lru/);
 });

@@ -1,4 +1,5 @@
 import { stringifyJson } from '../../core/state/state.mjs';
+import { readStorageValue, writeStorageValue } from '../../core/state/draft-store.mjs';
 import { el } from '../../core/ui/dom.mjs';
 import { autoLayoutTopology, edgeKeyOf, normalizeTopology } from '../../domain/sysdesign/topology.mjs';
 import { SYSDESIGN_CATALOG, CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
@@ -92,20 +93,22 @@ export function createSysDesignWorkbench({
     const layoutStorageKey = storageKey ? `${storageKey}:layout` : null;
     const viewStorageKey = storageKey ? `${storageKey}:layout:view` : null;
     try {
-        const parsedLayout = layoutStorageKey ? JSON.parse(localStorage.getItem(layoutStorageKey) || 'null') : null;
+        const rawLayout = layoutStorageKey ? readStorageValue(layoutStorageKey) : null;
+        const parsedLayout = rawLayout ? JSON.parse(rawLayout) : null;
         if (parsedLayout && typeof parsedLayout === 'object') positions = { ...positions, ...parsedLayout };
     } catch {}
     const view = { x: 0, y: 0, scale: 1 };
     try {
-        const parsedView = viewStorageKey ? JSON.parse(localStorage.getItem(viewStorageKey) || 'null') : null;
+        const rawView = viewStorageKey ? readStorageValue(viewStorageKey) : null;
+        const parsedView = rawView ? JSON.parse(rawView) : null;
         if (parsedView && Number.isFinite(parsedView.x) && Number.isFinite(parsedView.y) && Number.isFinite(parsedView.scale)) {
             view.x = parsedView.x;
             view.y = parsedView.y;
             view.scale = clamp(MIN_SCALE, MAX_SCALE, parsedView.scale);
         }
     } catch {}
-    const persistLayout = () => { try { if (layoutStorageKey) localStorage.setItem(layoutStorageKey, JSON.stringify(positions)); } catch {} };
-    const persistView = () => { try { if (viewStorageKey) localStorage.setItem(viewStorageKey, JSON.stringify(view)); } catch {} };
+    const persistLayout = () => { try { if (layoutStorageKey) writeStorageValue(layoutStorageKey, JSON.stringify(positions)); } catch {} };
+    const persistView = () => { try { if (viewStorageKey) writeStorageValue(viewStorageKey, JSON.stringify(view)); } catch {} };
 
     const snapshotState = () => ({ topology: JSON.parse(JSON.stringify(topology)), positions: JSON.parse(JSON.stringify(positions)) });
     let toolbarCtrl = null;

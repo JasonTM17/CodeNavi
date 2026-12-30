@@ -23,3 +23,7 @@ Các kế hoạch từ `20261207-codenavi-master` đến `261230-0832-codenavi-v
 | `plans/archive/261229-2128-web-ultra-bug-remediation/` | Completed / superseded bởi `261229-2204` | Giữ danh mục `117` lỗi cục bộ & `RT-01..15` gốc |
 | `plans/archive/261226-1624-codenavi-judge-roadmap/` | Archived | Có thêm `regenerated-261230/` (12 tệp bằng chứng sinh lại ngày `2026-12-30`, không ghi đè bản cũ) |
 | `plans/archive/` (các thư mục còn lại) | Archived | `33` kế hoạch lịch sử gốc khác, từ `20261207-codenavi-master` đến `261229-2106-web-complete-first` |
+
+## Báo cáo Phase & TC Lịch sử (`docs/archive/phases/` — `68` tài liệu)
+
+`68` báo cáo phase/TC/pilot lịch sử không còn được tham chiếu từ mã nguồn, kiểm thử hoặc README ngoại tuyến đã được chuyển từ gốc `docs/` vào `docs/archive/phases/` (gắn `<!-- layout: historical -->` và cập nhật liên kết tương đối; danh mục chi tiết xem [docs/README.md](../README.md)). `12` báo cáo phase/TC còn được tham chiếu trực tiếp từ code/test/README cùng các tài liệu kiến trúc, ADR, hợp đồng và vận hành hiện hành vẫn giữ nguyên tại gốc `docs/`.

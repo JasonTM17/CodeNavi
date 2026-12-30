@@ -360,7 +360,7 @@ export function runGoSchedulerAudit(options = {}) {
         env.GOPROXY = 'off';
         if (race) env.CGO_ENABLED = '1';
 
-        const args = ['test', '-count=1', '-json', '-run=^$'];
+        const args = ['test', '-tags=audit', '-count=1', '-json', '-run=^$'];
         if (race) args.push('-race');
         args.push(GO_TEST_PACKAGE);
 
@@ -390,7 +390,7 @@ export function runGoSchedulerAudit(options = {}) {
         const rawReport = JSON.parse(fs.readFileSync(rawReportPath, 'utf8'));
 
         const goTestSummary = {
-            command: `go test -count=1 -json -run=^$${race ? ' -race' : ''} ${GO_TEST_PACKAGE}`,
+            command: `go test -tags=audit -count=1 -json -run=^$${race ? ' -race' : ''} ${GO_TEST_PACKAGE}`,
             race,
             exitCode: res.status,
             packagePassAction: packagePass,

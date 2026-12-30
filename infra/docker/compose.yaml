@@ -84,6 +84,98 @@ services:
       retries: 12
     restart: unless-stopped
 
+  postgres-primary:
+    profiles: [ha, replica]
+    image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
+    environment:
+      POSTGRES_DB: ${CODENAVI_PG_DB:-codenavi}
+      POSTGRES_USER: ${CODENAVI_PG_USER:-codenavi_migrator}
+      POSTGRES_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      POSTGRES_INITDB_ARGS: "--data-checksums --encoding=UTF8 --locale=C"
+    command:
+      - postgres
+      - -c
+      - fsync=on
+      - -c
+      - full_page_writes=on
+      - -c
+      - synchronous_commit=on
+      - -c
+      - wal_level=replica
+      - -c
+      - wal_compression=zstd
+      - -c
+      - transaction_timeout=30s
+      - -c
+      - idle_in_transaction_session_timeout=10s
+      - -c
+      - statement_timeout=5s
+      - -c
+      - lock_timeout=1500ms
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - max_connections=120
+    ports: ["127.0.0.1:${CODENAVI_PG_HA_PORT:-5439}:5432"]
+    volumes:
+      - postgres-ha-data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_USER:-codenavi_migrator} -d ${CODENAVI_PG_DB:-codenavi}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  pgbouncer:
+    profiles: [ha]
+    image: ${PGBOUNCER_IMAGE:-edoburu/pgbouncer:v1.24.0-p0}
+    depends_on:
+      postgres-primary: {condition: service_healthy}
+    environment:
+      DB_HOST: postgres-primary
+      DB_PORT: 5432
+      DB_USER: ${CODENAVI_PG_USER:-codenavi_migrator}
+      DB_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      DB_NAME: ${CODENAVI_PG_DB:-codenavi}
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: 25
+      MAX_CLIENT_CONN: 500
+      QUERY_WAIT_TIMEOUT: 5
+    ports: ["127.0.0.1:${CODENAVI_PGBOUNCER_PORT:-6432}:5432"]
+    networks: [database]
+    restart: unless-stopped
+
+  # Optional Tier 4 async read replica (enable with --profile replica or --profile ha).
+  # Keep hot_standby_feedback=off so long analytics/export reads never bloat primary MVCC.
+  postgres-replica:
+    profiles: [ha, replica]
+    image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
+    depends_on:
+      postgres-primary: {condition: service_healthy}
+    environment:
+      PGPASSWORD: ${CODENAVI_PG_REPL_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
+      POSTGRES_DB: ${CODENAVI_PG_DB:-codenavi}
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+          pg_basebackup -h postgres-primary -p 5432 -U ${CODENAVI_PG_USER:-codenavi_migrator} -D /var/lib/postgresql/data -Fp -Xs -P -R
+          chmod 700 /var/lib/postgresql/data
+        fi
+        exec postgres -c hot_standby=on -c hot_standby_feedback=off -c max_standby_streaming_delay=30s -c max_connections=120
+    ports: ["127.0.0.1:${CODENAVI_PG_REPLICA_PORT:-5440}:5432"]
+    volumes:
+      - postgres-replica-data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_USER:-codenavi_migrator} -d ${CODENAVI_PG_DB:-codenavi}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
   sandbox:
     profiles: [judge]
     build:
@@ -143,7 +235,7 @@ services:
     restart: unless-stopped
 
   redis-cache:
-    profiles: [polyglot]
+    profiles: [polyglot, ha, redis]
     image: ${REDIS_IMAGE:-redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe}
     command:
       - redis-server
@@ -186,6 +278,8 @@ networks:
 
 volumes:
   postgres-data:
+  postgres-ha-data:
+  postgres-replica-data:
   mongo-projection-data:
 
 secrets:

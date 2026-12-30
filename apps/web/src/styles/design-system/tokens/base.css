@@ -138,8 +138,8 @@ body {
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--line-strong) 55%, transparent) transparent;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent 100%);
 }
 
 /* Shared SQL schema / sample table base styles (consumed by workspace & game arenas). */
