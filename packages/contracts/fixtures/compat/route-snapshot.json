@@ -1561,7 +1561,9 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/web/api-http.test.mjs"
+        "tests/web/api-http.test.mjs",
+        "tests/web/auth-oidc-gating.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ],
       "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
@@ -2556,7 +2558,8 @@
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
         "tests/api/observability-openapi.test.ts",
-        "tests/infra/certification-scripts.test.mjs"
+        "tests/infra/certification-scripts.test.mjs",
+        "tests/web/draft-sync-conflict.test.mjs"
       ],
       "handler": "handleJudgingApi (apps/api/src/contexts/judging/controller/judging-controller.ts)",
       "handlerModule": "apps/api/src/contexts/judging/controller/judging-controller.ts",
@@ -2607,7 +2610,8 @@
       "errorStatusCodes": [],
       "excludedFromProdClientSchema": false,
       "existingTests": [
-        "tests/api/openapi-contract.test.ts"
+        "tests/api/openapi-contract.test.ts",
+        "tests/e2e/navigation-phase26-fixes.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -2712,7 +2716,8 @@
       ],
       "excludedFromProdClientSchema": false,
       "existingTests": [
-        "tests/api/openapi-contract.test.ts"
+        "tests/api/openapi-contract.test.ts",
+        "tests/e2e/navigation-phase26-fixes.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -2778,7 +2783,8 @@
       ],
       "excludedFromProdClientSchema": false,
       "existingTests": [
-        "tests/api/openapi-contract.test.ts"
+        "tests/api/openapi-contract.test.ts",
+        "tests/e2e/navigation-phase26-fixes.test.mjs"
       ],
       "handler": "handleCatalogApi (apps/api/src/contexts/catalog/controller/catalog-controller.ts)",
       "handlerModule": "apps/api/src/contexts/catalog/controller/catalog-controller.ts",
@@ -5056,7 +5062,9 @@
       "excludedFromProdClientSchema": false,
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
-        "tests/api/journey-baseline-19.test.ts"
+        "tests/api/journey-baseline-19.test.ts",
+        "tests/e2e/view-lifecycle.test.mjs",
+        "tests/web/session-invalidation.test.mjs"
       ],
       "handler": "handleSubmissionApi (apps/api/src/contexts/submission/controller/submission-controller.ts)",
       "handlerModule": "apps/api/src/contexts/submission/controller/submission-controller.ts",
