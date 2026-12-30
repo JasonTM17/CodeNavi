@@ -31,7 +31,7 @@ import {
 } from '../../infra/release/disaster-recovery-gate.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const evidenceDir = path.join(repoRoot, 'plans', '261226-1624-codenavi-judge-roadmap', 'reports');
+const evidenceDir = path.join(repoRoot, 'artifacts', 'reports');
 
 const sha256Hex = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

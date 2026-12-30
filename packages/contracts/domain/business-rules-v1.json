@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "authoritySnapshot": "main @ 43975d193 (business-analysis-domain-matrix baseline: main @ 1ffba3218)",
+  "policyInvariants": {
+    "tutorLlmDefaultEnabled": false,
+    "tutorLlmEnvVar": "CODENAVI_TUTOR_LLM_ENABLED",
+    "tutorRuntimeFlagColumnDefault": false,
+    "trackedPngFilesAllowed": 0,
+    "rustCratesAllowed": 0,
+    "backendSsot": "apps/server",
+    "ownerDecisionLocks": {
+      "6": "A+DeepSeek (default OFF, fail-closed to static hints)",
+      "3": "A (zero tracked PNG files)",
+      "5": "A (zero Rust crates / Cargo.toml)",
+      "OIDC-SCOPE": "Hide dead OIDC /start links when discovery returns empty; full live IdP routes stay BLOCKED_EXTERNAL",
+      "TUTOR-README-SYNC": "Align apps/server/modules/tutor/README.md to 6=A+DeepSeek default OFF"
+    }
+  },
+  "actors": [
+    {
+      "id": "GUEST",
+      "authContext": "Anonymous",
+      "permissions": {
+        "catalogAndGame": "read_public_preview",
+        "draftsAndPrefs": "local_browser_only",
+        "runSubmit": "denied_401",
+        "contests": "read_public_list",
+        "authoring": "denied_401",
+        "support": "denied_401",
+        "tutor": "read_capabilities_only",
+        "adminOps": "denied_401"
+      }
+    },
+    {
+      "id": "LEARNER",
+      "authContext": "Cookie or Bearer session (domainId scoped)",
+      "permissions": {
+        "catalogAndGame": "read_and_bookmark_own",
+        "draftsAndPrefs": "crud_own_optimistic_lock_409",
+        "runSubmit": "create_cancel_read_own",
+        "contests": "register_submit_in_window_ask_own_clarification",
+        "authoring": "denied_403",
+        "support": "create_read_own",
+        "tutor": "consent_read_write_erase_and_ask_blocked_in_active_contest",
+        "adminOps": "denied_403"
+      }
+    },
+    {
+      "id": "AUTHOR",
+      "authContext": "Session + author role",
+      "permissions": {
+        "catalogAndGame": "read_all_own",
+        "draftsAndPrefs": "crud_own",
+        "runSubmit": "test_own_draft_revisions",
+        "contests": "read_own",
+        "authoring": "create_edit_validate_export_import_own_no_self_approve",
+        "support": "read_reply_own",
+        "tutor": "own_privacy_and_hints",
+        "adminOps": "denied_403"
+      }
+    },
+    {
+      "id": "REVIEWER",
+      "authContext": "Session + reviewer role",
+      "permissions": {
+        "catalogAndGame": "read",
+        "draftsAndPrefs": "crud_own",
+        "runSubmit": "rerun_verification",
+        "contests": "read",
+        "authoring": "review_request_changes_approve_publish_archive_non_author",
+        "support": "read_assigned",
+        "tutor": "own_privacy_and_hints",
+        "adminOps": "denied_403"
+      }
+    },
+    {
+      "id": "CONTEST_STAFF",
+      "authContext": "Session + contest_staff role",
+      "permissions": {
+        "catalogAndGame": "read",
+        "draftsAndPrefs": "crud_own",
+        "runSubmit": "rejudge_with_audit",
+        "contests": "create_archive_freeze_rebuild_answer_clarifications",
+        "authoring": "read",
+        "support": "triage_update_status",
+        "tutor": "own_privacy_and_hints",
+        "adminOps": "read_judging_ops"
+      }
+    },
+    {
+      "id": "ADMIN",
+      "authContext": "Session + admin role",
+      "permissions": {
+        "catalogAndGame": "full",
+        "draftsAndPrefs": "full",
+        "runSubmit": "rejudge_cancel_with_audit",
+        "contests": "full_with_audit",
+        "authoring": "full_with_audit",
+        "support": "full_with_audit",
+        "tutor": "toggle_runtime_kill_switch",
+        "adminOps": "full_audit_logs_and_ops"
+      }
+    },
+    {
+      "id": "WORKER",
+      "authContext": "Constant-time internal token (X-CodeNavi-Worker-Token)",
+      "permissions": {
+        "catalogAndGame": "none",
+        "draftsAndPrefs": "none",
+        "runSubmit": "claim_renew_result_cancel_internal_judging_only",
+        "contests": "none",
+        "authoring": "none",
+        "support": "none",
+        "tutor": "none",
+        "adminOps": "heartbeat_and_attestation"
+      }
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "BR-01",
+      "status": "CONFIRMED",
+      "domain": "Auth",
+      "rule": "Login lockout after 5 failed attempts (MAX_FAILED_LOGIN_ATTEMPTS = 5); cookie sessions default secure in prod; CSRF token required on mutations.",
+      "source": "apps/server/modules/identity/src/main/kotlin/vn/codenavi/identity/service/AuthService.kt",
+      "testOracle": ["AuthServiceTest.kt", "SecurityHardeningIntegrationTest.kt"]
+    },
+    {
+      "id": "BR-02",
+      "status": "PROPOSED",
+      "domain": "Auth / OIDC",
+      "rule": "auth/oidc/providers returns only configured active providers. UI MUST NOT render /oidc/<provider>/start when list is empty. Optional start/callback MUST validate nonce/state expiry and PKCE.",
+      "source": "AuthService.kt; apps/web/src/features/auth/auth-view.mjs (BIZ-03, BUG-06)",
+      "testOracle": ["OidcDiscoveryContractTest", "web auth-view regression test"]
+    },
+    {
+      "id": "BR-03",
+      "status": "CONFIRMED",
+      "domain": "Learning / Drafts",
+      "rule": "Every draft mutation (PUT/DELETE) is scoped to (domainId, userId, problemId, track) with optimistic version/etag. Stale writes return HTTP 409 with JSON conflict snapshot (serverVersion, serverCode, updatedAt); rate/busy contention returns Retry-After.",
+      "source": "PostgresLearningRepository.kt; LearningService.kt (BIZ-01, BIZ-02)",
+      "testOracle": ["LearningHttpIntegrationTest", "api.mjs unit test"]
+    },
+    {
+      "id": "BR-04",
+      "status": "CONFIRMED",
+      "domain": "Catalog / Bookmark",
+      "rule": "Shared catalog cache MUST remain isolated from per-viewer overlay (bookmarked, progress). Account switch invalidates ETag cache epoch immediately.",
+      "source": "apps/web/src/core/http/api.mjs",
+      "testOracle": ["CatalogController tests", "api.mjs session-switch test"]
+    },
+    {
+      "id": "BR-05",
+      "status": "CONFIRMED",
+      "domain": "Submission / Judging",
+      "rule": "At most one active judging attempt per (userId, problemId, mode) when locked; stale/cancelled/late worker results return 409 (ERR_ATTEMPT_CANCELLED, ERR_ATTEMPT_STILL_ACTIVE) with zero score overwrite.",
+      "source": "SubmissionService.kt; JobV1Envelope.kt",
+      "testOracle": ["SubmissionHttpIntegrationTest.kt", "worker-cancel-tc16.test.mjs"]
+    },
+    {
+      "id": "BR-06",
+      "status": "CONFIRMED",
+      "domain": "Judge Isolation",
+      "rule": "Production go-runner binary compiles WITHOUT -tags audit; SQL worker uses per-job read-only role, schema isolation, timeout, and rejects unconfined seccomp.",
+      "source": "workers/go-runner; workers/sql",
+      "testOracle": ["go test -race", "npm run test:sql"]
+    },
+    {
+      "id": "BR-07",
+      "status": "CONFIRMED",
+      "domain": "4-Pillar: Algorithm",
+      "rule": "Supports cpp, python, java, javascript per MODE_RUNTIMES; comparators exact, tokens, numeric, bag; compile errors separate from runtime/WA; score awards are idempotent per attempt.",
+      "source": "packages/contracts/index.cjs; workers/go-runner/internal/algorithm/",
+      "testOracle": ["go-mode-runners-phase16.test.mjs", "tests/contracts/protocol.test.cjs"]
+    },
+    {
+      "id": "BR-08",
+      "status": "CONFIRMED",
+      "domain": "4-Pillar: SQL",
+      "rule": "Dual-dialect postgresql and mysql; Decimal normalized before compare, float tolerance only; read-only guard blocks DDL/DML/temp/secret leakage; single-use schema cleaned after run.",
+      "source": "workers/sql/src/codenavi_sql/",
+      "testOracle": ["npm run test:sql", "sql-readonly-phase49.test.mjs"]
+    },
+    {
+      "id": "BR-09",
+      "status": "CONFIRMED",
+      "domain": "4-Pillar: Design Patterns",
+      "rule": "Structural + behavioral scoring aligned across packages/judge-patterns, workers/go-runner/internal/patterns/, and content/game/campaign.json. Starter fails, reference passes, mutants fail.",
+      "source": "packages/judge-patterns/; workers/go-runner/internal/patterns/",
+      "testOracle": ["pattern-curriculum-tc69.test.mjs", "pattern-strategy-tc64.test.mjs"]
+    },
+    {
+      "id": "BR-10",
+      "status": "CONFIRMED",
+      "domain": "4-Pillar: System Design",
+      "rule": "Deterministic simulation ledger against golden vectors (20 published levels). Node TS reference and Go runner produce equivalent verdict/metric outputs.",
+      "source": "packages/judge-sysdesign/; workers/go-runner/internal/sysdesign/",
+      "testOracle": ["npm run test:sysdesign:golden", "go-mode-runners-phase16.test.mjs"]
+    },
+    {
+      "id": "BR-11",
+      "status": "CONFIRMED",
+      "domain": "Game Progression",
+      "rule": "First world per pillar is open; subsequent worlds unlock based on effective stars rule (worldUnlockRatio = 0.7, never re-lock) shared across CampaignProgression.kt and progression.cjs sourced from packages/contracts/domain/golden-vectors-v1.json.",
+      "source": "CampaignProgression.kt; apps/api/src/domain/progression.cjs (OVL2-02)",
+      "testOracle": ["tests/contracts/domain-ssot-v1.test.mjs"]
+    },
+    {
+      "id": "BR-12",
+      "status": "CONFIRMED",
+      "domain": "Contest Window",
+      "rule": "Contest is running iff startAt <= now < endAt. Submissions outside window are rejected or treated as practice upsolve (explicit mode).",
+      "source": "ContestController.kt; ContestStandingsProjection.kt (BIZ-06)",
+      "testOracle": ["contest-ranking-phase40.test.mjs", "ContestStandingsProjectionTest.kt"]
+    },
+    {
+      "id": "BR-13",
+      "status": "CONFIRMED",
+      "domain": "Contest Freeze & Privacy",
+      "rule": "After freezeAt, public scoreboard hides post-freeze verdicts while staff view remains live. Private clarifications are visible only to asking learner and staff; broadcast clarifications to registered users.",
+      "source": "ContestController.kt; ContestStandingsProjection.kt (BIZ-06)",
+      "testOracle": ["ContestHttpIntegrationTest", "contest-ranking-phase40.test.mjs"]
+    },
+    {
+      "id": "BR-14",
+      "status": "CONFIRMED",
+      "domain": "Authoring Workflow",
+      "rule": "Revisions transition draft -> validated -> approved -> published -> archived (review actions approve/reject; non-author separation enforced so author cannot approve own revision).",
+      "source": "PostgresAuthoringRepository.kt; AuthoringService.kt (BIZ-07)",
+      "testOracle": ["AuthoringContestAuditHttpIntegrationTest.kt"]
+    },
+    {
+      "id": "BR-15",
+      "status": "CONFIRMED",
+      "domain": "Support Tickets",
+      "rule": "Learners create/view own tickets; staff triage open -> triaging -> resolved -> closed (plus reopen to open). Every transition appends tamper-evident audit entry.",
+      "source": "TicketStatusPolicy.kt; SupportController.kt; AuditController.kt (BIZ-07)",
+      "testOracle": ["Phase06HAuthoringSupportFlowIntegrationTest.kt", "tests/contracts/domain-ssot-v1.test.mjs"]
+    },
+    {
+      "id": "BR-16",
+      "status": "CONFIRMED",
+      "domain": "Tutor Policy (6=A+DeepSeek)",
+      "rule": "Default OFF (CODENAVI_TUTOR_LLM_ENABLED=false and tutor.runtime_flags.enabled = FALSE). When enabled: Gate 1 (PDP 6D, contest lockout, injection, PII redact), Gate 2 (tools: [], stream: false), Gate 3 (citation check + anti-spoiler). Kill-switch < 60s (<= 15s target).",
+      "source": "V0019__tutor_deepseek_rag_embeddings_and_ops.sql; DeepSeekClient.kt; TutorSafetyGates.kt (BIZ-04)",
+      "testOracle": ["Phase82TutorPolicyAndErasureIntegrationTest.kt", "tests/contracts/tutor-rag-parity.test.mjs"]
+    },
+    {
+      "id": "BR-17",
+      "status": "PROPOSED",
+      "domain": "Tutor Privacy Readback",
+      "rule": "GET /codenavi/api/v1/tutor/privacy/consent returns current user consent state (granted, policyVersion, updatedAt, erasureInProgress) mirroring POST /privacy/consent and POST /privacy/erase.",
+      "source": "TutorController.kt (BIZ-04, BUG-04)",
+      "testOracle": ["TutorConsentReadbackIntegrationTest"]
+    },
+    {
+      "id": "BR-18",
+      "status": "CONFIRMED",
+      "domain": "Data Erasure",
+      "rule": "Erasure nulls PII fields, records platform.erasure_tombstones and tutor.erasure_runs, purges cached chunks/turns referencing erased subject, and survives PG17 backup/restore drill.",
+      "source": "V0017; V0019; pg17-backup-restore.md",
+      "testOracle": ["Phase82TutorPolicyAndErasureIntegrationTest.kt"]
+    }
+  ],
+  "decisionTables": {
+    "fourPillars": {
+      "algorithm": {
+        "pillar": "algorithm",
+        "executionModes": ["stdin_stdout", "function", "class_sequence"],
+        "runtimes": ["cpp", "python", "java", "javascript"],
+        "isolationBoundary": "go-runner production binary (no -tags audit); network none; strict cpu/mem/pids/fsize limits",
+        "scoringRules": [
+          "comparators: exact, tokens, numeric, bag",
+          "compile errors emit CE distinct from RE/WA",
+          "score awards are idempotent per attempt"
+        ],
+        "failureSemantics": {
+          "compileError": "CE",
+          "infraFault": "SE_with_non_null_infraErrorCode",
+          "hiddenDataExposedOnRun": false
+        }
+      },
+      "sql": {
+        "pillar": "sql",
+        "executionModes": ["sql_query"],
+        "runtimes": ["postgresql", "mysql"],
+        "isolationBoundary": "per-job read-only role and single-use schema/database cleaned after execution; rejects unconfined seccomp",
+        "scoringRules": [
+          "Decimal normalized before comparison; float tolerance only",
+          "read-only guard blocks DDL/DML/temp/secret leakage",
+          "dual-dialect parity verified against reference AC and mutant WA"
+        ],
+        "failureSemantics": {
+          "forbiddenStatement": "WA_or_CE_policy_rejected",
+          "infraFault": "SE_with_SQL_WORKER_UNAVAILABLE_or_SANDBOX_TIMEOUT",
+          "hiddenDataExposedOnRun": false
+        }
+      },
+      "design_pattern": {
+        "pillar": "design_pattern",
+        "executionModes": ["design_pattern"],
+        "runtimes": ["cpp", "python", "java", "javascript"],
+        "isolationBoundary": "go-runner / isolated analyzer; phaseC hidden extension tests stripped on run purpose",
+        "scoringRules": [
+          "phaseA (public behavior), phaseB (structural rules), phaseC (hidden extension/OCP checks)",
+          "starter fails, reference passes, mutants fail",
+          "sanitizeDesignPatternPreview strips phaseC on run purpose"
+        ],
+        "failureSemantics": {
+          "phaseCFailedOnSubmit": "WA",
+          "phaseCForbiddenOnRun": "HIDDEN_DATA_FORBIDDEN",
+          "infraFault": "SE_with_non_null_infraErrorCode"
+        }
+      },
+      "system_design": {
+        "pillar": "system_design",
+        "executionModes": ["system_design"],
+        "runtimes": ["sysdesign_sim"],
+        "isolationBoundary": "deterministic Node TS reference & Go sandbox simulator (network none, read-only, cap-drop ALL)",
+        "scoringRules": [
+          "20 published levels matched against golden vectors",
+          "timeline capped at 120 ticks; hidden waves/ticks stripped on run/submit",
+          "stars integer bounded 0..3; -0.0 preserved in canonical JSON"
+        ],
+        "failureSemantics": {
+          "sloMissed": "WA",
+          "hiddenWaveOnRun": "HIDDEN_DATA_FORBIDDEN",
+          "timelineOverLimit": "TIMELINE_LIMIT"
+        }
+      }
+    },
+    "tutorAsk": [
+      { "authenticated": false, "activeContest": "any", "consentGranted": "any", "flagsOn": "any", "budgetAvailable": "any", "citationAndSpoilerGate": "n/a", "decision": "401 SESSION_REQUIRED", "modelCalls": 0 },
+      { "authenticated": true, "activeContest": true, "consentGranted": "any", "flagsOn": "any", "budgetAvailable": "any", "citationAndSpoilerGate": "n/a", "decision": "403 CONTEST_TUTOR_LOCKED", "modelCalls": 0 },
+      { "authenticated": true, "activeContest": false, "consentGranted": false, "flagsOn": "any", "budgetAvailable": "any", "citationAndSpoilerGate": "n/a", "decision": "static_fallback_or_403_CONSENT_REQUIRED", "modelCalls": 0 },
+      { "authenticated": true, "activeContest": false, "consentGranted": true, "flagsOn": false, "budgetAvailable": "any", "citationAndSpoilerGate": "n/a", "decision": "static_fallback", "modelCalls": 0 },
+      { "authenticated": true, "activeContest": false, "consentGranted": true, "flagsOn": true, "budgetAvailable": false, "citationAndSpoilerGate": "n/a", "decision": "static_fallback_BUDGET_EXHAUSTED", "modelCalls": 0 },
+      { "authenticated": true, "activeContest": false, "consentGranted": true, "flagsOn": true, "budgetAvailable": true, "citationAndSpoilerGate": "fail", "decision": "static_fallback_ledger_reconciled", "modelCalls": 1 },
+      { "authenticated": true, "activeContest": false, "consentGranted": true, "flagsOn": true, "budgetAvailable": true, "citationAndSpoilerGate": "pass", "decision": "deepseek_rag_with_verified_citations", "modelCalls": 1 }
+    ],
+    "draftSync": [
+      { "validSessionAndCsrf": false, "payloadWithin256KiB": "any", "baseVersionMatches": "any", "rateLimitOk": "any", "httpStatus": 401, "errorCode": "SESSION_REQUIRED_OR_CSRF_INVALID" },
+      { "validSessionAndCsrf": true, "payloadWithin256KiB": false, "baseVersionMatches": "any", "rateLimitOk": "any", "httpStatus": 413, "errorCode": "PAYLOAD_TOO_LARGE" },
+      { "validSessionAndCsrf": true, "payloadWithin256KiB": true, "baseVersionMatches": "any", "rateLimitOk": false, "httpStatus": 429, "errorCode": "RATE_LIMITED", "header": "Retry-After" },
+      { "validSessionAndCsrf": true, "payloadWithin256KiB": true, "baseVersionMatches": false, "rateLimitOk": true, "httpStatus": 409, "errorCode": "DRAFT_CONFLICT", "bodyFields": ["serverVersion", "serverCode", "updatedAt"] },
+      { "validSessionAndCsrf": true, "payloadWithin256KiB": true, "baseVersionMatches": true, "rateLimitOk": true, "httpStatus": 200, "errorCode": null }
+    ]
+  },
+  "contestStateMachine": {
+    "states": ["upcoming", "running", "frozen", "ended", "archived"],
+    "windowRule": "running iff startAt <= now < endAt; freeze active iff freezeAt != null && freezeAt <= now < endAt",
+    "freezeRule": {
+      "publicCutoff": "freezeAt when now >= freezeAt && now < endAt; else now (capped at endAt)",
+      "staffView": "live (ignores freezeAt)",
+      "postFreezePublicVerdicts": "hidden"
+    },
+    "clarificationVisibility": {
+      "private": "asking_learner_and_contest_staff_only",
+      "broadcast": "all_registered_users_and_contest_staff"
+    },
+    "penaltyVerdicts": ["WA", "RE", "TLE", "MLE", "OLE"],
+    "nonScoringVerdicts": ["CE", "SE"],
+    "defaultAcScore": "100.00",
+    "tieBreakOrder": {
+      "acm": ["solvedCount DESC", "penaltySec ASC", "lastAcAt ASC NULLS LAST", "uid ASC"],
+      "oi": ["totalScore DESC", "solvedCount DESC", "penaltySec ASC", "lastAcAt ASC NULLS LAST", "uid ASC"]
+    },
+    "transitions": [
+      { "from": "upcoming", "to": "running", "trigger": "now >= startAt", "allowedActors": ["SYSTEM"] },
+      { "from": "running", "to": "frozen", "trigger": "freezeAt != null && now >= freezeAt", "allowedActors": ["SYSTEM", "CONTEST_STAFF", "ADMIN"] },
+      { "from": "running", "to": "ended", "trigger": "now >= endAt", "allowedActors": ["SYSTEM"] },
+      { "from": "frozen", "to": "ended", "trigger": "now >= endAt (scoreboard unfreezes on rebuild)", "allowedActors": ["SYSTEM", "CONTEST_STAFF", "ADMIN"] },
+      { "from": "ended", "to": "archived", "trigger": "staff archive action", "allowedActors": ["CONTEST_STAFF", "ADMIN"] }
+    ]
+  },
+  "authoringRbacMatrix": {
+    "statuses": ["draft", "validated", "approved", "published", "archived"],
+    "reviewActions": ["approve", "reject"],
+    "publishableStatuses": ["validated", "approved", "published"],
+    "separationOfDuties": {
+      "authorCannotSelfApprove": true,
+      "reviewerMustNotEqualAuthor": true,
+      "auditEntryRequiredOnReviewAndPublish": true
+    },
+    "transitions": [
+      { "from": "draft", "to": "validated", "action": "validate", "allowedActors": ["AUTHOR", "REVIEWER", "ADMIN"] },
+      { "from": "validated", "to": "approved", "action": "approve", "allowedActors": ["REVIEWER", "ADMIN"], "requiresNonAuthor": true },
+      { "from": "validated", "to": "draft", "action": "reject", "allowedActors": ["REVIEWER", "ADMIN"] },
+      { "from": "validated", "to": "published", "action": "publish", "allowedActors": ["REVIEWER", "ADMIN"], "requiresNonAuthor": true },
+      { "from": "approved", "to": "published", "action": "publish", "allowedActors": ["REVIEWER", "ADMIN"] },
+      { "from": "published", "to": "archived", "action": "archive", "allowedActors": ["REVIEWER", "ADMIN"] }
+    ]
+  },
+  "supportRbacMatrix": {
+    "statuses": ["open", "triaging", "resolved", "closed"],
+    "allowedTransitions": {
+      "open": ["open", "triaging", "resolved", "closed"],
+      "triaging": ["triaging", "resolved", "closed"],
+      "resolved": ["resolved", "closed", "open"],
+      "closed": ["closed", "open"]
+    },
+    "rolePermissions": {
+      "create": ["LEARNER", "AUTHOR", "REVIEWER", "CONTEST_STAFF", "ADMIN"],
+      "readOwn": ["LEARNER", "AUTHOR", "REVIEWER", "CONTEST_STAFF", "ADMIN"],
+      "readAll": ["CONTEST_STAFF", "ADMIN"],
+      "updateStatus": ["CONTEST_STAFF", "ADMIN"]
+    },
+    "auditRequired": true
+  }
+}

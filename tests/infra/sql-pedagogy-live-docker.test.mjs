@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { DEFAULT_ROOT, runDockerSlotProbes } from '../../infra/release/sql-pedagogy-audit.mjs';
 
 const OPT_IN = process.env.CODENAVI_SQL_PEDAGOGY_DOCKER === '1';
-const REPORTS_DIR = path.join(DEFAULT_ROOT, 'plans', '261226-1624-codenavi-judge-roadmap', 'reports');
+const REPORTS_DIR = path.join(DEFAULT_ROOT, 'artifacts', 'reports');
 const REPORT_JSON = path.join(REPORTS_DIR, 'phase-59-62-live-docker-evidence.json');
 
 function dockerManagedSlotList() {

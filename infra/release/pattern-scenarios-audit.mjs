@@ -65,7 +65,7 @@ const domain = require('../../apps/api/src/domain/validation.cjs');
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '../..');
 export const PATTERN_CONTENT_DIR = join(REPO_ROOT, 'content/problems/design-patterns');
-export const REPORT_DIR = join(REPO_ROOT, 'plans/261226-1624-codenavi-judge-roadmap/reports');
+export const REPORT_DIR = join(REPO_ROOT, 'artifacts/reports');
 export const STRUCTURAL_ANALYZER_PATH = join(REPO_ROOT, 'packages/judge-patterns/src/structural-analyzer.ts');
 
 export const LOCAL_PORT_LABEL = 'local-toolchain-port (JUDGING-003: Windows host child spawn, no seccomp/cgroups — NOT a security sandbox, NOT G6/go-judge Phase 52)';

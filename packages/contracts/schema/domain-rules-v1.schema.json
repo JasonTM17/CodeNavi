@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JasonTM17/CodeNavi/contracts/schema/domain-rules-v1.schema.json",
+  "title": "CodeNavi Business Rules, Decision Tables & RBAC State Machines Schema v1",
+  "description": "Validates packages/contracts/domain/business-rules-v1.json (BR-01..BR-18, BIZ-05 4-pillar decision tables, BIZ-06 contest lifecycle/freeze/clarification state machine, BIZ-07 authoring/support RBAC transitions).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "authoritySnapshot",
+    "policyInvariants",
+    "actors",
+    "businessRules",
+    "decisionTables",
+    "contestStateMachine",
+    "authoringRbacMatrix",
+    "supportRbacMatrix"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "authoritySnapshot": { "type": "string", "minLength": 1 },
+    "policyInvariants": {
+      "type": "object",
+      "required": ["tutorLlmDefaultEnabled", "trackedPngFilesAllowed", "rustCratesAllowed", "backendSsot"],
+      "properties": {
+        "tutorLlmDefaultEnabled": { "const": false },
+        "tutorLlmEnvVar": { "const": "CODENAVI_TUTOR_LLM_ENABLED" },
+        "tutorRuntimeFlagColumnDefault": { "const": false },
+        "trackedPngFilesAllowed": { "const": 0 },
+        "rustCratesAllowed": { "const": 0 },
+        "backendSsot": { "const": "apps/server" },
+        "ownerDecisionLocks": { "type": "object" }
+      }
+    },
+    "actors": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "authContext", "permissions"],
+        "properties": {
+          "id": { "type": "string", "enum": ["GUEST", "LEARNER", "AUTHOR", "REVIEWER", "CONTEST_STAFF", "ADMIN", "WORKER"] },
+          "authContext": { "type": "string" },
+          "permissions": { "type": "object" }
+        }
+      }
+    },
+    "businessRules": {
+      "type": "array",
+      "minItems": 18,
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "domain", "rule", "source", "testOracle"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^BR-(0[1-9]|1[0-8])$" },
+          "status": { "type": "string", "enum": ["CONFIRMED", "PROPOSED"] },
+          "domain": { "type": "string", "minLength": 1 },
+          "rule": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 },
+          "testOracle": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    },
+    "decisionTables": {
+      "type": "object",
+      "required": ["fourPillars", "tutorAsk", "draftSync"],
+      "properties": {
+        "fourPillars": {
+          "type": "object",
+          "required": ["algorithm", "sql", "design_pattern", "system_design"],
+          "additionalProperties": {
+            "type": "object",
+            "required": ["pillar", "executionModes", "runtimes", "isolationBoundary", "scoringRules", "failureSemantics"],
+            "properties": {
+              "pillar": { "type": "string" },
+              "executionModes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "runtimes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "isolationBoundary": { "type": "string" },
+              "scoringRules": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "failureSemantics": { "type": "object" }
+            }
+          }
+        },
+        "tutorAsk": { "type": "array", "minItems": 7 },
+        "draftSync": { "type": "array", "minItems": 5 }
+      }
+    },
+    "contestStateMachine": {
+      "type": "object",
+      "required": ["states", "windowRule", "freezeRule", "clarificationVisibility", "penaltyVerdicts", "tieBreakOrder", "transitions"],
+      "properties": {
+        "states": { "type": "array", "minItems": 3, "items": { "type": "string" } },
+        "windowRule": { "type": "string" },
+        "freezeRule": { "type": "object" },
+        "clarificationVisibility": { "type": "object" },
+        "penaltyVerdicts": { "type": "array", "items": { "type": "string" } },
+        "tieBreakOrder": { "type": "object" },
+        "transitions": { "type": "array", "minItems": 3 }
+      }
+    },
+    "authoringRbacMatrix": {
+      "type": "object",
+      "required": ["statuses", "transitions", "separationOfDuties"],
+      "properties": {
+        "statuses": { "type": "array", "minItems": 5, "items": { "type": "string" } },
+        "transitions": { "type": "array", "minItems": 5 },
+        "separationOfDuties": { "type": "object" }
+      }
+    },
+    "supportRbacMatrix": {
+      "type": "object",
+      "required": ["statuses", "allowedTransitions", "rolePermissions", "auditRequired"],
+      "properties": {
+        "statuses": { "type": "array", "minItems": 4, "items": { "type": "string" } },
+        "allowedTransitions": { "type": "object" },
+        "rolePermissions": { "type": "object" },
+        "auditRequired": { "const": true }
+      }
+    }
+  }
+}

@@ -41,8 +41,29 @@ export const CONTAINER_PREFIX = 'codenavi-tc52live-';
 export const RUN_LABEL = 'codenavi.tc52live.run';
 export const ROLE_LABEL = 'codenavi.tc52live.role';
 export const SCOPE = 'LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_SYSDESIGN_GO_CONTAINER_AND_NODE';
-export const PINNED_POSTGRES_DIGEST = 'sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
-export const PINNED_MYSQL_DIGEST = 'sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea';
+/**
+ * Read pinned PostgreSQL and MySQL manifest digests from infra/docker/images.lock.json (SSOT).
+ * Note: infra/release/sql-sysdesign-live-phase52-evidence-v1.json is an immutable historical
+ * capture recorded against earlier local digests; regenerate it only via a live Docker run.
+ */
+export function readLockedDatabaseDigests(root = DEFAULT_ROOT) {
+    const lockPath = path.join(root, 'infra', 'docker', 'images.lock.json');
+    const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    const extract = (key) => {
+        const ref = lock?.images?.[key];
+        const match = typeof ref === 'string' ? /@(sha256:[a-f0-9]{64})$/.exec(ref) : null;
+        if (!match) throw new Error(`Missing valid @sha256 digest for ${key} in infra/docker/images.lock.json`);
+        return match[1];
+    };
+    return {
+        postgresql: extract('CODENAVI_POSTGRES_IMAGE'),
+        mysql: extract('CODENAVI_MYSQL_IMAGE'),
+    };
+}
+
+const LOCKED_DB_DIGESTS = readLockedDatabaseDigests();
+export const PINNED_POSTGRES_DIGEST = LOCKED_DB_DIGESTS.postgresql;
+export const PINNED_MYSQL_DIGEST = LOCKED_DB_DIGESTS.mysql;
 export const NOT_RUN = 'NOT_RUN';
 export const NOT_RUN_EXTERNAL_SANDBOX = 'NOT_RUN_EXTERNAL_SANDBOX';
 export const NOT_RUN_SPRING_LIVE = 'NOT_RUN_SPRING_LIVE';
@@ -1150,7 +1171,7 @@ export async function runAudit({ root = DEFAULT_ROOT, pythonPath } = {}) {
         const pythonBin = resolvePythonCommand({ root: rootAbs, pythonPath });
         images.postgresql = resolveImage({
             repo: 'postgres',
-            candidateRefs: ['postgres:17', `postgres@${PINNED_POSTGRES_DIGEST}`],
+            candidateRefs: ['postgres:17-bookworm', `postgres@${PINNED_POSTGRES_DIGEST}`],
             pinnedDigest: PINNED_POSTGRES_DIGEST,
             label: 'postgresql',
         });

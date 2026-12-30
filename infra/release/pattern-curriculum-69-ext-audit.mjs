@@ -75,7 +75,7 @@ import {
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const EVIDENCE_REL = 'infra/release/pattern-curriculum-69-ext-evidence-v1.json';
-export const PHASE_FILE_REL = 'plans/261226-1624-codenavi-judge-roadmap/phase-69-pattern-curriculum.md';
+export const PHASE_FILE_REL = 'docs/pattern-curriculum-tc69.md';
 export const STRATEGY_SLUG = '10-strategy-dynamic-pricing';
 export const REPRESENTATIVE_RUN_SLUGS = Object.freeze(['01-factory-method-logistics', '06-decorator-telemetry-stream', '10-strategy-dynamic-pricing', '15-circuit-breaker-resilience']);
 

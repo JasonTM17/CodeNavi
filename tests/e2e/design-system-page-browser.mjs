@@ -211,7 +211,7 @@ try {
     assert.ok(zoomBox.scrollWidth <= zoomBox.innerWidth + 1, `no page overflow at 200% zoom (${zoomBox.scrollWidth}/${zoomBox.innerWidth})`);
     await page.evaluate(() => { document.documentElement.style.zoom = ''; });
 
-    const assets = join(ROOT, 'plans/261226-1624-codenavi-judge-roadmap/assets');
+    const assets = join(ROOT, 'artifacts/assets');
     mkdirSync(assets, { recursive: true });
     await page.screenshot({ path: join(assets, 'design-system-sample-1440.png'), fullPage: false });
     await page.setViewportSize({ width: 390, height: 900 });

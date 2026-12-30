@@ -28,7 +28,7 @@ export const DETERMINISM_TOLERANCE = 0;
 export const MIN_MUTANTS = 3;
 export const SLA_GROUPS = Object.freeze(['latency', 'error_availability', 'throughput', 'budget']);
 export const NEAR_MISS_MAX_CHANGED_FIELDS = 2;
-export const DEFAULT_EVIDENCE_PATH = 'plans/261226-1624-codenavi-judge-roadmap/reports/phase-75-evidence.json';
+export const DEFAULT_EVIDENCE_PATH = 'artifacts/reports/phase-75-evidence.json';
 
 const TIERS = Object.freeze(['t1_starter', 't2_standard', 't3_scale', 't4_enterprise']);
 const BUDGET_REASON_CODES = Object.freeze(new Set(['BUDGET_EXCEEDED', 'TOKEN_BUDGET_BLOWOUT']));

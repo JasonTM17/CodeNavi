@@ -32,7 +32,7 @@ export const REPO_ROOT = resolve(HERE, '../..');
 export const PATTERN_CONTENT_DIR = join(REPO_ROOT, 'content/problems/design-patterns');
 export const CAMPAIGN_PATH = join(REPO_ROOT, 'content/game/campaign.json');
 export const TRANSFER_SCENARIOS_PATH = join(HERE, 'pattern-transfer-scenarios-v1.json');
-export const REPORT_DIR = join(REPO_ROOT, 'plans/261226-1624-codenavi-judge-roadmap/reports');
+export const REPORT_DIR = join(REPO_ROOT, 'artifacts/reports');
 
 export const RUNTIME_IDS = Object.freeze(['cpp', 'python', 'java', 'javascript']);
 

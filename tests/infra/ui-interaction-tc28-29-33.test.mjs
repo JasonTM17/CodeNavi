@@ -19,7 +19,7 @@ const require = createRequire(import.meta.url);
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const WEB = join(ROOT, 'apps/web');
 const ORIGIN = 'http://codenavi.test';
-const REPORT_DIR = join(ROOT, 'plans/261226-1624-codenavi-judge-roadmap/reports');
+const REPORT_DIR = join(ROOT, 'artifacts/reports');
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',

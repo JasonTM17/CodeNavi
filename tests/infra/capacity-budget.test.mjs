@@ -645,7 +645,7 @@ test('cache scope: domain:user key, 30 s/15 s TTLs, LRU 24 and mutation invalida
 
     // O4 also requires invalidation on permission, language, revision and contest state. The
     // module implements none of them today: that is a recorded NOT_COVERED gap in
-    // plans/261226-1624-codenavi-judge-roadmap/reports/performance-capacity.md, never a
+    // artifacts/reports/performance-capacity.md, never a
     // desired behaviour. When the wiring lands, update the report and this assertion.
     const lower = source.toLowerCase();
     for (const trigger of CACHE_INVALIDATION_TRIGGERS.filter((name) => name !== 'mutation' && name !== 'session-account')) {
