@@ -1,7 +1,7 @@
 import { el, button, select, empty, toast, skeleton } from '../../core/ui/dom.mjs';
 import { t, getLocale, createLocaleBinder, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
-import { base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { base, clientState, guardedApi, renderAccountChangeNotice, setSessionNoticeSink } from '../../core/http/api.mjs';
 import { problemTrack } from '../../core/state/state.mjs';
 import { createDraftSyncClient } from '../../core/http/draft-sync-client.mjs';
 import { createDraftConflictModal } from '../../components/draft-conflict-modal.mjs';
@@ -94,6 +94,18 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 button(t('Tải lại', 'Reload'), () => location.reload()),
             );
         };
+        // S6: the draft-sync caller issues requests with no DOM host, so this
+        // view owns the account-change notice. Without it a switch detected
+        // while an editor draft was syncing invalidated the session and
+        // stopped polling with nothing shown to the user.
+        onDispose(
+            setSessionNoticeSink(() => {
+                if (!live()) return false;
+                main.removeAttribute('aria-busy');
+                renderAccountChangeNotice(main);
+                return true;
+            }),
+        );
         document.title = 'CodeNavi';
         main.setAttribute('aria-busy', 'true');
         main.replaceChildren(skeleton('workspace'));

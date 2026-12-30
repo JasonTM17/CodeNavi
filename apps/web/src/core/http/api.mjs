@@ -156,28 +156,97 @@ async function request(path, body, { method, timeoutMs, signal } = {}) {
     return data;
 }
 
+/**
+ * S6: session-change presentation. Background callers (draft sync, pollers)
+ * deliberately pass no DOM host, so an account switch detected there used to
+ * invalidate the session and stop polling with nothing shown to the user.
+ * One view-scoped sink now owns that presentation; it runs exactly once per
+ * detected change, and with no sink and no host the reason is logged instead of
+ * being swallowed.
+ */
+let sessionNoticeSink = null;
+/** Identity of the last ended session already presented; null = nothing pending. */
+let endedSessionKey = null;
+
+/** Register the view-scoped presenter for an account-change notice. Returns a release function. */
+export function setSessionNoticeSink(sink) {
+    sessionNoticeSink = typeof sink === 'function' ? sink : null;
+    return () => {
+        if (sessionNoticeSink === sink) sessionNoticeSink = null;
+    };
+}
+
+function sessionIdentityKey() {
+    const session = clientState.session;
+    const userId = session?.user?.id;
+    const validUser = typeof userId === 'string' ? userId.trim().length > 0 : isValidUserId(userId);
+    return validUser ? `${session?.domainId ?? ''}:${userId}` : 'anonymous';
+}
+
+function accountChangedNotice() {
+    return {
+        code: 'SESSION_CHANGED',
+        reason: 'account-changed',
+        message: t('Tài khoản đã thay đổi', 'Account changed'),
+    };
+}
+
+/** Render the reload prompt into a view-owned container (browser only). */
+export function renderAccountChangeNotice(main) {
+    main.replaceChildren(
+        empty(
+            t('Tài khoản đã thay đổi', 'Account changed'),
+            t(
+                'Tải lại trang để mở không gian của tài khoản hiện tại. Bản nháp trước đó vẫn được giữ nguyên.',
+                'Reload to open the current account workspace. Previous drafts are preserved.',
+            ),
+        ),
+        button(t('Tải lại', 'Reload'), () => location.reload()),
+    );
+    return true;
+}
+
+/**
+ * Surface one account change: the DOM host when a view passed one, else the
+ * registered sink, else a console diagnostic. Keyed on the ended session so a
+ * stopped poll does not stream the same notice, while a later, different
+ * account change is still announced.
+ */
+function announceSessionChange(main) {
+    const key = sessionIdentityKey();
+    if (endedSessionKey === key) return true;
+    endedSessionKey = key;
+    const notice = accountChangedNotice();
+    if (main && typeof main.replaceChildren === 'function') {
+        try {
+            renderAccountChangeNotice(main);
+            return true;
+        } catch {}
+    }
+    if (sessionNoticeSink) {
+        try {
+            if (sessionNoticeSink(notice) !== false) return true;
+        } catch {}
+    }
+    console.warn('[codenavi] account changed; background requests stay stopped until reload', notice.code);
+    return false;
+}
 export async function freshSession(main) {
     if (clientState.sessionInvalid) {
+        // Session ended: never re-ask /auth/session and never act as the new
+        // account, but the caller must not stop silently either.
+        announceSessionChange(main);
         throw Object.assign(new Error('Account changed'), { code: 'SESSION_CHANGED' });
     }
     const fresh = await api('/auth/session');
     if (!sameSession(clientState.session, fresh)) {
         invalidateSession(fresh);
         clearEtagCache();
-        if (main) {
-            main.replaceChildren(
-                empty(
-                    t('Tài khoản đã thay đổi', 'Account changed'),
-                    t(
-                        'Tải lại trang để mở không gian của tài khoản hiện tại. Bản nháp trước đó vẫn được giữ nguyên.',
-                        'Reload to open the current account workspace. Previous drafts are preserved.',
-                    ),
-                ),
-                button(t('Tải lại', 'Reload'), () => location.reload()),
-            );
-        }
+        announceSessionChange(main);
         throw Object.assign(new Error('Account changed'), { code: 'SESSION_CHANGED' });
     }
+    // Re-established: this is the live account, so a later change is a new event.
+    endedSessionKey = null;
     setSession(fresh);
 }
 

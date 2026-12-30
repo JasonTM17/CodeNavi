@@ -10,6 +10,16 @@
  *  - `pushDraft`   PUT    `/learning/drafts/{track}/{problemId}`
  *  - `deleteDraft` DELETE `/learning/drafts/{track}/{problemId}`
  *  - `readPreferences` / `writePreferences` GET / PUT `/learning/preferences`
+ *
+ * Wire fields are the Spring DTOs (`apps/server/.../learning/dto/LearningDtos.kt`),
+ * pinned by `tests/web/draft-wire-contract.test.mjs`:
+ *  - request bodies carry `content` + `baseVersion` (`SyncDraftRequest`),
+ *    `baseVersion` (`DeleteDraftRequest`), `settings` + `baseVersion`
+ *    (`SavePreferencesRequest`). `version` is not an optimistic-lock input
+ *    (`LearningController.readBaseVersion` reads `baseVersion` only).
+ *  - responses: `DraftSavedResponse`/`DraftDeletedResponse` (`version`,
+ *    `updatedAt`), `DraftHttpResponse.exists === false` for "no remote draft"
+ *    (legacy 404 still tolerated), `PreferencesHttpResponse.settings`.
  * Structured returns instead of thrown errors keep the view layer in charge of
  * the `409` recovery modal and the `429` `Retry-After` banner.
  *
@@ -64,12 +74,14 @@ export function createDraftSyncClient({
     getSession = () => null,
     signal = null,
     now = () => Date.now(),
+    pullOnFirstWrite = true,
 } = {}) {
     if (typeof apiFn !== 'function') throw new TypeError('createDraftSyncClient requires an apiFn');
     const mountedOwner = ownerIdentityOf(getSession());
     const controller = new AbortController();
     let abortReason = null;
     let baseVersion = 0;
+    let preferencesVersion = 0;
     let lastRequest = null;
     let pauseUntilMs = 0;
     let lastRetryAfterMs = 0;
@@ -141,24 +153,80 @@ export function createDraftSyncClient({
         }
     }
 
+    /**
+     * Optimistic locking needs a base the server recognizes. The local draft is
+     * the SSOT and is pushed without a prior read, so a draft that already
+     * exists remotely (other tab/device, or the same learner returning) would
+     * answer 409 on the very first autosave. The base is therefore read once,
+     * before the first write, from `DraftHttpResponse.version`; a missing draft
+     * leaves the base at 0. `pullOnFirstWrite: false` keeps injected-fixture
+     * lanes that model a single method call unchanged.
+     */
+    let firstWriteBaseLoaded = false;
+    /** Returns false when nothing needs loading, else a promise for the load. */
+    function loadFirstWriteBase(args) {
+        if (!pullOnFirstWrite || firstWriteBaseLoaded) return false;
+        firstWriteBaseLoaded = true;
+        return pullDraft(args).then(() => true);
+    }
+
+    /**
+     * Writes are serialized too: two overlapping PUTs carry the same base and
+     * the second is answered with a self-inflicted 409 (`DRAFT_CONFLICT`), and a
+     * queued write locks with the version it was handed back.
+     */
+    let pendingWrites = 0;
+    let writeQueueTail = null;
+    function serializedWrite(task) {
+        pendingWrites += 1;
+        const start = () => task().finally(() => {
+            pendingWrites -= 1;
+        });
+        // Nothing queued: start now so a caller that abort()s in the same turn
+        // still owns an in-flight request. Otherwise wait for the write ahead.
+        const run = writeQueueTail ? writeQueueTail.then(start, start) : start();
+        writeQueueTail = run
+            .then(() => {}, () => {})
+            .then(() => {
+                if (pendingWrites === 0) writeQueueTail = null;
+            });
+        return run;
+    }
+
     async function pushDraft({ track, problemId, language, revisionId, content, baseVersion: base }) {
         const request = { path: draftPath({ track, problemId, language, revisionId }) };
-        const nextBase = base === undefined || base === null ? baseVersion : Number(base) || 0;
+        const callerBase = base === undefined || base === null ? null : Number(base) || 0;
+        // A write already in flight here means the caller's base was computed
+        // before that write settled; use the version the server just returned.
+        const queued = pendingWrites > 0;
         lastRequest = { track, problemId, language, revisionId, content };
-        const result = await call({
-            request,
-            body: { code: content, version: nextBase },
-            method: 'PUT',
-            onOk: (data) => {
-                const version = Number(data?.version);
-                if (Number.isFinite(version) && version > 0) baseVersion = version;
-                pauseUntilMs = 0;
-                lastRetryAfterMs = 0;
-                return { ok: true, version, updatedAt: data?.updatedAt ?? null };
-            },
+        return serializedWrite(() => {
+            const loading = loadFirstWriteBase({ track, problemId, language, revisionId });
+            const write = (loadedBase) => {
+                const nextBase = queued || loadedBase ? baseVersion : (callerBase ?? baseVersion);
+                return call({
+                    request,
+                    // Spring `SyncDraftRequest` locks on `baseVersion` and reads the
+                    // code from `content`/`code`; `version` is ignored
+                    // (LearningController.readBaseVersion), so the old name lost the lock.
+                    body: { content, baseVersion: nextBase },
+                    method: 'PUT',
+                    onOk: (data) => {
+                        const version = Number(data?.version);
+                        if (Number.isFinite(version) && version > 0) baseVersion = version;
+                        pauseUntilMs = 0;
+                        lastRetryAfterMs = 0;
+                        return { ok: true, version, updatedAt: data?.updatedAt ?? null };
+                    },
+                }).then((result) => {
+                    if (result.conflict) result.content = content;
+                    return result;
+                });
+            };
+            // No base to load: start the write in this same turn so an abort()
+            // issued by the caller still meets an in-flight request.
+            return loading === false ? write(false) : loading.then(() => write(true));
         });
-        if (result.conflict) result.content = content;
-        return result;
     }
 
     async function pullDraft({ track, problemId, language, revisionId }) {
@@ -166,12 +234,20 @@ export function createDraftSyncClient({
             request: { path: draftPath({ track, problemId, language, revisionId }) },
             body: undefined,
             method: 'GET',
-            onOk: (data) => ({
-                ok: true,
-                draft: data,
-                version: Number(data?.version) || 0,
-                awaitingRemote: false,
-            }),
+            // Spring answers a missing draft with 200 `{ exists: false }`
+            // (`DraftHttpResponse`), which is "no remote draft", not a draft
+            // whose content is an empty string.
+            onOk: (data) => {
+                if (data?.exists === false) {
+                    return { ok: false, missing: true, awaitingRemote: false };
+                }
+                return {
+                    ok: true,
+                    draft: data,
+                    version: Number(data?.version) || 0,
+                    awaitingRemote: false,
+                };
+            },
         });
         if (result.error?.status === 404) return { ok: false, missing: true, awaitingRemote: false };
         if (result.ok) baseVersion = result.version;
@@ -179,11 +255,25 @@ export function createDraftSyncClient({
     }
 
     async function deleteDraft({ track, problemId, language, revisionId, baseVersion: base }) {
-        return call({
-            request: { path: draftPath({ track, problemId, language, revisionId }) },
-            body: { version: Number(base) || 0 },
-            method: 'DELETE',
-            onOk: () => ({ ok: true, deleted: true }),
+        const callerBase = base === undefined || base === null ? null : Number(base) || 0;
+        const queued = pendingWrites > 0;
+        return serializedWrite(() => {
+            const loading = loadFirstWriteBase({ track, problemId, language, revisionId });
+            const erase = (loadedBase) => {
+                const nextBase = queued || loadedBase ? baseVersion : (callerBase ?? baseVersion);
+                return call({
+                    request: { path: draftPath({ track, problemId, language, revisionId }) },
+                    // `DeleteDraftRequest.baseVersion` (query fallback also exists).
+                    body: { baseVersion: nextBase },
+                    method: 'DELETE',
+                    onOk: (data) => ({
+                        ok: true,
+                        deleted: true,
+                        version: Number(data?.version) || 0,
+                    }),
+                });
+            };
+            return loading === false ? erase(false) : loading.then(() => erase(true));
         });
     }
 
@@ -210,16 +300,36 @@ export function createDraftSyncClient({
             request: { path: '/learning/preferences' },
             body: undefined,
             method: 'GET',
-            onOk: (data) => ({ ok: true, preferences: data }),
+            onOk: (data) => {
+                // `PreferencesHttpResponse`: { ok, version, settings, updatedAt }
+                preferencesVersion = Number(data?.version) || 0;
+                return {
+                    ok: true,
+                    preferences: data?.settings ?? {},
+                    version: preferencesVersion,
+                    preferencesVersion,
+                    updatedAt: data?.updatedAt ?? null,
+                };
+            },
         });
     }
 
     async function writePreferences(preferences) {
         return call({
             request: { path: '/learning/preferences' },
-            body: preferences,
+            // `SavePreferencesRequest`: { settings, baseVersion }
+            body: { settings: preferences, baseVersion: preferencesVersion },
             method: 'PUT',
-            onOk: (data) => ({ ok: true, preferences: data }),
+            onOk: (data) => {
+                preferencesVersion = Number(data?.version) || preferencesVersion;
+                return {
+                    ok: true,
+                    preferences: data?.settings ?? preferences,
+                    version: preferencesVersion,
+                    preferencesVersion,
+                    updatedAt: data?.updatedAt ?? null,
+                };
+            },
         });
     }
 
@@ -250,6 +360,7 @@ export function createDraftSyncClient({
         pauseUntilMs: () => pauseUntilMs,
         resetPause: clearPause,
         baseVersion: () => baseVersion,
+        preferencesVersion: () => preferencesVersion,
         setBaseVersion: (next) => {
             baseVersion = Number(next) || 0;
         },

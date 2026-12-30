@@ -118,7 +118,11 @@ export function createWorkspaceSubmissionSession({
         const expectedId = current.recordId;
         timer = setTimer(async () => {
             timer = null;
-            if (disposed || !live()) return;
+            // A poll armed before another caller (draft autosave) met an account
+            // switch must not fire a stale read: the ended session is already
+            // announced, so the armed tick is dropped instead of extending the
+            // in-flight traffic the user can no longer act on.
+            if (disposed || !live() || getClientState().sessionInvalid) return;
             try {
                 const incoming = await pollSubmission(expectedId);
                 if (disposed || !live() || getClientState().sessionInvalid || current?.recordId !== expectedId) return;

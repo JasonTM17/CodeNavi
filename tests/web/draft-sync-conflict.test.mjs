@@ -41,11 +41,16 @@ function apiError({ code, status, body, retryAfter }) {
 }
 
 function makeClient({ session = SESSION_A, apiFn, nowMs = () => Date.parse('2026-12-30T00:00:00Z'), signal } = {}) {
+    // These lanes model one method per fixture (`pushDraft`→PUT, `deleteDraft`
+    // →DELETE). The production read-modify-write (base loaded from GET before
+    // the first write, pinned by draft-wire-contract.test.mjs) is disabled here
+    // so the injected apiFn keeps answering exactly the call under test.
     return createDraftSyncClient({
         apiFn,
         getSession: () => session,
         now: nowMs,
         signal,
+        pullOnFirstWrite: false,
     });
 }
 
@@ -74,7 +79,10 @@ test('pushDraft() saves over canonical PUT /learning/drafts/{track}/{problemId} 
     assert.deepEqual(result, { ok: true, version: 4, updatedAt: '2026-12-30T00:00:01Z' });
     assert.equal(calls[0].path, '/learning/drafts/sql/21?language=postgresql&revisionId=rev-1');
     assert.equal(calls[0].method, 'PUT');
-    assert.deepEqual(calls[0].body, { code: 'SELECT 1;', version: 3 });
+    // Spring `SyncDraftRequest` locks on `baseVersion`; `version` is ignored
+    // (draft-wire-contract.test.mjs pins the DTO). Corrected, not loosened.
+    assert.deepEqual(calls[0].body, { content: 'SELECT 1;', baseVersion: 3 });
+    assert.equal(Object.hasOwn(calls[0].body, 'version'), false, 'never send the ignored "version" field');
     assert.equal(client.isPaused(), false);
     assert.equal(client.lastRetryAfterMs, 0);
 });
@@ -153,7 +161,7 @@ test('conflict recovery: "keep server" adopts serverVersion and "overwrite" retr
     assert.deepEqual(overwritten, { ok: true, version: 6, updatedAt: '2026-12-30T00:00:03Z' });
     assert.equal(calls.length, 2, 'overwrite retries exactly once');
     assert.equal(calls[1].method, 'PUT');
-    assert.deepEqual(calls[1].body, { code: 'SELECT 1;', version: 5 }, 'retry uses baseVersion = serverVersion');
+    assert.deepEqual(calls[1].body, { content: 'SELECT 1;', baseVersion: 5 }, 'retry uses baseVersion = serverVersion');
     assert.equal(client.baseVersion(), 6);
 });
 
@@ -211,6 +219,7 @@ test('account switch aborts in-flight remote sync and refuses further writes', a
     const calls = [];
     const client = createDraftSyncClient({
         getSession: () => session,
+        pullOnFirstWrite: false,
         apiFn: (path, body, options) => {
             calls.push({ path, body });
             return new Promise((res, rej) => {
