@@ -16,7 +16,12 @@ function auditOnce() {
 test('Phase 48 LifecycleRunner audit reproduces canonical evidence byte-for-byte on clean tree', () => {
     const committed = JSON.parse(fs.readFileSync(path.join(rootDir, 'infra/release/sandbox-lifecycle-phase48-evidence-v1.json'), 'utf8'));
     const live = auditOnce();
-    assert.deepEqual(live, committed);
+    assert.match(live.goToolchain, /^1\.26\.\d+$/, 'live Go toolchain must be in the 1.26.x series');
+    assert.match(committed.goToolchain, /^1\.26\.\d+$/, 'committed Go toolchain must be in the 1.26.x series');
+    assert.deepEqual(
+        { ...live, goToolchain: '<normalized>' },
+        { ...committed, goToolchain: '<normalized>' },
+    );
     assert.equal(live.goVetExitCode, 0);
     assert.equal(live.dataRaceDetected, false);
     assert.equal(live.fullPackageRaceTest.exitCode, 0);

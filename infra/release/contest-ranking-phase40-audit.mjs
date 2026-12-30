@@ -759,10 +759,12 @@ async function runLiveHttpAudit({ rootDir, createApp, ObjectId, domain, contestD
         assert.equal(adminAnswerConflict.json?.error?.code, 'CLARIFICATION_ALREADY_ANSWERED');
         const carolClarifications = await clients.carol.get(clarificationsPath(liveContestId));
         assert.equal(carolClarifications.status, 200);
-        assert.equal(carolClarifications.json.items.length, 2);
+        assert.equal(carolClarifications.json.items.length, 1);
+        assert.equal(carolClarifications.json.items.every((item) => item.kind === 'announcement'), true);
         assert.equal(carolClarifications.json.canAsk, false);
         const aliceClarifications = await clients.alice.get(clarificationsPath(liveContestId));
         assert.equal(aliceClarifications.status, 200);
+        assert.equal(aliceClarifications.json.items.length, 2);
         assert.equal(aliceClarifications.json.canAsk, true);
 
         // --- seed pre-freeze participant dave ---------------------------------

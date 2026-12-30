@@ -886,9 +886,9 @@
     },
     "nodeLock": {
       "allResolvedHaveIntegrity": true,
-      "integrityCount": 160,
+      "integrityCount": 61,
       "lockfileVersion": 3,
-      "packageCount": 166,
+      "packageCount": 67,
       "workspaceEntryCount": 6
     },
     "pythonLock": {

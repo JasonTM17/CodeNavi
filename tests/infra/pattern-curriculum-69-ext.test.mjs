@@ -103,13 +103,17 @@ test('curriculum-exploration.mjs is a pure zero-import leaf and scoped draft key
         assert.equal(re.test(codeOnly), false, `domain module code must not match ${re}`);
     }
 
-    // Extract pure draft key helpers from level-drafts.mjs (re-exported by level-view.mjs) without importing DOM-bound code.
-    const lvSrc = readRepoText('apps/web/src/features/game/level-drafts.mjs');
-    const startIdx = lvSrc.indexOf('function draftPart(value)');
-    const codeKeyEnd = lvSrc.indexOf('function resolveDraftStorage');
-    assert.ok(startIdx >= 0 && codeKeyEnd > startIdx, 'pure draft key helpers present in level-drafts.mjs');
+    // Extract pure draft key helpers from core/state/draft-store.mjs (re-exported by level-drafts.mjs / level-view.mjs) without importing DOM-bound code.
+    const dsSrc = readRepoText('apps/web/src/core/state/draft-store.mjs');
+    const startIdx = dsSrc.indexOf('function draftPart(value)');
+    const endIdx = dsSrc.indexOf('function utf8Bytes(value)');
+    const keyStart = dsSrc.indexOf('export function gameDraftOwnerSegment(');
+    const keyEnd = dsSrc.indexOf('export function gamePatternDraftKey(');
+    assert.ok(startIdx >= 0 && endIdx > startIdx && keyStart >= 0 && keyEnd > keyStart, 'pure draft key helpers present in core/state/draft-store.mjs');
     const snippet = 'const GAME_DRAFT_KEY_VERSION = 2; const GAME_CODE_DRAFT_PREFIX = "codenavi:game:code:draft"; const GAME_DRAFT_PREFIX = "codenavi:game:draft";\n'
-        + lvSrc.slice(startIdx, codeKeyEnd).replace(/export /g, '')
+        + dsSrc.slice(startIdx, endIdx).replace(/export /g, '')
+        + '\n'
+        + dsSrc.slice(keyStart, keyEnd).replace(/export /g, '')
         + '\n;({ gameCodeDraftKey, gameDraftKey });';
     const pureKeys = vm.runInNewContext(snippet, Object.create(null));
 
@@ -858,10 +862,13 @@ async function setupDomContext(context, shared) {
             }
             return;
         }
-        if (u.pathname.startsWith('/apps/web/src/') && u.pathname.endsWith('.mjs')) {
+        if ((u.pathname.startsWith('/apps/web/src/') || u.pathname.startsWith('/tests/spec-models/domain/')) && u.pathname.endsWith('.mjs')) {
             const rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
             const abs = resolve(REPO_ROOT, rel);
-            if (!abs.startsWith(srcRoot + sep)) {
+            const allowedRoot = u.pathname.startsWith('/tests/spec-models/domain/')
+                ? resolve(REPO_ROOT, 'tests/spec-models/domain')
+                : srcRoot;
+            if (!abs.startsWith(allowedRoot + sep)) {
                 shared.unexpectedRequests.push(u.pathname);
                 await route.abort('blockedbyclient');
                 return;

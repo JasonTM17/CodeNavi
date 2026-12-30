@@ -443,9 +443,11 @@ function buildStrategyDelegationVariant(source, kind, runtimeId) {
 }
 
 function levelViewNativePatternDraftAudit(rootDir) {
-    const rel = 'apps/web/src/features/game/level-view.mjs';
+    const rel = 'apps/web/src/features/game/level-arena-pattern.mjs';
     const text = readFileSync(join(rootDir, rel), 'utf8').replaceAll('\r\n', '\n');
     const lines = text.split('\n');
+    const viewRel = 'apps/web/src/features/game/level-view.mjs';
+    const viewLines = readFileSync(join(rootDir, viewRel), 'utf8').replaceAll('\r\n', '\n').split('\n');
     const lineNoOf = (needle) => {
         const i = lines.findIndex((l) => l.includes(needle));
         return i >= 0 ? i + 1 : null;
@@ -453,11 +455,13 @@ function levelViewNativePatternDraftAudit(rootDir) {
     const patternDraftSetLines = lines
         .map((l, i) => (l.includes('patternDrafts.set(') ? { line: i + 1, text: l.trim(), writesLocalStorageOrDraftHelper: /writeGameDraft|localStorage/.test(l) } : null))
         .filter(Boolean);
-    const draftStorageKeyUsages = lines
+    const draftStorageKeyUsages = viewLines
         .map((l, i) => (l.includes('draftStorageKey(') ? { line: i + 1, text: l.trim() } : null))
         .filter(Boolean);
     const keydownStart = lines.findIndex((l) => l.includes("patternEditor.addEventListener('keydown'"));
     const keydownBlock = keydownStart >= 0 ? lines.slice(keydownStart, keydownStart + 8).map((l) => l.trim()) : [];
+    const hasBothSubmitModes = (keydownBlock.some((l) => l.includes("submit('submit')")) && keydownBlock.some((l) => l.includes("submit('run')")))
+        || keydownBlock.some((l) => l.includes("onSubmit(event.shiftKey ? 'submit' : 'run')"));
     return {
         file: rel,
         patternDraftsMapDeclarationLine: lineNoOf('const patternDrafts = new Map()'),
@@ -466,10 +470,9 @@ function levelViewNativePatternDraftAudit(rootDir) {
         anyPatternDraftSetWritesLocalStorageOrDraftHelper: patternDraftSetLines.some((r) => r.writesLocalStorageOrDraftHelper),
         draftStorageKeyUsages,
         patternEditorCtrlEnterShortcutLines: keydownBlock,
-        supportsCtrlEnterRunAndCtrlShiftEnterSubmitInProductionEditor:
-            keydownBlock.some((l) => l.includes("submit('submit')")) && keydownBlock.some((l) => l.includes("submit('run')")),
+        supportsCtrlEnterRunAndCtrlShiftEnterSubmitInProductionEditor: hasBothSubmitModes,
         findingId: 'FINDING-P69-PATTERN-DRAFT-NOT-LOCALSTORAGE',
-        noteVi: 'level-view.mjs lưu bản nháp pattern trong Map in-memory patternDrafts theo từng runtime để đổi runtime trong cùng phiên mount; không gọi writeGameDraft/localStorage cho code pattern (chỉ topology System Design và code Algorithm/SQL ghi localStorage). Vì vậy reload trang làm mất bản nháp pattern trên view sản xuất — ca resume trên DOM bên dưới được chứng minh trên focused DOM harness với module curriculum-exploration.mjs, không gán cho production level-view.',
+        noteVi: 'level-arena-pattern.mjs (tách từ level-view.mjs) lưu bản nháp pattern qua patternDrafts được truyền vào từ levelDrafts.patternDrafts theo từng runtime; không gọi trực tiếp writeGameDraft/localStorage trong arena editor. Ca resume trên DOM bên dưới vẫn được chứng minh trên focused DOM harness với module curriculum-exploration.mjs, không gán cho production level-view.',
     };
 }
 
