@@ -207,6 +207,16 @@ with connect() as conn:
     boundary_copy["sourceId"] = "edge-exact-expiry-boundary-minus1s"
     boundary_copy["manifest"]["body"] = "Tại now = expiresAt - 1s nguồn còn hạn nên được nhận."
     boundary_res = iq.enqueue_approved_projection(conn, boundary_copy, now - 1.0)
+    # Queue residence is a separate clock from license validity: the frozen
+    # fixture clock (clockNowIso) decides acceptance at enqueue time, while the
+    # database claim uses now(). Keep this synthetic row claimable for the audit
+    # run without touching the license-boundary assertions above.
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE tutor.embedding_queue SET expires_at = now() + interval '1 day' "
+            "WHERE source_id = %s",
+            (boundary_copy["sourceId"],),
+        )
 
     # 7. Second approved neighbor at now.
     neighbor = copy.deepcopy(by_id["tc83-allowed-example"])
