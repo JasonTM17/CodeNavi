@@ -1,5 +1,10 @@
 # CodeNavi API contract v1 — current standalone server
 
+> **Trạng thái (2026-12-30, ADR 0020):** production phục vụ contract này từ `apps/server` (Spring MVC
+> controller theo module, base path `/codenavi/api/v1`). Mô tả Node bên dưới là của **sealed reference
+> oracle** trong `apps/api` — cây chỉ đọc, không deploy, không import bởi runtime zone
+> (`apps/api/SEALED.md`); đường dẫn `apps/api/src/**` vì vậy là oracle, không phải tier đang chạy.
+
 Nguồn chuẩn HTTP là `apps/api/src/app.ts`, `apps/api/src/transport/api-context.ts` và các `contexts/<name>/controller/`; use case nằm ở `service/`, persistence nằm ở `repository/`, còn `apps/api/src/application/codenavi-service.ts` là composition root nối repository/port. Base path: `/codenavi/api/v1`. JSON mutations yêu cầu session hợp lệ, same-origin/CSRF policy và pass route rate limits; lỗi domain trả `{error:{code,requestId?}}` với HTTP status tương ứng và header `X-Request-Id` để correlation.
 
 ## Layered code map

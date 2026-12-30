@@ -1,6 +1,13 @@
 # Kiến trúc CodeNavi hiện tại
 
-Tài liệu này mô tả topology **standalone hiện tại** của repository và cách phân chia thư mục. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `apps/api/src` và `apps/web/src` là chuẩn.
+> **Trạng thái (2026-12-30, ADR 0020):** backend production là **Spring Boot** trong `apps/server` (compose
+> service `spring-server`, PostgreSQL 17), phục vụ `/codenavi/api/v1/**` và SPA của `apps/web`. Trang này mô
+> tả **sealed reference oracle** Node trong `apps/api`: cây chỉ đọc, không deploy và không được import bởi
+> runtime zone ([ADR 0020](adr/0020-legacy-api-sealed-reference.md), `apps/api/SEALED.md`). Sơ đồ, tên
+> collection và entrypoint dưới đây thuộc oracle đó; kiến trúc production ở
+> [backend/README.md](backend/README.md).
+
+Tài liệu này mô tả topology **standalone hiện tại** của repository và cách phân chia thư mục. Nguồn chi tiết canonical tiếng Anh là [architecture-current.md](architecture-current.md); nếu hai tài liệu lệch nhau, source trong `apps/api/src` và `apps/web/src` là chuẩn cho oracle, còn `apps/server` là chuẩn cho production.
 
 ## Topology runtime
 

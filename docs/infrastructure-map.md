@@ -1,5 +1,10 @@
 # CodeNavi Infrastructure Map (LeetCode-inspired layering)
 
+> **Status (2026-12-30, ADR 0020):** production is the Spring Boot app in `apps/server` (compose service
+> `spring-server`, PostgreSQL 17), which serves `/codenavi/api/v1/**` and the `apps/web` SPA. The `apps/api`
+> rows below describe the **sealed reference oracle**: read-only, not deployed, and not importable by runtime
+> zones (`apps/api/SEALED.md`, [ADR 0020](adr/0020-legacy-api-sealed-reference.md)).
+
 This document maps the repository folders to the infrastructure layers of a LeetCode-style coding
 platform. It is a navigation and ownership contract: every path below exists in the repository and is
 checked by `npm run check` (doc links) plus `tests/infra/folder-layout.test.mjs`. See
@@ -11,11 +16,11 @@ and [architecture-current.md](architecture-current.md) for the runtime topology.
 ```mermaid
 flowchart TB
     CLIENT["Problem-solving client<br/>apps/web/"]
-    EDGE["API edge + product domains<br/>apps/api/src/{app,main,worker}.ts, transport/, contexts/"]
+    EDGE["API edge + product domains<br/>sealed oracle: apps/api/src/{app,main,worker}.ts, transport/, contexts/"]
     KERNEL["Shared kernel<br/>apps/api/src/{platform,domain}/"]
     JUDGE["Judge plane<br/>apps/api/src/executors/{algorithm,pattern,sql,sysdesign}/<br/>workers/sql/ · packages/judge-*"]
     CONTENT["Content bank<br/>content/problems/ · content/game/"]
-    DATA["Data plane<br/>apps/api/src/platform/store/ · MongoDB"]
+    DATA["Data plane<br/>sealed oracle: apps/api/src/platform/store/ · MongoDB"]
     OPS["Delivery + operations<br/>infra/docker/{app,gateway,mongo,sandbox,sql}/ · infra/scripts/{gates,certify,content,ops,local}/ · infra/release/ · .github/workflows/"]
     TESTS["Verification<br/>tests/"]
 
@@ -37,13 +42,13 @@ flowchart TB
 | Platform layer (LeetCode reference) | Repository paths | Responsibility | Boundary/gate |
 | --- | --- | --- | --- |
 | Client / problem workspace | `apps/web/src/main.mjs`, `apps/web/src/features/`, `apps/web/src/components/`, `apps/web/src/domain/`, `apps/web/src/core/{state,i18n,ui,http,interactions}/`, `apps/web/src/styles/` | Router, catalog, workspace, contest, game and studio UI; shared canvas/UML components; pure browser rules; layered browser core; design-system tokens/CSS | `web-http-only`, `web-feature-no-siblings`, `web-shared-leaf`, `web-domain-leaf`, folder-layout web-core layer gate |
-| API edge / gateway | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/{middleware,controllers,router,routes,openapi}/`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Node HTTP server, composable middleware pipeline (telemetry, error boundary, security headers, session, auth/CSRF guards), edge system & static controllers, API/HTTP routers, domain-grouped route catalog (`/system/routes`), role configuration (`all|http|worker`), judge roster, startup seeding | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
+| API edge / gateway (sealed oracle) | `apps/api/src/app.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`, `apps/api/src/transport/{middleware,controllers,router,routes,openapi}/`, `apps/api/src/transport/api-context.ts`, `apps/api/src/bootstrap/{config,content,judge}/` | Not deployed: the sealed oracle's Node HTTP server, composable middleware pipeline (telemetry, error boundary, security headers, session, auth/CSRF guards), edge system & static controllers, API/HTTP routers, domain-grouped route catalog (`/system/routes`), role configuration (`all|http|worker`), judge roster, startup seeding. Production serves these paths from `apps/server` | `transport-no-context`, `bootstrap-no-transport`, folder-layout bootstrap/transport contract |
 | Product domain services | `apps/api/src/contexts/{identity,audit,leaderboard,catalog,authoring,contest,submission,judging,game}/` | Nine bounded contexts, each with `controller/`, `dto/`, `service/`, `repository/` and exactly one root `http.ts` facade | `context-no-siblings`, `context-no-composition`, layer tests in `tests/api/architecture-layers.test.ts`, context-shape test in `tests/infra/folder-layout.test.mjs` |
 | Composition / wiring | `apps/api/src/application/codenavi-service.ts`, `apps/api/src/platform/contracts/ports.ts` | Composition root and cross-context ports; no context imports another | reachability gate + narrow port tests |
 | Shared kernel | `apps/api/src/platform/contracts/`, `platform/execution/`, `platform/http/`, `platform/messaging/`, `platform/observability/`, `platform/store.ts` + `platform/store/`, `apps/api/src/domain/` (`validation.cjs` facade -> `domain/validation/`) | Ports/errors/execution helpers, request/response/rate-limit, SMTP mailer, observability, store facade, pure domain rules | `platform-leaf`, `domain-pure`, folder-layout platform/domain validation contract |
 | Judge plane | `apps/api/src/executors/algorithm/`, `apps/api/src/executors/pattern/`, `apps/api/src/executors/sql/`, `apps/api/src/executors/sysdesign/`, `packages/judge-algorithm/`, `packages/judge-patterns/`, `packages/judge-sysdesign/`, `workers/sql/` | Track executors, GoJudge/sandbox adapters, pure grading engines, layered out-of-process Python SQL worker (`contracts/`, `grading/`, `execution/`, `transport/`, `certification/`, `cli.py`) | `executor-no-facade`, `worker-headless`, `workers-leaf`, `folder-layout` Python layer gate; root executor files are thin facades |
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
-| Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
+| Data plane (sealed oracle) | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection; production data plane is PostgreSQL 17 per module schema | data-ownership gate + `docs/audit/database-inventory.md` parity |
 | Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/`, `content/README.md` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts; JSON/Markdown data only, never imported by runtime source | content certify, `content-no-runtime-import`, content data-only test in `tests/infra/folder-layout.test.mjs` |
 | Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `infra/release/` (`candidate-dossier.mjs`), `.github/workflows/ci.yml` | Docker Compose (gateway/spring-server/postgres + `--profile judge` sandbox/sql-worker + `--profile polyglot` redis-cache/mongo-projection), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; release-candidate dossier generator; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
 | Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |

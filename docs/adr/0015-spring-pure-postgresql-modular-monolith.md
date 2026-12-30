@@ -333,3 +333,27 @@ Safe default until the product owner signs: **giữ hợp đồng hiện hành c
      - Receipt miss without valid token but with `Idempotency-Retry: 1` → `409 Conflict` `IDEMPOTENCY_KEY_EXPIRED` (`retryable: false`, recovery action `RESUBMIT_WITH_NEW_IDEMPOTENCY_KEY_AND_EXPLICIT_CONFIRM`); never silently create a new submission. Receipt miss without `Idempotency-Retry: 1` (genuine first dispatch) → normal admission.
    - Default until signed: `CODENAVI_OPERATIONS_RETENTION_DAYS = 0` (no TTL/deletion; Mongo `codenavi.operations` unchanged). P3 reversible trigger after enablement: canary `409 IDEMPOTENCY_KEY_EXPIRED` rate `> 0.1%` of retries → raise surviving `expires_at` before increasing `T_key`, or set retention days back to `0` / detach-drop schedule before disabling partition drops (on Mongo drop `codenavi_operations_expiresAt_ttl`, which loses no surviving receipts).
 3. **Other Phase 09 locks:** Managed PostgreSQL HA service vs self-hosted Patroni + etcd + Watchdog (`plan.md:4862` — lock before Phase 10); PgBouncer/Hikari pool sizing validation on staging; OpenAPI `ErrorEnvelope.required = ['code', 'requestId']` tightening and exclusion of `/dev/outbox` & `/dev/role` from production schema (66 paths / 70 ops prod projection per `docs/api-compatibility-policy.md` §2.3); C17 keep/defer (default defer C17, `4–6d` optional J3 budgeted once in ADR 0016 — keep `C17_ENABLED` off unless product owner selects it before J3). Never claim human approver sign-off by name: `Approved-by (owner sign-off): pending product owner confirmation where public behavior changes`.
+
+## Status update (2026-12-30)
+
+The decision in this ADR (Kotlin/Spring Boot modular monolith on pure PostgreSQL 17 HA) is unchanged. Two
+*factual premises* used above to describe "today" are now stale, so they are corrected here rather than
+rewritten in place:
+
+- **Production runtime is no longer Node + MongoDB.** `apps/server` (compose service `spring-server`) serves
+  `/codenavi/api/v1/**` and the `apps/web` SPA through `WebStaticController`; PostgreSQL 17 is the system of
+  record. Where §"Reconciliation with Node current facts" says *"Production runtime is still Node + MongoDB"*
+  with `app.ts` as its composition root and a Node container entrypoint script, read: the Node/Mongo runtime
+  has been retired as a production target and the cutover premise of row 313 is satisfied.
+- **`apps/api` is sealed, not a running tier and not a post-cutover write path.** It is a read-only
+  behavioural oracle, frozen and not importable by runtime zones — see
+  [ADR 0020](0020-legacy-api-sealed-reference.md) and `apps/api/SEALED.md`. The Node container entrypoint
+  scripts that this ADR names in row 313 are deleted; `infra/docker/app/Dockerfile.web` now builds a static
+  bundle image (pinned Node build stage → `nginx-unprivileged`, `USER 101:101`, port 8080) used only for
+  preview/verify.
+- **Judge lane.** Algorithm/pattern execution runs on `go-runner` (compose profile `judge`, non-root 10001,
+  no `privileged`, no `/var/run/docker.sock`) with the Python SQL worker; the privileged `sandbox` and the
+  socket-mounted `sql-worker` service definitions are legacy and are not the certified lane.
+
+Row 313's "Node/Mongo remains the behavior oracle until cutover 17/18" stays true only in its oracle sense:
+the sealed tree remains the behaviour reference, with no write authority.

@@ -4,13 +4,13 @@ Tài liệu này mô tả topology standalone hiện tại của CodeNavi. Nó k
 
 ## Trạng thái kiểm chứng
 
-Default Compose profile gồm `mongo`, `web`, `gateway` đã có smoke evidence trên Windows Docker Desktop: cả ba container healthy, `/codenavi` và `/healthz` trả HTTP 200, register/login qua HTTP và Chromium pass, session còn dùng được sau restart web/Mongo. Backup/restore exact-source drill tại `e526f6d` cũng đã pass một phần: counts khớp, ACL/record/revision/export/history/progress được kiểm tra và System Design smoke sau restore `AC`; xem `docs/backup-restore.md`.
+Default Compose profile hiện gồm `postgres`, `spring-server`, `gateway`. Smoke evidence trên Windows Docker Desktop đã có cho stack Node/Mongo trước cutover (`mongo`, `web`, `gateway`): cả ba container healthy, `/codenavi` và `/healthz` trả HTTP 200, register/login qua HTTP và Chromium pass, session còn dùng được sau restart web/Mongo. Stack Spring/PostgreSQL hiện tại **chưa** có smoke evidence tương đương được ghi trong tài liệu này. Backup/restore exact-source drill tại `e526f6d` cũng đã pass một phần: counts khớp, ACL/record/revision/export/history/progress được kiểm tra và System Design smoke sau restore `AC`; xem `docs/backup-restore.md`.
 
 Đây chưa phải certification production: không phải Linux CI immutable exact SHA, chưa staging/public deploy, judge profile chưa được bật trong drill và Algorithm/SQL chưa có certified Linux isolation evidence. Gateway mặc định chỉ bind `127.0.0.1`; không mở public traffic trước khi các gate production còn lại đạt.
 
 ## Yêu cầu máy chủ mục tiêu
 
-Linux x86_64, Docker Engine + Compose v2, memory/PID/CPU controls và seccomp. Sandbox thuật toán yêu cầu host judge riêng với cgroup/namespace phù hợp; SQL worker điều khiển Docker qua socket, còn web và Mongo không có Docker socket. Không đặt judge runner cạnh credentials của dịch vụ khác.
+Linux x86_64, Docker Engine + Compose v2, memory/PID/CPU controls và seccomp. Sandbox thuật toán yêu cầu host judge riêng với cgroup/namespace phù hợp; `go-runner` chạy non-root (10001), không `privileged` và không có `/var/run/docker.sock`, còn `sql-worker` vẫn mount Docker socket trong `infra/docker/compose.yaml`; `spring-server` và `postgres` không có Docker socket. Không đặt judge runner cạnh credentials của dịch vụ khác.
 
 Image/digest nền được pin trong `infra/docker/images.lock.json` và được `prepare-local` đưa vào `.env`. Digest tồn tại không đồng nghĩa executor đã được certification; phải chạy native gate tương ứng trên target host.
 
@@ -21,9 +21,9 @@ Từ repository root ở đúng release commit:
 ```bash
 node infra/scripts/local/prepare-local.mjs
 infra/scripts/local/compose.sh config
-infra/scripts/local/compose.sh build web
-infra/scripts/local/compose.sh up -d --wait mongo web gateway
-infra/scripts/local/compose.sh logs --tail 100 web
+infra/scripts/local/compose.sh build spring-server
+infra/scripts/local/compose.sh up -d --wait postgres spring-server gateway
+infra/scripts/local/compose.sh logs --tail 100 spring-server
 ```
 
 Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
@@ -34,7 +34,7 @@ Mở `http://127.0.0.1:8080/codenavi` trên host hoặc qua SSH tunnel.
 
 ## Tài khoản và seed dữ liệu
 
-Production không tạo admin mặc định với password cố định. Có thể cung cấp `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` hoặc `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE` qua cơ chế secret của môi trường khi boot lần đầu; hai hình thức này loại trừ lẫn nhau và file được chọn phải đọc được, khác rỗng. Backend chỉ tạo `admin` nếu user này chưa tồn tại. Compose local dùng `_FILE=/run/secrets/bootstrap_admin_password`; secret này cùng `session_key` chỉ gắn vào `web`, không gắn vào `dispatcher`. `prepare-local` chỉ log username `admin`, không log password. Không ghi password vào repository, shell history hoặc backup công khai.
+Production không tạo admin mặc định với password cố định. Có thể cung cấp `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD` hoặc `CODENAVI_BOOTSTRAP_ADMIN_PASSWORD_FILE` qua cơ chế secret của môi trường khi boot lần đầu; hai hình thức này loại trừ lẫn nhau và file được chọn phải đọc được, khác rỗng. Backend chỉ tạo `admin` nếu user này chưa tồn tại. Compose local dùng `_FILE=/run/secrets/bootstrap_admin_password`; `bootstrap_admin_password` cùng `session_key` chỉ đi vào tiến trình `spring-server`, không đi vào tier chấm bài. `prepare-local` chỉ log username `admin`, không log password. Không ghi password vào repository, shell history hoặc backup công khai.
 
 `CODENAVI_SEED_PROBLEMS=1` là default cục bộ được `prepare-local` ghi khi tạo `.env` mới (hoặc khi khóa còn thiếu), và là opt-in rõ ràng để seed catalog phát triển/drill. Script không thay đổi giá trị seed đã có trong `.env`. Không bật trong production trừ khi đó là môi trường drill được kiểm soát. Một số drill restore dùng `infra/scripts/ops/seed-restore-fixture.mjs`; script này yêu cầu `CODENAVI_RESTORE_DRILL_FIXTURE=1` và chỉ là fixture tooling, không phải đường vận hành production.
 
@@ -52,11 +52,11 @@ Delivery SMTP đã được drill local end-to-end với mock server in-process 
 
 ## Judge profile và capability fail-closed
 
-Compose có profile `judge` cho `sandbox` và `sql-worker`:
+Compose có profile `judge` cho `go-runner` (lane chấm thuật toán/pattern), cùng `sql-worker` và định nghĩa `sandbox` legacy chưa gỡ khỏi compose:
 
 ```bash
-infra/scripts/local/compose.sh --profile judge build sandbox sql-worker
-infra/scripts/local/compose.sh --profile judge up -d sandbox sql-worker
+infra/scripts/local/compose.sh --profile judge build go-runner sql-worker
+infra/scripts/local/compose.sh --profile judge up -d go-runner sql-worker
 ```
 
 Không bật profile này như một certification. Algorithm/pattern capabilities chỉ được đăng ký khi cấu hình GoJudge/attestation/evidence digest/source commit/runtime digest khớp; SQL chỉ đăng ký khi certificate file và evidence Linux isolation khớp. Nếu thiếu evidence, backend phải fail-closed và không quảng cáo capability sẵn sàng.
@@ -81,21 +81,13 @@ Mọi certification script yêu cầu worktree sạch và exact 40-hex source co
 
 Certification script **không ghi `.env`**. Các giá trị certificate được merge atomically vào fragment mode 0600 `.codenavi/certificates/local-certification.fragment` (không phải file `.env*`) và được truyền cho các lệnh Compose qua process environment, nên `.env` hiện có giữ nguyên từng byte. Script in đường dẫn fragment cùng cách supply; để dùng thủ công, chạy `set -a; . ./.codenavi/certificates/local-certification.fragment; set +a` hoặc thêm `--env-file .codenavi/certificates/local-certification.fragment` sau `--env-file .env` cho `docker compose`. Chạy `certify:judges:local` sẽ merge dần SQL → Pattern → Algorithm vào cùng fragment trước khi kích hoạt web/gateway.
 
-Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration, kể cả bằng chứng hai tiến trình thật: `tests/api/role-split.integration.ts` chạy `apps/api/src/worker.ts` như một OS process riêng và một web tier không đăng ký executor nào, submission vẫn được chấp nhận và hoàn tất (`latencyMs=3745`, nằm trong bound reconcile 5s). Tuy nhiên web tier mặc định vẫn là single-process co-located: chưa có drill `docker compose --profile split up -d` thật trên máy chủ, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale web thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
+Shared capability registry/heartbeat (10s lease, 2s renew, TTL cleanup) và exact queue routing theo `(mode, runtimeId, executorVersion, runtimeDigest)` đã được triển khai và kiểm chứng trong Memory/Mongo integration, kể cả bằng chứng hai tiến trình thật: `tests/api/role-split.integration.ts` chạy `apps/api/src/worker.ts` như một OS process riêng và một web tier không đăng ký executor nào, submission vẫn được chấp nhận và hoàn tất (`latencyMs=3745`, nằm trong bound reconcile 5s). Tuy nhiên đây là bằng chứng của lane Node đã sealed: drill `docker compose --profile split up -d` không còn khả thi vì service `dispatcher` đã gỡ khỏi compose, chưa có bằng chứng rolling upgrade mixed-version, và distributed admission vẫn là global lease lock serialize toàn cụm (xem `docs/audit/queue-reliability-performance.md`). Không scale HTTP tier thành nhiều replica hoặc tách dispatcher/worker cho production cho tới khi các drill đó pass.
 
-## Tách dispatcher khỏi web (profile `split`)
+## Tách dispatcher khỏi web (profile `split`) — đã gỡ
 
-Cùng một image gánh ba role, chọn bằng `CODENAVI_ROLE`: `all` (mặc định, hành vi cũ), `http` (chỉ serving) và `worker` (chỉ judging). Dispatcher không mở port, không đọc `session_key` và không seed catalog; nó chỉ đăng ký executor, heartbeat và claim queue theo route chính xác.
+Mục này từng hướng dẫn topology `split` của lane Node: cùng một image gánh ba role chọn bằng `CODENAVI_ROLE` (`all`, `http`, `worker`); `dispatcher` không mở port, không đọc `session_key`, không seed catalog, chỉ đăng ký executor, heartbeat và claim queue theo route chính xác; healthcheck `dispatcher-health.mjs` đếm heartbeat của chính nó trong `codenavi.executor.capabilities` theo `CODENAVI_INSTANCE_ID` (stale sau 30 s).
 
-```bash
-# bật drilling split trên máy local, không phải production
-CODENAVI_ROLE=http infra/scripts/local/compose.sh --profile split up -d web dispatcher
-infra/scripts/local/compose.sh --profile split ps dispatcher
-```
-
-Healthcheck của dispatcher đếm heartbeat của chính nó trong `codenavi.executor.capabilities` theo `CODENAVI_INSTANCE_ID` (`dispatcher-health.mjs`, stale sau 30s). Đó là lý do instance id mang thêm pid: nếu không, một replica khác có thể "giữ khỏe" cho container đã chết.
-
-Dừng dispatcher thì web vẫn phục vụ catalog, còn submission mới fail-closed `CAPABILITY_UNAVAILABLE` ngay ở admission sau khi lease của tier đã chết hết hạn — queue không im lặng lớn dần. Hành vi này có bằng chứng tự động: `npm run test:split` in `CROSS_PROCESS_FAILCLOSED_PASS` sau khi SIGKILL tiến trình judging. `docs/adr/0009-modular-monolith-service-boundaries.md` (Amendment 2026-12-08) ghi rõ những seam đã phải sửa để nó đúng.
+**Trạng thái 2026-12-30:** compose hiện tại không còn service `web` hay `dispatcher`, và `infra/docker/app/dispatcher-health.mjs` chỉ còn là fixture audit legacy, nên các lệnh `--profile split` cũ không còn chạy được và không phải đường vận hành. Tier chấm bài production là `go-runner` (profile `judge`) cộng SQL worker, gọi qua bridge `/internal/judging/*` của `spring-server`. Bằng chứng fail-closed của lane cũ vẫn giữ giá trị như bản ghi lịch sử: `npm run test:split` in `CROSS_PROCESS_FAILCLOSED_PASS` sau khi SIGKILL tiến trình judging, và `docs/adr/0009-modular-monolith-service-boundaries.md` (Amendment 2026-12-08) ghi rõ những seam đã phải sửa.
 
 ## Backup, drain và restore
 
@@ -106,7 +98,7 @@ infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
 infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
 ```
 
-Backup đóng ingress, drain active/cleanup/pending validation, dừng web, dump Mongo và snapshot file/config/secrets/certificates. Restore chỉ vào project `codenavi-restore-*` mới, kiểm tra checksum/path traversal và so counts trước khi cho traffic. Sau đó chạy `infra/scripts/ops/restore-acceptance.mjs verify ... --execute-smoke` như evidence local hiện tại. Chi tiết và giới hạn ở `docs/backup-restore.md`.
+Đường backup dưới đây là lane Mongo legacy và **không còn chạy được** trên topology hiện tại: `infra/scripts/ops/backup.sh` gọi service `web` và `mongo` đã bị gỡ khỏi `infra/docker/compose.yaml` rồi dump bằng `mongodump`. Đường PostgreSQL 17 của `spring-server` nằm ở [runbooks/pg17-backup-restore.md](runbooks/pg17-backup-restore.md) và chưa có script thay thế tương đương trong `infra/scripts/ops/`. Mô tả cũ giữ nguyên để đối chiếu: backup đóng ingress, drain active/cleanup/pending validation, dừng web, dump Mongo và snapshot file/config/secrets/certificates; restore chỉ vào project `codenavi-restore-*` mới, kiểm tra checksum/path traversal và so counts trước khi cho traffic. Sau đó chạy `infra/scripts/ops/restore-acceptance.mjs verify ... --execute-smoke` như evidence local hiện tại. Chi tiết và giới hạn ở `docs/backup-restore.md`.
 
 Trước đổi release: đóng ingress, drain, backup, pin source/image digest mới, migration/smoke test, rồi mới mở lại. Rollback chỉ về runtime/contract tương thích với snapshot đã ghi; không xóa revision hoặc ép worker cũ chạy trên contract mới.
 

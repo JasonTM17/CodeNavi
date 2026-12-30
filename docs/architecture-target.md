@@ -1,5 +1,10 @@
 # CodeNavi — Target Architecture
 
+> **Status (2026-12-30, ADR 0020):** this page was written as the *target* before the cutover. The
+> `node:http` API tier and the MongoDB system-of-record drawn below describe the sealed Node reference oracle
+> in `apps/api` (read-only, not deployed). Production is now the Spring Boot app in `apps/server` on
+> PostgreSQL 17 — [backend/README.md](backend/README.md), [ADR 0015](adr/0015-spring-pure-postgresql-modular-monolith.md).
+
 Production-grade evolution of the current standalone monorepo. Priority order: production
 foundation → Linux GoJudge certification/performance → SQL live verification/isolation →
 scheduler reliability → curriculum/content expansion.
@@ -95,8 +100,9 @@ That recipe has been rehearsed once, for the hardest context in the table. `apps
 is judging running as its own process against the same MongoDB: it registers the executors,
 heartbeats the shared capability registry and claims by exact route, while an HTTP-only process in the
 same test registers nothing, still admits submissions, and lets the other process finish them. The
-compose `dispatcher` service runs that same entrypoint on the `database`/`control` networks with no
-inbound port and no session key. What an actual extraction still owes — a broker or claim-notify path
+`dispatcher` service that ran this entrypoint on the `database`/`control` networks with no inbound port
+and no session key has since been removed from `infra/docker/compose.yaml`; the production judge tier is
+now `go-runner` plus the Python SQL worker (ADR 0016), reached over Spring's internal judging bridge. What an actual extraction still owes — a broker or claim-notify path
 instead of the 5 s sweep, per-service datastore ownership, mixed-version rolling-upgrade evidence, and
 a live multi-container drill — is listed in the ADR 0009 amendment of 2026-12-08.
 

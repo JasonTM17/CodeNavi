@@ -1,3 +1,4 @@
+<!-- layout: historical - Phase 02 offline security record; service names frozen at authoring date -->
 # Phase 02 · Bảo mật, danh tính và quyền riêng tư — hồ sơ offline
 
 Hồ sơ này gom mô hình đe dọa, kiểm tra S1–S6, diễn tập thu hồi phiên và sổ ngoại lệ

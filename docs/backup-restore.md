@@ -1,5 +1,11 @@
 # Backup và restore
 
+> **Trạng thái (2026-12-30):** tài liệu này mô tả **lane Mongo legacy** (`web` + `mongodump`). Trên topology
+> hiện tại (`spring-server` + PostgreSQL 17) đường này **không còn chạy được**: `infra/scripts/ops/backup.sh`
+> gọi service `web` và `mongo` đã bị gỡ khỏi `infra/docker/compose.yaml`. Đường PostgreSQL 17 ở
+> [runbooks/pg17-backup-restore.md](runbooks/pg17-backup-restore.md). Các mục dưới giữ nguyên như bản ghi
+> drill đã chạy tại `e526f6dd` trên stack cũ.
+
 ## Phạm vi
 
 Backup phải giữ MongoDB (users, domains, problems, immutable revisions, native records/tasks, operations, ACL), filesystem storage, secrets cấu hình và runtime certificates. Chỉ copy đề bài hoặc mongodump riêng lẻ không đủ để khôi phục một release.

@@ -1,3 +1,4 @@
+<!-- layout: historical - Phase 23 (TC-23) MongoDB ownership snapshot; measurements frozen at record date -->
 # Sở hữu dữ liệu, retention và xóa S5 (TC-23)
 
 **Phạm vi.** Phase 23 · TC-23 (`plan.md` mục Phase 23 và S5). Tài liệu này ghi nhận sổ sở hữu dữ liệu trên **MongoDB hiện tại** (24 collection nghiệp vụ trong `DATA_OWNERSHIP` + 1 collection hạ tầng `codenavi.ratelimits`), truy vết bản mã nộp của học viên, đề xuất chính sách retention cho `codenavi.operations`, thiết kế sổ tombstone xóa độc lập và kết quả chứng minh xóa–restore trên MongoDB thật. Phần ánh xạ sang kiến trúc đích **PostgreSQL 17 · 13 schema** (nhóm 19–24, ADR 0015 v2) nằm ở mục cuối để bàn giao cho Phase 09; không trộn lẫn số liệu Mongo hiện tại với DDL PostgreSQL tương lai.

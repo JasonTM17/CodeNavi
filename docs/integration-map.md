@@ -15,6 +15,10 @@ The pinned Hydro baseline is `b615eaaa70fdaadf075d11973d20bc61c0d0e3b4`. This ma
 > default, and two (`main.ts` serving, `worker.ts` judging) when the split profile is exercised — that
 > keeps the native collection *shapes* (`record`, `task`) as a compatibility lineage, not as a runtime
 > dependency.
+>
+> **Cutover note (2026-12-30):** production is the Spring Boot app in `apps/server` on PostgreSQL 17. The
+> `apps/api` tree described below is the **sealed read-only oracle** ([ADR 0020](adr/0020-legacy-api-sealed-reference.md)),
+> so its `CODENAVI_ROLE` split and the `dispatcher` compose service are oracle history, not deployed services.
 
 ## Native submission and CodeNavi adapter
 
