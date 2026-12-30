@@ -231,6 +231,8 @@ export function buildRagInsights({ preview, topology, record, isSurvived, waves,
         const pct = Math.max(0, util * 100);
         const over = util >= 1 || node.overloaded === true;
         const pctText = `${Math.round(pct)}%`;
+        const fill = el('div', { class: `cn-sd-rag-bar-fill${over ? ' over' : pct >= 75 ? ' warn' : ''}` });
+        fill.style.width = `${Math.min(100, pct).toFixed(1)}%`;
         return el('div', { class: 'cn-sd-rag-load-row' }, [
             el('div', { class: 'cn-sd-rag-load-head' }, [
                 el('strong', { text: `${node.nodeId} · ${node.type}` }),
@@ -247,7 +249,7 @@ export function buildRagInsights({ preview, topology, record, isSurvived, waves,
                 'aria-valuemax': String(Math.max(100, Math.round(pct))),
                 'aria-valuenow': String(Math.round(pct)),
                 'aria-valuetext': pctText,
-            }, [el('div', { class: `cn-sd-rag-bar-fill${over ? ' over' : pct >= 75 ? ' warn' : ''}`, style: `width:${Math.min(100, pct).toFixed(1)}%` })]),
+            }, [fill]),
         ]);
     });
     const loadSection = el('div', { class: 'cn-sd-rag-section' }, [
@@ -277,6 +279,8 @@ export function buildRagInsights({ preview, topology, record, isSurvived, waves,
 
     const noCapacity = m.tokenCapacityPerSec <= 0 && m.tokenDemandPerSec > 0;
     const utilPct = noCapacity ? 100 : Math.max(0, m.utilization * 100);
+    const tokenFill = el('div', { class: `cn-sd-rag-bar-fill${utilPct >= 100 ? ' over' : utilPct >= 75 ? ' warn' : ''}` });
+    tokenFill.style.width = `${Math.min(100, utilPct).toFixed(1)}%`;
     const tokenSection = el('div', { class: 'cn-sd-rag-section' }, [
         el('span', { class: 'cn-sd-rag-section-title', text: t('Token: ước tính theo đợt công khai', 'Tokens: public-wave estimate') }),
         el('p', {
@@ -291,7 +295,7 @@ export function buildRagInsights({ preview, topology, record, isSurvived, waves,
             'aria-valuemax': String(Math.max(100, Math.round(utilPct))),
             'aria-valuenow': String(Math.round(utilPct)),
             'aria-valuetext': `${Math.round(utilPct)}%`,
-        }, [el('div', { class: `cn-sd-rag-bar-fill${utilPct >= 100 ? ' over' : utilPct >= 75 ? ' warn' : ''}`, style: `width:${Math.min(100, utilPct).toFixed(1)}%` })]),
+        }, [tokenFill]),
     ]);
 
     const actions = recommendRagActions({ record, preview, topology, waves, allowedComponents, sla, catalog: CATALOG_BY_TYPE });
@@ -353,6 +357,8 @@ export function buildNodeHealthSection({ preview, selectNode, t }) {
         const state = over ? ' over' : pct >= 75 ? ' warn' : '';
         const dropped = Number(node.droppedRpsTotal) || 0;
         const metaText = `${formatInt(peak)} / ${formatInt(cap)} RPS · ${pct}%${dropped > 0 ? ` · ${t('rơi', 'drop')} ${formatInt(dropped)}` : ''}`;
+        const healthFill = el('div', { class: `cn-sd-rag-bar-fill${state}` });
+        healthFill.style.width = `${Math.min(100, pct).toFixed(1)}%`;
         return el('button', {
             type: 'button',
             class: `cn-sd-health-row${over ? ' is-over' : pct >= 75 ? ' is-warn' : ''}`,
@@ -372,7 +378,7 @@ export function buildNodeHealthSection({ preview, selectNode, t }) {
                 'aria-valuemax': String(Math.max(100, pct)),
                 'aria-valuenow': String(pct),
                 'aria-valuetext': `${pct}%`,
-            }, [el('div', { class: `cn-sd-rag-bar-fill${state}`, style: `width:${Math.min(100, pct).toFixed(1)}%` })]),
+            }, [healthFill]),
         ]);
     });
 

@@ -419,7 +419,6 @@ export function buildNodeCard({
 
     const card = el('div', {
         class: `cn-sd-node${isSelected ? ' selected' : ''}${isCrashed ? ' bottleneck' : isBottleneck && activeVerdict === 'AC' ? ' healthy' : ''}${isOrphan ? ' is-orphan' : ''}${loadClass}${wiringFromId === node.id ? ' is-wire-source' : ''}`,
-        style: `left:${(pos.x / CANVAS_W) * 100}%;top:${(pos.y / CANVAS_H) * 100}%;width:${(NODE_W / CANVAS_W) * 100}%;height:${(NODE_H / CANVAS_H) * 100}%`,
         'data-node-id': node.id,
         'data-node-type': node.type,
         'data-node-category': def.category || 'unknown',
@@ -453,6 +452,10 @@ export function buildNodeCard({
         meterBar,
         outPort,
     ].filter(Boolean));
+    card.style.left = `${(pos.x / CANVAS_W) * 100}%`;
+    card.style.top = `${(pos.y / CANVAS_H) * 100}%`;
+    card.style.width = `${(NODE_W / CANVAS_W) * 100}%`;
+    card.style.height = `${(NODE_H / CANVAS_H) * 100}%`;
     applyNodeOverlayPlacement(card, { pos, nodeW: NODE_W, canvasW: CANVAS_W, isCrashed: Boolean(isCrashed), hasIngressHeads: node.type === 'client_ingress' });
 
     card.addEventListener('keydown', (ev) => {
