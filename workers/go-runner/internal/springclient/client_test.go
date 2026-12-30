@@ -578,8 +578,9 @@ func TestWorkerLoopEnforcesSlotCapReportsHeartbeatsHandlesStaleAndDrains(t *test
 	for time.Now().Before(deadline) {
 		fake.mu.Lock()
 		remaining := len(fake.queue)
+		resCount := len(fake.results)
 		fake.mu.Unlock()
-		if remaining == 0 && completed.Load() == 5 {
+		if remaining == 0 && completed.Load() == 5 && resCount == 4 && loop.StaleRejections() == 1 {
 			break
 		}
 		time.Sleep(15 * time.Millisecond)
