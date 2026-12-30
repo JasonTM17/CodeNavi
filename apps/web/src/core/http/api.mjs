@@ -53,12 +53,29 @@ function trimEtagCache() {
     }
 }
 
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'DELETE']);
+
+function readRetryAfter(headers) {
+    const raw = headers?.get?.('retry-after');
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim();
+    return trimmed ? trimmed : undefined;
+}
+
 export function api(path, body, options) {
     return request(path, body, options);
 }
 
-async function request(path, body, { timeoutMs, signal } = {}) {
-    const isGet = body === undefined;
+async function request(path, body, { method, timeoutMs, signal } = {}) {
+    const resolvedMethod =
+        method === undefined ? (body === undefined ? 'GET' : 'POST') : String(method).trim().toUpperCase();
+    if (!ALLOWED_METHODS.has(resolvedMethod)) {
+        throw Object.assign(new Error(`Unsupported HTTP method: ${resolvedMethod}`), {
+            code: 'METHOD_NOT_ALLOWED',
+        });
+    }
+    const isGet = resolvedMethod === 'GET';
+    const hasBody = !isGet && body !== undefined;
     const currentSessionKey = etagSessionKey();
     if (lastEtagSessionKey !== null && lastEtagSessionKey !== currentSessionKey) {
         etagCacheEpoch += 1;
@@ -77,7 +94,7 @@ async function request(path, body, { timeoutMs, signal } = {}) {
     let response;
     try {
         response = await fetch(`${base}/api/v1${path}`, {
-            method: isGet ? 'GET' : 'POST',
+            method: resolvedMethod,
             credentials: 'same-origin',
             redirect: 'error',
             signal: effective,
@@ -88,11 +105,11 @@ async function request(path, body, { timeoutMs, signal } = {}) {
                         ? { 'If-None-Match': cachedEtag.etag }
                         : {}
                     : {
-                          'Content-Type': 'application/json',
                           'X-CodeNavi-CSRF': clientState.session?.csrfToken || '',
+                          ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
                       }),
             },
-            ...(isGet ? {} : { body: stringifyJson(body) }),
+            ...(hasBody ? { body: stringifyJson(body) } : {}),
         });
     } catch (e) {
         if (e?.name === 'TimeoutError') {
@@ -105,18 +122,28 @@ async function request(path, body, { timeoutMs, signal } = {}) {
         etagCache.set(etagKey, cachedEtag);
         return cachedEtag.data;
     }
+    if (response.status === 204) {
+        return null;
+    }
+    const retryAfter = readRetryAfter(response.headers);
     if (!response.headers.get('content-type')?.includes('json')) {
         // S4: only 401/419 mean session trouble; any other non-JSON body (e.g. a
         // 502 HTML error page) maps to a status-based code instead.
         const code =
             response.status === 401 || response.status === 419 ? 'SESSION_REQUIRED' : `HTTP_${response.status}`;
-        throw Object.assign(new Error('Invalid response'), { code });
+        const err = Object.assign(new Error('Invalid response'), { code, status: response.status });
+        if (retryAfter !== undefined) err.retryAfter = retryAfter;
+        throw err;
     }
     const data = await response.json();
     if (!response.ok) {
-        throw Object.assign(new Error('API error'), {
+        const err = Object.assign(new Error('API error'), {
             code: data?.error?.code || `HTTP_${response.status}`,
+            status: response.status,
+            body: data,
         });
+        if (retryAfter !== undefined) err.retryAfter = retryAfter;
+        throw err;
     }
     if (isGet && response.status === 200 && etagCacheEpoch === startEpoch) {
         const etag = response.headers.get('etag');
@@ -133,7 +160,7 @@ export async function freshSession(main) {
     if (clientState.sessionInvalid) {
         throw Object.assign(new Error('Account changed'), { code: 'SESSION_CHANGED' });
     }
-    const fresh = await api('/session');
+    const fresh = await api('/auth/session');
     if (!sameSession(clientState.session, fresh)) {
         invalidateSession(fresh);
         clearEtagCache();
@@ -158,14 +185,14 @@ export async function freshSession(main) {
  * D6: freshSession + api + sessionInvalid guard, with one retry on CSRF after
  * refreshing the session token. Later phases adopt this at their call sites.
  */
-export async function guardedApi(main, path, body) {
+export async function guardedApi(main, path, body, options) {
     await freshSession(main);
     try {
-        return await api(path, body);
+        return await api(path, body, options);
     } catch (e) {
         if ((e?.code === 'CSRF' || e?.code === 'CSRF_INVALID') && !clientState.sessionInvalid) {
             await freshSession(main);
-            return api(path, body);
+            return api(path, body, options);
         }
         throw e;
     }

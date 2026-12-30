@@ -354,7 +354,10 @@ async function renderCurrentRoute(options = {}) {
     syncAccount();
     notice('');
     setActiveNav(null);
-    main.removeAttribute('aria-busy');
+    // Clear the outgoing view's DOM immediately on in-app route swaps so stale
+    // headings never survive across async lazy-import/fetch windows (BUG-07).
+    if (booted) main.replaceChildren();
+    main.setAttribute('aria-busy', 'true');
     setRouteBusy(true);
     try {
         if (!route) {
@@ -398,6 +401,7 @@ async function renderCurrentRoute(options = {}) {
         }
     } finally {
         if (isCurrent()) {
+            main.removeAttribute('aria-busy');
             setRouteBusy(false);
             if (routeScroll) {
                 applyRouteScroll(routeScroll.key, routeScroll.y);

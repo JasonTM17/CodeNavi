@@ -32,6 +32,39 @@ function postAuthPath() {
     return internal ? next : '/history';
 }
 
+const OIDC_KEY_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+function safeOidcStartUrl(raw, basePath) {
+    if (typeof raw !== 'string') return null;
+    const value = raw.trim();
+    if (!value || !value.startsWith(`${basePath}/`) || value.startsWith('//')) return null;
+    if (/[\\\r\n\0]/.test(value) || value.includes('..')) return null;
+    return value;
+}
+
+/**
+ * Filter OIDC discovery payloads so the UI never synthesizes dead /oidc/<key>/start
+ * links when discovery is empty, unconfigured, or omits an explicit enabled startUrl.
+ */
+export function resolveOidcProviders(data, basePath = base) {
+    const raw = Array.isArray(data?.providers) ? data.providers : [];
+    const out = [];
+    for (const provider of raw) {
+        if (!provider || typeof provider !== 'object') continue;
+        if (provider.enabled !== true) continue;
+        const key = typeof provider.key === 'string' ? provider.key.trim() : '';
+        if (!OIDC_KEY_PATTERN.test(key)) continue;
+        const startUrl = safeOidcStartUrl(provider.startUrl, basePath);
+        if (!startUrl) continue;
+        const displayName =
+            typeof provider.displayName === 'string' && provider.displayName.trim()
+                ? provider.displayName.trim()
+                : key;
+        out.push({ key, displayName, startUrl });
+    }
+    return out;
+}
+
 function reauthenticationPath() {
     const next = postAuthPath();
     return `${base}/account${next === '/history' ? '' : `?next=${encodeURIComponent(next)}`}`;
@@ -228,7 +261,7 @@ export function renderAuthView(main) {
             );
         }
         renderForm();
-        const oidcSection = el('div', { class: 'cn-oidc-providers' });
+        const oidcSection = el('div', { class: 'cn-oidc-providers', hidden: true });
         card.replaceChildren(
             cardHeader(
                 t('Chào mừng trở lại', 'Welcome back'),
@@ -244,16 +277,24 @@ export function renderAuthView(main) {
         const controller = new AbortController();
         oidcController = controller;
         fetch(`${base}/api/v1/auth/oidc/providers`, { signal: controller.signal })
-            .then((response) => (response.ok ? response.json() : { providers: [] }))
+            .then((response) => {
+                const isJson = response.headers?.get?.('content-type')?.includes('json');
+                return response.ok && isJson ? response.json() : { providers: [] };
+            })
             .then((data) => {
                 if (disposed.value || controller.signal.aborted) return;
-                const providers = Array.isArray(data.providers) ? data.providers : [];
-                if (!providers.length) return;
+                const providers = resolveOidcProviders(data, base);
+                if (!providers.length) {
+                    oidcSection.hidden = true;
+                    oidcSection.replaceChildren();
+                    return;
+                }
+                oidcSection.hidden = false;
                 oidcSection.replaceChildren(
                     el('p', { class: 'cn-muted', text: t('Hoặc đăng nhập qua:', 'Or sign in with:') }),
                     ...providers.map((provider) => el('a', {
                         class: 'cn-button cn-oidc-link',
-                        href: `${base}/api/v1/auth/oidc/${encodeURIComponent(provider.key)}/start`,
+                        href: provider.startUrl,
                         text: provider.displayName,
                     })),
                 );
