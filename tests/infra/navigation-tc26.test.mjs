@@ -28,6 +28,24 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const WEB = join(ROOT, 'apps/web');
+
+// Authoritative retired-alias list for the LIVE client contract is the Spring
+// sunset oracle. The compat route-snapshot describes the sealed `apps/api`
+// reference and inverts the leaderboard pair (`/leaderboard` vs
+// `/leaderboard/practice`), so it must never be used as the runtime contract.
+function readSpringRetiredAliases() {
+    const source = readFileSync(join(ROOT, 'apps/server/app/src/integrationTest/kotlin/vn/codenavi/integration/LegacyAliasSunsetIntegrationTest.kt'), 'utf8');
+    const blocks = source.split('RetiredAlias(').slice(1)
+        .map((part) => part.split(')')[0])
+        .map((block) => [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]))
+        .filter((strings) => strings.length >= 5);
+    assert.equal(blocks.length, 10, `LegacyAliasSunsetIntegrationTest must declare exactly 10 retired aliases, saw ${blocks.length}`);
+    return blocks.map((strings) => {
+        const strip = (p) => p.replace(/^\/codenavi\/api\/v1/, '');
+        return { method: strings[0], legacy: strip(strings[1]), canonical: strip(strings[3]) };
+    });
+}
+
 const EVIDENCE_PATH = join(ROOT, 'infra/release/navigation-route-audit-v1.json');
 const require = createRequire(import.meta.url);
 
@@ -551,6 +569,7 @@ async function waitNoCrashAndCleanErrors(app, label) {
 
 test('route map parse từ main.mjs và hợp đồng server static khớp nhau', () => {
     const mainSource = readFileSync(join(WEB, 'src/main.mjs'), 'utf8');
+    const scrollSource = readFileSync(join(WEB, 'src/core/router/scroll-restoration.mjs'), 'utf8');
     const parsed = parseMainRoutes(mainSource);
     assert.equal(parsed.length, 10, 'main.mjs routes table has 10 route entries');
     assert.ok(parsed.every((r) => r.hasRedirectField === false), 'HEAD routes have no redirect/alias field');
@@ -558,7 +577,7 @@ test('route map parse từ main.mjs và hợp đồng server static khớp nhau'
     assert.match(mainSource, /window\.addEventListener\('popstate'/, 'router listens to popstate');
     assert.match(mainSource, /main\.focus\(\{ preventScroll: true \}\)/, 'router focuses #cn-main after in-place render');
     assert.match(mainSource, /history\.scrollRestoration\s*=\s*'manual'/, 'router opts into manual history scroll restoration');
-    assert.match(mainSource, /window\.scrollTo\(/, 'router manages per-route scroll positions explicitly');
+    assert.match(scrollSource, /window\.scrollTo\(/, 'router scroll module manages per-route scroll positions explicitly');
     assert.ok(existsSync(join(ROOT, 'packages/contracts/fixtures/compat/route-snapshot.json')), 'route-snapshot fixture exists');
 });
 
@@ -806,7 +825,7 @@ test('link bị thu hồi: mở lạnh không lộ tên riêng và Back trong TT
             await app.page.waitForSelector('.cn-game-world', { timeout: 15000 });
             app.state.revoked.add(cachedId);
             app.state.revokeStatusById[cachedId] = 404;
-            const detailCallsBefore = app.apiLog.filter((r) => r.path === `/problems/${cachedId}`).length;
+            const detailCallsBefore = app.apiLog.filter((r) => r.path === `/catalog/problems/${cachedId}`).length;
             await app.page.goBack();
             await app.page.waitForFunction(() => location.pathname.endsWith('/problems/7'), { timeout: 15000 });
             await app.page.waitForFunction(
@@ -822,7 +841,7 @@ test('link bị thu hồi: mở lạnh không lộ tên riêng và Back trong TT
                 h2: document.querySelector('#cn-main .cn-empty h2')?.textContent,
                 buttons: [...document.querySelectorAll('#cn-main button')].map((b) => b.textContent),
             }));
-            const detailCallsAfter = app.apiLog.filter((r) => r.path === `/problems/${cachedId}`).length;
+            const detailCallsAfter = app.apiLog.filter((r) => r.path === `/catalog/problems/${cachedId}`).length;
             const networkRechecks = detailCallsAfter - detailCallsBefore;
             const canaryInBody = cachedProbe.body.includes(`${CANARY_TITLE}_${cachedId}`);
             const canaryInTitle = cachedProbe.title.includes(`${CANARY_TITLE}_${cachedId}`);
@@ -1297,10 +1316,11 @@ test('URL trực tiếp, refresh, alias/liên kết cũ, trailing slash, trang d
             assert.equal(ds.h1, 'Bộ thành phần Design System 2.0');
         }
 
-        // API legacy alias audit: đọc route-snapshot.json (bản tracked trong cây) + thống kê web client thực sự gọi alias cũ nào.
-        const snapshot = JSON.parse(readFileSync(join(ROOT, 'packages/contracts/fixtures/compat/route-snapshot.json'), 'utf8'));
-        const apiLegacy = (snapshot.operations || []).filter((o) => o.routeRole === 'legacy-alias').map((o) => ({ method: o.method, legacyPath: o.path, canonicalPath: o.canonicalPath }));
-        assert.equal(apiLegacy.length, 12);
+        // API legacy alias audit: the retired set comes from the Spring sunset
+        // oracle; the compat snapshot is the sealed apps/api reference, not the
+        // contract the Spring runtime serves.
+        const apiLegacy = readSpringRetiredAliases();
+        assert.ok(existsSync(join(ROOT, 'packages/contracts/fixtures/compat/route-snapshot.json')), 'route-snapshot fixture exists');
 
         observed.aliases = {
             rootRedirect: { status: 302, location: '/codenavi' },
@@ -1667,7 +1687,7 @@ test('trạng thái rỗng và đích quay về trên các màn (catalog, game, 
     observed.emptyStates = results;
 });
 
-test('kiểm lại quyền các API legacy alias mà web client đang dùng trực tiếp trả 200', async () => {
+test('web client chỉ gọi API canonical; alias đã nghỉ hưu không còn được gọi (0 call)', async () => {
     const h = await getHarness();
     const app = await h.openApp();
     try {
@@ -1677,11 +1697,23 @@ test('kiểm lại quyền các API legacy alias mà web client đang dùng tr�
         await waitCatalogReady(app.page);
         await app.page.goto(`${h.origin}/codenavi/problems/1`);
         await app.page.waitForSelector('button[data-action="run"]', { timeout: 15000 });
-        const legacyCalled = ['/session', '/capab' + 'ilities', '/prob' + 'lems', '/prob' + 'lems/1', '/leaderboard'];
-        for (const p of legacyCalled) {
-            assert.ok(app.apiLog.some((r) => r.path === p), `web app called legacy API alias ${p} and rendered successfully`);
+
+        // Every alias the Spring runtime retired must be absent from the client's traffic.
+        const retired = readSpringRetiredAliases();
+        const templatePattern = (template) =>
+            new RegExp(`^${template.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '[^/]+')}$`);
+        for (const entry of retired) {
+            const seen = app.apiLog.filter((r) => templatePattern(entry.legacy).test(r.path));
+            assert.equal(seen.length, 0, `web client must not call retired API alias ${entry.legacy}, saw ${JSON.stringify(seen.slice(0, 3))}`);
         }
-        observed.aliases.apiLegacyPathsExercisedByBrowser = legacyCalled;
+
+        const canonicalCalled = ['/auth/session', '/judging/capabilities', '/catalog/problems', '/catalog/problems/1', '/leaderboard'];
+        for (const p of canonicalCalled) {
+            assert.ok(app.apiLog.some((r) => r.path === p), `web client must call canonical API path ${p}`);
+        }
+        observed.aliases.apiLegacyAliasesCount = retired.length;
+        observed.aliases.apiLegacyPathsExercisedByBrowser = [];
+        observed.aliases.apiCanonicalPathsExercisedByBrowser = canonicalCalled;
         await waitNoCrashAndCleanErrors(app, 'legacy-api-alias');
     } finally {
         await app.context.close();

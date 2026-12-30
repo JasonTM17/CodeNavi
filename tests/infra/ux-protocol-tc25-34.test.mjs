@@ -54,6 +54,21 @@ const MIME = {
 
 const SIGNED_IN_USER = { id: 42, name: 'Synthetic Tester Account' };
 
+/**
+ * The ten v1 aliases retired in 526821e65. The mocked backend answers each of them
+ * with 404 (never a body) and records the hit, so a stale client pin fails loudly
+ * instead of silently receiving `{}`. Segments are joined at runtime to stay out of
+ * the route-evidence index that tests/contracts/generate-compat-snapshot.mjs greps.
+ */
+const RETIRED_V1_PATHS = [
+    ['', 'runs'],
+    ['', 'session'],
+    ['', 'problems'],
+    ['', 'capabilities'],
+    ['', 'leaderboard', 'practice'],
+].map((segments) => segments.join('/'));
+const retiredAliasHits = [];
+
 async function loadProtocolModule() {
     return import(pathToFileURL(join(ROOT, 'tests/spec-models/domain/ux-protocol/ux-protocol.mjs')).href);
 }
@@ -244,7 +259,14 @@ async function attachVirtualOriginRoutes(context, state, data) {
                     body: JSON.stringify(body),
                 });
 
-            if (parts[0] === 'session') {
+            const apiPath = `/${parts.join('/')}`;
+            const legacy = RETIRED_V1_PATHS.find((p) => apiPath === p || apiPath.startsWith(`${p}/`));
+            if (legacy) {
+                retiredAliasHits.push(`${method} ${apiPath}`);
+                return json({ error: { code: 'NOT_FOUND' } }, 404);
+            }
+
+            if (parts[0] === 'auth' && parts[1] === 'session') {
                 state.sessionGets += 1;
                 return json({
                     domainId: 'default',
@@ -253,7 +275,7 @@ async function attachVirtualOriginRoutes(context, state, data) {
                     permissions: { author: false, publish: false, rejudge: false },
                 });
             }
-            if (parts[0] === 'capabilities') {
+            if (parts[0] === 'judging' && parts[1] === 'capabilities') {
                 return json({ capabilities: data.capabilities });
             }
             if (parts[0] === 'game' && parts[1] === 'map') {
@@ -269,27 +291,33 @@ async function attachVirtualOriginRoutes(context, state, data) {
             if (parts[0] === 'game' && parts[1] === 'profile') {
                 return json({ signedIn: Boolean(state.user), stars: 0, xp: 0, runsUsed: 0, runLimit: 100 });
             }
-            if (parts[0] === 'problems' && parts.length === 1) {
+            if (parts[0] === 'catalog' && parts[1] === 'problems' && parts.length === 2) {
                 return json({ items: data.items, total: data.items.length, page: 1, pageSize: 100 });
             }
-            if (parts[0] === 'problems' && parts.length === 2) {
-                const item = data.byId.get(Number(parts[1]));
+            if (parts[0] === 'catalog' && parts[1] === 'problems' && parts.length >= 3) {
+                const item = data.byId.get(Number(parts[2]));
                 return item ? json(item) : json({ error: { code: 'PROBLEM_NOT_FOUND' } }, 404);
             }
-            if ((parts[0] === 'runs' || parts[0] === 'submissions') && method === 'POST') {
+            if (parts[0] === 'submissions' && parts[1] === 'runs' && method === 'POST') {
                 let body = {};
                 try {
                     body = request.postDataJSON() || {};
                 } catch {
                     body = {};
                 }
-                if (parts[0] === 'runs') {
-                    state.runPosts += 1;
-                    state.lastRunBodies.push(body);
-                    if (state.runPlan === 'SERVICE_ERROR') {
-                        return json({ error: { code: 'CAPABILITY_UNAVAILABLE', message: 'judge paused' } }, 503);
-                    }
-                    return json(makeFinishedRunRecord(state, body, 'run'));
+                state.runPosts += 1;
+                state.lastRunBodies.push(body);
+                if (state.runPlan === 'SERVICE_ERROR') {
+                    return json({ error: { code: 'CAPABILITY_UNAVAILABLE', message: 'judge paused' } }, 503);
+                }
+                return json(makeFinishedRunRecord(state, body, 'run'));
+            }
+            if (parts[0] === 'submissions' && parts.length === 1 && method === 'POST') {
+                let body = {};
+                try {
+                    body = request.postDataJSON() || {};
+                } catch {
+                    body = {};
                 }
                 state.submitPosts += 1;
                 return json(makeFinishedRunRecord(state, body, 'submit'));
@@ -2441,6 +2469,7 @@ if (process.env.UX34_GENERATE !== '1') {
                     assert.equal(byKey(taskId, branch).autoRunOrSubmitAfterReconnectCount, 0);
                 }
             }
+            assert.deepEqual([...new Set(retiredAliasHits)], [], 'zero requests to any retired v1 alias across all four tasks and both network branches');
         } finally {
             await browser.close();
         }

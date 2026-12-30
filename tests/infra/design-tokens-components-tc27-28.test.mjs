@@ -1284,7 +1284,7 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
             btn?.click();
         });
         await levelPage.evaluate(() => new Promise((r) => setTimeout(r, 30)));
-        assert.equal(session.runControl.runPostCount - postsBefore, 1, `${outcome}: double activation sends exactly one POST /runs`);
+        assert.equal(session.runControl.runPostCount - postsBefore, 1, `${outcome}: double activation sends exactly one POST /api/v1/submissions/runs`);
 
         if (outcome === 'error') {
             session.runControl.respondToNextRun({ status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE' } } });
@@ -1423,5 +1423,6 @@ test('Chromium P28: production error/retry focus recovery and MutationObserver f
 
     await levelPage.evaluate(() => window.__levelHandle?.dispose?.());
     await levelPage.close();
+    assert.deepEqual(session.runControl.retiredAliasRequests, [], 'zero requests to any retired v1 alias: Run used the canonical submissions run path');
     assert.deepEqual(pageErrors, [], 'zero uncaught page errors across Chromium checks');
 });

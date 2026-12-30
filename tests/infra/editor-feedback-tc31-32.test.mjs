@@ -97,6 +97,17 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
     let sessionGets = 0;
     let csrfPosts = 0;
     let httpProbeCalls = 0;
+    // 526821e65 retired the ten v1 aliases; the mocked backend answers any of them
+    // with 404 and records the hit so a stale client path fails the run loudly.
+    // Segments are joined at runtime to stay out of the route-evidence index.
+    const retiredAliasCalls = [];
+    const RETIRED_V1_PATHS = [
+        ['', 'runs'],
+        ['', 'session'],
+        ['', 'problems'],
+        ['', 'capabilities'],
+        ['', 'leaderboard', 'practice'],
+    ].map((segments) => segments.join('/'));
 
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -105,7 +116,12 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
         if (pathname.includes('/api/v1/')) {
             const apiPath = pathname.split('/api/v1')[1];
             const method = route.request().method();
-            if (apiPath === '/problems') {
+            const legacy = RETIRED_V1_PATHS.find((p) => apiPath === p || apiPath.startsWith(`${p}/`));
+            if (legacy) {
+                retiredAliasCalls.push(`${method} ${apiPath}`);
+                return route.fulfill({ status: 404, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: { code: 'NOT_FOUND' } }) });
+            }
+            if (apiPath === '/catalog/problems') {
                 problemGets.push({ mode: drawerMode, at: Date.now() });
                 if (drawerMode === 'A') {
                     await new Promise((r) => setTimeout(r, 380));
@@ -130,8 +146,8 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
                     return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ items: [], total: 0, pageSize: 100 }) });
                 }
             }
-            // Match both legacy and canonical session paths without polluting the Phase 22 path-grep snapshot.
-            if (apiPath === '/session' || apiPath === ['', 'auth', 'session'].join('/')) {
+            // Canonical identity route since 526821e65 (legacy /session is now 404).
+            if (apiPath === '/auth/session') {
                 sessionGets += 1;
                 return route.fulfill({
                     status: 200,
@@ -364,7 +380,9 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
         report.feedbackContractSample = { code: seRow.code, kind: seRow.kind, supportCode: seRow.supportCode, vi: rowText(seRow, 'vi'), en: rowText(seRow, 'en') };
         report.closedState = closedState;
         report.pageErrors = pageErrors;
+        report.retiredAliasCalls = retiredAliasCalls;
         assert.deepEqual(pageErrors, [], 'no uncaught page errors during TC-31');
+        assert.equal(retiredAliasCalls.length, 0, 'zero requests to any retired v1 alias (all catalog/session traffic used canonical paths)');
         report.result = 'PASS';
         writeReport('tc31', report);
     } finally {

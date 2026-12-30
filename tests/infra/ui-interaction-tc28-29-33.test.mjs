@@ -174,10 +174,41 @@ const SYS_RUN_RECORD = {
     },
 };
 
+/**
+ * The ten v1 aliases retired in 526821e65, as `[retired segments, canonical segments]`.
+ * Segments are joined at runtime so this test file stays out of the route-evidence
+ * index that tests/contracts/generate-compat-snapshot.mjs greps over test files.
+ * The mocked backend answers a retired path with 404 exactly like the real server,
+ * so a client that reverts to one fails loud instead of receiving a silent `{}`.
+ */
+const RETIRED_V1_ALIASES = [
+    [['', 'runs'], ['', 'submissions', 'runs']],
+    [['', 'session'], ['', 'auth', 'session']],
+    [['', 'problems'], ['', 'catalog', 'problems']],
+    [['', 'capabilities'], ['', 'judging', 'capabilities']],
+    [['', 'leaderboard', 'practice'], ['', 'leaderboard']],
+].map(([legacy, canonical]) => [legacy.join('/'), canonical.join('/')]);
+
+const RETIRED_V1_PATHS = RETIRED_V1_ALIASES.map(([legacy]) => legacy);
+
+function retiredPathOf(apiPath) {
+    const hit = RETIRED_V1_PATHS.find((legacy) => apiPath === legacy || apiPath.startsWith(`${legacy}/`));
+    return hit || null;
+}
+
 function attachSysDesignApi(route, url, apiPath, state) {
     const method = route.request().method();
-    if (apiPath.startsWith('/problems/') && method === 'GET') {
-        const id = Number(apiPath.split('/')[2]) || 9101;
+    const legacy = retiredPathOf(apiPath);
+    if (legacy) {
+        state.legacyRequests = [...(state.legacyRequests || []), `${method} ${apiPath}`];
+        return route.fulfill({
+            status: 404,
+            contentType: 'application/json; charset=utf-8',
+            body: JSON.stringify({ error: 'not_found', path: apiPath }),
+        });
+    }
+    if (apiPath.startsWith('/catalog/problems/') && method === 'GET') {
+        const id = Number(apiPath.split('/')[3]) || 9101;
         return route.fulfill({
             status: 200,
             contentType: 'application/json; charset=utf-8',
@@ -191,7 +222,7 @@ function attachSysDesignApi(route, url, apiPath, state) {
     if (apiPath === '/game/profile') {
         return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(SYS_PROFILE) });
     }
-    if (apiPath === '/runs' && method === 'POST') {
+    if (apiPath === '/submissions/runs' && method === 'POST') {
         state.runPosts = (state.runPosts || 0) + 1;
         return (async () => {
             await new Promise((r) => setTimeout(r, state.runDelayMs ?? 300));
@@ -211,14 +242,23 @@ function attachSysDesignApi(route, url, apiPath, state) {
 function instrumentLifecycle() {
     window.__fetchLog = [];
     window.__runCalls = 0;
+    // The alias retired in 526821e65 must stay at 0; only the canonical Run
+    // creation path counts as a Run action (step 4bb2f1f2f).
+    window.__legacyRunCalls = 0;
+    const canonicalRunPath = ['', 'api', 'v1', 'submissions', 'runs'].join('/');
+    const legacyRunPath = ['', 'api', 'v1', 'runs'].join('/');
     const nativeFetch = window.fetch;
     window.fetch = function (...args) {
         const raw = args[0];
         const url = String(raw && typeof raw === 'object' && 'url' in raw ? raw.url : raw);
         const method = String(args[1]?.method || raw?.method || 'GET').toUpperCase();
         window.__fetchLog.push({ method, url });
-        if (method === 'POST' && new URL(url, location.href).pathname.endsWith('/api/v1/runs')) {
+        const pathname = new URL(url, location.href).pathname;
+        if (method === 'POST' && pathname.endsWith(canonicalRunPath)) {
             window.__runCalls += 1;
+        }
+        if (method === 'POST' && pathname.endsWith(legacyRunPath)) {
+            window.__legacyRunCalls += 1;
         }
         return nativeFetch.apply(this, args);
     };
@@ -301,6 +341,7 @@ function instrumentLifecycle() {
             disconnectedByType: { ...disconnectedByType },
             fetchCalls: window.__fetchLog.length,
             runCalls: window.__runCalls,
+            legacyRunCalls: window.__legacyRunCalls,
         };
         for (const [target, byType] of registry) {
             for (const [type, byListener] of byType) {
@@ -346,21 +387,28 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
     try {
         report.browser = `Chromium ${browser.version()}`;
 
-        // Part A: real Game Level Run button (`level-view.mjs`) with a slow POST /runs.
+        // Part A: real Game Level Run button (`level-view.mjs`) with a slow POST /submissions/runs.
         const runPage = await context.newPage();
         const pageErrors = [];
         runPage.on('pageerror', (err) => pageErrors.push(err.message));
         await runPage.goto(`${ORIGIN}/tc28-harness.html`, { waitUntil: 'networkidle' });
         await runPage.evaluate(async () => {
             window.__runCalls = 0;
+            window.__legacyRunCalls = 0;
             window.__firstRunStart = null;
+            const canonicalRunPath = ['', 'api', 'v1', 'submissions', 'runs'].join('/');
+            const legacyRunPath = ['', 'api', 'v1', 'runs'].join('/');
             const origFetch = window.fetch;
             window.fetch = function (...args) {
                 const u = String(args[0]?.url || args[0]);
                 const m = String(args[1]?.method || args[0]?.method || 'GET').toUpperCase();
-                if (m === 'POST' && new URL(u, location.href).pathname.endsWith('/api/v1/runs')) {
+                const pathname = new URL(u, location.href).pathname;
+                if (m === 'POST' && pathname.endsWith(canonicalRunPath)) {
                     window.__runCalls += 1;
                     if (window.__firstRunStart === null) window.__firstRunStart = performance.now();
+                }
+                if (m === 'POST' && pathname.endsWith(legacyRunPath)) {
+                    window.__legacyRunCalls += 1;
                 }
                 return origFetch.apply(this, args);
             };
@@ -390,6 +438,7 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
             return {
                 elapsedMsSinceFirstRunFetch: performance.now() - (window.__firstRunStart ?? performance.now()),
                 runCalls: window.__runCalls,
+                legacyRunCalls: window.__legacyRunCalls,
                 disabledBeforeProgrammaticClick: disabledBeforeClick,
                 disabledAfterProgrammaticClick: Boolean(btn?.disabled),
                 ariaBusyDuringPending: btn?.getAttribute('aria-busy') || null,
@@ -402,6 +451,7 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
             const visual = document.querySelector('#main .cn-game-status');
             return {
                 runCalls: window.__runCalls,
+                legacyRunCalls: window.__legacyRunCalls,
                 disabled: btn?.disabled,
                 activeIsRun: document.activeElement === btn && document.activeElement?.getAttribute('data-action') === 'game-run',
                 focusReturnedToRun: document.activeElement === btn,
@@ -416,16 +466,20 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
             midAfterSecondEnter: midSecond,
             afterCompletion: finalRun,
             networkRunPostCount: state.runPosts,
-            protectionMechanism: 'setControlsDisabled(true) in level-view.mjs sets native `disabled` on runButton before awaiting api(\'/runs\') (plus idempotencyKey reuse in operationKey and submit() in-flight guard); native button activation is suppressed while disabled, aria-busy is exposed, and finally re-enables controls and restores focus to the Run trigger if focus dropped to body.',
+            retiredAliasRequests: state.legacyRequests || [],
+            protectionMechanism: 'setControlsDisabled(true) in level-view.mjs sets native `disabled` on runButton before awaiting api(\'/submissions/runs\') (plus idempotencyKey reuse in operationKey and submit() in-flight guard); native button activation is suppressed while disabled, aria-busy is exposed, and finally re-enables controls and restores focus to the Run trigger if focus dropped to body.',
         };
 
         assert.equal(midSecond.runCalls, 1, 'window.__runCalls === 1 right after double Enter while submitting');
+        assert.equal(midSecond.legacyRunCalls, 0, 'retired Run alias issued 0 requests during double Enter (canonical Run creation path only)');
         assert.equal(midSecond.disabledBeforeProgrammaticClick, true, 'Run button is natively disabled inside the slow request window');
         assert.ok(midSecond.elapsedMsSinceFirstRunFetch < 600, `mid-flight snapshot taken inside 650ms window (elapsed ${midSecond.elapsedMsSinceFirstRunFetch.toFixed(1)}ms)`);
         assert.equal(midSecond.disabledAfterProgrammaticClick, true, 'programmatic click on disabled Run button cannot start another Run');
         assert.equal(midSecond.ariaBusyDuringPending, 'true', 'Run exposes aria-busy while pending');
         assert.equal(finalRun.runCalls, 1, 'window.__runCalls === 1 after Run completes');
-        assert.equal(state.runPosts, 1, 'server received exactly one POST /api/v1/runs');
+        assert.equal(finalRun.legacyRunCalls, 0, 'retired Run alias never observed in window.fetch');
+        assert.equal(state.runPosts, 1, 'server received exactly one POST /api/v1/submissions/runs');
+        assert.equal(state.legacyRequests?.length ?? 0, 0, 'backend received 0 requests to any retired v1 alias');
         assert.equal(finalRun.disabled, false, 'Run button re-enabled after completion');
         assert.equal(finalRun.ariaBusyAfter, null, 'aria-busy cleared after completion');
         assert.equal(finalRun.focusReturnedToRun, true, 'focus restored to Run after completion');
@@ -508,10 +562,16 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
 test('Phase 28 supplemental: component catalog, 12 states, 6 mouse/keyboard/touch samples and non-applicable states', { timeout: 60000 }, async () => {
     const { chromium } = await resolvePlaywright();
     let catalogPage1Calls = 0;
+    const retiredPaths = [];
     const { browser, context } = await setupContext(chromium, {
         hasTouch: true,
         apiHandler: (route, url, apiPath) => {
-            if (apiPath === '/problems' || apiPath.startsWith('/problems')) {
+            const legacy = retiredPathOf(apiPath);
+            if (legacy) {
+                retiredPaths.push(`${route.request().method()} ${apiPath}`);
+                return route.fulfill({ status: 404, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: 'not_found' }) });
+            }
+            if (apiPath === '/catalog/problems' || apiPath.startsWith('/catalog/problems')) {
                 catalogPage1Calls += 1;
                 return route.fulfill({
                     status: 200,
@@ -704,9 +764,11 @@ test('Phase 28 supplemental: component catalog, 12 states, 6 mouse/keyboard/touc
             nonApplicableStates,
             labelLength,
             catalogPage1Calls,
+            retiredAliasRequests: retiredPaths,
             tooltipNote: catalog.tooltipNote,
             result: 'PASS',
         });
+        assert.equal(retiredPaths.length, 0, 'gallery never requests any retired v1 alias');
     } finally {
         await browser.close();
     }
@@ -1003,7 +1065,10 @@ test('TC-33: enter/leave screen 10 times, observers/listeners return to baseline
         }
         await runBtn.focus();
         const beforeRunMeasure = await page.evaluate(() => window.__measureLifecycle());
-        const runFetchesBefore = await page.evaluate(() => window.__fetchLog.filter((f) => f.method === 'POST' && new URL(f.url, location.href).pathname.endsWith('/api/v1/runs')).length);
+        const runFetchesBefore = await page.evaluate(() => {
+            const canonicalRunPath = ['', 'api', 'v1', 'submissions', 'runs'].join('/');
+            return window.__fetchLog.filter((f) => f.method === 'POST' && new URL(f.url, location.href).pathname.endsWith(canonicalRunPath)).length;
+        });
         await page.keyboard.press('Enter');
         for (let i = 0; i < 200; i++) {
             const done = await page.evaluate(() => document.querySelector('#main [data-action="game-run"]')?.disabled === false);
@@ -1012,8 +1077,15 @@ test('TC-33: enter/leave screen 10 times, observers/listeners return to baseline
         }
         await new Promise((r) => setTimeout(r, 120)); // let microtasks/RO callbacks settle without any active Playwright poller
         const afterRunMeasure = await page.evaluate(() => window.__measureLifecycle());
-        const runFetches = await page.evaluate(() => window.__fetchLog.filter((f) => f.method === 'POST' && new URL(f.url, location.href).pathname.endsWith('/api/v1/runs')));
+        const runFetches = await page.evaluate(() => {
+            const canonicalRunPath = ['', 'api', 'v1', 'submissions', 'runs'].join('/');
+            return window.__fetchLog.filter((f) => f.method === 'POST' && new URL(f.url, location.href).pathname.endsWith(canonicalRunPath));
+        });
         const runFetchDelta = runFetches.length - runFetchesBefore;
+        const legacyRunFetches = await page.evaluate(() => {
+            const legacyRunPath = ['', 'api', 'v1', 'runs'].join('/');
+            return window.__fetchLog.filter((f) => f.method === 'POST' && new URL(f.url, location.href).pathname.endsWith(legacyRunPath)).length;
+        });
 
         await page.evaluate(async () => {
             window.__lastHandle.dispose();
@@ -1037,8 +1109,10 @@ test('TC-33: enter/leave screen 10 times, observers/listeners return to baseline
         assert.equal(delta.liveObservers, 0, 'live observers after 10th dispose equal baseline');
         assert.equal(delta.connectedElementListeners, 0, 'connected element listeners after 10th dispose equal baseline');
         assert.equal(runRequestsDelta, 1, 'pressing Run once after 10 enter/leave cycles triggers exactly 1 Run action');
-        assert.equal(runFetchDelta, 1, 'window.fetch issued exactly 1 POST /runs for the single Run press');
-        assert.equal(runNetworkPostsDelta, 1, 'exactly 1 POST /api/v1/runs reached mocked backend for the single Run press');
+        assert.equal(runFetchDelta, 1, 'window.fetch issued exactly 1 POST /api/v1/submissions/runs for the single Run press');
+        assert.equal(runNetworkPostsDelta, 1, 'exactly 1 POST /api/v1/submissions/runs reached mocked backend for the single Run press');
+        assert.equal(legacyRunFetches, 0, 'retired Run alias issued 0 requests for the single Run press');
+        assert.equal(apiState.legacyRequests?.length ?? 0, 0, 'backend received 0 requests to any retired v1 alias across 11 mounts and one Run');
         assert.equal(afterFinalDispose.liveObservers, afterCycle1.liveObservers, 'observers return to baseline even after running and disposing again');
         assert.equal(afterFinalDispose.windowListeners, afterCycle1.windowListeners, 'window listeners stay at baseline after final dispose');
         assert.deepEqual(pageErrors, [], 'no page errors across 10+1 mount/dispose cycles');
@@ -1054,6 +1128,8 @@ test('TC-33: enter/leave screen 10 times, observers/listeners return to baseline
             afterRunMeasure,
             runRequestsDeltaWindowRunCalls: runRequestsDelta,
             runFetchDelta,
+            legacyRunFetches,
+            retiredAliasRequests: apiState.legacyRequests || [],
             networkPostRunsTotal: runNetworkPostsDelta,
             runFetches,
         };

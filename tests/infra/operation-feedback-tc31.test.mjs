@@ -130,6 +130,16 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
     const lateAServed = [];
     const simWrites = { count: 0, byKind: {} };
     const simHistoryReads = { count: 0 };
+    // 526821e65 retired the ten v1 aliases: the mock answers 404 and records each hit.
+    // Segments are joined at runtime to stay out of the route-evidence index.
+    const retiredAliasCalls = [];
+    const RETIRED_V1_PATHS = [
+        ['', 'runs'],
+        ['', 'session'],
+        ['', 'problems'],
+        ['', 'capabilities'],
+        ['', 'leaderboard', 'practice'],
+    ].map((segments) => segments.join('/'));
 
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -139,8 +149,13 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
 
         if (pathname.startsWith('/codenavi/api/v1/')) {
             const apiPath = pathname.split('/api/v1')[1];
+            const legacy = RETIRED_V1_PATHS.find((p) => apiPath === p || apiPath.startsWith(`${p}/`));
+            if (legacy) {
+                retiredAliasCalls.push(`${method} ${apiPath}`);
+                return route.fulfill({ status: 404, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: { code: 'NOT_FOUND' } }) });
+            }
 
-            if (apiPath === '/problems' && method === 'GET') {
+            if (apiPath === '/catalog/problems' && method === 'GET') {
                 const mode = modeRef.mode;
                 problemReqCounts[mode] = (problemReqCounts[mode] || 0) + 1;
                 const json = (status, body) => route.fulfill({ status, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) });
@@ -151,8 +166,8 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
                 return json(200, { items: [{ problemId: 77, title: 'Bai-OK-Sau-Retry-77', mode: 'stdin_stdout', tags: [], progress: 'unattempted' }], total: 1, pageSize: 100 });
             }
 
-            if (apiPath.startsWith('/problems/') && method === 'GET') {
-                const pid = Number(apiPath.split('/')[2]);
+            if (apiPath.startsWith('/catalog/problems/') && method === 'GET') {
+                const pid = Number(apiPath.split('/')[3]);
                 if (pid === 11) {
                     lateAServed.push('started');
                     await new Promise((r) => setTimeout(r, 650));
@@ -497,6 +512,7 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
         assert.equal(simWrites.byKind['timeout-after-write'], 1, 'timeout-after-write produced exactly 1 write at server — 0 new attempts from retry');
         assert.equal(simWrites.count, 6, 'total write requests equals 6 — zero extra POSTs from blind retries');
         assert.equal(simHistoryReads.count, 1, 'reconciliation used read-only GET history check');
+        assert.equal(retiredAliasCalls.length, 0, 'zero requests to any retired v1 alias (drawer, level view and simulated writes used canonical paths)');
     } finally {
         await context.close();
         await browser.close();

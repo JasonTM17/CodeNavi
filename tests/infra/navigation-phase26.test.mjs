@@ -281,7 +281,9 @@ test('item 0 (Đối chiếu liên kết cũ, tìm nhanh, Back, refresh, tab m�
     assert.equal(e.guestFlows.topbarRegisterAfter.title, 'CodeNavi');
     assert.equal(e.guestFlows.nextLoginResult.landedPath, e.routeMap[7].publicUrl);
     assert.equal(e.guestFlows.nextLoginResult.title, 'Game — CodeNavi');
-    assert.equal(e.guestFlows.nextLoginResult.focusTag, 'BODY');
+    // After in-place auth the SPA render moves focus to #cn-main (router-owned
+    // focus contract); a full reload used to leave focus on BODY.
+    assert.equal(e.guestFlows.nextLoginResult.focusTag, 'MAIN');
     assert.equal(e.guestFlows.evilNextResult.landedPath, '/codenavi/history');
     assert.equal(e.guestFlows.evilNextResult.sameOrigin, true);
     assert.equal(gapIds.has('TOPBAR_LOGIN_LOSES_RETURN_PATH'), false);

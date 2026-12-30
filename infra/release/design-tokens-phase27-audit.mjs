@@ -225,6 +225,9 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
         postArrivalWaiters: [],
         submissionRecord: auditFinishedLevelRecord(),
         runPostCount: 0,
+        // 526821e65 retired the ten v1 aliases. The mock answers them with 404 and
+        // records every hit, so a client that reverts to one cannot pass silently.
+        retiredAliasRequests: [],
         waitForNextRunPost() {
             return new Promise((resolveWaiter) => this.postArrivalWaiters.push(resolveWaiter));
         },
@@ -237,6 +240,7 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
             this.submissionRecord = record;
         },
     };
+    const RETIRED_V1_PATHS = ['/runs', '/session', '/problems', '/capabilities', '/leaderboard/practice'];
 
     const routeHandler = async (route) => {
         const req = route.request();
@@ -253,8 +257,14 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
         if (pathname.includes(apiMarker)) {
             const segments = pathname.slice(pathname.indexOf(apiMarker) + apiMarker.length).split('/').filter(Boolean);
             const json = (status, obj) => route.fulfill({ status, contentType: 'application/json; charset=utf-8', body: JSON.stringify(obj) });
-            if (method === 'GET' && segments[0] === 'problems') {
-                return json(200, auditLevelProblem(Number(segments[1]) || 9101));
+            const apiPath = `/${segments.join('/')}`;
+            const legacy = RETIRED_V1_PATHS.find((p) => apiPath === p || apiPath.startsWith(`${p}/`));
+            if (legacy) {
+                runControl.retiredAliasRequests.push(`${method} ${apiPath}`);
+                return json(404, { error: { code: 'NOT_FOUND' } });
+            }
+            if (method === 'GET' && segments[0] === 'catalog' && segments[1] === 'problems') {
+                return json(200, auditLevelProblem(Number(segments[2]) || 9101));
             }
             if (method === 'GET' && segments[0] === 'game' && segments[1] === 'map') {
                 return json(200, { levels: [{ levelId: '9101', title: 'Màn 9101', stars: 0, hintTiers: [], pillar: 'system_design' }] });
@@ -262,7 +272,7 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
             if (method === 'GET' && segments[0] === 'game' && segments[1] === 'profile') {
                 return json(200, { stars: 0, xp: 0, runQuota: { remaining: 10, limit: 10 } });
             }
-            if (method === 'POST' && segments[0] === 'runs') {
+            if (method === 'POST' && segments[0] === 'submissions' && segments[1] === 'runs') {
                 runControl.runPostCount += 1;
                 let resolveDeferred;
                 const promise = new Promise((res) => { resolveDeferred = res; });
