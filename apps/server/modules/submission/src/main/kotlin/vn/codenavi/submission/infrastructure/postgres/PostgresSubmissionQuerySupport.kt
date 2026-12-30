@@ -9,6 +9,7 @@ import vn.codenavi.submission.api.FinalizedRecordResult
 import vn.codenavi.submission.api.PracticeSubmissionRecord
 import vn.codenavi.submission.api.ProblemBestStars
 import vn.codenavi.submission.api.RejudgeSourceInput
+import vn.codenavi.submission.api.SubmissionHistoryPage
 import vn.codenavi.submission.api.SubmissionJudgeInput
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.api.WeeklySubmissionStars
@@ -30,7 +31,9 @@ internal class PostgresSubmissionQuerySupport(
     companion object {
         private const val GCM_IV_BYTES = 12
         private const val GCM_TAG_BITS = 128
+        private const val MAX_PUBLIC_STREAM_BYTES = 16_384
         private val EMAIL_RANDOM = java.security.SecureRandom()
+        private val FAILED_CUSTOM_VERDICTS = setOf("CE", "RE", "TLE", "MLE", "OLE", "SE")
     }
 
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? =
@@ -99,43 +102,78 @@ internal class PostgresSubmissionQuerySupport(
             .single()
     }
 
-    fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView> {
+    fun listHistory(domainId: String, uid: Long, limit: Int, problemId: Int? = null): List<SubmissionSummaryView> {
         val safeLimit = limit.coerceIn(1, 100)
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
-            WHERE domain_id = :domainId AND uid = :uid
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND (CAST(:problemId AS INT) IS NULL OR pid = CAST(:problemId AS INT))
             ORDER BY created_at DESC, id DESC
             LIMIT :limit
             """.trimIndent(),
         )
             .param("domainId", domainId)
             .param("uid", uid)
+            .param("problemId", problemId)
             .param("limit", safeLimit)
-            .query { rs, _ ->
-                SubmissionSummaryView(
-                    recordId = rs.getObject("id", UUID::class.java),
-                    pid = rs.getInt("pid"),
-                    purpose = rs.getString("purpose"),
-                    pillar = rs.getString("pillar"),
-                    runtimeId = rs.getString("runtime_id"),
-                    lifecycle = rs.getString("lifecycle"),
-                    verdict = rs.getString("verdict"),
-                    score = rs.getBigDecimal("score"),
-                    stars = rs.getObject("stars")?.let { (it as Number).toInt() },
-                    generation = rs.getInt("generation"),
-                    createdAt = rs.getTimestamp("created_at").toInstant(),
-                    revisionId = rs.getObject("revision_id", UUID::class.java),
-                )
-            }
+            .query { rs, _ -> mapSummary(rs) }
             .list()
+    }
+
+    fun listHistoryPage(domainId: String, uid: Long, problemId: Int?, page: Int, pageSize: Int): SubmissionHistoryPage {
+        val safePage = page.coerceAtLeast(1)
+        val safeSize = pageSize.coerceIn(1, 100)
+        val offset = (safePage - 1).toLong() * safeSize.toLong()
+        val total = jdbc.sql(
+            """
+            SELECT COUNT(*)
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND (CAST(:problemId AS INT) IS NULL OR pid = CAST(:problemId AS INT))
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .query(Long::class.java)
+            .single()
+
+        val items = jdbc.sql(
+            """
+            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND uid = :uid
+              AND (CAST(:problemId AS INT) IS NULL OR pid = CAST(:problemId AS INT))
+            ORDER BY created_at DESC, id DESC
+            LIMIT :limit OFFSET :offset
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("problemId", problemId)
+            .param("limit", safeSize)
+            .param("offset", offset)
+            .query { rs, _ -> mapSummary(rs) }
+            .list()
+
+        return SubmissionHistoryPage(
+            items = items,
+            page = safePage,
+            pageSize = safeSize,
+            total = total,
+            hasMore = offset + items.size < total,
+        )
     }
 
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND uid = :uid AND id = :id
             """.trimIndent(),
@@ -148,10 +186,34 @@ internal class PostgresSubmissionQuerySupport(
             .orElse(null)
     }
 
+    fun findPublicDetail(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? {
+        return jdbc.sql(
+            """
+            SELECT r.id, r.pid, r.purpose, r.run_kind, r.pillar, r.runtime_id, r.lifecycle,
+                   r.verdict, r.score, r.stars, r.generation, r.sequence, r.created_at, r.revision_id,
+                   res.public_result::text AS public_json
+            FROM submission.records r
+            LEFT JOIN submission.record_results res
+              ON res.record_id = r.id AND res.generation = r.generation
+            WHERE r.domain_id = :domainId AND r.uid = :uid AND r.id = :id
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("id", recordId)
+            .query { rs, _ ->
+                val base = mapSummary(rs)
+                val pub = parseJsonObject(rs.getString("public_json"))
+                enrichPublicDetail(base, pub)
+            }
+            .optional()
+            .orElse(null)
+    }
+
     fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, pillar, runtime_id, lifecycle, verdict, score, stars, generation, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND id = :id
             """.trimIndent(),
@@ -339,20 +401,71 @@ internal class PostgresSubmissionQuerySupport(
     }
 
     internal fun mapSummary(rs: ResultSet): SubmissionSummaryView {
+        val purpose = rs.getString("purpose")
+        val runKind = rs.getString("run_kind")
+        val lifecycle = rs.getString("lifecycle")
+        val rawVerdict = rs.getString("verdict")
+        val isCustomRun = purpose == "run" && runKind == "custom"
+        val executionStatus = if (isCustomRun && lifecycle == "finished") {
+            if (rawVerdict in FAILED_CUSTOM_VERDICTS) "failed" else "completed"
+        } else {
+            null
+        }
+        val publicVerdict = if (isCustomRun && rawVerdict == "AC") null else rawVerdict
         return SubmissionSummaryView(
             recordId = rs.getObject("id", UUID::class.java),
             pid = rs.getInt("pid"),
-            purpose = rs.getString("purpose"),
+            purpose = purpose,
             pillar = rs.getString("pillar"),
             runtimeId = rs.getString("runtime_id"),
-            lifecycle = rs.getString("lifecycle"),
-            verdict = rs.getString("verdict"),
-            score = rs.getBigDecimal("score"),
-            stars = rs.getObject("stars")?.let { (it as Number).toInt() },
+            lifecycle = lifecycle,
+            verdict = publicVerdict,
+            score = if (isCustomRun) null else rs.getBigDecimal("score"),
+            stars = if (isCustomRun) null else rs.getObject("stars")?.let { (it as Number).toInt() },
             generation = rs.getInt("generation"),
             createdAt = rs.getTimestamp("created_at").toInstant(),
             revisionId = rs.getObject("revision_id", UUID::class.java),
+            sequence = rs.getInt("sequence"),
+            runKind = runKind,
+            executionStatus = executionStatus,
         )
+    }
+
+    private fun enrichPublicDetail(base: SubmissionSummaryView, pub: Map<String, Any?>): SubmissionSummaryView {
+        if (pub.isEmpty()) return base
+        val reasonCode = pub["reasonCode"] as? String
+        val timeMs = (pub["timeMs"] as? Number)?.toDouble()
+        val memoryKiB = (pub["memoryKiB"] as? Number)?.toLong()
+        val runOutput = if (base.purpose == "run" && base.runKind == "custom") {
+            buildBoundedRunOutput(pub)
+        } else {
+            null
+        }
+        return base.copy(
+            reasonCode = reasonCode,
+            timeMs = timeMs ?: 0.0,
+            memoryKiB = memoryKiB ?: 0,
+            runOutput = runOutput,
+        )
+    }
+
+    private fun buildBoundedRunOutput(pub: Map<String, Any?>): Map<String, Any?>? {
+        val out = linkedMapOf<String, Any?>()
+        (pub["stdout"] as? String)?.let { out["stdout"] = boundStream(it) }
+        (pub["stderr"] as? String)?.let { out["stderr"] = boundStream(it) }
+        (pub["result"] as? String)?.let { out["result"] = boundStream(it) }
+        (pub["exitCode"] as? Number)?.toInt()?.let { out["exitCode"] = it }
+        (pub["timedOut"] as? Boolean)?.let { out["timedOut"] = it }
+        return if (out.isEmpty()) null else out
+    }
+
+    private fun boundStream(raw: String): Map<String, Any> {
+        val bytes = raw.toByteArray(Charsets.UTF_8)
+        if (bytes.size <= MAX_PUBLIC_STREAM_BYTES) {
+            return mapOf("text" to raw, "truncated" to false, "bytes" to bytes.size)
+        }
+        val truncatedText = String(bytes, 0, MAX_PUBLIC_STREAM_BYTES, Charsets.UTF_8)
+        return mapOf("text" to truncatedText, "truncated" to true, "bytes" to bytes.size)
     }
 
 }

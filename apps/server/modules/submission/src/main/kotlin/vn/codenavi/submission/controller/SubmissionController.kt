@@ -28,8 +28,15 @@ class SubmissionController(
     fun listHistory(
         request: HttpServletRequest,
         @RequestParam(defaultValue = "20") limit: Int,
-    ): List<SubmissionSummaryView> {
-        return submissionService.listHistory(requirePrincipal(request), limit)
+        @RequestParam(required = false) problemId: Int?,
+        @RequestParam(required = false) page: Int?,
+        @RequestParam(required = false) pageSize: Int?,
+    ): Any {
+        val principal = requirePrincipal(request)
+        if (page != null) {
+            return submissionService.listHistoryPage(principal, problemId, page, pageSize ?: limit)
+        }
+        return submissionService.listHistory(principal, limit, problemId)
     }
 
     @GetMapping("/codenavi/api/v1/submissions/{rid}")

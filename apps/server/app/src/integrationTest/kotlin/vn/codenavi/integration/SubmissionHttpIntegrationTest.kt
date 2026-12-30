@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.http.Cookie
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -24,6 +25,7 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
 import java.math.BigDecimal
+import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
@@ -64,6 +66,7 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(jsonPath("$.purpose").value("submit"))
             .andExpect(jsonPath("$.lifecycle").value("queued"))
             .andExpect(jsonPath("$.verdict").doesNotExist())
+            .andExpect(jsonPath("$.sequence").value(1))
             .andExpect(jsonPath("$.replayed").value(false))
             .andReturn()
         val recordId = UUID.fromString(json(first.response.contentAsString).path("recordId").asText())
@@ -227,6 +230,7 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(jsonPath("$.recordId").value(rec1.toString()))
             .andExpect(jsonPath("$.lifecycle").value("cancelled"))
             .andExpect(jsonPath("$.generation").value(2))
+            .andExpect(jsonPath("$.sequence").value(2))
             .andExpect(jsonPath("$.cancelled").value(true))
         assertThat(recordLifecycle(rec1)).isEqualTo("cancelled")
         postWithCookie("/codenavi/api/v1/submissions/$rec1/cancel", ownerSid, csrf, null)
@@ -373,10 +377,254 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0].recordId").value(recordId.toString()))
+            .andExpect(jsonPath("$[0].problemId").value(503))
+            .andExpect(jsonPath("$[0].sequence").value(2))
             .andExpect(jsonPath("$[0].lifecycle").value("finished"))
             .andReturn()
         assertThat(history.response.contentAsString).doesNotContain("hidden-case-42")
         assertThat(history.response.contentAsString).doesNotContain("privateResult")
+    }
+
+    @Test
+    fun `B01 B03 B04 history filters problemId before limit paginates deterministically and bounds custom run detail`() {
+        val now = Instant.now()
+        val suffix = UUID.randomUUID().toString()
+        val domain = "http-b03-$suffix"
+        val rev1 = UuidV7.generate(now)
+        val rev2 = UuidV7.generate(now.plusMillis(1))
+        seedProblem(domain, 601, rev1, now)
+        seedProblem(domain, 602, rev2, now)
+
+        val userA = createUser(domain, "b03-a-$suffix", setOf("learner"), now)
+        val userB = createUser(domain, "b03-b-$suffix", setOf("learner"), now)
+        val sidA = newSession(domain, userA, "cookie", now)
+        val sidB = newSession(domain, userB, "cookie", now)
+        val csrf = "csrf-$suffix"
+
+        // Create 1 active queued record for problem 601, then 22 finished records for problem 602
+        // plus 2 records for userB, and force equal timestamps on two records to verify stable tie-breaking.
+        val target601 = admit(domain, sidA, csrf, 601, rev1, "b03-target-601")
+        val finalized602 = mutableListOf<UUID>()
+        for (i in 1..22) {
+            val rid = admit(domain, sidA, csrf, 602, rev2, "b03-p602-$i")
+            assertThat(
+                submissionApi.finalizeRecord(
+                    FinalizeRecordCommand(
+                        domainId = domain,
+                        recordId = rid,
+                        expectedGeneration = 1,
+                        revisionId = rev2,
+                        verdict = "AC",
+                        score = BigDecimal("100.00"),
+                        stars = 3,
+                        publicResult = mapOf("reasonCode" to "ALL_PASSED", "timeMs" to 12.5, "memoryKiB" to 2048),
+                        privateResult = mapOf("hidden" to "secret-602-$i"),
+                        now = now.plusSeconds(i.toLong()),
+                    ),
+                ),
+            ).isTrue()
+            finalized602 += rid
+        }
+        // User B records on problem 601 must never leak into User A's history.
+        admit(domain, sidB, csrf, 601, rev1, "b03-userb-1")
+        admit(domain, sidB, csrf, 602, rev2, "b03-userb-2")
+
+        // Re-measured fixture size (ledger claim "25 bản ghi xen kẽ"): 25 rows total, A=23, B=2.
+        assertThat(
+            jdbc.sql("SELECT COUNT(*) FROM submission.records WHERE domain_id = :d")
+                .param("d", domain).query(Long::class.java).single(),
+        ).isEqualTo(25)
+        assertThat(
+            jdbc.sql("SELECT COUNT(*) FROM submission.records WHERE domain_id = :d AND uid = :uid")
+                .param("d", domain).param("uid", userA.uid).query(Long::class.java).single(),
+        ).isEqualTo(23)
+        assertThat(
+            jdbc.sql("SELECT COUNT(*) FROM submission.records WHERE domain_id = :d AND uid = :uid")
+                .param("d", domain).param("uid", userB.uid).query(Long::class.java).single(),
+        ).isEqualTo(2)
+
+        // Equal created_at on two problem-602 rows tests deterministic (created_at DESC, id DESC) ordering.
+        val sameTs = Timestamp.from(now.plusSeconds(100))
+        jdbc.sql("UPDATE submission.records SET created_at = :ts WHERE id IN (:id1, :id2)")
+            .param("ts", sameTs)
+            .param("id1", finalized602[0])
+            .param("id2", finalized602[1])
+            .update()
+
+        // B03: Problem 601 sits outside the global top-20 page, yet filtering by problemId=601 finds it directly.
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=601").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].recordId").value(target601.toString()))
+            .andExpect(jsonPath("$[0].problemId").value(601))
+            .andExpect(jsonPath("$[0].pid").value(601))
+            .andExpect(jsonPath("$[0].lifecycle").value("queued"))
+            .andExpect(jsonPath("$[0].sequence").value(1))
+            // Required-nullable keys stay present as JSON null (lock §3.2 / Android SubmissionRecord decoder).
+            .andExpect(jsonPath("$[0].verdict").value(nullValue(String::class.java)))
+            .andExpect(jsonPath("$[0].reasonCode").value(nullValue(String::class.java)))
+            .andExpect(jsonPath("$[0].timeMs").value(0.0))
+            .andExpect(jsonPath("$[0].memoryKiB").value(0))
+            .andExpect(jsonPath("$[0].runOutput").doesNotExist())
+
+        // B03: Paginated history returns accurate total, page, pageSize, hasMore and deterministic tie ordering.
+        val page1 = mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=1&pageSize=10").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items.length()").value(10))
+            .andExpect(jsonPath("$.page").value(1))
+            .andExpect(jsonPath("$.pageSize").value(10))
+            .andExpect(jsonPath("$.total").value(22))
+            .andExpect(jsonPath("$.hasMore").value(true))
+            .andReturn()
+        val page1Again = mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=1&pageSize=10").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andReturn()
+        assertThat(page1.response.contentAsString).isEqualTo(page1Again.response.contentAsString)
+
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=3&pageSize=10").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.total").value(22))
+            .andExpect(jsonPath("$.hasMore").value(false))
+
+        // B03 pagination is clamped, never rejected (api-contract-lock-v1 §3.2 clamp rule).
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=0&pageSize=0").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page").value(1))
+            .andExpect(jsonPath("$.pageSize").value(1))
+            .andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.total").value(22))
+            .andExpect(jsonPath("$.hasMore").value(true))
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=1&pageSize=5000").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.pageSize").value(100))
+            .andExpect(jsonPath("$.items.length()").value(22))
+            .andExpect(jsonPath("$.hasMore").value(false))
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=602&page=1000000000&pageSize=100").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page").value(1000000000))
+            .andExpect(jsonPath("$.items.length()").value(0))
+            .andExpect(jsonPath("$.total").value(22))
+            .andExpect(jsonPath("$.hasMore").value(false))
+
+        // B03 invalid problemId is a 400, and never a leaky 403 body.
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions?problemId=0").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.error.code").value("PROBLEM_ID"))
+
+        // B04: a graded submit detail carries reasonCode/timeMs/memoryKiB but NEVER runOutput.
+        val gradedDetail = mockMvc.perform(
+            get("/codenavi/api/v1/submissions/${finalized602[0]}").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.purpose").value("submit"))
+            .andExpect(jsonPath("$.lifecycle").value("finished"))
+            .andExpect(jsonPath("$.verdict").value("AC"))
+            .andExpect(jsonPath("$.score").value(100.00))
+            .andExpect(jsonPath("$.stars").value(3))
+            .andExpect(jsonPath("$.reasonCode").value("ALL_PASSED"))
+            .andExpect(jsonPath("$.timeMs").value(12.5))
+            .andExpect(jsonPath("$.memoryKiB").value(2048))
+            .andExpect(jsonPath("$.runOutput").doesNotExist())
+            .andExpect(jsonPath("$.runKind").doesNotExist())
+            .andReturn()
+        assertThat(gradedDetail.response.contentAsString).doesNotContain("secret-602")
+        assertThat(gradedDetail.response.contentAsString).doesNotContain("privateResult")
+
+        // B04: Custom run detail returns bounded stdout, executionStatus=completed, verdict=null, no score/stars/source.
+        val customRes = postWithCookie(
+            "/codenavi/api/v1/submissions/runs",
+            sidA,
+            csrf,
+            submitJson(601, rev1, "python", "print('A' * 20000)", "b04-custom-run-1", extra = mapOf("input" to "hello\n")),
+        )
+            .andExpect(status().isAccepted)
+            .andExpect(jsonPath("$.runKind").value("custom"))
+            .andExpect(jsonPath("$.sequence").value(1))
+            .andReturn()
+        val customId = UUID.fromString(json(customRes.response.contentAsString).path("recordId").asText())
+
+        assertThat(
+            submissionApi.finalizeRecord(
+                FinalizeRecordCommand(
+                    domainId = domain,
+                    recordId = customId,
+                    expectedGeneration = 1,
+                    revisionId = rev1,
+                    verdict = "AC",
+                    score = null,
+                    stars = null,
+                    publicResult = mapOf(
+                        "reasonCode" to "CUSTOM_RUN_EXECUTED",
+                        "stdout" to "A".repeat(20_000),
+                        "stderr" to "",
+                        "exitCode" to 0,
+                        "timedOut" to false,
+                        "timeMs" to 8.5,
+                        "memoryKiB" to 1024,
+                    ),
+                    privateResult = mapOf("internal" to "must-never-leak"),
+                    now = now.plusSeconds(200),
+                ),
+            ),
+        ).isTrue()
+
+        val customDetail = mockMvc.perform(
+            get("/codenavi/api/v1/submissions/$customId").cookie(Cookie("codenavi_sid", sidA)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.recordId").value(customId.toString()))
+            .andExpect(jsonPath("$.problemId").value(601))
+            .andExpect(jsonPath("$.purpose").value("run"))
+            .andExpect(jsonPath("$.runKind").value("custom"))
+            .andExpect(jsonPath("$.lifecycle").value("finished"))
+            .andExpect(jsonPath("$.executionStatus").value("completed"))
+            // Lock §3.2: completed custom Run keeps `verdict: null` present (never AC, never stripped).
+            .andExpect(jsonPath("$.verdict").value(nullValue(String::class.java)))
+            .andExpect(jsonPath("$.score").value(nullValue(BigDecimal::class.java)))
+            .andExpect(jsonPath("$.stars").value(nullValue(Int::class.javaObjectType)))
+            .andExpect(jsonPath("$.reasonCode").value("CUSTOM_RUN_EXECUTED"))
+            .andExpect(jsonPath("$.timeMs").value(8.5))
+            .andExpect(jsonPath("$.memoryKiB").value(1024))
+            .andExpect(jsonPath("$.sequence").value(2))
+            .andExpect(jsonPath("$.runOutput.stdout.truncated").value(true))
+            .andExpect(jsonPath("$.runOutput.stdout.bytes").value(20000))
+            .andExpect(jsonPath("$.runOutput.exitCode").value(0))
+            .andExpect(jsonPath("$.runOutput.timedOut").value(false))
+            .andExpect(jsonPath("$.source").doesNotExist())
+            .andExpect(jsonPath("$.sourceCode").doesNotExist())
+            .andExpect(jsonPath("$.customInput").doesNotExist())
+            .andExpect(jsonPath("$.privateResult").doesNotExist())
+            .andReturn()
+        assertThat(customDetail.response.contentAsString).doesNotContain("must-never-leak")
+        // runOutput must never carry source code or the erased custom input.
+        assertThat(customDetail.response.contentAsString).doesNotContain("print('A' * 20000)")
+        assertThat(customDetail.response.contentAsString).doesNotContain("hello")
+        assertThat(json(customDetail.response.contentAsString).path("runOutput").path("stdout").path("text").asText().length)
+            .isEqualTo(16_384)
+
+        // B04 negative auth: User B cannot read User A's custom run or output.
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions/$customId").cookie(Cookie("codenavi_sid", sidB)),
+        )
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.error.code").value("RECORD_NOT_FOUND"))
     }
 
     private fun seedProblem(domain: String, docId: Int, revId: UUID, now: Instant) {

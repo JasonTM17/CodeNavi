@@ -25,6 +25,7 @@ import vn.codenavi.submission.api.ProblemBestStars
 import vn.codenavi.submission.api.RejudgeSourceInput
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionCountReadPort
+import vn.codenavi.submission.api.SubmissionHistoryPage
 import vn.codenavi.submission.api.SubmissionJudgeInput
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.api.WeeklySubmissionStars
@@ -534,7 +535,15 @@ open class PostgresSubmissionRepository(
 
     override fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView> = queries.listHistory(domainId, uid, limit)
 
+    override fun listHistory(domainId: String, uid: Long, limit: Int, problemId: Int?): List<SubmissionSummaryView> =
+        queries.listHistory(domainId, uid, limit, problemId)
+
+    override fun listHistoryPage(domainId: String, uid: Long, problemId: Int?, page: Int, pageSize: Int): SubmissionHistoryPage =
+        queries.listHistoryPage(domainId, uid, problemId, page, pageSize)
+
     override fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? = queries.findPublicSummary(domainId, uid, recordId)
+
+    override fun findPublicDetail(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? = queries.findPublicDetail(domainId, uid, recordId)
 
     override fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? = queries.findSummaryById(domainId, recordId)
 

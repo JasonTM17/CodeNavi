@@ -16,6 +16,7 @@ import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionDispatch
+import vn.codenavi.submission.api.SubmissionHistoryPage
 import vn.codenavi.submission.api.SubmissionRuntimePolicy
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.dto.RejudgeRequestDto
@@ -41,12 +42,18 @@ class SubmissionService(
     private val clock: Clock,
     private val dispatch: ObjectProvider<SubmissionDispatch>,
 ) {
-    fun listHistory(principal: Principal, limit: Int): List<SubmissionSummaryView> {
-        return submissionApi.listHistory(principal.domainId, principal.uid, limit)
+    fun listHistory(principal: Principal, limit: Int, problemId: Int? = null): List<SubmissionSummaryView> {
+        if (problemId != null && problemId <= 0) throw ValidationError("PROBLEM_ID")
+        return submissionApi.listHistory(principal.domainId, principal.uid, limit, problemId)
+    }
+
+    fun listHistoryPage(principal: Principal, problemId: Int?, page: Int, pageSize: Int): SubmissionHistoryPage {
+        if (problemId != null && problemId <= 0) throw ValidationError("PROBLEM_ID")
+        return submissionApi.listHistoryPage(principal.domainId, principal.uid, problemId, page, pageSize)
     }
 
     fun getRecord(principal: Principal, recordId: UUID): SubmissionSummaryView {
-        return submissionApi.findPublicSummary(principal.domainId, principal.uid, recordId)
+        return submissionApi.findPublicDetail(principal.domainId, principal.uid, recordId)
             ?: throw NotFoundError("RECORD_NOT_FOUND")
     }
 
@@ -115,6 +122,7 @@ class SubmissionService(
             score = summary?.score,
             stars = summary?.stars,
             generation = summary?.generation ?: accepted.generation,
+            sequence = summary?.sequence ?: 1,
             replayed = accepted.replayed,
             createdAt = summary?.createdAt ?: now,
         )
@@ -147,6 +155,7 @@ class SubmissionService(
             problemId = after?.pid ?: summary.pid,
             lifecycle = after?.lifecycle ?: "cancelled",
             generation = after?.generation ?: (summary.generation + 1),
+            sequence = after?.sequence ?: (summary.sequence + 1),
             cancelled = true,
         )
     }

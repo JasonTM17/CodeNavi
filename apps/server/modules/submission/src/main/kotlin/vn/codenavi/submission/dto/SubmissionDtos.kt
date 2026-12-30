@@ -104,6 +104,7 @@ data class SubmissionAcceptedResponse(
     val score: BigDecimal? = null,
     val stars: Int? = null,
     val generation: Int,
+    val sequence: Int = 1,
     val replayed: Boolean,
     val createdAt: Instant,
 )
@@ -113,6 +114,7 @@ data class SubmissionCancelResponse(
     val problemId: Int,
     val lifecycle: String,
     val generation: Int,
+    val sequence: Int = 1,
     val cancelled: Boolean,
 )
 

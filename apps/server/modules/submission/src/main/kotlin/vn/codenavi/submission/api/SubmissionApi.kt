@@ -1,5 +1,6 @@
 package vn.codenavi.submission.api
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -73,6 +74,18 @@ data class FinalizedRecordResult(
     val privateResult: Map<String, Any?>,
 )
 
+/**
+ * Public submission projection.
+ *
+ * Required-nullable keys (`verdict`, `score`, `stars`, `revisionId`, `reasonCode`) are always
+ * serialized (JSON `null` when unknown) because the locked wire model and the Android
+ * `SubmissionRecord` decoder require the key to be present; a class-level
+ * `@JsonInclude(NON_NULL)` would strip them (see `docs/api-contract-lock-v1.md` §3.2 and
+ * `apps/android/.../SubmissionWireCodec.kt` `checkRequiredInOrder`).
+ * Only the additive Spring extensions (`runKind`, `executionStatus`, `runOutput`) are omitted
+ * when absent, so this stays additive for clients written against the pre-B04 payload.
+ * `timeMs`/`memoryKiB` default to 0 (never null), matching the projection defaults.
+ */
 data class SubmissionSummaryView(
     val recordId: UUID,
     val pid: Int,
@@ -86,6 +99,26 @@ data class SubmissionSummaryView(
     val generation: Int,
     val createdAt: Instant,
     val revisionId: UUID? = null,
+    val sequence: Int = 1,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val runKind: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val executionStatus: String? = null,
+    val reasonCode: String? = null,
+    val timeMs: Double = 0.0,
+    val memoryKiB: Long = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val runOutput: Map<String, Any?>? = null,
+) {
+    val problemId: Int get() = pid
+}
+
+data class SubmissionHistoryPage(
+    val items: List<SubmissionSummaryView>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Long,
+    val hasMore: Boolean,
 )
 
 /**
@@ -192,7 +225,25 @@ interface SubmissionApi {
      */
     fun scrubCustomInput(domainId: String, recordId: UUID): Int = 0
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
+    fun listHistory(domainId: String, uid: Long, limit: Int, problemId: Int?): List<SubmissionSummaryView> =
+        listHistory(domainId, uid, limit).let { rows ->
+            if (problemId == null) rows else rows.filter { it.pid == problemId }
+        }
+    fun listHistoryPage(domainId: String, uid: Long, problemId: Int?, page: Int, pageSize: Int): SubmissionHistoryPage {
+        val safePage = page.coerceAtLeast(1)
+        val safeSize = pageSize.coerceIn(1, 100)
+        val all = listHistory(domainId, uid, safeSize, problemId)
+        return SubmissionHistoryPage(
+            items = all,
+            page = safePage,
+            pageSize = safeSize,
+            total = all.size.toLong(),
+            hasMore = false,
+        )
+    }
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?
+    fun findPublicDetail(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? =
+        findPublicSummary(domainId, uid, recordId)
     fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? = null
     fun findFinalizedResult(domainId: String, recordId: UUID, generation: Int): FinalizedRecordResult? = null
     fun eraseUserPayloads(domainId: String, uid: Long, subjectHash: String, now: Instant): Int
