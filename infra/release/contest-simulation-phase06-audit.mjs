@@ -46,7 +46,7 @@ import {
     projectionView,
     recordBinding,
     verifyEditMapping,
-} from '../../apps/web/src/domain/contest-simulation-model.mjs';
+} from '../../tests/spec-models/domain/contest-simulation-model.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVIDENCE_REL = 'infra/release/contest-simulation-phase06-evidence-v1.json';
@@ -1174,7 +1174,7 @@ function runPureModelProof() {
         Object.values(leakChecks).every(Boolean);
 
     return {
-        scopeLabel: 'pure module apps/web/src/domain/contest-simulation-model.mjs (0 imports, 0 DOM globals) evaluated at fixed dates',
+        scopeLabel: 'pure module tests/spec-models/domain/contest-simulation-model.mjs (0 imports, 0 DOM globals) evaluated at fixed dates',
         modelOk,
         phaseChecks,
         viewChecks,

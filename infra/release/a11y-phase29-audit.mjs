@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVIDENCE_REL = 'infra/release/a11y-phase29-evidence-v1.json';
-export const MODEL_REL = 'apps/web/src/domain/accessibility/focus-keymap-model.mjs';
+export const MODEL_REL = 'tests/spec-models/domain/accessibility/focus-keymap-model.mjs';
 export const VIRTUAL_ORIGIN = 'http://codenavi-a11y29.test';
 
 const require = createRequire(import.meta.url);
@@ -1607,7 +1607,7 @@ export async function runAudit(options = {}) {
             kind: 'FOCUSED_DOM_HARNESS_PLUS_PURE_MODEL_AND_CLEAN_HEAD_MODULES',
             modelPath: MODEL_REL,
             cleanHeadModulesUsed: [
-                'apps/web/src/domain/accessibility/focus-keymap-model.mjs',
+                'tests/spec-models/domain/accessibility/focus-keymap-model.mjs',
                 'apps/web/src/core/ui/overlay.mjs',
                 'apps/web/src/domain/sysdesign/graph-document.mjs',
                 'apps/web/src/components/system-design/workbench.mjs',

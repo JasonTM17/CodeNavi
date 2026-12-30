@@ -31,13 +31,13 @@ import {
     reducePaneSession,
     resolveWrapPolicy,
     textDisplayUnits,
-} from '../../apps/web/src/domain/ui-layout/responsive-pane-model.mjs';
+} from '../spec-models/domain/ui-layout/responsive-pane-model.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const norm = (s) => String(s).replace(/\r\n/g, '\n');
 
 test('pure domain model source stays free of DOM globals, node imports and forbidden sequences', () => {
-    const src = norm(readFileSync(join(ROOT, 'apps/web/src/domain/ui-layout/responsive-pane-model.mjs'), 'utf8'));
+    const src = norm(readFileSync(join(ROOT, 'tests/spec-models/domain/ui-layout/responsive-pane-model.mjs'), 'utf8'));
     assert.doesNotMatch(src, /from\s+['"]node:/, 'domain module must not import node: builtins');
     assert.doesNotMatch(src, /\b(window|document|localStorage|sessionStorage|fetch)\b/, 'domain module must not reference DOM/browser globals');
     assert.doesNotMatch(src, /\u1eddI|\u1edfI/, 'no forbidden Vietnamese-diacritic + I sequence');
@@ -221,7 +221,7 @@ test('live audit scope: problem provenance, clean CSS via virtual origin, 0 page
     assert.equal(evidence.runtimeHealth.pageErrorCount, 0);
     assert.ok(evidence.transport.servedFiles.includes('apps/web/src/styles/design-system/tokens/primitives.css'));
     assert.ok(evidence.transport.servedFiles.includes('apps/web/src/styles/design-system/responsive/layout.css'));
-    assert.ok(evidence.transport.servedFiles.includes('apps/web/src/domain/ui-layout/responsive-pane-model.mjs'));
+    assert.ok(evidence.transport.servedFiles.includes('tests/spec-models/domain/ui-layout/responsive-pane-model.mjs'));
     assert.equal(evidence.shippedCleanCss.tableWrapOverflowXFromShippedCatalogCss, 'auto');
     assert.equal(evidence.shippedCleanCss.editorWhiteSpaceFromShippedWorkspaceCss, 'pre');
 });

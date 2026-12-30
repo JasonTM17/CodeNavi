@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import * as domain from '../../apps/web/src/domain/sql-learning/index.mjs';
+import * as domain from '../spec-models/domain/sql-learning/index.mjs';
 import {
     PRODUCTS_FIXTURE,
     TRANSFER_PRODUCTS_FIXTURE,
@@ -27,7 +27,7 @@ import {
     parseSelectSql,
     runTransferSql,
     collationEquals,
-} from '../../apps/web/src/domain/sql-learning/select-projection.mjs';
+} from '../spec-models/domain/sql-learning/select-projection.mjs';
 import {
     runCustomerOrderJoin,
     countOrdersByCustomer,
@@ -37,7 +37,7 @@ import {
     analyzeNotInNullTrap,
     PUBLIC_LINEAGE_CATALOG,
     resolveLineage,
-} from '../../apps/web/src/domain/sql-learning/join-lineage.mjs';
+} from '../spec-models/domain/sql-learning/join-lineage.mjs';
 import {
     COUNT_FIXTURE,
     TIE_FIXTURE,
@@ -52,7 +52,7 @@ import {
     threeValuedLogicScenario,
     inspectTimestampTimezone,
     sqlEquals,
-} from '../../apps/web/src/domain/sql-learning/null-window.mjs';
+} from '../spec-models/domain/sql-learning/null-window.mjs';
 import {
     ENGINE_DEFAULT_COMPARISON,
     COMPARISON_MODES,

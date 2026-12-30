@@ -37,7 +37,7 @@ import {
     deepFreezeTrace,
     buildIllustrativeTraces,
     mapTracePlayerKey,
-} from '../../apps/web/src/domain/algorithm-learning/trace-structures.mjs';
+} from '../../tests/spec-models/domain/algorithm-learning/trace-structures.mjs';
 
 const require = createRequire(import.meta.url);
 export const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -679,7 +679,7 @@ async function readDomSnapshot(page, kind) {
 export async function runBrowserTrace54Checks({ rootDir = DEFAULT_ROOT } = {}) {
     const pw = await resolvePlaywright();
     const executablePath = detectBrowserExecutable();
-    const moduleSource = readFileSync(join(rootDir, 'apps/web/src/domain/algorithm-learning/trace-structures.mjs'), 'utf8');
+    const moduleSource = readFileSync(join(rootDir, 'tests/spec-models/domain/algorithm-learning/trace-structures.mjs'), 'utf8');
     const html = buildHarnessHtml(buildIllustrativeTraces());
     const browser = await pw.chromium.launch({
         headless: true,

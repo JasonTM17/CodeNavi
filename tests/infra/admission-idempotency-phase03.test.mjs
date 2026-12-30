@@ -17,7 +17,7 @@ import {
     fnv1a64Hex,
     normalizePayload,
     normalizeSerializedPayload,
-} from '../../apps/web/src/domain/idempotency-receipt-model.mjs';
+} from '../spec-models/domain/idempotency-receipt-model.mjs';
 import { EVIDENCE_REL, runAudit } from '../../infra/release/admission-idempotency-phase03-audit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

@@ -185,10 +185,10 @@ const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort
 const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'identity', 'judging', 'leaderboard', 'submission'];
 
 const WEB_CORE_LAYOUT = {
-    state: ['state.mjs'],
-    i18n: ['glossary.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
+    state: ['draft-store.mjs', 'state.mjs'],
+    i18n: ['i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
-    http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs'],
+    http: ['api.mjs', 'catalog-cache.mjs'],
     interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 

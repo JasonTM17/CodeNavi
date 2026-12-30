@@ -1,16 +1,16 @@
-import { draftKey, customInputDraftKey, writeDraft, stringifyJson } from '../../core/state/state.mjs';
+import { stringifyJson } from '../../core/state/state.mjs';
+import {
+    draftKey,
+    customInputDraftKey,
+    writeDraft,
+    readDraftRaw,
+    ownerIdentityOf,
+} from '../../core/state/draft-store.mjs';
 import { storage as defaultStorage } from '../../core/ui/dom.mjs';
-
-function ownerIdentityOf(session) {
-    const domain = session?.domainId || 'default';
-    const uid = session?.user?.id;
-    return uid !== null && uid !== undefined && uid !== '' ? `${domain}:user:${uid}` : `${domain}:guest`;
-}
 
 /**
  * Workspace draft and custom-input persistence session.
- * Captures the owning account at mount so an account switch never flushes the
- * previous user's buffered source or custom input into the new user's key.
+ * Delegates storage, key scoping and pruning to core/state/draft-store.mjs (SSOT).
  */
 export function createWorkspaceDraftSession({
     problem,
@@ -44,15 +44,7 @@ export function createWorkspaceDraftSession({
         return ownerIdentityOf(cs.session) === mountedOwner;
     };
 
-    const readRaw = (key) => {
-        if (!key) return null;
-        try {
-            const target = localStorageRef !== undefined ? localStorageRef : (typeof localStorage !== 'undefined' ? localStorage : null);
-            return target && typeof target.getItem === 'function' ? target.getItem(key) : null;
-        } catch {
-            return null;
-        }
-    };
+    const readRaw = (key) => readDraftRaw(key, localStorageRef);
 
     // P5: draft writes are debounced 300ms and skip unchanged values; flush on
     // runtime switch, pagehide/visibilitychange and view dispose.

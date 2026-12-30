@@ -25,7 +25,7 @@ import {
     dispose,
     mount,
     render,
-} from '../../apps/web/src/domain/screen-lifecycle.mjs';
+} from '../spec-models/domain/screen-lifecycle.mjs';
 import {
     assertComponentManifest,
     buildFileMap,

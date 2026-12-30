@@ -6,7 +6,7 @@ lưu snapshot khi chạy và thao tác trở lại dòng lỗi).
 
 ## 1. Phạm vi và ranh giới
 
-- Module thuần mới: `apps/web/src/domain/editor-versioned-diagnostics.mjs` — không DOM, không `fetch`,
+- Module thuần mới: `tests/spec-models/domain/editor-versioned-diagnostics.mjs` — không DOM, không `fetch`,
   không đọc đồng hồ tường, không phụ thuộc Node built-in. Module chỉ import `digestSource` từ
   `apps/web/src/domain/ide-history.mjs` (sạch tại `HEAD`).
 - Module tái sử dụng từ `HEAD` (đã kiểm tra `git diff --quiet HEAD` không bị dirty):

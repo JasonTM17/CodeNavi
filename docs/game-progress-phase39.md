@@ -2,7 +2,7 @@
 
 Tài liệu ghi lại phạm vi, số đo thực và ranh giới của gói bằng chứng Phase 39 trên cây sạch `git archive HEAD`:
 
-- `apps/web/src/domain/game-progress-projection.mjs` — mô hình thuần (ESM, 0 import, 0 DOM, 0 đọc đồng hồ) dựng lại sao, mở khóa, hạn mức ngày và thay thế đóng góp cũ từ nhật ký sự kiện nguồn.
+- `tests/spec-models/domain/game-progress-projection.mjs` — mô hình thuần (ESM, 0 import, 0 DOM, 0 đọc đồng hồ) dựng lại sao, mở khóa, hạn mức ngày và thay thế đóng góp cũ từ nhật ký sự kiện nguồn.
 - `infra/release/game-progress-phase39-audit.mjs` — audit HTTP `createApp` + `MemoryStore` trên `127.0.0.1` cổng 0 (không bao giờ dùng cổng 8888), đăng ký executor giả lập nội bộ qua `registerExecutor` cho kịch bản rejudge AC → WA và lỗi hạ tầng SE; luôn đóng server và xóa tệp chiến dịch tạm trong `finally`.
 - `infra/release/game-progress-phase39-evidence-v1.json` — bằng chứng JSON chuẩn hóa (LF, khóa sắp xếp, không cổng ngẫu nhiên, không UUID, không timestamp, không đường dẫn máy).
 - `tests/infra/game-progress-phase39.test.mjs` — kiểm thử mô hình thuần (dương/âm, chống sửa giả, replay, thay thế đóng góp) và chạy lại `runAudit()` rồi `deepStrictEqual` với bằng chứng đã ghi.
@@ -212,7 +212,7 @@ node --test --test-concurrency=1 tests/infra/game-progress-phase39.test.mjs
 
 - Lệnh thứ nhất chạy lại toàn bộ audit HTTP + mô hình thuần và ghi lại `infra/release/game-progress-phase39-evidence-v1.json` (chuẩn hóa, LF, khóa sắp xếp).
 - Lệnh thứ hai chạy các ca mô hình thuần (dương/âm), gọi lại `runAudit()` và đối chiếu `deepStrictEqual` với JSON bằng chứng đã ghi; đồng thời khẳng định các bất biến ngữ nghĩa.
-- Khả năng dựng lại chỉ mục đọc được giữ nguyên: `apps/web/src/domain/game-progress-projection.mjs` xuất `createGameProgressLedger` và `rebuildGameProjection({ campaign, rules, events })`. Nguồn sự kiện lấy từ record đã xong (`sourceId = recordId`, `revision = generation`), hint đã mở (`sourceId` riêng) và sổ lượt (`operationRef`); không cần bộ đếm lưu sẵn. Audit dựng lại projection từ nguồn thật của lượt AC, lượt SE và sau rejudge rồi so khớp `/game/profile` + `/game/map` với 0 lệch.
+- Khả năng dựng lại chỉ mục đọc được giữ nguyên: `tests/spec-models/domain/game-progress-projection.mjs` xuất `createGameProgressLedger` và `rebuildGameProjection({ campaign, rules, events })`. Nguồn sự kiện lấy từ record đã xong (`sourceId = recordId`, `revision = generation`), hint đã mở (`sourceId` riêng) và sổ lượt (`operationRef`); không cần bộ đếm lưu sẵn. Audit dựng lại projection từ nguồn thật của lượt AC, lượt SE và sau rejudge rồi so khớp `/game/profile` + `/game/map` với 0 lệch.
 - Ghi chú phạm vi: lệnh trên chạy ngoại tuyến với `MemoryStore`; không đọc tệp cấu hình môi trường, không chạm MongoDB sản xuất hay Docker.
 
 ## 6. Ranh giới chưa chạy

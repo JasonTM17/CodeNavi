@@ -21,8 +21,8 @@
  * pillar totals can be asserted against it without a cycle.
  */
 
-import { plain } from './primitives.mjs';
-import { ALGORITHM_MODES, TRACK_IDS, trackForMode } from './tracks.mjs';
+import { plain } from '../../../apps/web/src/domain/primitives.mjs';
+import { ALGORITHM_MODES, TRACK_IDS, trackForMode } from '../../../apps/web/src/domain/tracks.mjs';
 
 export { ALGORITHM_MODES, TRACK_IDS };
 

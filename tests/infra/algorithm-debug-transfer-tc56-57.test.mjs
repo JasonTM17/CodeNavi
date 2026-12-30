@@ -14,7 +14,7 @@ import {
     evaluateScenario,
     buildProgressiveHint,
     toSampleChecks,
-} from '../../apps/web/src/domain/algorithm-learning/trace-debug.mjs';
+} from '../spec-models/domain/algorithm-learning/trace-debug.mjs';
 import {
     bruteForcePairSearch,
     hashTablePairSearch,
@@ -35,7 +35,7 @@ import {
     predictThenCount,
     buildUnhintedVariants,
     COMPLEXITY_CONTRASTS,
-} from '../../apps/web/src/domain/algorithm-learning/complexity-counters.mjs';
+} from '../spec-models/domain/algorithm-learning/complexity-counters.mjs';
 import { validateInput } from '../../packages/judge-algorithm/src/index.ts';
 
 const {
@@ -372,7 +372,7 @@ test('TC-57 instrumented counters: brute-force C(n,2) 6->28 without answer vs ha
     assert.equal(c1.countB, 4);
 
     // Pure source never measures wall clock
-    const src = fs.readFileSync(path.join(ROOT, 'apps/web/src/domain/algorithm-learning/complexity-counters.mjs'), 'utf8');
+    const src = fs.readFileSync(path.join(ROOT, 'tests/spec-models/domain/algorithm-learning/complexity-counters.mjs'), 'utf8');
     assert.ok(!src.includes('Date.now(') && !src.includes('performance.now('), 'no wall-time clock calls in counter module');
 });
 

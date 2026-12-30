@@ -3,7 +3,7 @@ import {
     RAG_FRONTIER_USD_PER_1M_TOKENS,
     RAG_TIERED_USD_PER_1M_TOKENS,
     RAG_TIERED_TOKEN_FACTOR,
-} from './rag.mjs';
+} from '../../../../apps/web/src/domain/sysdesign/rag.mjs';
 import { computeRagTokenLoad, RAG_SIMULATOR_SCOPE_NOTICE } from './rag-lab.mjs';
 
 /**

@@ -19,7 +19,7 @@ import {
     EVIDENCE_REL,
     MODEL_REL,
 } from '../../infra/release/a11y-phase29-audit.mjs';
-import * as model from '../../apps/web/src/domain/accessibility/focus-keymap-model.mjs';
+import * as model from '../spec-models/domain/accessibility/focus-keymap-model.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 

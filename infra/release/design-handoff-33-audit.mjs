@@ -22,7 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const MODULE_PATH = 'apps/web/src/domain/screen-lifecycle.mjs';
+export const MODULE_PATH = 'tests/spec-models/domain/screen-lifecycle.mjs';
 export const EVIDENCE_PATH = 'infra/release/design-handoff-33-evidence-v1.json';
 export const FILE_MAP_PATH = 'infra/release/u16-u17-file-map-v1.json';
 export const ORIGIN = 'http://lifecycle33.test';
@@ -468,7 +468,7 @@ const U16_U17_GROUP_DEFS = [
         filePaths: [
             'apps/web/src/main.mjs',
             'apps/web/src/core/http/api.mjs',
-            'apps/web/src/core/http/poll.mjs',
+            'apps/web/src/features/workspace/submission-session.mjs',
             'apps/web/src/core/http/catalog-cache.mjs',
             'apps/web/src/core/state/state.mjs',
             'apps/web/src/core/interactions/shortcuts.mjs',
@@ -669,7 +669,7 @@ const U16_U17_GROUP_DEFS = [
             'apps/web/src/domain/custom-tests.mjs',
             'apps/web/src/domain/editor-settings.mjs',
             'apps/web/src/domain/ide-history.mjs',
-            'apps/web/src/domain/dashboard.mjs',
+            'tests/spec-models/domain/dashboard.mjs',
             'apps/web/src/domain/recommendations.mjs',
             'apps/web/src/core/state/state.mjs',
             'apps/web/src/features/authoring/author-view.mjs',

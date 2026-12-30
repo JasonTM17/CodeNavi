@@ -44,7 +44,7 @@ function codeProblem(id, marker) {
 }
 
 test('Phase 31 pure transition table: 5 operations x states, safe action, retry, support code, bilingual labels, unknown-outcome lock', async () => {
-    const m = await import(pathToFileURL(join(WEB, 'src/domain/feedback-states.mjs')).href);
+    const m = await import(pathToFileURL(join(ROOT, 'tests/spec-models/domain/feedback-states.mjs')).href);
     const table = m.buildOperationFeedbackTransitionTable();
     assert.deepEqual([...table.operations].sort(), ['bookmark-write', 'catalog-read', 'problem-read', 'run', 'submit']);
     assert.equal(table.rows.length, 5 * 10);

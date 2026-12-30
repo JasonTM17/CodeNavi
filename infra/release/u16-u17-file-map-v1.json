@@ -1219,7 +1219,7 @@
         "apps/web/src/domain/primitives.mjs",
         "apps/web/src/domain/tracks.mjs"
       ],
-      "path": "apps/web/src/domain/dashboard.mjs",
+      "path": "tests/spec-models/domain/dashboard.mjs",
       "publicExportCount": 18,
       "publicExports": [
         "AC_RATE_WINDOW_DAYS",
@@ -1328,7 +1328,7 @@
       ],
       "importedBy": [
         "apps/web/src/domain/compile-diagnostics.mjs",
-        "apps/web/src/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
       ],
       "imports": [
         {
@@ -1490,7 +1490,7 @@
       ],
       "importedBy": [
         "apps/web/src/components/system-design/workbench.mjs",
-        "apps/web/src/domain/sysdesign/learning-load.mjs",
+        "tests/spec-models/domain/sysdesign/learning-load.mjs",
         "apps/web/src/domain/sysdesign/preflight.mjs",
         "apps/web/src/domain/sysdesign/rag.mjs"
       ],
@@ -1587,8 +1587,8 @@
         "apps/web/src/components/system-design/inspector.mjs",
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/workbench.mjs",
-        "apps/web/src/domain/sysdesign/rag-flow-diagram.mjs",
-        "apps/web/src/domain/sysdesign/rag-lab.mjs"
+        "tests/spec-models/domain/sysdesign/rag-flow-diagram.mjs",
+        "tests/spec-models/domain/sysdesign/rag-lab.mjs"
       ],
       "imports": [
         {
@@ -6987,7 +6987,7 @@
         "apps/web/src/domain/custom-tests.mjs",
         "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/ide-history.mjs",
-        "apps/web/src/domain/dashboard.mjs",
+        "tests/spec-models/domain/dashboard.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/features/authoring/author-view.mjs",

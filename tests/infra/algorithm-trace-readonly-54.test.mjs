@@ -28,7 +28,7 @@ import {
     buildIllustrativeTraces,
     isDeepFrozen,
     mapTracePlayerKey,
-} from '../../apps/web/src/domain/algorithm-learning/trace-structures.mjs';
+} from '../spec-models/domain/algorithm-learning/trace-structures.mjs';
 import {
     createStepPlayer,
     reduceStepAction,
@@ -111,7 +111,7 @@ test('module is pure browser-safe ESM with 16-step default checkpoints and 5 str
     assert.deepEqual([...TRACE_STRUCTURE_KINDS], ['array', 'pointer', 'stack', 'tree', 'queue']);
     assert.equal(DEFAULT_SEGMENT_SIZE, 16);
     assert.equal(ILLUSTRATION_LABEL, 'Ví dụ minh họa');
-    const src = fs.readFileSync(path.join(ROOT, 'apps/web/src/domain/algorithm-learning/trace-structures.mjs'), 'utf8');
+    const src = fs.readFileSync(path.join(ROOT, 'tests/spec-models/domain/algorithm-learning/trace-structures.mjs'), 'utf8');
     assert.ok(!/Date\.now\s*\(/.test(src), 'domain module never calls Date.now');
     assert.ok(!/Math\.random\s*\(/.test(src), 'domain module never calls Math.random');
     assert.ok(!/\bdocument\b|\bwindow\b|\bfetch\s*\(/.test(src), 'domain module never touches DOM/window/fetch');

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { detectBrowserExecutable } from '../e2e/browser-setup.mjs';
 
 import { runRagFlowPhase74Audit, canonicalJson, EVIDENCE_REL, SVG_BEFORE_REL, SVG_AFTER_REL } from '../../infra/release/rag-flow-phase74-audit.mjs';
-import { buildRagFlowDiagramModel } from '../../apps/web/src/domain/sysdesign/rag-flow-diagram.mjs';
+import { buildRagFlowDiagramModel } from '../spec-models/domain/sysdesign/rag-flow-diagram.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);

@@ -20,7 +20,7 @@ import {
     buildO1ThresholdsFromCatalog,
     evaluateO1Alerts,
     roundTo,
-} from '../../apps/web/src/domain/latency-window-model.mjs';
+} from '../spec-models/domain/latency-window-model.mjs';
 
 import {
     EVIDENCE_FILENAME,

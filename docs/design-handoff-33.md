@@ -5,13 +5,13 @@ Tài liệu này tổng hợp mô hình vòng đởi, chủ dọn tài nguyên, 
 ## 1. Phạm vi và cách đo
 
 - Môi trường trình duyệt: Chromium (Playwright), phiên bản 159.0.8154.113, headless.
-- Origin ảo: `http://lifecycle33.test` chặn hoàn toàn qua Playwright `context.route('**/*')`; module vòng đởi được phục vụ trực tiếp từ tệp clean-blob `apps/web/src/domain/screen-lifecycle.mjs`. Số socket server listen tạo ra: **0** (không mở cổng TCP nào, tuyệt đối không dùng cổng 8888). Số request bị chặn ra ngoài origin ảo: **0**.
+- Origin ảo: `http://lifecycle33.test` chặn hoàn toàn qua Playwright `context.route('**/*')`; module vòng đởi được phục vụ trực tiếp từ tệp clean-blob `tests/spec-models/domain/screen-lifecycle.mjs`. Số socket server listen tạo ra: **0** (không mở cổng TCP nào, tuyệt đối không dùng cổng 8888). Số request bị chặn ra ngoài origin ảo: **0**.
 - Ba lớp đo song song:
   - CDP DOMDebugger.getEventListeners on window, document and mount root element.
   - addInitScript setTimeout/clearTimeout and setInterval/clearInterval active-handle Sets.
   - addInitScript ResizeObserver/MutationObserver/PerformanceObserver live-instance Sets and disconnect tracking.
 - Kết quả tổng hợp các bất biến trong audit: `checksPassed = true`.
-- Module vòng đởi mới: `apps/web/src/domain/screen-lifecycle.mjs` (đặt flat trong `apps/web/src/domain/` để không mở thư mục con mới và giữ nguyên layout kiểm thử). Module không import gì, tuân thủ ranh giới domain thuần ADR 0009.
+- Module vòng đởi mới: `tests/spec-models/domain/screen-lifecycle.mjs` (đặt flat trong `apps/web/src/domain/` để không mở thư mục con mới và giữ nguyên layout kiểm thử). Module không import gì, tuân thủ ranh giới domain thuần ADR 0009.
 
 ## 2. Sơ đồ vòng đởi và chủ dọn tài nguyên (mục 1)
 
@@ -213,7 +213,7 @@ Tệp tracked hiện có (8 tệp, chi tiết `publicExports`/`publicSelectors` 
 
 - `apps/web/src/main.mjs` — entrypoint phụ thuộc hiệu ứng phụ (không export symbol); 19 cạnh import trực tiếp, 19 phụ thuộc nội bộ, 0 module web import ngược lại, 9 test tham chiếu trực tiếp.
 - `apps/web/src/core/http/api.mjs` — `API_TIMEOUTS`, `api`, `base`, `clientState`, `freshSession`, `guardedApi`; 3 cạnh import trực tiếp, 3 phụ thuộc nội bộ, 15 module web import ngược lại, 6 test tham chiếu trực tiếp.
-- `apps/web/src/core/http/poll.mjs` — `pollRecord`; 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
+- `apps/web/src/features/workspace/submission-session.mjs` — polling SSOT thay thế `poll.mjs` đã gỡ ở P08.
 - `apps/web/src/core/http/catalog-cache.mjs` — `CATALOG_TTL_MS`, `PROBLEM_TTL_MS`, `fetchAllProblems`, `fetchProblemCached`, `getCatalogVersion`, `invalidateCatalog`, `invalidateProblem`, `prefetchProblem` … (+1 nữa); 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 5 module web import ngược lại, 6 test tham chiếu trực tiếp.
 - `apps/web/src/core/state/state.mjs` — `SYSDESIGN_COMPONENT_COSTS`, `TRACKS`, `applyPolledRecord`, `autoLayoutTopology`, `boundedDelay`, `cellText`, `computeTopologyCost`, `customInputDraftKey` … (+19 nữa); 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 15 module web import ngược lại, 10 test tham chiếu trực tiếp.
 - `apps/web/src/core/interactions/shortcuts.mjs` — `anyModalOpen`, `isEditableTarget`, `mountShortcuts`, `openShortcutHelp`, `registerShortcut`, `setModal`; 5 cạnh import trực tiếp, 5 phụ thuộc nội bộ, 7 module web import ngược lại, 2 test tham chiếu trực tiếp.
@@ -440,7 +440,7 @@ Tệp tracked hiện có (9 tệp, chi tiết `publicExports`/`publicSelectors` 
 - `apps/web/src/domain/custom-tests.mjs` — `CUSTOM_RUN_VERDICTS`, `CUSTOM_TEST_CODES`, `MAX_CUSTOM_INPUT_BYTES`, `MAX_PENDING_CUSTOM_RUNS`, `addCase`, `attachResult`, `beginRun`, `canRun` … (+12 nữa); 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
 - `apps/web/src/domain/editor-settings.mjs` — `DEFAULTS`, `FONT_FAMILIES`, `FONT_FAMILY_STACKS`, `FONT_SIZE_MAX`, `FONT_SIZE_MIN`, `FORBIDDEN_SETTING_FIELDS`, `MAX_LAYOUT_TABS`, `PANEL_HEIGHT_MAX` … (+13 nữa); 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
 - `apps/web/src/domain/ide-history.mjs` — `HISTORY_CODES`, `HISTORY_LAYERS`, `MAX_AUTOSAVE_BYTES`, `MAX_AUTOSAVE_ENTRIES`, `MAX_DIFF_LINES`, `MAX_MANUAL_ENTRIES`, `MAX_SNAPSHOT_BYTES`, `MAX_SUBMITTED_ENTRIES` … (+16 nữa); 1 cạnh import trực tiếp, 1 phụ thuộc nội bộ, 2 module web import ngược lại, 4 test tham chiếu trực tiếp.
-- `apps/web/src/domain/dashboard.mjs` — `AC_RATE_WINDOW_DAYS`, `ALGORITHM_MODES`, `DAY_MS`, `LOW_DATA_ATTEMPTS`, `MAX_STARS`, `TRACK_IDS`, `acRate`, `continueWhereLeftOff` … (+10 nữa); 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
+- `tests/spec-models/domain/dashboard.mjs` — `AC_RATE_WINDOW_DAYS`, `ALGORITHM_MODES`, `DAY_MS`, `LOW_DATA_ATTEMPTS`, `MAX_STARS`, `TRACK_IDS`, `acRate`, `continueWhereLeftOff` … (+10 nữa); 0 cạnh import trực tiếp, 0 phụ thuộc nội bộ, 0 module web import ngược lại, 1 test tham chiếu trực tiếp.
 - `apps/web/src/domain/recommendations.mjs` — `RECOMMENDATION_LIMIT`, `nextRecommendation`, `recommendNextProblem`, `recommendProblems`, `trackProgress`; 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 3 module web import ngược lại, 1 test tham chiếu trực tiếp.
 - `apps/web/src/core/state/state.mjs` — `SYSDESIGN_COMPONENT_COSTS`, `TRACKS`, `applyPolledRecord`, `autoLayoutTopology`, `boundedDelay`, `cellText`, `computeTopologyCost`, `customInputDraftKey` … (+19 nữa); 2 cạnh import trực tiếp, 2 phụ thuộc nội bộ, 15 module web import ngược lại, 10 test tham chiếu trực tiếp.
 - `apps/web/src/features/authoring/author-view.mjs` — `renderAuthorView`; 6 cạnh import trực tiếp, 6 phụ thuộc nội bộ, 1 module web import ngược lại, 0 test tham chiếu trực tiếp.

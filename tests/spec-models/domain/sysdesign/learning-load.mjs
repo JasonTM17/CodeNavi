@@ -1,4 +1,4 @@
-import { traverseReachableFromStarts } from './graph-traversal.mjs';
+import { traverseReachableFromStarts } from '../../../../apps/web/src/domain/sysdesign/graph-traversal.mjs';
 
 /**
  * Pure TC-70 load-goal extraction and origin-load math. Browser-safe: no I/O, no engine

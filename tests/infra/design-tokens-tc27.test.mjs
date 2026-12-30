@@ -36,7 +36,7 @@ import {
     relativeLuminance,
     toComposeArgb,
     webCombinations,
-} from '../../apps/web/src/domain/ui-layout/contrast.mjs';
+} from '../spec-models/domain/ui-layout/contrast.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const ANDROID_JSON_PATH = join(ROOT, 'infra/release/android-compose-tokens-v1.json');

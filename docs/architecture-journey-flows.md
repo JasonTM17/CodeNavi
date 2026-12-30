@@ -97,7 +97,7 @@ Quy ước cột "Truy vết": `trace` = có trong `plans/261226-1624-codenavi-j
 | E14 | System Design executor | không có I/O mạng: `simulateArchitecture()` trong tiến trình (`apps/api/src/executors/sysdesign/executor.ts:369`) | không cần (đồng bộ, thuần) | topology JSON + spec | không ghi | trace (AC thật, stars 3) |
 | E15 | Worker → `records` finalize | Mongo fenced `findOneAndUpdate` | `generation` + `attemptId` + `leaseHash` + `sequence` | verdict, reasonCode, preview, stars | **ghi** `records`; xoá `leaseHash/leaseUntil` | trace |
 | E16 | Worker → `record.histories` (rejudge) | Mongo upsert theo `queueId(rid, generation)` | `rid` + `generation` | snapshot bản ghi cũ | **ghi** `record.histories` | src |
-| E17 | Trình duyệt poll kết quả | HTTP `GET /submissions/{rid}` lặp (`apps/web/src/core/http/poll.mjs`) | `recordId`; mỗi lần poll một `requestId` mới | DTO công khai | không ghi | trace |
+| E17 | Trình duyệt poll kết quả | HTTP `GET /submissions/{rid}` lặp (`apps/web/src/features/workspace/submission-session.mjs`) | `recordId`; mỗi lần poll một `requestId` mới | DTO công khai | không ghi | trace |
 | E18 | Node/Spring → Mongo | driver Mongo (prod) / MemoryStore (dev) | không mang requestId | document | theo chủ sở hữu collection | src |
 | E19 | Worker container → Mongo | driver Mongo | không | task/record/capability | như trên | src |
 | E20 | Web container → SQL worker (compose) | HTTP `:8110` | `identity` | job SQL | không ghi | **`chưa biết`** — compose đặt `CODENAVI_SQL_CERT` nhưng **không** đặt `CODENAVI_SQL_ENDPOINT`; mặc định `http://127.0.0.1:8110` chỉ đúng khi worker ở cùng network namespace. Chủ xác minh: DevOps + API |

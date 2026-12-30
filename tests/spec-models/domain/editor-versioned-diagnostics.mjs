@@ -13,7 +13,7 @@
  *   version produces a caret move.
  */
 
-import { digestSource } from './ide-history.mjs';
+import { digestSource } from '../../../apps/web/src/domain/ide-history.mjs';
 
 export const EDITOR_SESSION_VERSION = 1;
 

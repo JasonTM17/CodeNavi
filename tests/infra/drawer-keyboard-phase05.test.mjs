@@ -23,7 +23,7 @@ import {
     EXPECTED_FORWARD_TAB_IDS,
     EXPECTED_BACKWARD_TAB_IDS,
 } from '../../infra/release/drawer-keyboard-phase05-audit.mjs';
-import * as model from '../../apps/web/src/domain/drawer-keyboard-model.mjs';
+import * as model from '../spec-models/domain/drawer-keyboard-model.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 

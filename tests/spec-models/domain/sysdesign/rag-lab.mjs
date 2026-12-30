@@ -1,4 +1,4 @@
-import { CATALOG_BY_TYPE } from './catalog.mjs';
+import { CATALOG_BY_TYPE } from '../../../../apps/web/src/domain/sysdesign/catalog.mjs';
 import {
     RAG_DEFAULT_TOKENS_PER_REQ,
     RAG_FRONTIER_USD_PER_1M_TOKENS,
@@ -7,7 +7,7 @@ import {
     RAG_TIERED_TOKEN_FACTOR,
     RAG_TIERED_USD_PER_1M_TOKENS,
     estimateRagReadiness,
-} from './rag.mjs';
+} from '../../../../apps/web/src/domain/sysdesign/rag.mjs';
 
 /**
  * Pure TC-74 RAG/AI load lab. Browser-safe and 100% offline simulation math:

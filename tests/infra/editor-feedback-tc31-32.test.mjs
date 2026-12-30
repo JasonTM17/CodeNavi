@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { mapDiagnostics, isStale, ceSummary } from '../../apps/web/src/domain/compile-diagnostics.mjs';
 import { digestSource } from '../../apps/web/src/domain/ide-history.mjs';
-import { patternViolations, verdictState, rowText } from '../../apps/web/src/domain/feedback-states.mjs';
+import { patternViolations, verdictState, rowText } from '../spec-models/domain/feedback-states.mjs';
 import { cursorPositionOf } from '../../apps/web/src/components/code-editor-gutter.mjs';
 
 const require = createRequire(import.meta.url);

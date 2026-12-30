@@ -45,7 +45,7 @@ import {
     unrunEditsView,
     visualColumnOfPrefix,
     normalizeEditorEol,
-} from '../../apps/web/src/domain/editor-versioned-diagnostics.mjs';
+} from '../../tests/spec-models/domain/editor-versioned-diagnostics.mjs';
 import { mapDiagnostics, isStale } from '../../apps/web/src/domain/compile-diagnostics.mjs';
 import { digestSource } from '../../apps/web/src/domain/ide-history.mjs';
 
@@ -499,7 +499,7 @@ body { font-family: monospace; margin: 0; padding: 8px; }
 <div id="last-late-explain"></div>
 
 <script type="module">
-import * as vd from '/apps/web/src/domain/editor-versioned-diagnostics.mjs';
+import * as vd from '/tests/spec-models/domain/editor-versioned-diagnostics.mjs';
 import { attachCodeEditorGutter, cursorPositionOf } from '/apps/web/src/components/code-editor-gutter.mjs';
 
 const INITIAL_SOURCE = ${JSON.stringify(makePhase32Source())};
@@ -940,7 +940,7 @@ async function runBrowserChecks() {
         }
         // Boundary values verified on the pure selector inside the page realm too.
         const boundaryLayouts = await page.evaluate(async () => {
-            const { layoutRegionsForWidth } = await import('/apps/web/src/domain/editor-versioned-diagnostics.mjs');
+            const { layoutRegionsForWidth } = await import('/tests/spec-models/domain/editor-versioned-diagnostics.mjs');
             return [767, 768, 1023, 1024, 1439, 1440].map((w) => ({ w, mode: layoutRegionsForWidth(w).mode, columns: layoutRegionsForWidth(w).columns }));
         });
         report.widthLayoutsInDom = { containerWidths: widthResults, boundaryLayouts };
@@ -1479,7 +1479,7 @@ export async function runAudit() {
         phase: 32,
         tc: 'TC-32-editor-usability-versioned-diagnostics',
         scope: {
-            domainModule: 'apps/web/src/domain/editor-versioned-diagnostics.mjs',
+            domainModule: 'tests/spec-models/domain/editor-versioned-diagnostics.mjs',
             harness: 'focused DOM harness with real textarea, real attachCodeEditorGutter and real DOM buttons in headless Chromium',
             productionWorkspaceViewWired: false,
             productionWorkspaceViewScope: 'NOT_RUN_PRODUCTION_SCREEN_INTEGRATION (workspace-view.mjs unchanged at HEAD)',

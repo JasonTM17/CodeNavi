@@ -31,7 +31,7 @@ test('the sample page is internal, standalone and loads the real styles', () => 
     assert.match(PAGE, /id="ds-gallery"/);
     assert.match(PAGE, /id="cn-overlay-root"/);
     assert.match(PAGE, /src="\.\/src\/theme-boot\.js"/);
-    assert.match(PAGE, /<script type="module" src="\.\/src\/features\/design-system\/mount\.mjs"><\/script>/);
+    assert.match(PAGE, /<script type="module" src="\.\/src\/features\/design-system\/sample-gallery\.mjs"><\/script>/);
     assert.ok(!/<script[^>]*>[^<]/.test(PAGE), 'no inline script: the shipped CSP is script-src self');
     assert.ok(!/fonts\.googleapis/.test(PAGE), 'internal page must not depend on a font CDN');
     assert.ok(!/antd|react/i.test(PAGE + MODULE), 'the sample page stays on the vanilla components');

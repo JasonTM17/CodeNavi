@@ -15,7 +15,7 @@ import {
     createSumLesson,
     createPositionLesson,
     buildPublicLessonBundle,
-} from '../../apps/web/src/domain/algorithm-learning/lesson-reducer.mjs';
+} from '../spec-models/domain/algorithm-learning/lesson-reducer.mjs';
 import {
     reduceStepAction,
     createStepPlayer,
@@ -36,7 +36,7 @@ import {
     composeFunctionSource,
     checkStarterAgainstSpec,
     runtimePairAvailability,
-} from '../../apps/web/src/domain/algorithm-learning/harness-codec.mjs';
+} from '../spec-models/domain/algorithm-learning/harness-codec.mjs';
 import {
     RUNTIMES,
     ContractError,
@@ -117,7 +117,7 @@ test('TC-53 pure deterministic reducer never mutates prior state and never uses 
     next.data.push(99);
     assert.equal(init.data.length, 3, 'mutating next.data never touches old state');
 
-    const src = fs.readFileSync(path.join(ROOT, 'apps/web/src/domain/algorithm-learning/lesson-reducer.mjs'), 'utf8');
+    const src = fs.readFileSync(path.join(ROOT, 'tests/spec-models/domain/algorithm-learning/lesson-reducer.mjs'), 'utf8');
     assert.ok(!src.includes('Date.now('), 'reducer source must not call Date.now');
     assert.ok(!src.includes('Math.random('), 'reducer source must not call Math.random');
 });

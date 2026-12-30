@@ -13,7 +13,7 @@ import {
     projectShareableQuery,
 } from '../../apps/web/src/domain/navigation/route-state.mjs';
 import { tooltip } from '../../apps/web/src/core/ui/overlay.mjs';
-import { buildComponentContracts } from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+import { buildComponentContracts } from '../spec-models/domain/ui-tokens/token-contracts.mjs';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 

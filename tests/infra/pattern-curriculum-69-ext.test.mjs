@@ -42,7 +42,7 @@ import {
     hydrateCurriculumSession,
 } from '../../apps/web/src/domain/pattern-scenarios/curriculum-exploration.mjs';
 import { HINT_TIERS, buildHintContent } from '../../apps/web/src/features/game/hint-panel.mjs';
-import { evaluateSimpleFunctionSufficiency } from '../../apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs';
+import { evaluateSimpleFunctionSufficiency } from '../spec-models/domain/pattern-scenarios/strategy-teaching.mjs';
 import { listPatternTempDirs, buildWrongDelegationVariant } from '../../infra/release/pattern-curriculum-audit.mjs';
 import {
     REPO_ROOT,
@@ -397,7 +397,7 @@ function buildHarnessModuleSource() {
     return `
 import { createHintPanel, HINT_TIERS } from '/apps/web/src/features/game/hint-panel.mjs';
 import { renderPatternVerdict } from '/apps/web/src/components/pattern-studio/verdict.mjs';
-import { verdictState, patternViolations, retainBestStars, starsSummary } from '/apps/web/src/domain/feedback-states.mjs';
+import { verdictState, patternViolations, retainBestStars, starsSummary } from '/tests/spec-models/domain/feedback-states.mjs';
 import { setLocale } from '/apps/web/src/core/i18n/i18n.mjs';
 import {
     CROSS_DOMAIN_SCENARIOS,

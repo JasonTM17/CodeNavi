@@ -6,7 +6,7 @@ Tài liệu này tổng hợp bằng chứng máy đo trên cây mã nguồn s�
 
 Bốn artefact code/bằng chứng (cộng tài liệu này):
 
-- `apps/web/src/domain/ui-tokens/token-contracts.mjs` — module domain thuần (pure ESM, 0 import `node:*`, 0 DOM, không đọc đồng hồ hay số ngẫu nhiên). Mọi hàm nhận văn bản CSS/TS/Kotlin/JSON từ caller.
+- `tests/spec-models/domain/ui-tokens/token-contracts.mjs` — module domain thuần (pure ESM, 0 import `node:*`, 0 DOM, không đọc đồng hồ hay số ngẫu nhiên). Mọi hàm nhận văn bản CSS/TS/Kotlin/JSON từ caller.
 - `infra/release/design-tokens-phase27-audit.mjs` — đọc file từ thư mục gốc cây mã (`root`), thuần khi import; CLI `--out` xuất JSON canonical (khóa sắp xếp, LF thuần, xuống dòng cuối file, không timestamp, không số ngẫu nhiên). Hai lần chạy trên cùng cây sạch cho kết quả giống nhau từng byte và bằng file JSON đã lưu.
 - `infra/release/design-tokens-phase27-evidence-v1.json` — bằng chứng JSON sinh bên trong cây sạch từ CSS `HEAD`.
 - `tests/infra/design-tokens-components-tc27-28.test.mjs` — 7 test (7 pass, 0 fail, 0 skipped; wall khoảng 8,9 giây, dưới ngân sách 120 giây), chạy cả phép kiểm toán thuần lẫn Chromium thật.
@@ -66,7 +66,7 @@ Bảng ánh xạ gồm **39 hàng** trong `nameMappings`, mỗi hàng là một 
 
 ## 4. Kết quả tương phản WCAG 2.1 (sáng và tối)
 
-Toán tỉ lệ dùng sRGB relative luminance (ngưỡng tuyến tính hoá `0.04045`, trên kênh 8-bit cho cùng kết quả với `0.03928`), có unit test đối chiếu bằng nhau với module tham chiếu `apps/web/src/domain/ui-layout/contrast.mjs` và regression `tests/infra/contrast-tokens.test.mjs`. Ratio trong JSON làm tròn 2 chữ số. Ngưỡng: chữ `4.5`, non-text/focus `3.0`, hairline trang trí sàn hiển thị `1.1`.
+Toán tỉ lệ dùng sRGB relative luminance (ngưỡng tuyến tính hoá `0.04045`, trên kênh 8-bit cho cùng kết quả với `0.03928`), có unit test đối chiếu bằng nhau với module tham chiếu `tests/spec-models/domain/ui-layout/contrast.mjs` và regression `tests/infra/contrast-tokens.test.mjs`. Ratio trong JSON làm tròn 2 chữ số. Ngưỡng: chữ `4.5`, non-text/focus `3.0`, hairline trang trí sàn hiển thị `1.1`.
 
 Cả **30 cặp** trong `CONTRAST_PAIR_SPECS` đều pass ở cả hai theme, được kiểm chứng hai lần: (a) từ giá trị token giải trong domain và (b) từ `getComputedStyle` thật của probe đặt `color: var(fg)` trên `background-color: var(bg)` trong Chromium (sai lệch tối đa `0.01` do làm tròn). Tập kiểm computed custom property gồm **36 token** distinct (hợp của các token foreground/background trong cặp contrast, token trong bảng mapping và token của 4 trạng thái). Trên 2 theme có **72** phép kiểm computed custom property: tất cả đều đọc được giá trị non-empty và mọi token kiểu màu khớp chính xác giá trị resolved trong evidence sau khi chuẩn hoá hex (kiểm cả trên tập mở rộng toàn bộ token màu trong script kiểm chéo còn xác nhận các giá trị game dark ở skin `soft` khớp `--game-action` `#5ad6ab` và `--game-focus-ring` `#5ad6ab`).
 

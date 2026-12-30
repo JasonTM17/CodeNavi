@@ -14,7 +14,7 @@
  * The only import is the frozen game string table, used to label campaign worlds
  * in English; it carries no DOM, no mutable state and no active-locale read.
  */
-import { GAME_STRINGS } from '../core/i18n/strings/game.mjs';
+import { GAME_STRINGS } from '../../../apps/web/src/core/i18n/strings/game.mjs';
 
 const STAR_LIMIT = 3;
 const WORLD_UNLOCK_RATIO = 0.7;
@@ -126,7 +126,7 @@ export function provenLine(result) {
     return null;
 }
 
-import { provenSupportCode } from './operation-feedback.mjs';
+import { provenSupportCode } from '../../../apps/web/src/domain/operation-feedback.mjs';
 export { provenSupportCode };
 
 function provenStars(result) {
@@ -758,4 +758,4 @@ export {
     nextOperationFeedback,
     classifyOperationFailure,
     planPostWriteTimeoutRecovery,
-} from './operation-feedback.mjs';
+} from '../../../apps/web/src/domain/operation-feedback.mjs';

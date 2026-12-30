@@ -4,7 +4,7 @@ Bổ sung phần còn mở của Phase 31 (bảng chuyển trạng thái theo th
 
 ## Thành phần
 
-1. **Bảng chuyển trạng thái thuần** trong [`apps/web/src/domain/feedback-states.mjs`](../apps/web/src/domain/feedback-states.mjs) (append-only, không đổi hợp đồng `verdictState`/`patternViolations`/`systemDesignExplanation` đã có; module domain vẫn 0 DOM, 0 fetch, 0 clock):
+1. **Bảng chuyển trạng thái thuần** trong [`tests/spec-models/domain/feedback-states.mjs`](../tests/spec-models/domain/feedback-states.mjs) (append-only, không đổi hợp đồng `verdictState`/`patternViolations`/`systemDesignExplanation` đã có; module domain vẫn 0 DOM, 0 fetch, 0 clock):
    - `OPERATION_FEEDBACK_OPERATIONS`: `catalog-read`, `problem-read`, `run`, `submit`, `bookmark-write`.
    - 7 trạng thái lõi theo đúng đề bài: `loading`, `empty`, `session-error`, `offline`, `stale`, `rate-limited`, `unknown-outcome` — cộng 3 trạng thái bổ sung để **không gộp lỗi** vào nhau: `forbidden` (403), `conflict` (409), `service-error` (503/5xx). Cộng thêm `idle`, `ready` và trạng thái kết quả đối soát `reconciled-missing` trong hàm chuyển cạnh.
    - `buildOperationFeedbackTransitionTable()` trả 50 dòng `(operation, state)` và tập cạnh `(operation, from, event, to)`; `nextOperationFeedback(operation, from, event)` xử lý sự kiện tiếp theo; `classifyOperationFailure({ operation, code, httpStatus, isOffline, timeoutAfterWrite })` ánh xạ lỗi HTTP/fetch thật (kể cả `HTTP_403`/`SESSION_REQUIRED` từ body non-JSON và `IDEMPOTENCY_CONFLICT` từ server) sang dòng trạng thái.

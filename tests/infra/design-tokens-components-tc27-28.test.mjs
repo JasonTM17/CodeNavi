@@ -22,7 +22,7 @@ import {
     parseAntdThemeBindings,
     parseCssColor,
     roundRatio,
-} from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+} from '../spec-models/domain/ui-tokens/token-contracts.mjs';
 import {
     buildDesignTokensEvidence,
     canonicalJsonStringify,
@@ -33,11 +33,11 @@ import {
 import {
     contrastRatio as referenceContrastRatio,
     parseCssColor as referenceParseCssColor,
-} from '../../apps/web/src/domain/ui-layout/contrast.mjs';
+} from '../spec-models/domain/ui-layout/contrast.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const EVIDENCE_PATH = resolve(ROOT, 'infra/release/design-tokens-phase27-evidence-v1.json');
-const DOMAIN_PATH = resolve(ROOT, 'apps/web/src/domain/ui-tokens/token-contracts.mjs');
+const DOMAIN_PATH = resolve(ROOT, 'tests/spec-models/domain/ui-tokens/token-contracts.mjs');
 const TEST_PATH = fileURLToPath(import.meta.url);
 
 const summary = {

@@ -4,7 +4,7 @@ Tài liệu ghi biên bản đo và phạm vi chứng minh cho hạng mục TC-0
 
 ## 1. Phạm vi và nhãn giới hạn
 
-- **Phạm vi chứng minh:** `HARNESS_WITH_CLEAN_HEAD_MODULES_PLUS_PURE_MODEL` — trang harness cục bộ chạy trong Chromium thật qua `playwright-core` trên origin ảo `http://tc05-drawer.test` (chặn và trả lời bằng `context.route`, **0 socket mạng lắng nghe**), dùng mô hình thuần mới `apps/web/src/domain/drawer-keyboard-model.mjs` và module **sạch ở HEAD** `apps/web/src/core/ui/overlay.mjs` (`createFocusTrap`, `setBackgroundInert`, `lockBackgroundScroll`, `focusableWithin`).
+- **Phạm vi chứng minh:** `HARNESS_WITH_CLEAN_HEAD_MODULES_PLUS_PURE_MODEL` — trang harness cục bộ chạy trong Chromium thật qua `playwright-core` trên origin ảo `http://tc05-drawer.test` (chặn và trả lời bằng `context.route`, **0 socket mạng lắng nghe**), dùng mô hình thuần mới `tests/spec-models/domain/drawer-keyboard-model.mjs` và module **sạch ở HEAD** `apps/web/src/core/ui/overlay.mjs` (`createFocusTrap`, `setBackgroundInert`, `lockBackgroundScroll`, `focusableWithin`).
 - **Phần nối harness (không phải code production):** DOM drawer, tay nắm đổi chiều rộng, textarea nháp, bộ đếm focus và deferred lưu nháp muộn được viết trong harness của `infra/release/drawer-keyboard-phase05-audit.mjs`. Không sửa và không tuyên bố nối vào `apps/web/src/features/workspace/workspace-view.mjs` hay `apps/web/src/components/problem-drawer.mjs`.
 - **Nhãn giới hạn:** `NOT_RUN_PRODUCTION_SCREEN_INTEGRATION`, `NOT_RUN_SCREEN_READER`, `NOT_RUN_PHYSICAL_DEVICE`, `NOT_RUN_HUMAN_STUDY`, `NOT_RUN_CI`.
 - **Tự động so với thực tế:** toàn bộ chuỗi phím dùng `page.keyboard`; kéo chiều rộng dùng `page.mouse` thật trên tay nắm; đây là script tự động, không phải thao tác của người dùng thật và không có giọng đọc trình đọc màn hình.
@@ -39,7 +39,7 @@ Bằng chứng chuẩn: `infra/release/drawer-keyboard-phase05-evidence-v1.json`
 
 ## 3. Quy tắc mô hình thuần
 
-`apps/web/src/domain/drawer-keyboard-model.mjs` có **0 import, 0 DOM global**, mọi chuyển trạng thái là hàm thuần trên object phẳng:
+`tests/spec-models/domain/drawer-keyboard-model.mjs` có **0 import, 0 DOM global**, mọi chuyển trạng thái là hàm thuần trên object phẳng:
 
 - `clampWidth`: kẹp chiều rộng vào `[minWidth, maxWidth]`, làm tròn, giá trị không hữu hạn rơi về sàn; đảo cận vẫn kẹp đúng.
 - `openDrawer` / `closeDrawer`: idempotent; `overlayMounted` luôn bằng `phase === 'open'`; đóng đặt `focusReturnPending = true`, reset bộ đếm focus theo phiên.
@@ -52,7 +52,7 @@ Bằng chứng chuẩn: `infra/release/drawer-keyboard-phase05-evidence-v1.json`
 
 ## 4. Công cụ và lệnh chạy
 
-- Model: `apps/web/src/domain/drawer-keyboard-model.mjs`
+- Model: `tests/spec-models/domain/drawer-keyboard-model.mjs`
 - Audit Chromium: `infra/release/drawer-keyboard-phase05-audit.mjs` — xuất `runAudit(options)` trả object chuẩn hóa có `payloadSha256`; chạy trực tiếp ghi `infra/release/drawer-keyboard-phase05-evidence-v1.json`; luôn đóng browser/context trong `finally`.
 - Test: `tests/infra/drawer-keyboard-phase05.test.mjs` — 9 test (8 test model thuần + 1 test chạy lại `runAudit()` trong Chromium thật, so `deepStrictEqual` với JSON bằng chứng và kiểm tra hash, LF, từng điều kiện TC-05). Không đọc thư mục kế hoạch hay metadata VCS.
 

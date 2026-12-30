@@ -265,7 +265,7 @@ test('shared Pattern renderer is partitioned under components/pattern-studio/ be
 
 test('System Design result rendering is owned by components/system-design/ behind its legacy facade', () => {
     const implementation = fileURLToPath(new URL('../../apps/web/src/components/system-design/verdict.mjs', import.meta.url));
-    const facade = readFileSync(new URL('../../apps/web/src/components/sd-verdict.mjs', import.meta.url), 'utf8');
+    const facade = readFileSync(new URL('../../tests/spec-models/components/sd-verdict.mjs', import.meta.url), 'utf8');
     assert.ok(existsSync(implementation), 'components/system-design/verdict.mjs must hold the renderer');
     assert.ok(facade.trim().split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('//')).length <= 2, 'sd-verdict.mjs must stay a thin facade');
     assert.match(facade, /\.\/system-design\/verdict\.mjs/);

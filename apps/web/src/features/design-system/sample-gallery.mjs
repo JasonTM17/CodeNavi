@@ -330,3 +330,8 @@ export function mountDesignSystemGallery(root = document.querySelector('#ds-gall
     root.append(shell);
     return { states: SAMPLE_STATES, components: SAMPLE_COMPONENTS, sections };
 }
+
+if (typeof document !== 'undefined') {
+    const root = document.querySelector('#ds-gallery');
+    if (root) mountDesignSystemGallery(root);
+}

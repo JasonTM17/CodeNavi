@@ -1138,7 +1138,7 @@ async function runD8BDaySwitch(rootDir) {
     assert.equal(progressionBefore, '2026-03-03');
     assert.equal(progressionAfter, '2026-03-04');
     const model = await import(
-        pathToFileURL(join(rootDir, 'apps/web/src/domain/game-progress-projection.mjs')).href
+        pathToFileURL(join(rootDir, 'tests/spec-models/domain/game-progress-projection.mjs')).href
     );
     const ledger = model.createGameProgressLedger({ campaign: baseCampaign, rules: baseCampaign.rules });
     let wrongDayCode = null;

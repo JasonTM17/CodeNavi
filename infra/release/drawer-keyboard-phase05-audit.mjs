@@ -4,7 +4,7 @@
  *
  * Real Chromium via `playwright-core` over a virtual origin (`context.route`
  * wildcard, zero host listening sockets). The harness page imports the pure
- * model `apps/web/src/domain/drawer-keyboard-model.mjs` and the clean committed
+ * model `tests/spec-models/domain/drawer-keyboard-model.mjs` and the clean committed
  * module `apps/web/src/core/ui/overlay.mjs` (createFocusTrap,
  * setBackgroundInert, lockBackgroundScroll, focusableWithin).
  *
@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVIDENCE_REL = 'infra/release/drawer-keyboard-phase05-evidence-v1.json';
-export const MODEL_REL = 'apps/web/src/domain/drawer-keyboard-model.mjs';
+export const MODEL_REL = 'tests/spec-models/domain/drawer-keyboard-model.mjs';
 export const OVERLAY_REL = 'apps/web/src/core/ui/overlay.mjs';
 export const VIRTUAL_ORIGIN = 'http://tc05-drawer.test';
 

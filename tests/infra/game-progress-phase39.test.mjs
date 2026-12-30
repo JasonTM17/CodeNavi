@@ -15,7 +15,7 @@ import {
     rebuildGameProjection,
     stableStringify,
     titleRankOf,
-} from '../../apps/web/src/domain/game-progress-projection.mjs';
+} from '../spec-models/domain/game-progress-projection.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

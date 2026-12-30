@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildTokenContractEvidence } from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+import { buildTokenContractEvidence } from '../../tests/spec-models/domain/ui-tokens/token-contracts.mjs';
 
 const require = createRequire(import.meta.url);
 export const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
@@ -52,7 +52,7 @@ export function readTokenAuditInputs(root = REPO_ROOT) {
         antdThemeSource: readOptionalRepo('apps/web/src/components/antd/theme-provider.tsx'),
         domModuleSource: readRepo('apps/web/src/core/ui/dom.mjs'),
         sampleGallerySource: readRepo('apps/web/src/features/design-system/sample-gallery.mjs'),
-        feedbackStatesSource: readRepo('apps/web/src/domain/feedback-states.mjs'),
+        feedbackStatesSource: readRepo('tests/spec-models/domain/feedback-states.mjs'),
         androidThemeTokensSource: readRepo('apps/android/app/src/main/java/dev/codenavi/app/core/designsystem/ThemeTokens.kt'),
         androidComposeContrastTestSource: readRepo('apps/android/app/src/test/java/dev/codenavi/app/core/designsystem/ComposeTokenContrastTest.kt'),
         androidComposeTokens: JSON.parse(readRepo('infra/release/android-compose-tokens-v1.json')),

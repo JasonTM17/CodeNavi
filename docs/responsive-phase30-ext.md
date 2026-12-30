@@ -1,6 +1,6 @@
 # Phase 30 mở rộng — Bố cục thích ứng 320–1920 px, zoom 200%, giữ trạng thái pane và bằng chứng trước/sau
 
-Tài liệu này mô tả phạm vi bằng chứng đo trên **Chromium thật** cho 5 mục mở của Phase 30. Module model thuần nằm tại [responsive-pane-model.mjs](../apps/web/src/domain/ui-layout/responsive-pane-model.mjs), bộ audit Chromium tại [responsive-phase30-audit.mjs](../infra/release/responsive-phase30-audit.mjs), bộ test tại [responsive-phase30-ext.test.mjs](../tests/infra/responsive-phase30-ext.test.mjs). Dữ liệu máy đọc đầy đủ nằm trong [responsive-phase30-evidence-v1.json](../infra/release/responsive-phase30-evidence-v1.json).
+Tài liệu này mô tả phạm vi bằng chứng đo trên **Chromium thật** cho 5 mục mở của Phase 30. Module model thuần nằm tại [responsive-pane-model.mjs](../tests/spec-models/domain/ui-layout/responsive-pane-model.mjs), bộ audit Chromium tại [responsive-phase30-audit.mjs](../infra/release/responsive-phase30-audit.mjs), bộ test tại [responsive-phase30-ext.test.mjs](../tests/infra/responsive-phase30-ext.test.mjs). Dữ liệu máy đọc đầy đủ nằm trong [responsive-phase30-evidence-v1.json](../infra/release/responsive-phase30-evidence-v1.json).
 
 ## 1. Phạm vi, môi trường và ranh giới trung thực
 

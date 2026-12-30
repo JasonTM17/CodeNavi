@@ -1796,7 +1796,7 @@ export async function runAudit(options = {}) {
         const requireFromRoot = createRequire(join(rootDir, 'package.json'));
         const contestDomain = requireFromRoot(join(rootDir, 'apps/api/src/domain/contest.cjs'));
         const policy = await import(
-            pathToFileURL(join(rootDir, 'apps/web/src/domain/contest-ranking-policy.mjs')).href
+            pathToFileURL(join(rootDir, 'tests/spec-models/domain/contest-ranking-policy.mjs')).href
         );
         const serverTime = await import(
             pathToFileURL(join(rootDir, 'apps/web/src/domain/server-time.mjs')).href

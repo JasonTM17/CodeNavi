@@ -1498,7 +1498,7 @@
   "result": "PASS",
   "scope": {
     "ciRun": "NOT_RUN_CI",
-    "domainModule": "apps/web/src/domain/editor-versioned-diagnostics.mjs",
+    "domainModule": "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
     "harness": "focused DOM harness with real textarea, real attachCodeEditorGutter and real DOM buttons in headless Chromium",
     "physicalKeyboardHardware": "NOT_RUN_PHYSICAL_KEYBOARD_HARDWARE",
     "productionWorkspaceViewScope": "NOT_RUN_PRODUCTION_SCREEN_INTEGRATION (workspace-view.mjs unchanged at HEAD)",

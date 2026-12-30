@@ -8,7 +8,7 @@
  *    and screen state are never overwritten by A's late result, B's history is
  *    unchanged, and A's history/record is updated exactly once under A's own
  *    problem, with repeated reads and idempotent replay producing no duplicates.
- *  - Current-intent model: pure module `apps/web/src/domain/current-intent-navigation.mjs`
+ *  - Current-intent model: pure module `tests/spec-models/domain/current-intent-navigation.mjs`
  *    proven in Node and in a real Chromium DOM harness over a virtual origin
  *    (`context.route`, zero listening sockets): run A, switch to B, B result
  *    renders, A arrives late (held route released after B) and the DOM stays on B
@@ -1431,7 +1431,7 @@ try {
       }
       if (url.pathname === '/src/domain/current-intent-navigation.mjs') {
         moduleServed = true;
-        const body = readFileSync(join(rootDir, 'apps/web/src/domain/current-intent-navigation.mjs'), 'utf8');
+        const body = readFileSync(join(rootDir, 'tests/spec-models/domain/current-intent-navigation.mjs'), 'utf8');
         return await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
       }
       if (url.pathname === '/api/v1/result') {
@@ -1734,7 +1734,7 @@ export async function runAudit(options = {}) {
         const { buildUser } = await import(pathToFileURL(join(rootDir, 'apps/api/src/domain/constants.ts')).href);
         const domain = (await import(pathToFileURL(join(rootDir, 'apps/api/src/domain/bridge.ts')).href)).default;
         const modelModule = await import(
-            pathToFileURL(join(rootDir, 'apps/web/src/domain/current-intent-navigation.mjs')).href
+            pathToFileURL(join(rootDir, 'tests/spec-models/domain/current-intent-navigation.mjs')).href
         );
 
         const tc06 = await runTc06ServerRace({

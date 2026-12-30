@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả bằng chứng đo thật cho ba hạng mục checklist ứng viên `tick` (chỉ số 0, 2, 3 theo thứ tự các dòng `- [ ]` trong tệp checklist Phase 69) và phần bằng chứng cục bộ từng phần cho hạng mục chỉ số 1 — hạng mục chỉ số 1 **bắt buộc giữ `action: "open"`** vì "bằng chứng 52" / G6 / `test:patterns:live` trên Linux go-judge là `NOT_RUN`.
 
-Mọi bài chạy mã và module trình duyệt đều được lấy từ cây sạch `git archive HEAD` (đã chứa commit `7e41e52` về short-circuit khi Phase A thất bại và commit `7cef7ad` của TC-64). Thư mục làm việc hiện tại đang có các tệp bẩn thuộc phiên khác ở `packages/judge-patterns/src` (executor, harness, preview), `apps/web/src/components/pattern-studio/verdict.mjs` và `apps/web/src/domain/feedback-states.mjs`; vì vậy tuyệt đối không chạy executor hay phục vụ module trình duyệt từ các bản bẩn đó.
+Mọi bài chạy mã và module trình duyệt đều được lấy từ cây sạch `git archive HEAD` (đã chứa commit `7e41e52` về short-circuit khi Phase A thất bại và commit `7cef7ad` của TC-64). Thư mục làm việc hiện tại đang có các tệp bẩn thuộc phiên khác ở `packages/judge-patterns/src` (executor, harness, preview), `apps/web/src/components/pattern-studio/verdict.mjs` và `tests/spec-models/domain/feedback-states.mjs`; vì vậy tuyệt đối không chạy executor hay phục vụ module trình duyệt từ các bản bẩn đó.
 
 ## 1. Phạm vi, khác biệt với TC-69 và ranh giới `NOT_RUN`
 
@@ -42,7 +42,7 @@ Kiểm tra `structuralRules` của 15 manifest trong `content/problems/design-pa
   - **60/60** cả ba pha `phaseA`, `phaseB`, `phaseC` đều có `reasonCode: "SKIPPED_STRUCTURAL_FAIL"` và `passed: false`.
   - Số rule cấu trúc rớt cùng lúc trên mỗi ô là 1 hoặc 2: ngoài rule `require_declarations` (tên dạng `declare-*-types`), một số ô rớt thêm rule ủy quyền (`pricer-delegates-to-strategy`, `context-delegates-to-state`, v.v.) vì biểu thức kiểm tra ủy quyền cũng tham chiếu tới tên hợp đồng vừa bị đổi (phân bố 20 tổ hợp rule trên 60 ô ghi đầy đủ trong `item0.summary.contractTypeRename.failedRuleIdsDistribution`).
 
-**Kết luận trung thực về "tên khác nhưng đúng trách nhiệm"**: với bộ chấm code hiện tại, tên hợp đồng được manifest ghim nên đổi tên lớp hợp đồng **không** được chấm tương đương vai trò (bị chặn ở `MISSING_REQUIRED_DECLARATION`); đổi tên tên tự do không ghim mà giữ đúng trách nhiệm/ủy quyền thì đạt AC 60/60. Khả năng chấm tương đương vai trò theo đồ thị (đổi nhãn node, đảo thứ tự mảng và tọa độ vẫn đẳng cấu, sai loại cạnh thì không đẳng cấu) hiện chỉ có trong teaching model `matchStrategyRoleGraph` của `apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs` — ở đây đã đo `relabeledPermutedNodesIsomorphic` là `true` và đồ thị sai loại cạnh `isomorphic` là `false`, nhưng đó là mô hình dạy học, không phải bộ chấm AST code. File phân tích cấu trúc `packages/judge-patterns/src/structural-analyzer.ts` và mọi manifest `problem.json` được giữ nguyên tuyệt đối.
+**Kết luận trung thực về "tên khác nhưng đúng trách nhiệm"**: với bộ chấm code hiện tại, tên hợp đồng được manifest ghim nên đổi tên lớp hợp đồng **không** được chấm tương đương vai trò (bị chặn ở `MISSING_REQUIRED_DECLARATION`); đổi tên tên tự do không ghim mà giữ đúng trách nhiệm/ủy quyền thì đạt AC 60/60. Khả năng chấm tương đương vai trò theo đồ thị (đổi nhãn node, đảo thứ tự mảng và tọa độ vẫn đẳng cấu, sai loại cạnh thì không đẳng cấu) hiện chỉ có trong teaching model `matchStrategyRoleGraph` của `tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs` — ở đây đã đo `relabeledPermutedNodesIsomorphic` là `true` và đồ thị sai loại cạnh `isomorphic` là `false`, nhưng đó là mô hình dạy học, không phải bộ chấm AST code. File phân tích cấu trúc `packages/judge-patterns/src/structural-analyzer.ts` và mọi manifest `problem.json` được giữ nguyên tuyệt đối.
 
 ### 2.1b Sai delegation trên 4/4 runtime (ba biến thể, tránh nhiễu FINDING-65)
 
@@ -85,7 +85,7 @@ Vì sao preview CE và Phase A fail vẫn có key B (và C khi submit) với tr�
 - **Các thành phần production sạch thật được dùng trực tiếp trong DOM**:
   - `createHintPanel`, `HINT_TIERS`, `buildHintContent` từ `apps/web/src/features/game/hint-panel.mjs` (tệp sạch).
   - `renderPatternVerdict` từ `apps/web/src/components/pattern-studio/verdict.mjs` — bản **cây sạch HEAD** (bản trong thư mục làm việc đang bẩn nên không dùng).
-  - `verdictState`, `patternViolations`, `retainBestStars`, `starsSummary` từ `apps/web/src/domain/feedback-states.mjs` — bản **cây sạch HEAD** (bản thư mục làm việc đang bẩn).
+  - `verdictState`, `patternViolations`, `retainBestStars`, `starsSummary` từ `tests/spec-models/domain/feedback-states.mjs` — bản **cây sạch HEAD** (bản thư mục làm việc đang bẩn).
   - `setLocale` từ `apps/web/src/core/i18n/i18n.mjs` đặt `vi` để chuỗi trạng thái xác định.
   - `domain.publicDesignPatternSpec`, `domain.publicProblem`, `domain.publicRecord` từ `apps/api/src/domain/validation.cjs` chạy phía Node route để tạo dữ liệu public chuẩn.
 - **Phần là focused DOM harness (không phải production mount)**:
@@ -207,7 +207,7 @@ Kết quả kiểm pure và DOM:
   - Mức `solution`: văn bản `editorial` của manifest (độ dài từ **110–213 ký tự**). `publicProblem` đưa `editorial` ra công khai vô điều kiện trên 15/15 màn ngay từ pre-run — tức mức `solution` không giữ bí mật thêm so với projection public hiện có; cơ chế kiểm soát của nó là hộp xác nhận trước khi mở và quy tắc trần sao.
 - **Trần sao khi mở `solution`**: hàm `solutionHintStarCapOf(campaign)` = **1** (từ `campaign.rules.solutionHintStarCap`). Kiểm chéo bằng hai miền thật:
   - `effectiveStarsFor(campaign, 3, tiers)` của progression: mẫu đo được `{ engine3NoHint: 3, engine3Nudge: 3, engine3Diagram: 3, engine3Solution: 1 }`.
-  - `retainBestStars` + `starsSummary` từ `apps/web/src/domain/feedback-states.mjs`: bản chấm 3 sao kèm hint `['solution']` giữ tổng thô `total` = 3 và `effectiveTotal` = 1; kèm `['nudge', 'diagram']` giữ `effectiveTotal` = 3. Hàm `retainBestStars` cộng dồn hợp (union) các mức hint và giữ số sao cao nhất từng đạt: khi lượt sau chỉ đạt 1 sao, bản ghi 1 sao đi vào danh sách bị bỏ qua (`ignored` có 1 mục) còn sao thô giữ nguyên 3.
+  - `retainBestStars` + `starsSummary` từ `tests/spec-models/domain/feedback-states.mjs`: bản chấm 3 sao kèm hint `['solution']` giữ tổng thô `total` = 3 và `effectiveTotal` = 1; kèm `['nudge', 'diagram']` giữ `effectiveTotal` = 3. Hàm `retainBestStars` cộng dồn hợp (union) các mức hint và giữ số sao cao nhất từng đạt: khi lượt sau chỉ đạt 1 sao, bản ghi 1 sao đi vào danh sách bị bỏ qua (`ignored` có 1 mục) còn sao thô giữ nguyên 3.
   - Trên DOM Chromium thật: sau submit `AC` với hint `diagram`, `effective-stars` là 3; khi mở `solution` qua bàn phím, `effective-stars` giảm còn 1 ngay lập tức còn `raw-stars` giữ 3.
 - `unlockCriteria` từ `feedback-states.mjs` cũng được gọi thật trên level 53 và level 62 (kết quả lưu tại `item3.hintTierAndStarDomainEvidence.unlockCriteriaSamples`; mức sao yêu cầu khớp phép tính trần 70% trên số sao khả dĩ của các world cùng trụ cột đứng trước).
 

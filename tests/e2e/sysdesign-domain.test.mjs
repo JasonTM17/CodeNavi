@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import ts from 'typescript';
 
 import * as legacyState from '../../apps/web/src/core/state/state.mjs';
-import * as legacyDomain from '../../apps/web/src/domain/sysdesign.mjs';
+import * as legacyDomain from '../spec-models/domain/sysdesign.mjs';
 import {
     CATALOG_BY_TYPE,
     SYSDESIGN_CATALOG,

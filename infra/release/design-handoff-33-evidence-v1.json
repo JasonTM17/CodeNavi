@@ -1432,7 +1432,7 @@
       "runAsync: so khớp epoch + accountId + AbortSignal trước khi commit kết quả; bỏ phản hồi muộn của tài khoản cũ."
     ]
   },
-  "modulePath": "apps/web/src/domain/screen-lifecycle.mjs",
+  "modulePath": "tests/spec-models/domain/screen-lifecycle.mjs",
   "phase": 33,
   "schemaVersion": 1,
   "title": "Phase 33 design handoff — lifecycle ownership, listener leak, CSS specificity and U16–U17 map"

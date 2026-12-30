@@ -36,20 +36,20 @@ import {
     runAllDecisionCounterexamples,
     runStructureStressScenarios,
     runEquivalentDesignModelCheck,
-} from '../../apps/web/src/domain/pattern-scenarios/structure-decisions.mjs';
+} from '../../tests/spec-models/domain/pattern-scenarios/structure-decisions.mjs';
 import {
     simulateObserverLifecycle,
     simulateCommandLifecycle,
     simulateStateLifecycle,
     simulateChainLifecycle,
     runAllBehaviorTimelines,
-} from '../../apps/web/src/domain/pattern-scenarios/behavior-timeline.mjs';
+} from '../../tests/spec-models/domain/pattern-scenarios/behavior-timeline.mjs';
 import {
     runCircuitBreakerTrace,
     runCircuitBreakerFailedProbeTrace,
-} from '../../apps/web/src/domain/pattern-scenarios/circuit-breaker-model.mjs';
-import { runRefactorPracticeAll, instantiateStep, diffLines } from '../../apps/web/src/domain/pattern-scenarios/refactor-practice.mjs';
-import { projectPatternVerdict, FIVE_PATTERN_CONCLUSIONS } from '../../apps/web/src/domain/pattern-scenarios/verdict-projection.mjs';
+} from '../../tests/spec-models/domain/pattern-scenarios/circuit-breaker-model.mjs';
+import { runRefactorPracticeAll, instantiateStep, diffLines } from '../../tests/spec-models/domain/pattern-scenarios/refactor-practice.mjs';
+import { projectPatternVerdict, FIVE_PATTERN_CONCLUSIONS } from '../../tests/spec-models/domain/pattern-scenarios/verdict-projection.mjs';
 import {
     resolveToolchain,
     probeToolchains,
@@ -674,7 +674,7 @@ async function runTc67({ entriesBySlug, execute }) {
     const modelTrace = await runCircuitBreakerTrace({ failureThreshold: 2, cooldownMs: 1000 });
     const failedProbe = runCircuitBreakerFailedProbeTrace();
     const serviceSourceCheck = (() => {
-        const rawFull = readFileSync(new URL('../../apps/web/src/domain/pattern-scenarios/circuit-breaker-model.mjs', import.meta.url), 'utf8');
+        const rawFull = readFileSync(new URL('../../tests/spec-models/domain/pattern-scenarios/circuit-breaker-model.mjs', import.meta.url), 'utf8');
         const codeOnly = rawFull.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
         return { usesDateNow: codeOnly.includes('Date.now'), usesSetTimeout: codeOnly.includes('setTimeout'), usesVirtualAdvance: codeOnly.includes('advance(ms)') };
     })();

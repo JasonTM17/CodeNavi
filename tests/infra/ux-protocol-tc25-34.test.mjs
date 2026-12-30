@@ -55,7 +55,7 @@ const MIME = {
 const SIGNED_IN_USER = { id: 42, name: 'Synthetic Tester Account' };
 
 async function loadProtocolModule() {
-    return import(pathToFileURL(join(ROOT, 'apps/web/src/domain/ux-protocol/ux-protocol.mjs')).href);
+    return import(pathToFileURL(join(ROOT, 'tests/spec-models/domain/ux-protocol/ux-protocol.mjs')).href);
 }
 
 async function resolvePlaywright() {
