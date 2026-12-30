@@ -44,6 +44,10 @@ export function createSysDesignHeaderControls({
         title: t(`Bạc ★★☆ ≤ $${silverBudget}`, `Silver ★★☆ ≤ $${silverBudget}`),
         text: `★★☆ $${silverBudget}`,
     });
+    const goldTick = el('span', { class: 'cn-sd-budget-tick gold', 'aria-hidden': 'true' });
+    goldTick.style.left = `${goldPct}%`;
+    const silverTick = el('span', { class: 'cn-sd-budget-tick', 'aria-hidden': 'true' });
+    silverTick.style.left = `${silverPct}%`;
     const budgetBar = el(
         'div',
         { class: 'cn-sd-budget-bar', role: 'region', 'aria-label': t('Ngân sách hàng tháng', 'Monthly budget') },
@@ -51,8 +55,8 @@ export function createSysDesignHeaderControls({
             el('div', { class: 'cn-sd-budget-head' }, [budgetTitle, budgetText, budgetStarBadge]),
             el('div', { class: 'cn-sd-budget-track' }, [
                 budgetFill,
-                el('span', { class: 'cn-sd-budget-tick gold', style: `left:${goldPct}%`, 'aria-hidden': 'true' }),
-                el('span', { class: 'cn-sd-budget-tick', style: `left:${silverPct}%`, 'aria-hidden': 'true' }),
+                goldTick,
+                silverTick,
             ]),
             el('div', { class: 'cn-sd-budget-legend' }, [goldMarker, silverMarker]),
         ],

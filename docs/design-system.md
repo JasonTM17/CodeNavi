@@ -32,6 +32,7 @@
    2. `design-system/components/catalog-workspace.css`
 3. `styles/studios.css`
    1. `design-system/features/studios.css`
+   2. `design-system/features/tutor.css`
 4. `styles/contests.css`
    1. `design-system/features/contests-leaderboard.css`
    2. `design-system/features/game.css`

@@ -625,7 +625,7 @@ test('bounded Spring CI job runs spring-unit-arch with evidence gate/upload and 
     const end = lines.findIndex((line, index) => index > start && /^ {2}[A-Za-z0-9_-]+:$/.test(line));
     const block = lines.slice(start, end === -1 ? undefined : end).join('\n');
     assert.match(block, /runs-on:\s*ubuntu-24\.04/);
-    assert.match(block, /java-version:\s*'24'/);
+    assert.match(block, /java-version:\s*'21'/);
     assert.match(block, /--run-suite spring-unit-arch/);
     assert.match(block, /ci-evidence-gate\.mjs/);
     assert.match(block, /ci-evidence-spring-jvm-\$\{\{ github\.sha \}\}/);

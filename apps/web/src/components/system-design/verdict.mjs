@@ -87,17 +87,27 @@ export function createSysDesignResults(ctx) {
                 const sWidth = Math.max(0, pctOf(silverCap) - gWidth);
                 const hWidth = Math.max(0, pctOf(hardCap) - gWidth - sWidth);
                 const oWidth = Math.max(0, 100 - gWidth - sWidth - hWidth);
+                const goldZone = el('span', { class: 'cn-sd-star-zone is-gold' });
+                goldZone.style.width = `${gWidth.toFixed(1)}%`;
+                const silverZone = el('span', { class: 'cn-sd-star-zone is-silver' });
+                silverZone.style.width = `${sWidth.toFixed(1)}%`;
+                const hardZone = el('span', { class: 'cn-sd-star-zone is-hard' });
+                hardZone.style.width = `${hWidth.toFixed(1)}%`;
+                const overZone = el('span', { class: 'cn-sd-star-zone is-over' });
+                overZone.style.width = `${oWidth.toFixed(1)}%`;
+                const starPin = el('span', { class: 'cn-sd-star-pin', text: `${t('Bạn', 'You')} · $${cost}` });
+                starPin.style.left = `${pinLeft.toFixed(1)}%`;
                 const starBar = el('div', { class: 'cn-sd-star-bar-wrap' }, [
                     el('div', { class: 'cn-sd-star-bar-head' }, [
                         el('span', { text: t('Chi phí / tháng so với mốc sao', 'Cost / month vs star cutoffs') }),
                         el('strong', { text: `$${cost}/${t('tháng', 'mo')}` }),
                     ]),
                     el('div', { class: 'cn-sd-star-bar-track' }, [
-                        el('span', { class: 'cn-sd-star-zone is-gold', style: `width:${gWidth.toFixed(1)}%` }),
-                        el('span', { class: 'cn-sd-star-zone is-silver', style: `width:${sWidth.toFixed(1)}%` }),
-                        el('span', { class: 'cn-sd-star-zone is-hard', style: `width:${hWidth.toFixed(1)}%` }),
-                        el('span', { class: 'cn-sd-star-zone is-over', style: `width:${oWidth.toFixed(1)}%` }),
-                        el('span', { class: 'cn-sd-star-pin', style: `left:${pinLeft.toFixed(1)}%`, text: `${t('Bạn', 'You')} · $${cost}` }),
+                        goldZone,
+                        silverZone,
+                        hardZone,
+                        overZone,
+                        starPin,
                     ]),
                     el('div', { class: 'cn-sd-star-bar-ticks' }, [
                         el('span', { class: 'is-gold', text: `$${goldCap} ★★★` }),

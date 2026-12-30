@@ -4,11 +4,11 @@ Tài liệu này giúp định vị duy nhất kế hoạch đang hoạt động
 
 ## Kế hoạch Duy nhất Đang Hoạt động (Active Plan)
 
-- **[`plans/261229-2204-codenavi-anti-overlap-ultra-master/plan.md`](../../plans/261229-2204-codenavi-anti-overlap-ultra-master/plan.md)** — *CodeNavi Anti-Overlap Ultra Master Plan (`c3`, Strict 4-Stage Clean-Core Reconstruction, `14` phases, `36.0d`, `143/143` IDs)*
-  - Kiểm toán chồng chéo: [`code-overlap-and-entropy-audit.md`](../../plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/code-overlap-and-entropy-audit.md)
-  - Biên bản Red-Team (`RT2-01..RT2-09`): [`red-team-review-261229-2204.md`](../../plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/red-team-review-261229-2204.md)
-  - Biên lai `ak.ultra/v1`: [`ultra-verifier-envelope.json`](../../plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/ultra-verifier-envelope.json)
-  - Bản đồ chuyên sâu hậu-merge (`#24–#31` + P01): [`post-merge-ultra-baseline-and-phase-deepdive.md`](../../plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/post-merge-ultra-baseline-and-phase-deepdive.md)
+- **`plans/261229-2204-codenavi-anti-overlap-ultra-master/plan.md`** — *CodeNavi Anti-Overlap Ultra Master Plan (`c3`, Strict 4-Stage Clean-Core Reconstruction, `14` phases, `36.0d`, `143/143` IDs)*
+  - Kiểm toán chồng chéo: `plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/code-overlap-and-entropy-audit.md`
+  - Biên bản Red-Team (`RT2-01..RT2-09`): `plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/red-team-review-261229-2204.md`
+  - Biên lai `ak.ultra/v1`: `plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/ultra-verifier-envelope.json`
+  - Bản đồ chuyên sâu hậu-merge (`#24–#31` + P01): `plans/261229-2204-codenavi-anti-overlap-ultra-master/reports/post-merge-ultra-baseline-and-phase-deepdive.md`
 
 ## Kế hoạch Tham chiếu Gần nhất (Giữ tại `plans/`)
 
