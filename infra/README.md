@@ -9,7 +9,7 @@ Runtime composition and repository operations for CodeNavi. The full layer map l
 | Path | Owns |
 | --- | --- |
 | `infra/docker/` | Compose topology (`gateway`, `web`, `dispatcher`, `mongo`, `sandbox`, `sql-worker`) in `compose.yaml` and pinned image lock `images.lock.json` |
-| `infra/docker/app/` | Node app image and runtime entrypoints: `Dockerfile.web`, `web-entrypoint.mjs`, `dispatcher-health.mjs`, `mongo-url.mjs` |
+| `infra/docker/app/` | Static Web bundle image for preview/verification: `Dockerfile.web` + `web-static-nginx.conf`; production SPA is served by `apps/server`. `dispatcher-health.mjs` remains only as a legacy audit fixture. |
 | `infra/docker/gateway/` | Reverse-proxy configuration `Caddyfile` |
 | `infra/docker/mongo/` | `mongo-entrypoint.sh` and `mongo-init.js` |
 | `infra/docker/sandbox/` | `Dockerfile.sandbox` and `sandbox-mount.yaml` |

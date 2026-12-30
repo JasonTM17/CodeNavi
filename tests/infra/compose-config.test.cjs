@@ -2,7 +2,7 @@
 // Static deployment-shape regression; `docker compose config` remains the runtime gate.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 
 const compose = readFileSync('infra/docker/compose.yaml', 'utf8');
 
@@ -159,4 +159,51 @@ test('SQL worker keeps bind mounts and installs the Git and slot-root prerequisi
     const cli = readFileSync('workers/sql/src/codenavi_sql/cli.py', 'utf8');
     assert.match(cli, /\["git", "rev-parse", "HEAD"\]/);
     assert.match(cli, /\["git", "status", "--porcelain=v1", "--untracked-files=all"\]/);
+});
+
+// Phase 6 Step 6.2 web cutover: the legacy Node/Mongo container launcher is retired and the web
+// image is a pure static apps/web bundle. Spring Boot stays the one runtime web path.
+test('web image is a static apps/web bundle with zero apps/api, Node launcher or MongoDB wiring', () => {
+    const dockerfile = readFileSync('infra/docker/app/Dockerfile.web', 'utf8');
+
+    assert.doesNotMatch(dockerfile, /apps\/api/, 'Dockerfile.web must not copy or reference apps/api');
+    assert.doesNotMatch(dockerfile, /web-entrypoint\.mjs|mongo-url\.mjs/, 'legacy launcher must be gone');
+    assert.doesNotMatch(dockerfile, /mongodb|MONGO_URL|mongo_app_password|MongoClient/i, 'no MongoDB wiring');
+    assert.doesNotMatch(dockerfile, /CODENAVI_ROLE|CODENAVI_SESSION_SECRET|CODENAVI_SQL_ENDPOINT/, 'no API/worker role wiring');
+    assert.doesNotMatch(dockerfile, /sleep|yarn install|npm run start/, 'no app server bootstrap');
+    assert.doesNotMatch(dockerfile, /ENTRYPOINT[^\n]*node/i, 'no Node entrypoint');
+    assert.doesNotMatch(dockerfile, /CMD[^\n]*node/i, 'no Node command');
+
+    assert.match(dockerfile, /FROM \$\{NODE_IMAGE\} AS bundle/, 'a Node stage exists only to build apps/web');
+    assert.match(dockerfile, /COPY apps\/web \.\/apps\/web/, 'apps/web is the only app source copied');
+    assert.match(dockerfile, /node apps\/web\/build\.mjs/, 'the bundle stage runs the apps/web build script');
+    assert.match(dockerfile, /nginx-unprivileged:[0-9.]+-alpine@sha256:[0-9a-f]{64}/, 'static runtime is digest-pinned');
+    assert.match(dockerfile, /node:[0-9]+-bookworm-slim@sha256:[0-9a-f]{64}/, 'bundle stage image must be digest-pinned');
+    assert.match(dockerfile, /COPY --from=bundle[^\n]*\/usr\/share\/nginx\/html\/codenavi/, 'static output lands in the nginx doc root');
+    assert.match(dockerfile, /^USER 101:101$/m, 'static runtime runs as the unprivileged nginx user');
+    assert.match(dockerfile, /EXPOSE 8080/);
+    assert.match(dockerfile, /HEALTHCHECK[^\n]*127\.0\.0\.1:8080\/healthz/);
+
+    assert.equal(existsSync('infra/docker/app/web-entrypoint.mjs'), false, 'web-entrypoint.mjs must be deleted');
+    assert.equal(existsSync('infra/docker/app/mongo-url.mjs'), false, 'mongo-url.mjs must be deleted');
+
+    // No compose service builds or runs the bundle image: Spring is the deployed web path.
+    assert.doesNotMatch(compose, /dockerfile:\s*infra\/docker\/app\/Dockerfile\.web/);
+});
+
+test('Spring Boot remains the served web path for the SPA after the bundle cutover', () => {
+    const springDockerfile = readFileSync('apps/server/Dockerfile', 'utf8');
+    assert.match(springDockerfile, /repo-web[^\n]*\.\s\/app\/web|COPY --from=repo-web[^\n]*\.\s\/app\/web/);
+    assert.match(springDockerfile, /ENV CODENAVI_WEB_DIR=\/app\/web/);
+    assert.match(springDockerfile, /ENTRYPOINT\s*\["java"/);
+    assert.doesNotMatch(springDockerfile, /apps\/api/, 'the Spring image never copies the legacy backend');
+
+    const spring = serviceBlock('spring-server');
+    assert.match(spring, /CODENAVI_WEB_DIR:\s*\/app\/web/);
+    assert.match(spring, /repo-web:\s*\.\.\/\.\.\/apps\/web/);
+    assert.match(spring, /healthcheck:[\s\S]*\/healthz/);
+
+    assert.ok(existsSync('apps/server/app/src/main/kotlin/vn/codenavi/app/web/WebStaticController.kt'), 'SPA controller');
+    const controller = readFileSync('apps/server/app/src/main/kotlin/vn/codenavi/app/web/WebStaticController.kt', 'utf8');
+    assert.match(controller, /@GetMapping\("\/codenavi\/src\/\*\*"\)/);
 });

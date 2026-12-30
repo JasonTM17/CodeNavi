@@ -1,22 +1,25 @@
+# syntax=docker/dockerfile:1.7
+# Static-only image for the CodeNavi SPA (`apps/web`).
+# The deployed web path is `apps/server/Dockerfile`: Spring Boot serves `apps/web`
+# through `WebStaticController` on port 8080 (see `infra/docker/compose.yaml`
+# service `spring-server`). This image only builds and freezes the same static
+# bundle for verification, preview and plain static hosting, so it carries no
+# legacy backend sources, no database client and no Node application server.
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
-FROM ${NODE_IMAGE} AS build
-WORKDIR /app
-COPY package.json package-lock.json tsconfig.json ./
-COPY packages ./packages
-COPY apps/api ./apps/api
+ARG STATIC_IMAGE=nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+
+FROM ${NODE_IMAGE} AS bundle
+WORKDIR /workspace
 COPY apps/web ./apps/web
-COPY content ./content
-COPY infra ./infra
-RUN npm ci --omit=dev && npm install --no-save typescript @types/node esbuild && npm run build
-FROM ${NODE_IMAGE}
+RUN node apps/web/build.mjs
+
+FROM ${STATIC_IMAGE} AS static
 ARG SOURCE_COMMIT=unknown
 LABEL org.opencontainers.image.source="https://github.com/JasonTM17/CodeNavi" \
       org.opencontainers.image.revision="${SOURCE_COMMIT}"
-WORKDIR /app
-COPY --from=build --chown=node:node /app /app
-RUN mkdir -p /data/codenavi && chown -R node:node /data/codenavi
-USER node
-ENV NODE_ENV=production CODENAVI_DATA_DIR=/data/codenavi PORT=8888 HOST=0.0.0.0
-EXPOSE 8888
-HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=6 CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8888) + '/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-ENTRYPOINT ["node", "/app/infra/docker/app/web-entrypoint.mjs"]
+COPY --from=bundle --chown=101:101 /workspace/apps/web /usr/share/nginx/html/codenavi
+COPY --from=bundle --chown=101:101 /workspace/apps/web/public /usr/share/nginx/html
+COPY --chown=101:101 infra/docker/app/web-static-nginx.conf /etc/nginx/conf.d/default.conf
+USER 101:101
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=6 CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]

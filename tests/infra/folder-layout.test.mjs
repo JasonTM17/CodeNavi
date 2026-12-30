@@ -144,9 +144,8 @@ const INFRASTRUCTURE_ZONES = [
     'infra/docker/compose.yaml',
     'infra/docker/images.lock.json',
     'infra/docker/app/Dockerfile.web',
-    'infra/docker/app/web-entrypoint.mjs',
     'infra/docker/app/dispatcher-health.mjs',
-    'infra/docker/app/mongo-url.mjs',
+    'infra/docker/app/web-static-nginx.conf',
     'infra/docker/gateway/Caddyfile',
     'infra/docker/mongo/mongo-entrypoint.sh',
     'infra/docker/mongo/mongo-init.js',
@@ -291,7 +290,7 @@ const SQL_WORKER_LAYER_DEPENDENCIES = {
 };
 
 const DOCKER_LAYOUT = {
-    app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
+    app: ['Dockerfile.web', 'dispatcher-health.mjs', 'web-static-nginx.conf'],
     gateway: ['Caddyfile'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
     sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml', 'seccomp-go-runner.json'],

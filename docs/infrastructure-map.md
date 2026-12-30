@@ -207,7 +207,7 @@ relative and dynamic `codenavi_sql.*` reference resolves inside the package, pin
 infra/docker/
 ├── compose.yaml                # gateway, spring-server, postgres (+judge, +polyglot profiles)
 ├── images.lock.json            # digest-pinned base images
-├── app/                        # Dockerfile.web, web-entrypoint.mjs, dispatcher-health.mjs, mongo-url.mjs
+├── app/                        # Dockerfile.web, web-static-nginx.conf, dispatcher-health.mjs (legacy audit fixture)
 ├── gateway/Caddyfile           # single edge Caddyfile proxying to spring-server:8080
 ├── mongo/                      # mongo-entrypoint.sh, mongo-init.js
 ├── sandbox/                    # Dockerfile.sandbox, sandbox-mount.yaml

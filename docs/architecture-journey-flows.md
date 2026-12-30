@@ -19,7 +19,7 @@ Ghi chú: các tệp WIP ở trên có thể còn đổi sau mốc này. Mọi k
 
 ## 2. Bốn vai trò đi qua những tầng nào
 
-Luồng phục vụ hiện tại vẫn là **Node** (`apps/api/src/app.ts` là composition root, `infra/docker/app/web-entrypoint.mjs` là entrypoint container). Thư mục Spring đích đã tồn tại trong cây nhưng **chưa được compose hay entrypoint dùng** — xem §8.
+Luồng phục vụ hiện tại là **Spring Boot** (`apps/server`, compose service `spring-server`) phục vụ cả API `/codenavi/api/v1/**` và SPA tĩnh của `apps/web` qua `WebStaticController`. `apps/api` (Node/Mongo) đã **sealed**: chỉ còn là oracle hành vi đọc-only, không được deploy hay import runtime — xem `apps/api/SEALED.md` và ADR 0020. `infra/docker/app/Dockerfile.web` chỉ build bundle tĩnh để kiểm tra, không chứa backend cũ và không còn entrypoint Node — xem §8.
 
 | Vai trò | Cạnh vào | Middleware/router | Service/context | Kho dữ liệu | Sandbox/executor |
 |---|---|---|---|---|---|

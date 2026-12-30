@@ -91,7 +91,12 @@ export function scan(rel, text) {
                 continue;
             }
             if (!CURRENT.test(path)) continue;
-            if (!existsSync(resolve(root, path))) failures.push(`DEADPATH ${rel}:${number}: ${m[1]}`);
+            if (!existsSync(resolve(root, path))) {
+                // A dated record marked `layout: historical` must not be rewritten every time a
+                // current layout moves; its provenance is the value. Current docs still fail.
+                if (fileIsHistorical) notes.push(`HISTORICAL-MISSING ${rel}:${number} ${path} (superseded after the record date)`);
+                else failures.push(`DEADPATH ${rel}:${number}: ${m[1]}`);
+            }
         }
         // Bare command arguments are as binding as backticked ones: a live fence that runs a
         // superseded path is the drift this gate exists to catch.
@@ -111,6 +116,7 @@ function selfTest() {
         ['real link and path', '[app](architecture.md) lives in `apps/api/src/app.ts`', 0],
         ['dead link', '[gone](no-such-file-9f3c2a.md)', 1],
         ['missing current path', '`apps/api/src/not-really-there-9f3c2a.ts`', 1],
+        ['missing current path in historical doc', '<!-- layout: historical — dated record -->\n\n`apps/api/src/not-really-there-9f3c2a.ts`', 0],
         ['retired path in current doc', '`plugins/codenavi-core`', 1],
         ['retired path in historical doc', '<!-- layout: historical — dated record -->\n\n`plugins/codenavi-core`', 0],
         ['retired path in labelled fence', '```sh\n# Historical (2026-11-27) — not a runnable command.\nnode plugins/codenavi-core/index.ts\n```', 0],
