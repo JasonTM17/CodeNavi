@@ -14,11 +14,11 @@
       ],
       "fileDigests": {
         "openapi-v1-prod-snapshot.json": "5a1bf8eccb265f1a2fb5c56ebbded623fdbf6dfb664977ed5719ff1394f4955c",
-        "route-snapshot.json": "eac88aaf9a6075712bcab1a19e9a06990815e8b6d81e1c8e5d45290ba444b8f2",
+        "route-snapshot.json": "d196fcdf5c94c71f1f079c2e6fd43959c32153c43c1cb520e0a3e71c1588d1e4",
         "tc22-cases.json": "f9f89bcb1e9dc05aeb04e7a395568b5a687f0950b3fc0f32876505414f6dc89d",
         "wire-codecs.json": "b8d00424f1d8df774fb16d0dc82b897e22274885bcfffafa533a2cf8d24e23ca"
       },
-      "sha256": "bb08e20fecfa8ee24a4d3d538b705f8823bbc50fd75a0dd56f3f070f832c8dbf"
+      "sha256": "621184bb83fb3209df59e1f2583c497545053c1923c4462c3c2f9622924b6185"
     },
     "judging": {
       "dir": "packages/contracts/fixtures/judging",
@@ -89,5 +89,5 @@
       "sha256": "196241124395a5a7c29687dcb80f68569da8c1a4e21392886e4d9d87fa9b1f26"
     }
   },
-  "combinedSha256": "db8950f19669402854ffa315c41f99879897cb4692e020724c59a8b96a2254b9"
+  "combinedSha256": "30ddd0730c6d682bee91ac1857930eadca5a8bbcbc95266037e5fc2223d63b2d"
 }

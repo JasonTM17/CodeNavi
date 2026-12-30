@@ -1071,7 +1071,8 @@
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
         "tests/api/observability-openapi.test.ts",
-        "tests/api/oidc.test.ts"
+        "tests/api/oidc.test.ts",
+        "tests/web/auth-oidc-gating.test.mjs"
       ],
       "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
@@ -1138,7 +1139,8 @@
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
         "tests/api/observability-openapi.test.ts",
-        "tests/api/oidc.test.ts"
+        "tests/api/oidc.test.ts",
+        "tests/web/auth-oidc-gating.test.mjs"
       ],
       "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
@@ -1202,7 +1204,8 @@
       "existingTests": [
         "tests/api/openapi-contract.test.ts",
         "tests/api/observability-openapi.test.ts",
-        "tests/api/oidc.test.ts"
+        "tests/api/oidc.test.ts",
+        "tests/web/auth-oidc-gating.test.mjs"
       ],
       "handler": "handleOidcApi (apps/api/src/contexts/identity/controller/oidc-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/oidc-controller.ts",
@@ -1557,7 +1560,8 @@
       "errorStatusCodes": [],
       "excludedFromProdClientSchema": false,
       "existingTests": [
-        "tests/api/openapi-contract.test.ts"
+        "tests/api/openapi-contract.test.ts",
+        "tests/web/api-http.test.mjs"
       ],
       "handler": "handleAuthApi (apps/api/src/contexts/identity/controller/auth-controller.ts)",
       "handlerModule": "apps/api/src/contexts/identity/controller/auth-controller.ts",
