@@ -147,7 +147,7 @@ export async function runIdeSuite(ctx) {
 
             // Switch role to learner via real /dev/role API, then verify /author denies author form
             await page.evaluate(async () => {
-                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const s = await fetch('/codenavi/api/v1/auth/session').then((r) => r.json());
                 await fetch('/codenavi/api/v1/dev/role', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
@@ -157,7 +157,7 @@ export async function runIdeSuite(ctx) {
             await page.goto(`${origin}${base}/author`);
             await page.getByRole('heading', { name: 'Cần quyền biên soạn đề' }).waitFor();
             await page.evaluate(async () => {
-                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const s = await fetch('/codenavi/api/v1/auth/session').then((r) => r.json());
                 await fetch('/codenavi/api/v1/dev/role', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
@@ -271,7 +271,7 @@ export async function runIdeSuite(ctx) {
             await page.locator('.cn-verdict').filter({ hasText: /^Đã chạy — chưa kiểm tra đúng\/sai$/ }).waitFor();
             assert.equal(state.posts.length, before + 1);
             const request = state.posts.at(-1);
-            assert.equal(request.path, '/runs');
+            assert.equal(request.path, '/submissions/runs');
             assert.deepEqual(request.body.input[0], { $int64: '9007199254740993' });
             assert.equal(Object.is(request.body.input[1], -0), true);
             assert(request.raw.includes(`"input":${input}`), 'Wire JSON must preserve exact negative zero');

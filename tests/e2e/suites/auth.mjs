@@ -14,7 +14,7 @@ export async function runAuthSuite(ctx) {
         try {
             const page = await openPage(context, '');
             await page.evaluate(async () => {
-                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const s = await fetch('/codenavi/api/v1/auth/session').then((r) => r.json());
                 await fetch('/codenavi/api/v1/dev/role', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
@@ -229,7 +229,7 @@ export async function runAuthSuite(ctx) {
         try {
             let page = await openPage(context, '');
             await page.evaluate(async () => {
-                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const s = await fetch('/codenavi/api/v1/auth/session').then((r) => r.json());
                 await fetch('/codenavi/api/v1/dev/role', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },
@@ -283,7 +283,7 @@ export async function runAuthSuite(ctx) {
                 const url = new URL(request.url());
                 if (
                     url.pathname === `${base}/api/v1/submissions` ||
-                    url.pathname === `${base}/api/v1/problems` ||
+                    url.pathname === `${base}/api/v1/catalog/problems` ||
                     (url.pathname === `${base}/api/v1/leaderboard` && url.searchParams.get('limit') === '100')
                 ) {
                     stripRequests.push(`${url.pathname}${url.search}`);

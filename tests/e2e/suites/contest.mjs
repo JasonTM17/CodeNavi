@@ -114,7 +114,7 @@ export async function runContestSuite(ctx) {
             const iso = (ms) => new Date(ms).toISOString();
             const title = 'E2E Freeze ' + now;
             const created = await page.evaluate(async (payload) => {
-                const s = await fetch('/codenavi/api/v1/session').then((r) => r.json());
+                const s = await fetch('/codenavi/api/v1/auth/session').then((r) => r.json());
                 const res = await fetch('/codenavi/api/v1/contests', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CodeNavi-CSRF': s.csrfToken },

@@ -133,12 +133,67 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
         customDiffFixtureMode: false,
         stepperHold: null,
         problem8RevisionOverride: null,
+        // Fixture-only Spring surface state (Phase 1 Learning + Tutor consent).
+        // See `attachInterceptor`: these endpoints exist in `apps/server` only.
+        learningDrafts: new Map(),
+        learningDraftStaleBaseSkips: 0,
+        learningPreferences: { version: 0, settings: {}, updatedAt: null },
+        tutorConsent: null,
         posts: [],
         polls: 0,
         revisionRequests: [],
         storedMockRecords: new Map(),
     };
     const activeDelays = new Set();
+
+    // Fixture-only Spring surface constants copied from `apps/server` (not invented):
+    //  - LearningService.DEFAULT_REVISION_ID / MAX_PAYLOAD_BYTES (256 KiB)
+    //  - TutorContextPolicy.POLICY_VERSION / CONSENT_STATES
+    //  - DraftHttpResponse, DraftSavedResponse, DraftConflictResponse,
+    //    PreferencesHttpResponse, TutorConsentResponse DTO field shapes.
+    const LEARNING_DEFAULT_REVISION_ID = '00000000-0000-0000-0000-000000000000';
+    const LEARNING_MAX_PAYLOAD_BYTES = 256 * 1024;
+    const TUTOR_POLICY_VERSION = 'tutor-policy-v1.0-spring-static-only';
+    const TUTOR_CONSENT_STATES = ['granted', 'denied', 'revoked'];
+    const LEARNING_FIXTURE_CLOCK_MS = Date.UTC(2026, 10, 27, 9, 30, 0);
+    const learningStamp = (version) => new Date(LEARNING_FIXTURE_CLOCK_MS + version * 1000).toISOString();
+    const fixtureReply = (status, payload) => ({
+        status,
+        contentType: 'application/json; charset=utf-8',
+        headers: { 'cache-control': 'no-store' },
+        body: JSON.stringify(payload),
+    });
+    const fixtureBaseVersion = (body, ifMatch) => {
+        const node = body && typeof body === 'object' ? body : {};
+        if (Object.hasOwn(node, 'baseVersion') && node.baseVersion !== null) return Number(node.baseVersion) || 0;
+        const header = typeof ifMatch === 'string' ? /(\d+)/.exec(ifMatch) : null;
+        if (header) return Number(header[1]);
+        // The Web client sends `version` (core/http/draft-sync-client.mjs) while Spring
+        // reads only `baseVersion` (LearningController.readBaseVersion), so that field
+        // is not an optimistic-lock input on the real server. The mock mirrors Spring
+        // and ignores it; `state.learningDraftStaleBaseSkips` counts those writes.
+        return null;
+    };
+    const draftReadback = (draft) => ({
+        exists: !draft.deleted,
+        track: draft.track,
+        problemId: draft.problemId,
+        language: draft.language,
+        revisionId: draft.revisionId,
+        version: draft.version,
+        content: draft.deleted ? '' : draft.content,
+        code: draft.deleted ? '' : draft.content,
+        deleted: Boolean(draft.deleted),
+        updatedAt: draft.updatedAt,
+    });
+    const draftConflict = (draft) =>
+        fixtureReply(409, {
+            error: { code: 'DRAFT_CONFLICT' },
+            serverVersion: draft.version,
+            serverCode: draft.deleted ? '' : draft.content,
+            updatedAt: draft.updatedAt,
+            deleted: Boolean(draft.deleted),
+        });
 
     function responseDelay() {
         let arrive, unblock;
@@ -177,7 +232,10 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 state.posts.push({ path, body, raw, csrf: request.headers()['x-codenavi-csrf'] });
             }
 
-            if (path === '/session') {
+            // Canonical surface first (Web client contract, commit 4bb2f1f2f); the
+            // retired alias stays accepted so alias-probing cases keep failing loudly
+            // only where a suite explicitly proves the sunset.
+            if (path === '/auth/session' || path === '/session') {
                 if (state.sessionFailure) {
                     return route.fulfill({ status: 503, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: { code: 'FIXTURE_SESSION_UNAVAILABLE' } }) });
                 }
@@ -193,7 +251,7 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 return route.continue();
             }
 
-            if (path === '/capabilities') {
+            if (path === '/judging/capabilities' || path === '/capabilities') {
                 if (!state.capabilityAvailable || !state.customRunAvailable || state.sqlCapabilityOverride) {
                     const realRes = await route.fetch();
                     const data = await realRes.json();
@@ -221,18 +279,18 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 return route.continue();
             }
 
-            if (path === '/problems' && state.catalogFailure) {
+            if ((path === '/catalog/problems' || path === '/problems') && state.catalogFailure) {
                 return route.fulfill({ status: 503, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ error: { code: 'FIXTURE_UNAVAILABLE' } }) });
             }
 
-            if (path === '/problems/8' && state.problem8RevisionOverride) {
+            if ((path === '/catalog/problems/8' || path === '/problems/8') && state.problem8RevisionOverride) {
                 const realRes = await route.fetch();
                 const data = await realRes.json();
                 data.revisionId = state.problem8RevisionOverride;
                 return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });
             }
 
-            if (path === '/problems/21' && state.markdownXssInjection) {
+            if ((path === '/catalog/problems/21' || path === '/problems/21') && state.markdownXssInjection) {
                 const realRes = await route.fetch();
                 const data = await realRes.json();
                 data.statement.vi = state.markdownXssInjection;
@@ -278,17 +336,18 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 });
             }
 
-            if ((path === '/runs' || (path === '/submissions' && method === 'POST')) && (state.pendingMode || state.sqlFixtureMode || state.customXssFixtureMode || state.algoSuccessMockMode || state.customDiffFixtureMode)) {
+            const isRunPath = path === '/submissions/runs' || path === '/runs';
+            if ((isRunPath || (path === '/submissions' && method === 'POST')) && (state.pendingMode || state.sqlFixtureMode || state.customXssFixtureMode || state.algoSuccessMockMode || state.customDiffFixtureMode)) {
                 const body = JSON.parse(request.postData() || '{}');
                 const recordId = `fixture-record-${state.posts.length}`;
-                const isCustom = path === '/runs' && Object.hasOwn(body, 'input');
+                const isCustom = isRunPath && Object.hasOwn(body, 'input');
                 const rec = {
                     recordId,
                     problemId: body.problemId,
                     revisionId: body.revisionId,
                     runtimeId: body.runtimeId,
-                    purpose: path === '/runs' ? 'run' : 'submit',
-                    ...(path === '/runs' ? { runKind: isCustom ? 'custom' : 'samples' } : {}),
+                    purpose: isRunPath ? 'run' : 'submit',
+                    ...(isRunPath ? { runKind: isCustom ? 'custom' : 'samples' } : {}),
                     ...(isCustom ? { customInput: body.input } : {}),
                     generation: 1,
                     sequence: 0,
@@ -410,6 +469,161 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ ...rev, manifest: algoManifest }) });
             }
 
+            // ---- Fixture-only Spring surface (Phase 1 Learning + Tutor consent) ----
+            // The harness boots the SEALED legacy Node oracle (`apps/api`, see
+            // `apps/api/SEALED.md`), which never implemented these Spring-only
+            // endpoints. Without this block the Web client's Phase-1 calls fall
+            // through to `route.continue()` and 404. These fixtures are deterministic
+            // mock evidence only: a stack-backed CI job is still required for live
+            // Spring evidence (deferred A5/A15).
+            if (path.startsWith('/learning/drafts/')) {
+                const [, , , track = '', rawProblemId = ''] = path.split('/');
+                const problemId = Number(rawProblemId);
+                if (!Number.isInteger(problemId) || problemId < 1) {
+                    return route.fulfill(fixtureReply(400, { error: { code: 'INVALID_PROBLEM_ID' } }));
+                }
+                const language = url.searchParams.get('language') || track;
+                const revisionId = url.searchParams.get('revisionId') || LEARNING_DEFAULT_REVISION_ID;
+                const draftKey = `${track}/${problemId}/${language}/${revisionId}`;
+                const body = method === 'GET' ? {} : JSON.parse(request.postData() || '{}');
+                const baseVersion = fixtureBaseVersion(body, request.headers()['if-match']);
+                const stored = state.learningDrafts.get(draftKey) ?? null;
+
+                if (method === 'GET') {
+                    if (!stored || stored.deleted) {
+                        // Documented "no draft" readback: the Web client maps 404 to
+                        // `missing` (core/http/draft-sync-client.mjs pullDraft).
+                        return route.fulfill(fixtureReply(404, { error: { code: 'DRAFT_NOT_FOUND' } }));
+                    }
+                    return route.fulfill(fixtureReply(200, draftReadback(stored)));
+                }
+
+                if (method === 'DELETE') {
+                    if (!stored || stored.deleted) {
+                        return route.fulfill(fixtureReply(404, { error: { code: 'DRAFT_NOT_FOUND' } }));
+                    }
+                    if (baseVersion !== null && baseVersion !== stored.version) return route.fulfill(draftConflict(stored));
+                    const tombstone = { ...stored, deleted: true, version: stored.version + 1 };
+                    tombstone.updatedAt = learningStamp(tombstone.version);
+                    state.learningDrafts.set(draftKey, tombstone);
+                    return route.fulfill(fixtureReply(200, { ok: true, deleted: true, track, problemId, language, revisionId, version: tombstone.version }));
+                }
+
+                // PUT: LearningController accepts `content` or the client's `code` alias.
+                const content = Object.hasOwn(body, 'content') ? body.content : body.code;
+                if (typeof content !== 'string') {
+                    return route.fulfill(fixtureReply(400, { error: { code: 'INVALID_DRAFT_CONTENT' } }));
+                }
+                if (Buffer.byteLength(content) > LEARNING_MAX_PAYLOAD_BYTES) {
+                    return route.fulfill(fixtureReply(413, { error: { code: 'PAYLOAD_TOO_LARGE' } }));
+                }
+                if (stored && !stored.deleted) {
+                    if (baseVersion !== null && baseVersion !== stored.version) return route.fulfill(draftConflict(stored));
+                    if (baseVersion === null) state.learningDraftStaleBaseSkips += 1;
+                }
+                const version = (stored?.version ?? 0) + 1;
+                const saved = { track, problemId, language, revisionId, version, content, deleted: false, updatedAt: learningStamp(version) };
+                state.learningDrafts.set(draftKey, saved);
+                return route.fulfill(
+                    fixtureReply(200, {
+                        ok: true,
+                        track,
+                        problemId,
+                        language,
+                        revisionId,
+                        version,
+                        content,
+                        code: content,
+                        updatedAt: saved.updatedAt,
+                    }),
+                );
+            }
+
+            if (path === '/learning/preferences') {
+                if (method === 'GET') {
+                    return route.fulfill(
+                        fixtureReply(200, {
+                            ok: true,
+                            version: state.learningPreferences.version,
+                            settings: state.learningPreferences.settings,
+                            updatedAt: state.learningPreferences.updatedAt,
+                        }),
+                    );
+                }
+                const body = JSON.parse(request.postData() || '{}');
+                let settings;
+                if (Object.hasOwn(body, 'settings')) {
+                    settings = body.settings;
+                } else if (typeof body.settingsJson === 'string') {
+                    try {
+                        settings = JSON.parse(body.settingsJson);
+                    } catch {
+                        settings = undefined;
+                    }
+                }
+                if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+                    return route.fulfill(fixtureReply(400, { error: { code: 'INVALID_PREFERENCES' } }));
+                }
+                const baseVersion = fixtureBaseVersion(body, request.headers()['if-match']);
+                const current = state.learningPreferences;
+                if (baseVersion !== null && baseVersion !== current.version) {
+                    return route.fulfill(
+                        fixtureReply(409, {
+                            error: { code: 'PREFERENCES_CONFLICT' },
+                            serverVersion: current.version,
+                            serverSettings: current.settings,
+                            updatedAt: current.updatedAt,
+                        }),
+                    );
+                }
+                const next = { version: current.version + 1, settings, updatedAt: learningStamp(current.version + 1) };
+                state.learningPreferences = next;
+                return route.fulfill(fixtureReply(200, { ok: true, version: next.version, settings: next.settings, updatedAt: next.updatedAt }));
+            }
+
+            if (path === '/tutor/privacy/consent') {
+                const queryProblemId = Number(url.searchParams.get('problemId'));
+                // Fail-closed default matches TutorService.getConsent when nothing is stored.
+                state.tutorConsent ??= {
+                    problemId: Number.isInteger(queryProblemId) && queryProblemId > 0 ? queryProblemId : 0,
+                    consentState: 'denied',
+                    updatedAt: null,
+                    hasDraftQuestion: false,
+                    hasCodeSelectionOptIn: false,
+                };
+                const consentEnvelope = (next) => ({
+                    domainId: state.sessionOverride?.domainId || 'default',
+                    problemId: next.problemId,
+                    consentState: next.consentState,
+                    granted: next.consentState === 'granted',
+                    policyVersion: TUTOR_POLICY_VERSION,
+                    updatedAt: next.updatedAt,
+                    erasureInProgress: false,
+                    hasDraftQuestion: next.hasDraftQuestion,
+                    hasCodeSelectionOptIn: next.hasCodeSelectionOptIn,
+                });
+                if (method === 'GET') return route.fulfill(fixtureReply(200, consentEnvelope(state.tutorConsent)));
+
+                // POST: TutorConsentUpsertRequest { problemId, consentState, draftQuestion, codeSelectionOptIn, ttlDays }
+                const body = JSON.parse(request.postData() || '{}');
+                const problemId = body.problemId;
+                const consentState = typeof body.consentState === 'string' ? body.consentState.trim() : '';
+                if (!Number.isInteger(problemId) || problemId < 1) {
+                    return route.fulfill(fixtureReply(400, { error: { code: 'INVALID_PROBLEM_ID' } }));
+                }
+                if (!TUTOR_CONSENT_STATES.includes(consentState)) {
+                    return route.fulfill(fixtureReply(400, { error: { code: 'INVALID_CONSENT_STATE' } }));
+                }
+                state.tutorConsent = {
+                    problemId,
+                    consentState,
+                    updatedAt: learningStamp(0),
+                    hasDraftQuestion: typeof body.draftQuestion === 'string' && body.draftQuestion.length > 0,
+                    hasCodeSelectionOptIn: consentState === 'granted' && typeof body.codeSelectionOptIn === 'string' && body.codeSelectionOptIn.length > 0,
+                };
+                return route.fulfill(fixtureReply(200, consentEnvelope(state.tutorConsent)));
+            }
+
             return route.continue();
         });
     }
@@ -478,9 +692,9 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                     expected:
                         (response.status() === 401 && state.failedLoginExpected && path === `${base}/api/v1/auth/login`) ||
                         (response.status() === 503 &&
-                        ((state.catalogFailure && path === `${base}/api/v1/problems`) ||
+                        ((state.catalogFailure && (path === `${base}/api/v1/catalog/problems` || path === `${base}/api/v1/problems`)) ||
                             (state.revisionFailure && path === `${base}/api/v1/authoring/problems/8/revisions`) ||
-                            (state.sessionFailure && path === `${base}/api/v1/session`))) ||
+                            (state.sessionFailure && (path === `${base}/api/v1/auth/session` || path === `${base}/api/v1/session`)))) ||
                         (response.status() === 400 && state.resetReplayExpected && path === `${base}/api/v1/auth/password/reset`) ||
                         (response.status() === 400 && state.verifyReplayExpected && path === `${base}/api/v1/auth/email/verify`),
                 });

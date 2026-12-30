@@ -58,13 +58,13 @@ export async function runCatalogSuite(ctx) {
         }
     });
 
-    await check('catalog uses one shared bounded snapshot; filter/sort/pagination/track tabs issue no extra /problems requests', async () => {
+    await check('catalog uses one shared bounded snapshot; filter/sort/pagination/track tabs issue no extra /catalog/problems requests', async () => {
         const page = await desktop.newPage();
         observePage(page);
         const problemRequests = [];
         page.on('request', (request) => {
             const url = new URL(request.url());
-            if (url.pathname === `${base}/api/v1/problems`) problemRequests.push(url.search);
+            if (url.pathname === `${base}/api/v1/catalog/problems`) problemRequests.push(url.search);
         });
         await page.goto(`${origin}${base}`);
         await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
@@ -113,7 +113,7 @@ export async function runCatalogSuite(ctx) {
         assert.equal(
             problemRequests.length,
             initialRequests,
-            `filters/sort/pagination/tabs must not refetch /problems, saw ${problemRequests.slice(initialRequests).join(', ')}`,
+            `filters/sort/pagination/tabs must not refetch /catalog/problems, saw ${problemRequests.slice(initialRequests).join(', ')}`,
         );
         await page.close();
     });
@@ -315,7 +315,7 @@ export async function runCatalogSuite(ctx) {
         }
     });
 
-    await check('boot failure with mocked /session 503 renders the generic error UI with zero pageerror', async () => {
+    await check('boot failure with mocked /auth/session 503 renders the generic error UI with zero pageerror', async () => {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
         context.setDefaultTimeout(10000);
         await attachInterceptor(context);
@@ -324,7 +324,7 @@ export async function runCatalogSuite(ctx) {
             const page = await context.newPage();
             observePage(page);
             const errorsBefore = errors.length;
-            const session503 = page.waitForResponse((response) => response.url().endsWith('/api/v1/session') && response.status() === 503);
+            const session503 = page.waitForResponse((response) => response.url().endsWith('/api/v1/auth/session') && response.status() === 503);
             await page.goto(`${origin}${base}`);
             await (await session503).finished();
             await page.getByRole('heading', { name: 'Không mở được không gian học tập', exact: true }).waitFor();
