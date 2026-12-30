@@ -139,3 +139,64 @@ if (existsSync(cssRoot)) {
         `CSS gate passed: ${cssFiles.length} files (<=22), ${cssLoc} LOC (<=15000), ${selectorsGe3} cross-file .cn-* tokens (<=20).`,
     );
 }
+
+// P10/P11 / OVL-02 & OVL-07: FE production reachability (0 dead .mjs) + 9 God View LOC <= 600.
+const webSrcRoot = join(root, 'apps/web/src');
+if (existsSync(webSrcRoot)) {
+    const webMjs = walk(webSrcRoot).filter((file) => file.endsWith('.mjs'));
+    const reachable = new Set();
+    const queue = [
+        join(webSrcRoot, 'main.mjs'),
+        join(webSrcRoot, 'theme-boot.js'),
+        join(webSrcRoot, 'features/design-system/sample-gallery.mjs'),
+    ].filter(existsSync);
+    const staticRe = /(?:from|import)\s*['"](\.[^'"]+)['"]/g;
+    const dynamicRe = /import\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+    while (queue.length) {
+        const current = queue.shift();
+        if (reachable.has(current)) continue;
+        reachable.add(current);
+        const text = readFileSync(current, 'utf8');
+        const dir = resolve(current, '..');
+        for (const rx of [staticRe, dynamicRe]) {
+            rx.lastIndex = 0;
+            let match;
+            while ((match = rx.exec(text))) {
+                const target = resolve(dir, match[1]);
+                if (existsSync(target) && !reachable.has(target)) queue.push(target);
+            }
+        }
+    }
+    const deadMjs = webMjs.filter((file) => !reachable.has(file)).map((file) => file.slice(webSrcRoot.length + 1).replaceAll('\\', '/')).sort();
+    if (deadMjs.length) {
+        console.error(`FE reachability gate FAILED: ${deadMjs.length} unreachable .mjs module(s) under apps/web/src/:`);
+        for (const file of deadMjs) console.error(`  ${file}`);
+        process.exit(1);
+    }
+    const godViewTargets = [
+        'components/system-design/verdict.mjs',
+        'components/system-design/workbench.mjs',
+        'components/system-design/canvas.mjs',
+        'features/workspace/workspace-view.mjs',
+        'features/authoring/author-view.mjs',
+        'features/game/level-view.mjs',
+        'features/catalog/catalog-view.mjs',
+        'features/contests/contest-view.mjs',
+        'features/history/history-view.mjs',
+    ];
+    const overBudget = [];
+    for (const rel of godViewTargets) {
+        const full = join(webSrcRoot, rel);
+        if (!existsSync(full)) continue;
+        const loc = readFileSync(full, 'utf8').split(/\r?\n/).length;
+        if (loc > 600) overBudget.push(`${rel} (${loc} LOC > 600)`);
+    }
+    if (overBudget.length) {
+        console.error(`God-view LOC gate FAILED: ${overBudget.length} view(s) exceed 600 LOC:`);
+        for (const item of overBudget) console.error(`  ${item}`);
+        process.exit(1);
+    }
+    console.log(
+        `FE reachability & god-view gate passed: ${webMjs.length} .mjs reachable (0 dead), ${godViewTargets.length} core views <= 600 LOC.`,
+    );
+}

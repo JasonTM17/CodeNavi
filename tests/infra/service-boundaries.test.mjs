@@ -234,7 +234,7 @@ test('import-cycle gate fires on a synthetic cycle and stays silent on a DAG', (
 });
 
 test('practice Pattern rendering is owned by shared components, not a sibling feature', () => {
-    const workspace = fileURLToPath(new URL('../../apps/web/src/features/workspace/workspace-view.mjs', import.meta.url));
+    const workspace = fileURLToPath(new URL('../../apps/web/src/features/workspace/workspace-run-controller.mjs', import.meta.url));
     const shared = fileURLToPath(new URL('../../apps/web/src/components/pattern-studio.mjs', import.meta.url));
     const source = readFileSync(workspace, 'utf8');
     assert.ok(existsSync(shared), 'the shared Pattern renderer must exist at components/pattern-studio.mjs');
@@ -268,7 +268,7 @@ test('System Design result rendering is owned by components/system-design/ behin
     const facade = readFileSync(new URL('../../tests/spec-models/components/sd-verdict.mjs', import.meta.url), 'utf8');
     assert.ok(existsSync(implementation), 'components/system-design/verdict.mjs must hold the renderer');
     assert.ok(facade.trim().split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith('//')).length <= 2, 'sd-verdict.mjs must stay a thin facade');
-    assert.match(facade, /\.\/system-design\/verdict\.mjs/);
+    assert.match(facade, /components\/system-design\/verdict\.mjs/);
     const workbench = readFileSync(new URL('../../apps/web/src/components/system-design/workbench.mjs', import.meta.url), 'utf8');
     assert.match(workbench, /from\s+['"]\.\/verdict\.mjs['"]/, 'workbench must consume the local system-design verdict module');
 });
