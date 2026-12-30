@@ -490,10 +490,24 @@ export async function createE2EHarness({ continueOnFail = false, onlyFilter = ''
                 const stored = state.learningDrafts.get(draftKey) ?? null;
 
                 if (method === 'GET') {
-                    if (!stored || stored.deleted) {
-                        // Documented "no draft" readback: the Web client maps 404 to
-                        // `missing` (core/http/draft-sync-client.mjs pullDraft).
-                        return route.fulfill(fixtureReply(404, { error: { code: 'DRAFT_NOT_FOUND' } }));
+                    if (!stored) {
+                        // Spring answers 200 with `exists:false` (never 404) when no
+                        // draft exists: see LearningController.getDraft
+                        // (apps/server/modules/learning/.../LearningController.kt:45-76).
+                        return route.fulfill(
+                            fixtureReply(200, {
+                                exists: false,
+                                track,
+                                problemId,
+                                language,
+                                revisionId,
+                                version: 0,
+                                content: '',
+                                code: '',
+                                deleted: false,
+                                updatedAt: null,
+                            }),
+                        );
                     }
                     return route.fulfill(fixtureReply(200, draftReadback(stored)));
                 }
