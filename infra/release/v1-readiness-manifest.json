@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "releaseCandidate": "v1.0.0-web-rag-freeze",
-  "branch": "fix/ci-10-of-10-green",
-  "generatedAt": "2026-12-30T03:58:00Z",
+  "branch": "main",
+  "generatedAt": "2026-12-30T04:40:00Z",
   "ownerSignOffs": {
     "tutorPolicy": "6=A+DeepSeek",
     "tutorDefaultEnabled": false,
@@ -39,6 +39,7 @@
     "designSystemStatic": { "status": "PASS", "command": "node --test tests/e2e/design-system.test.mjs tests/e2e/tutor-drawer.test.mjs tests/infra/capacity-budget.test.mjs", "detail": "40/40 PASS; tutor.css migrated to real theme tokens (--panel/--text/--code/--on-accent/--shadow-2)" },
     "ciEvidenceSelfTest": { "status": "PASS", "command": "node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs", "detail": "32/32 PASS (java-version: '21' aligned)" },
     "webG3BrowserSuites": { "status": "PASS", "command": "ci-suite-runner.mjs --batch-suites web-*", "detail": "8/8 suites PASS (98/98 tests, fail=0, skipped=0)" },
+    "remoteGithubActions": { "status": "PASS", "command": "gh run view 52677196847 -R JasonTM17/CodeNavi", "detail": "PR #34 (fix/ci-10-of-10-green @ 8db760ef9) CI run 52677196847 attempt 2: 10/10 jobs success (build/gates/unit/SQL/content, Chromium E2E, Mongo, Contract parity + TC-95 evidence gate, Role split G5, Web G3 evidence, Go worker race, Android JVM, Spring JVM, Spring PG17 integration). Attempt 1 had one transient flake in tests/infra/worker-cancel-tc16.test.mjs:172 that passed on rerun; earlier run 52675107942 (f764c7768) exposed 6 Windows-vs-Linux evidence/process-state mismatches fixed before this run." },
     "offlineUnitAndApi": { "status": "PASS", "command": "npm test", "detail": "203 offline files (1697/1699 pass, 0 fail, 2 expected opt-in/POSIX skips); 17 live Docker/Spring+PG17 tests in --lane=docker, 5 host-pinned Windows/JDK-25/javac tests in --lane=host, 225 total in --lane=all" },
     "chromiumE2E": { "status": "PASS", "command": "node tests/e2e/browser-check.mjs", "detail": "63/63 PASS (fail=0), including 390px mobile tabs, System Design Canvas (#41), and drag persistence" },
     "springArchContractTutor": { "status": "PASS", "command": ".\\gradlew.bat :architecture-tests:test :contract-tests:test :modules:tutor:test", "detail": "ArchUnit 16/16, Contract 8/8, Tutor 9/9 (Gate 1/2/3, DeepSeek tools:[] stream:false, kill-switch <=15s, ledger reserve/settle/release)" },
