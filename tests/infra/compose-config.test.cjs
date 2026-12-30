@@ -26,6 +26,12 @@ test('spring-server runs non-root read-only with cap_drop ALL and connects to po
     const spring = serviceBlock('spring-server');
     assert.match(spring, /context:\s*\.\.\/\.\.\/apps\/server/);
     assert.match(spring, /dockerfile:\s*Dockerfile/);
+    assert.match(spring, /repo-web:\s*\.\.\/\.\.\/apps\/web/);
+    assert.match(spring, /CODENAVI_WEB_DIR:\s*\/app\/web/);
+    assert.match(spring, /CODENAVI_CONTENT_SEED_ON_STARTUP:/);
+    assert.match(spring, /CODENAVI_OUTBOX_ENABLED:/);
+    assert.match(spring, /CODENAVI_REQUEUE_SCHEDULER_ENABLED:/);
+    assert.match(spring, /DEEPSEEK_API_KEY:/);
     assert.match(spring, /read_only:\s*true/);
     assert.match(spring, /cap_drop:\s*\[ALL\]/);
     assert.match(spring, /no-new-privileges:true/);

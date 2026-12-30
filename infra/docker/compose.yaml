@@ -22,11 +22,24 @@ services:
       dockerfile: Dockerfile
       additional_contexts:
         repo-content: ../../content
+        repo-web: ../../apps/web
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
     environment:
       PORT: "8080"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       CODENAVI_ROLE: ${CODENAVI_ROLE:-all}
       CODENAVI_SOURCE_COMMIT: ${CODENAVI_SOURCE_COMMIT:-dev}
+      CODENAVI_WEB_DIR: /app/web
+      CODENAVI_LOCAL_CONTENT_ROOT: /app
+      CODENAVI_CONTENT_SEED_ON_STARTUP: ${CODENAVI_CONTENT_SEED_ON_STARTUP:-true}
+      CODENAVI_OUTBOX_ENABLED: ${CODENAVI_OUTBOX_ENABLED:-true}
+      CODENAVI_REQUEUE_SCHEDULER_ENABLED: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:-true}
+      CODENAVI_TUTOR_LLM_ENABLED: ${CODENAVI_TUTOR_LLM_ENABLED:-false}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      DEEPSEEK_TIMEOUT_MS: ${DEEPSEEK_TIMEOUT_MS:-12000}
+      DEEPSEEK_MAX_TOKENS: ${DEEPSEEK_MAX_TOKENS:-512}
       CODENAVI_PG_URL: ${CODENAVI_PG_URL:-jdbc:postgresql://postgres:5432/${CODENAVI_PG_DB:-codenavi}?prepareThreshold=0}
       CODENAVI_PG_USER: ${CODENAVI_PG_USER:-codenavi_app}
       CODENAVI_PG_PASSWORD: ${CODENAVI_PG_PASSWORD:-}

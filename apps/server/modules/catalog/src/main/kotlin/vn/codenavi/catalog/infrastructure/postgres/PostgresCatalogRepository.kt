@@ -23,8 +23,34 @@ class PostgresCatalogRepository(
         afterDocId: Int?,
         limit: Int,
         pillar: String?,
+    ): CatalogPage = listPublishedPage(domainId, afterSortKey, afterDocId, limit, pillar, offset = 0)
+
+    override fun listPublishedPage(
+        domainId: String,
+        afterSortKey: Int?,
+        afterDocId: Int?,
+        limit: Int,
+        pillar: String?,
+        offset: Int,
     ): CatalogPage {
         val safeLimit = limit.coerceIn(1, 100)
+        val safeOffset = if (afterSortKey == null && afterDocId == null && offset > 0) offset else 0
+        val countSql = buildString {
+            append(
+                """
+                SELECT COUNT(*)
+                FROM catalog.problems
+                WHERE domain_id = :domainId
+                  AND visibility = 'published'
+                  AND active_revision_id IS NOT NULL
+                """.trimIndent(),
+            )
+            if (pillar != null) append(" AND pillar = :pillar")
+        }
+        var countSpec = jdbc.sql(countSql).param("domainId", domainId)
+        if (pillar != null) countSpec = countSpec.param("pillar", pillar)
+        val total = countSpec.query(Int::class.java).single()
+
         val sql = buildString {
             append(
                 """
@@ -40,6 +66,7 @@ class PostgresCatalogRepository(
                 append(" AND (sort_key, doc_id) > (:afterSortKey, :afterDocId)")
             }
             append(" ORDER BY sort_key ASC, doc_id ASC LIMIT :fetchLimit")
+            if (safeOffset > 0) append(" OFFSET :offset")
         }
         var spec = jdbc.sql(sql)
             .param("domainId", domainId)
@@ -48,6 +75,7 @@ class PostgresCatalogRepository(
         if (afterSortKey != null && afterDocId != null) {
             spec = spec.param("afterSortKey", afterSortKey).param("afterDocId", afterDocId)
         }
+        if (safeOffset > 0) spec = spec.param("offset", safeOffset)
         val rows = spec.query { rs, _ ->
             val tagsArr = rs.getArray("tags")?.array as? Array<*>
             ProblemCard(
@@ -64,7 +92,13 @@ class PostgresCatalogRepository(
         val hasMore = rows.size > safeLimit
         val items = if (hasMore) rows.take(safeLimit) else rows
         val last = if (hasMore) items.lastOrNull() else null
-        return CatalogPage(items = items, nextSortKey = last?.sortKey, nextDocId = last?.docId)
+        return CatalogPage(
+            items = items,
+            nextSortKey = last?.sortKey,
+            nextDocId = last?.docId,
+            total = total,
+            pageSize = safeLimit,
+        )
     }
 
     override fun findPublishedByDocId(domainId: String, docId: Int): PublicProblemDetail? {
@@ -139,6 +173,17 @@ class PostgresCatalogRepository(
             .param("uid", uid)
             .query(Boolean::class.java)
             .single()
+    }
+
+    override fun listBookmarkedDocIds(domainId: String, uid: Long): Set<Int> {
+        return jdbc.sql(
+            "SELECT pid FROM catalog.bookmarks WHERE domain_id = :domainId AND uid = :uid",
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .query(Int::class.java)
+            .list()
+            .toSet()
     }
 
     override fun upsertFromSeed(command: SeedProblemCommand, now: Instant) {

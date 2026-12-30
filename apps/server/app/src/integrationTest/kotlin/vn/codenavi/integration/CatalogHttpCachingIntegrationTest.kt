@@ -75,5 +75,40 @@ class CatalogHttpCachingIntegrationTest : Postgres17IntegrationSupport() {
             HttpResponse.BodyHandlers.ofByteArray(),
         )
         assertThat(notModified.statusCode()).isEqualTo(304)
+
+        // Verify web-compatible catalog list pagination (pageSize=100&page=1) and problemId/total fields.
+        val webList = client.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems?pageSize=100&page=1"))
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofString(),
+        )
+        assertThat(webList.statusCode()).isEqualTo(200)
+        assertThat(webList.body()).contains("\"total\":99").contains("\"pageSize\":100").contains("\"problemId\":1")
+
+        // Verify all 4 pillar detail DTOs return rich public fields with zero private judge fields.
+        val algo = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/1")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        assertThat(algo.statusCode()).isEqualTo(200)
+        assertThat(algo.body())
+            .contains("\"problemId\":1")
+            .contains("\"revisionId\":")
+            .contains("\"runtimes\":[")
+            .contains("\"statement\":")
+            .contains("\"starterCode\":")
+            .doesNotContain("referenceSolutions")
+            .doesNotContain("mutantSolutions")
+            .doesNotContain("testcases")
+
+        val sql = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/33")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        assertThat(sql.statusCode()).isEqualTo(200)
+        assertThat(sql.body()).contains("\"sqlSchema\":")
+
+        val sd = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/41")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        assertThat(sd.statusCode()).isEqualTo(200)
+        assertThat(sd.body()).contains("\"systemDesign\":{").doesNotContain("hiddenWaves")
+
+        val dp = client.send(HttpRequest.newBuilder(URI.create("http://localhost:$port/codenavi/api/v1/problems/62")).GET().build(), HttpResponse.BodyHandlers.ofString())
+        assertThat(dp.statusCode()).isEqualTo(200)
+        assertThat(dp.body()).contains("\"designPattern\":{").doesNotContain("probeHarness")
     }
 }

@@ -25,7 +25,7 @@ RUN groupadd --gid 1000 codenavi \
     && apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/content \
+    && mkdir -p /app/content /app/web \
     && chown -R 1000:1000 /app
 
 WORKDIR /app
@@ -33,8 +33,10 @@ WORKDIR /app
 COPY --from=builder --chown=1000:1000 /workspace/apps/server/app/build/libs/*.jar /app/app.jar
 COPY --from=repo-content --chown=1000:1000 problems /app/content/problems
 COPY --from=repo-content --chown=1000:1000 game /app/content/game
+COPY --from=repo-web --chown=1000:1000 . /app/web
 
 ENV CODENAVI_LOCAL_CONTENT_ROOT=/app
+ENV CODENAVI_WEB_DIR=/app/web
 
 USER 1000:1000
 
