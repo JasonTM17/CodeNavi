@@ -81,6 +81,20 @@ export const EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS = Object.freeze([
 export const EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS = Object.freeze(['items', 'total', 'page', 'pageSize']);
 export const EXPECTED_CATALOG_LIST_MISSING_KEYS = Object.freeze(['page', 'pageSize', 'total']);
 export const EXPECTED_ITEM_MISSING_KEYS = Object.freeze(['bestStars', 'bookmarked', 'problemId', 'revisionId']);
+export const EXPECTED_SOURCE_CATALOG_LIST_MISSING_KEYS = Object.freeze(['page']);
+export const EXPECTED_SOURCE_CARD_MISSING_KEYS = Object.freeze(['bestStars', 'problemId', 'revisionId']);
+export const EXPECTED_SOURCE_DETAIL_MISSING_KEYS = Object.freeze(['problemId', 'revisionId']);
+export const EXPECTED_SPRING_CATALOG_PAGE_KEYS = Object.freeze(['items', 'nextDocId', 'nextSortKey', 'pageSize', 'total']);
+export const EXPECTED_SPRING_PROBLEM_CARD_KEYS = Object.freeze([
+    'bookmarked', 'difficulty', 'docId', 'mode', 'patternFamily', 'pillar',
+    'progress', 'runtimes', 'slug', 'sortKey', 'tags', 'title', 'world',
+]);
+export const EXPECTED_SPRING_PROBLEM_DETAIL_KEYS = Object.freeze([
+    'activeRevisionId', 'algorithm', 'bestStars', 'bookmarked', 'constraints',
+    'designPattern', 'difficulty', 'docId', 'editorial', 'limits', 'mode',
+    'patternFamily', 'pillar', 'progress', 'provenance', 'runtimes', 'samples',
+    'slug', 'sqlSchema', 'starterCode', 'statement', 'systemDesign', 'tags', 'title', 'world',
+]);
 export const EXPECTED_SESSION_MISSING_KEYS = Object.freeze(['csrfToken']);
 export const EXPECTED_NAV_COUNTS = Object.freeze([1, 0, 0, 0]);
 export const EXPECTED_NAV_COUNTS_MARKER = 'TC77_4_CASE_NAV_COUNTS=1,0,0,0';
@@ -844,9 +858,9 @@ export function computeInvariants(evidence) {
             offlineTest.usesSessionManager === true &&
             offlineTest.checksStrictWireCodecStillRejectsSpringShapes === true,
         androidSpringShapeMismatchDerived:
-            sameArray(compat.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]) &&
-            sameArray(compat.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
-            sameArray(compat.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]) &&
+            sameArray(compat.catalogListMissingRequiredKeys, [...EXPECTED_SOURCE_CATALOG_LIST_MISSING_KEYS]) &&
+            sameArray(compat.catalogListItemMissingRequiredKeys, [...EXPECTED_SOURCE_CARD_MISSING_KEYS]) &&
+            sameArray(compat.problemDetailMissingRequiredKeys, [...EXPECTED_SOURCE_DETAIL_MISSING_KEYS]) &&
             sameArray(compat.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
             sameArray(compat.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]) &&
             sameArray(compat.cookieSessionMissingRequiredKeys, []) &&
@@ -876,13 +890,9 @@ export function computeInvariants(evidence) {
             spring.guestSessionOmitsCsrfToken === true &&
             sameArray(spring.bookmarkResponseKeys, ['bookmarked', 'problemId']) &&
             sameArray(spring.bookmarkRequestKeys, ['bookmarked']) &&
-            sameArray(spring.catalogPageKeys, ['items', 'nextDocId', 'nextSortKey']) &&
-            sameArray(spring.catalogProblemCardKeys, [
-                'difficulty', 'docId', 'mode', 'pillar', 'slug', 'sortKey', 'tags', 'title',
-            ]) &&
-            sameArray(spring.catalogProblemDetailKeys, [
-                'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
-            ]),
+            sameArray(spring.catalogPageKeys, [...EXPECTED_SPRING_CATALOG_PAGE_KEYS]) &&
+            sameArray(spring.catalogProblemCardKeys, [...EXPECTED_SPRING_PROBLEM_CARD_KEYS]) &&
+            sameArray(spring.catalogProblemDetailKeys, [...EXPECTED_SPRING_PROBLEM_DETAIL_KEYS]),
         springLiveReadyAndMigrated:
             springInfo.readyzStatus === 200 &&
             springInfo.healthzStatus === 200 &&

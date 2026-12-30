@@ -119,12 +119,15 @@ class HttpContractTest {
             nextSortKey = 10,
             nextDocId = 1,
         )
-        whenever(problemReadPort.listPublished("default", null, null, 1, null)).thenReturn(page1)
+        whenever(problemReadPort.listPublishedPage("default", null, null, 1, null, 0)).thenReturn(page1)
 
         mockMvc.perform(get("/codenavi/api/v1/catalog/problems?limit=1"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items[0].docId").value(1))
+            .andExpect(jsonPath("$.items[0].problemId").value(1))
             .andExpect(jsonPath("$.items[0].privateResult").doesNotExist())
+            .andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.pageSize").value(1))
             .andExpect(jsonPath("$.nextDocId").value(1))
     }
 }

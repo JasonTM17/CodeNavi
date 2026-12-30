@@ -42,6 +42,9 @@ management:
 
 codenavi:
   role: ${CODENAVI_ROLE:all}
+  web-dir: ${CODENAVI_WEB_DIR:}
+  local-content-root: ${CODENAVI_LOCAL_CONTENT_ROOT:}
+  content-seed-on-startup: ${CODENAVI_CONTENT_SEED_ON_STARTUP:false}
   session-secret: ${CODENAVI_SESSION_SECRET:}
   worker-token: ${CODENAVI_WORKER_TOKEN:}
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}

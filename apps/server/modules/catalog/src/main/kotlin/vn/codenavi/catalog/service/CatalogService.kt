@@ -47,15 +47,21 @@ open class CatalogService(
         pillar: String?,
         viewerRole: String = "guest",
         revisionKey: String = "published",
+        page: Int? = null,
     ): CatalogPage {
         val safeLimit = limit.coerceIn(1, 100)
+        val offset = if (afterSortKey == null && afterDocId == null && page != null && page > 1) {
+            (page - 1) * safeLimit
+        } else {
+            0
+        }
         val dom = BoundedSingleFlightCache.escapeKeySegment(domainId)
         val role = BoundedSingleFlightCache.escapeKeySegment(viewerRole)
         val rev = BoundedSingleFlightCache.escapeKeySegment(revisionKey)
         val pil = BoundedSingleFlightCache.escapeKeySegment(pillar.orEmpty())
-        val cacheKey = "$dom|public|$role|$rev|$pil|$afterSortKey|$afterDocId|$safeLimit"
+        val cacheKey = "$dom|public|$role|$rev|$pil|$afterSortKey|$afterDocId|$safeLimit|$offset"
         return browseCache.get(cacheKey) {
-            problemReadPort.listPublished(domainId, afterSortKey, afterDocId, safeLimit, pillar)
+            problemReadPort.listPublishedPage(domainId, afterSortKey, afterDocId, safeLimit, pillar, offset)
         }
     }
 
@@ -76,12 +82,43 @@ open class CatalogService(
         )
         return detailCache.get(cacheKey) {
             sharedCache.getDetail(cacheKey)?.let { return@get it }
-            val loaded = problemReadPort.findPublishedByDocId(domainId, docId)
+            val base = problemReadPort.findPublishedByDocId(domainId, docId)
                 ?: throw NotFoundError("PROBLEM_NOT_FOUND")
+            val rev = base.activeRevisionId?.let { revId ->
+                publicRevisionReadPort.findPublicRevision(domainId, docId, revId)
+            }
+            val loaded = if (rev != null) {
+                base.copy(
+                    runtimes = rev.runtimes,
+                    statement = rev.statement,
+                    editorial = rev.editorial,
+                    constraints = rev.constraints,
+                    samples = rev.samples,
+                    starterCode = rev.starterCode,
+                    limits = rev.limits,
+                    algorithm = rev.algorithm,
+                    sqlSchema = rev.sqlSchema,
+                    world = rev.world,
+                    patternFamily = rev.patternFamily,
+                    systemDesign = rev.systemDesign,
+                    designPattern = rev.designPattern,
+                    provenance = rev.provenance,
+                )
+            } else {
+                base
+            }
             sharedCache.putDetail(cacheKey, loaded)
             loaded
         }
     }
+
+    @Transactional(readOnly = true)
+    open fun isBookmarked(domainId: String, docId: Int, uid: Long): Boolean =
+        problemReadPort.isBookmarked(domainId, docId, uid)
+
+    @Transactional(readOnly = true)
+    open fun listBookmarkedDocIds(domainId: String, uid: Long): Set<Int> =
+        problemReadPort.listBookmarkedDocIds(domainId, uid)
 
     @Transactional(readOnly = true)
     open fun getImmutablePublicRevision(

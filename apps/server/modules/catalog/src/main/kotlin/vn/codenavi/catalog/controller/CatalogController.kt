@@ -39,13 +39,35 @@ class CatalogController(
         request: HttpServletRequest,
         @RequestParam(required = false) afterSortKey: Int?,
         @RequestParam(required = false) afterDocId: Int?,
-        @RequestParam(defaultValue = "20") limit: Int,
+        @RequestParam(required = false) limit: Int?,
+        @RequestParam(required = false) pageSize: Int?,
+        @RequestParam(required = false) page: Int?,
         @RequestParam(required = false) pillar: String?,
     ): ResponseEntity<CatalogPage> {
         val principal = request.getAttribute("codenavi.principal") as? Principal
         val domainId = principal?.domainId ?: "default"
         val viewerRole = viewerRoleOf(principal)
-        val body = catalogService.browse(domainId, afterSortKey, afterDocId, limit, pillar, viewerRole = viewerRole)
+        val effectiveLimit = (limit ?: pageSize ?: 20).coerceIn(1, 100)
+        val safePage = page?.takeIf { it >= 1 }
+        val base = catalogService.browse(
+            domainId = domainId,
+            afterSortKey = afterSortKey,
+            afterDocId = afterDocId,
+            limit = effectiveLimit,
+            pillar = pillar,
+            viewerRole = viewerRole,
+            page = safePage,
+        )
+        val body = if (principal != null && base.items.isNotEmpty()) {
+            val bookmarkedIds = catalogService.listBookmarkedDocIds(domainId, principal.uid)
+            if (bookmarkedIds.isNotEmpty()) {
+                base.copy(items = base.items.map { item -> if (item.docId in bookmarkedIds) item.copy(bookmarked = true) else item })
+            } else {
+                base
+            }
+        } else {
+            base
+        }
         return cachedResponse(request, body)
     }
 
@@ -55,7 +77,12 @@ class CatalogController(
         val domainId = principal?.domainId ?: "default"
         val viewerScope = if (principal == null) "public" else "user:${principal.uid}"
         val viewerRole = viewerRoleOf(principal)
-        val body = catalogService.getPublicDetail(domainId, problemId, visibilityScope = viewerScope, viewerRole = viewerRole)
+        val base = catalogService.getPublicDetail(domainId, problemId, visibilityScope = viewerScope, viewerRole = viewerRole)
+        val body = if (principal != null) {
+            base.copy(bookmarked = catalogService.isBookmarked(domainId, problemId, principal.uid))
+        } else {
+            base
+        }
         return cachedResponse(request, body)
     }
 

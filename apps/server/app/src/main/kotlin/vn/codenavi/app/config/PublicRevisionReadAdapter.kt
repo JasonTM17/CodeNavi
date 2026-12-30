@@ -37,6 +37,9 @@ class PublicRevisionReadAdapter(
         }.toMap()
         val mode = manifest["mode"] as? String
         val sqlSchema = (manifest["sql"] as? Map<*, *>)?.get("publicSchema") as? String
+        val algorithmModes = setOf("stdin_stdout", "function", "class_sequence")
+        val world = if (mode == "system_design") (manifest["systemDesign"] as? Map<*, *>)?.get("world") as? String else null
+        val patternFamily = if (mode == "design_pattern") (manifest["designPattern"] as? Map<*, *>)?.get("patternFamily") as? String else null
 
         return PublicProblemRevision(
             docId = docId,
@@ -53,10 +56,14 @@ class PublicRevisionReadAdapter(
             samples = samples,
             starterCode = starterCode,
             limits = sanitize(manifest["limits"], emptySet()),
-            algorithm = if (mode == "stdin_stdout") sanitize(manifest["algorithm"], emptySet()) else null,
+            algorithm = if (mode in algorithmModes) sanitize(manifest["algorithm"], emptySet()) else null,
             sqlSchema = if (mode == "sql_query") sqlSchema else null,
             systemDesign = if (mode == "system_design") sanitize(manifest["systemDesign"], SYSTEM_DESIGN_BLOCKED) else null,
             designPattern = if (mode == "design_pattern") sanitize(manifest["designPattern"], DESIGN_PATTERN_BLOCKED) else null,
+            editorial = sanitize(manifest["editorial"], emptySet()),
+            world = world,
+            patternFamily = patternFamily,
+            provenance = sanitize(manifest["provenance"], emptySet()),
         )
     }
 
