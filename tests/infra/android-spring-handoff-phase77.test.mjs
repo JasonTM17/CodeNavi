@@ -20,6 +20,12 @@ import {
     EXPECTED_ANDROID_TEST_METHOD,
     EXPECTED_API_CLIENT_METHODS,
     EXPECTED_CATALOG_LIST_MISSING_KEYS,
+    EXPECTED_SOURCE_CATALOG_LIST_MISSING_KEYS,
+    EXPECTED_SOURCE_CARD_MISSING_KEYS,
+    EXPECTED_SOURCE_DETAIL_MISSING_KEYS,
+    EXPECTED_SPRING_CATALOG_PAGE_KEYS,
+    EXPECTED_SPRING_PROBLEM_CARD_KEYS,
+    EXPECTED_SPRING_PROBLEM_DETAIL_KEYS,
     EXPECTED_FAKE_TARGET_TEST_CLASS,
     EXPECTED_FAKE_TARGET_TEST_COUNT,
     EXPECTED_FINAL_BOOKMARK_ROWS,
@@ -178,9 +184,9 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.deepStrictEqual(wireCodec.sessionRequiredKeys, [...EXPECTED_SESSION_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemSummaryRequiredKeys, [...EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.catalogListMissingRequiredKeys, [...EXPECTED_CATALOG_LIST_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.catalogListItemMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
-    assert.deepStrictEqual(shapeCompatibility.problemDetailMissingRequiredKeys, [...EXPECTED_ITEM_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.catalogListMissingRequiredKeys, [...EXPECTED_SOURCE_CATALOG_LIST_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.catalogListItemMissingRequiredKeys, [...EXPECTED_SOURCE_CARD_MISSING_KEYS]);
+    assert.deepStrictEqual(shapeCompatibility.problemDetailMissingRequiredKeys, [...EXPECTED_SOURCE_DETAIL_MISSING_KEYS]);
     assert.deepStrictEqual(shapeCompatibility.guestSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
     assert.deepStrictEqual(shapeCompatibility.bearerSessionMissingRequiredKeys, [...EXPECTED_SESSION_MISSING_KEYS]);
     assert.deepStrictEqual(shapeCompatibility.cookieSessionMissingRequiredKeys, []);
@@ -195,13 +201,9 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.equal(springSource.bearerSessionOmitsCsrfToken, true);
     assert.equal(springSource.guestSessionOmitsCsrfToken, true);
     assert.deepStrictEqual(springSource.bookmarkResponseKeys, ['bookmarked', 'problemId']);
-    assert.deepStrictEqual(springSource.catalogPageKeys, ['items', 'nextDocId', 'nextSortKey']);
-    assert.deepStrictEqual(springSource.catalogProblemCardKeys, [
-        'difficulty', 'docId', 'mode', 'pillar', 'slug', 'sortKey', 'tags', 'title',
-    ]);
-    assert.deepStrictEqual(springSource.catalogProblemDetailKeys, [
-        'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
-    ]);
+    assert.deepStrictEqual(springSource.catalogPageKeys, [...EXPECTED_SPRING_CATALOG_PAGE_KEYS]);
+    assert.deepStrictEqual(springSource.catalogProblemCardKeys, [...EXPECTED_SPRING_PROBLEM_CARD_KEYS]);
+    assert.deepStrictEqual(springSource.catalogProblemDetailKeys, [...EXPECTED_SPRING_PROBLEM_DETAIL_KEYS]);
 
     assert.equal(fakeServerFourTargets.navCountsMarkerPresent, true);
     assert.equal(fakeServerFourTargets.navCountsMarker, EXPECTED_NAV_COUNTS_MARKER);

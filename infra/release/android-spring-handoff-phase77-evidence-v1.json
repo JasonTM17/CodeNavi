@@ -873,14 +873,11 @@
       ],
       "catalogListItemMissingRequiredKeys": [
         "bestStars",
-        "bookmarked",
         "problemId",
         "revisionId"
       ],
       "catalogListMissingRequiredKeys": [
-        "page",
-        "pageSize",
-        "total"
+        "page"
       ],
       "cookieSessionMissingRequiredKeys": [],
       "guestSessionMissingRequiredKeys": [
@@ -888,8 +885,6 @@
       ],
       "loginResponseDecodableByWireCodecSession": true,
       "problemDetailMissingRequiredKeys": [
-        "bestStars",
-        "bookmarked",
         "problemId",
         "revisionId"
       ]
@@ -948,27 +943,51 @@
       "catalogPageKeys": [
         "items",
         "nextDocId",
-        "nextSortKey"
+        "nextSortKey",
+        "pageSize",
+        "total"
       ],
       "catalogProblemCardKeys": [
+        "bookmarked",
         "difficulty",
         "docId",
         "mode",
+        "patternFamily",
         "pillar",
+        "progress",
+        "runtimes",
         "slug",
         "sortKey",
         "tags",
-        "title"
+        "title",
+        "world"
       ],
       "catalogProblemDetailKeys": [
         "activeRevisionId",
+        "algorithm",
+        "bestStars",
+        "bookmarked",
+        "constraints",
+        "designPattern",
         "difficulty",
         "docId",
+        "editorial",
+        "limits",
         "mode",
+        "patternFamily",
         "pillar",
+        "progress",
+        "provenance",
+        "runtimes",
+        "samples",
         "slug",
+        "sqlSchema",
+        "starterCode",
+        "statement",
+        "systemDesign",
         "tags",
-        "title"
+        "title",
+        "world"
       ],
       "cookieSessionResponseKeys": [
         "authenticated",
