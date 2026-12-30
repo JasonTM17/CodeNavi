@@ -553,8 +553,9 @@ func (p *childProc) waitEvent(match func(ev WorkerEvent) bool, timeout time.Dura
 	}
 }
 
-// killHard performs real os.Process.Kill() (TerminateProcess on Windows) and
-// verifies OS process death via cmd.Wait() + ProcessState.Exited() + second Kill.
+// killHard performs real os.Process.Kill() (TerminateProcess on Windows, SIGKILL
+// on Unix) and verifies OS process death via cmd.Wait() + ProcessState
+// termination check + !Success() + second Kill.
 func (p *childProc) killHard() (deadConfirmMs float64, err error) {
 	if p.waited {
 		return 0, fmt.Errorf("worker %s already exited before kill", p.workerID)
@@ -565,8 +566,9 @@ func (p *childProc) killHard() (deadConfirmMs float64, err error) {
 	}
 	p.waitErr = p.cmd.Wait()
 	p.waited = true
-	if p.cmd.ProcessState == nil || !p.cmd.ProcessState.Exited() {
-		return 0, fmt.Errorf("worker %s ProcessState not exited after Wait", p.workerID)
+	ps := p.cmd.ProcessState
+	if ps == nil || (!ps.Exited() && ps.ExitCode() != -1) || ps.Success() {
+		return 0, fmt.Errorf("worker %s ProcessState not terminated after Wait (state=%v)", p.workerID, ps)
 	}
 	if secondErr := p.cmd.Process.Kill(); secondErr == nil {
 		return 0, fmt.Errorf("second Kill on %s unexpectedly succeeded after exit", p.workerID)
