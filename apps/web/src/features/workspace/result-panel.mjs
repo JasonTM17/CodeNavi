@@ -1,4 +1,9 @@
-import { cellText, stringifyJson } from '../../core/state/state.mjs';
+import {
+    cellText,
+    stringifyJson,
+    isTerminalLifecycle,
+    normalizeSubmissionRecord,
+} from '../../core/state/state.mjs';
 import { el, showTable, verdictBadge, runOutputBlock } from '../../core/ui/dom.mjs';
 import { t, getLocale, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
@@ -12,8 +17,8 @@ import { reducedMotion } from './workspace-utils.mjs';
 import { lifecycleLabel, judgeReasonLabel } from './result-labels.mjs';
 
 export function stepIndexOf(lifecycle) {
-    if (['finished', 'canceled'].includes(lifecycle)) return 2;
-    if (['running', 'checking'].includes(lifecycle)) return 1;
+    if (isTerminalLifecycle(lifecycle)) return 2;
+    if (['leased', 'preparing', 'compiling', 'running', 'checking'].includes(lifecycle)) return 1;
     return 0;
 }
 
@@ -169,30 +174,34 @@ export function createWorkspaceResultPanel({
     }
 
     function renderResult(recordOverride) {
-        const current = recordOverride !== undefined ? recordOverride : getCurrent();
-        if (!current) return;
+        const rawCurrent = recordOverride !== undefined ? recordOverride : getCurrent();
+        if (!rawCurrent) return;
+        const current = normalizeSubmissionRecord(rawCurrent);
         if (resultBox) {
             resultBox.dataset.recordId = current.recordId;
             resultBox.dataset.lifecycle = current.lifecycle;
             resultBox.dataset.verdict = current.verdict ?? '';
         }
         resultBody.querySelector('.cn-next-rec')?.remove();
+        const isInfraFailed = current.lifecycle === 'failed_infra';
         const customCompleted =
             current.purpose === 'run' &&
             current.runKind === 'custom' &&
             current.lifecycle === 'finished' &&
             current.executionStatus === 'completed' &&
-            current.verdict === null;
-        const pendingResult = !['finished', 'canceled'].includes(current.lifecycle);
+            current.verdict == null;
+        const pendingResult = !isTerminalLifecycle(current.lifecycle);
         if (cancelButton) cancelButton.hidden = !pendingResult;
         if (pendingResult) resultBox?.setAttribute('aria-busy', 'true');
         else resultBox?.removeAttribute('aria-busy');
 
-        const statusText = customCompleted
-            ? t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked')
-            : current.verdict
-              ? String(current.verdict)
-              : lifecycleLabel(current.lifecycle);
+        const statusText = isInfraFailed
+            ? lifecycleLabel('failed_infra')
+            : customCompleted
+              ? t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked')
+              : current.verdict
+                ? String(current.verdict)
+                : lifecycleLabel(current.lifecycle);
         const statusKey = `${current.recordId}|${getLocale()}|${statusText}`;
         if (resultStatus && statusKey !== lastResultStatusKey) {
             lastResultStatusKey = statusKey;
@@ -213,12 +222,18 @@ export function createWorkspaceResultPanel({
             return;
         }
 
-        const badge = customCompleted
+        const badge = isInfraFailed
             ? el('span', {
-                  class: `cn-verdict ${current.verdict || ''}`,
-                  text: t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked'),
+                  class: 'cn-verdict SE',
+                  'data-infra-error': 'true',
+                  text: lifecycleLabel('failed_infra'),
               })
-            : verdictBadge(current);
+            : customCompleted
+              ? el('span', {
+                    class: `cn-verdict ${current.verdict || ''}`,
+                    text: t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked'),
+                })
+              : verdictBadge(current);
         // Subtle verdict entrance (idea 8), gated by prefers-reduced-motion.
         if (!customCompleted && current.verdict && current.lifecycle === 'finished' && !reducedMotion()) {
             badge.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], {
@@ -256,6 +271,18 @@ export function createWorkspaceResultPanel({
         if (metrics.length) {
             resultBody.append(el('div', { class: 'cn-metric-pills' }, metrics));
         }
+        if (isInfraFailed) {
+            resultBody.append(
+                el('p', {
+                    class: 'cn-result-meta cn-infra-error-note',
+                    role: 'status',
+                    text: t(
+                        'Sự cố hạ tầng khi chấm bài — không tính Wrong Answer (WA). Bản nháp của bạn vẫn được giữ nguyên để thử lại.',
+                        'Judging infrastructure error — not counted as Wrong Answer (WA). Your draft is preserved so you can retry.',
+                    ),
+                }),
+            );
+        }
         if (current.reasonCode && !customCompleted) {
             resultBody.append(
                 el('p', {
@@ -288,7 +315,12 @@ export function createWorkspaceResultPanel({
         // message below and never reach this branch.
         if (current.purpose === 'run') {
             const samples = Array.isArray(problem.samples) ? problem.samples : [];
-            if (current.runKind === 'samples' && current.lifecycle === 'finished' && current.verdict && samples.length) {
+            if (
+                (current.runKind === 'sample' || current.runKind === 'samples') &&
+                current.lifecycle === 'finished' &&
+                current.verdict &&
+                samples.length
+            ) {
                 resultBody.append(
                     sampleChips(
                         samples.map((s, i) => ({

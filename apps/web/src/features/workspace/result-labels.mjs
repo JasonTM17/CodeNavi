@@ -4,12 +4,15 @@ import { verdictBadge } from '../../core/ui/dom.mjs';
 /** L2: lifecycle codes mapped through t() (verdict codes stay universal, e.g. AC/WA). */
 const LIFECYCLE_LABELS = {
     queued: ['Đang chờ', 'Queued'],
+    leased: ['Đang chuẩn bị', 'Leased'],
     preparing: ['Đang chuẩn bị', 'Preparing'],
     compiling: ['Đang biên dịch', 'Compiling'],
     running: ['Đang chạy', 'Running'],
     checking: ['Đang kiểm tra', 'Checking'],
     finished: ['Hoàn tất', 'Finished'],
     canceled: ['Đã hủy', 'Canceled'],
+    cancelled: ['Đã hủy', 'Canceled'],
+    failed_infra: ['Lỗi hạ tầng', 'Infrastructure error'],
 };
 
 export function lifecycleLabel(lifecycle) {
@@ -54,6 +57,10 @@ const REASON_LABELS = {
     SOURCE_LIMIT: ['Mã nguồn vượt quá giới hạn', 'Source limit exceeded'],
     CANCELED: ['Đã hủy', 'Canceled'],
     CUSTOM_RUN_COMPLETED: ['Đã chạy xong', 'Run completed'],
+    CUSTOM_RUN_EXECUTED: ['Đã chạy xong', 'Run completed'],
+    INFRA_ERROR: ['Sự cố hạ tầng chấm bài', 'Judging infrastructure error'],
+    LOCAL_ENGINE_ERROR: ['Sự cố bộ chấm cục bộ', 'Local judge engine error'],
+    SANDBOX_TIMEOUT: ['Quá thời gian hộp cát', 'Sandbox timed out'],
 };
 
 export function judgeReasonLabel(code) {

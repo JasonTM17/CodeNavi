@@ -2,6 +2,7 @@ import { el, button, notice, skeleton } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base } from '../../core/http/api.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 import {
     field,
     passwordRequirement,
@@ -18,7 +19,7 @@ async function refreshAndGo(path = '/history') {
     const fresh = await api('/auth/session');
     const { setSession } = await import('../../core/state/state.mjs');
     setSession(fresh);
-    location.href = `${base}${path}`;
+    navigateTo(`${base}${path}`);
 }
 
 function postAuthPath() {
@@ -309,7 +310,7 @@ export function renderAuthView(main) {
             logout.disabled = true;
             try {
                 await api('/auth/logout', {});
-                location.href = `${base}/account`;
+                navigateTo(`${base}/account`, { restartSession: true });
             } catch (error) {
                 notice(errorMessage(error), true);
                 logout.disabled = false;
@@ -331,7 +332,7 @@ export function renderAuthView(main) {
                 change.disabled = true;
                 try {
                     await api('/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
-                    location.href = reauthenticationPath();
+                    navigateTo(reauthenticationPath(), { restartSession: true });
                 } catch (error) {
                     showFieldError(
                         fieldByError(error, {

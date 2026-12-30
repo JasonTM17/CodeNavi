@@ -304,10 +304,10 @@ test('workspace submission session: single POST, idempotency retry, single timer
         apiFn: async (path, body) => {
             if (body) resumePosts.push({ path, body });
             if (path === '/submissions?problemId=1') {
-                return { items: [{ recordId: 'rec-resume', lifecycle: 'running', generation: 1, sequence: 1 }] };
+                return { items: [{ recordId: 'rec-resume', pid: 1, lifecycle: 'running', generation: 1, sequence: 1 }] };
             }
             if (path === '/submissions/rec-resume') {
-                return { recordId: 'rec-resume', lifecycle: 'finished', verdict: 'AC', generation: 1, sequence: 2 };
+                return { recordId: 'rec-resume', pid: 1, lifecycle: 'finished', verdict: 'AC', generation: 1, sequence: 2 };
             }
             throw new Error(`unexpected ${path}`);
         },

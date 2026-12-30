@@ -6,6 +6,7 @@ import { el } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base } from '../../core/http/api.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 
 let fieldSequence = 0;
 
@@ -142,7 +143,7 @@ export function renderResetPanel({ card, token, notice, scheduleResetRedirect })
                 resetStatus.textContent = '';
                 const success = t('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.', 'Password has been reset. Sign in with your new password.');
                 notice(success);
-                scheduleResetRedirect(() => { location.replace(`${base}/account`); }, 1200);
+                scheduleResetRedirect(() => { navigateTo(`${base}/account`, { replace: true, restartSession: true }); }, 1200);
             } catch (error) {
                 const message = errorMessage(error);
                 resetStatus.hidden = true;
@@ -184,7 +185,7 @@ export function renderVerifyPanel({ card, token, isDisposed }) {
         type: 'button',
         class: 'cn-button',
         text: t('Về trang tài khoản', 'Back to account'),
-        onclick: () => location.reload(),
+        onclick: () => navigateTo(`${base}/account`, { restartSession: true }),
     });
     card.replaceChildren(
         cardHeader(

@@ -2,6 +2,7 @@ import { stringifyJson } from '../../core/state/state.mjs';
 import { el, button, empty, notice } from '../../core/ui/dom.mjs';
 import { t, createLocaleBinder, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 import { readDraft, writeDraft, clearDraft } from './author-draft.mjs';
 import { authorCodeLabel as codeLabel } from './author-import.mjs';
 import {
@@ -162,7 +163,7 @@ export async function renderAuthorView(main, ctx) {
     const loadExistingProblem = () => {
         const id = existingProblemId();
         if (id === null || busy) { existingProblem.focus(); return; }
-        location.href = `${base}/author?problemId=${id}`;
+        navigateTo(`${base}/author?problemId=${id}`);
     };
     const loadExisting = button('', loadExistingProblem);
     tx(loadExisting, 'Tải đề', 'Load');

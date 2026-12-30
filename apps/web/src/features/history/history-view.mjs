@@ -3,9 +3,10 @@ import { t, getLocale, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { api, base, guardedApi, freshSession, clientState } from '../../core/http/api.mjs';
 import { fetchAllProblems } from '../../core/http/catalog-cache.mjs';
+import { normalizeSubmissionList, normalizeSubmissionRecord } from '../../core/state/state.mjs';
 import { renderProfileStrip } from '../../components/profile-strip.mjs';
 import { syncHistorySidebar, renderHistoryTable } from './history-table.mjs';
-import { renderHistoryDetail, renderHistoryDiff } from './history-detail-drawer.mjs';
+import { renderHistoryDetail, renderHistoryDiff, evaluateRerunEligibility } from './history-detail-drawer.mjs';
 
 const prefersReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -142,10 +143,11 @@ export async function renderHistoryView(main, ctx) {
             const apiParams = new URLSearchParams();
             if (problemId) apiParams.set('problemId', problemId);
             apiParams.set('page', String(page));
-            let data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
+            const rawData = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
             if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
+            let data = normalizeSubmissionList(rawData, { problemId });
             let displayPage = page;
-            if (Number.isFinite(data.total)) {
+            if (!data.isArraySource && Number.isFinite(data.total)) {
                 const lastPage = Math.max(1, Math.ceil(data.total / (data.pageSize || 20)));
                 if (page > lastPage || (Math.max(1, Number(data.page) || page)) > lastPage) {
                     displayPage = lastPage;
@@ -155,8 +157,9 @@ export async function renderHistoryView(main, ctx) {
                     }
                     if (page !== lastPage) {
                         apiParams.set('page', String(lastPage));
-                        data = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
+                        const reloaded = await api(`/submissions?${apiParams}`, undefined, { signal: controller.signal });
                         if (requestId !== requestSeq || controller.signal.aborted || !live()) return;
+                        data = normalizeSubmissionList(reloaded, { problemId });
                     }
                 }
             }
@@ -178,7 +181,7 @@ export async function renderHistoryView(main, ctx) {
         const controller = new AbortController(); detailController = controller;
         if (trigger) { trigger.disabled = true; trigger.setAttribute('aria-busy', 'true'); }
         try {
-            const full = await fetchSubmission(r.recordId, controller.signal);
+            const full = normalizeSubmissionRecord(await fetchSubmission(r.recordId, controller.signal));
             if (requestId !== detailSeq || controller.signal.aborted || !live() || clientState.sessionInvalid) return;
             activeRecordId = full.recordId;
             if (lastLoadedData) renderList(lastLoadedData, lastLoadedPage);
@@ -199,18 +202,23 @@ export async function renderHistoryView(main, ctx) {
     }
 
     async function rerun(full, btn) {
-        const hasSource = typeof full.source === 'string';
-        if (!hasSource) { if (live()) notice(t('Không thể chạy lại vì mã nguồn không khả dụng.', 'Cannot re-run because the source is unavailable.'), true); if (btn) btn.disabled = true; return; }
+        const eligibility = evaluateRerunEligibility(full);
+        if (!eligibility.allowed) {
+            if (live()) notice(eligibility.reasonText, true);
+            if (btn) btn.disabled = true;
+            return;
+        }
         if (btn) btn.disabled = true;
         try {
-            const body = { problemId: full.problemId, revisionId: full.revisionId, runtimeId: full.runtimeId, source: full.source, idempotencyKey: uid('') };
-            if (full.purpose === 'run' && full.runKind === 'custom' && Object.hasOwn(full, 'customInput')) body.input = full.customInput;
+            const problemId = full.problemId ?? full.pid;
+            const body = { problemId, revisionId: full.revisionId, runtimeId: full.runtimeId, source: full.source, idempotencyKey: uid('') };
+            if (full.purpose === 'run' && full.runKind === 'custom') body.input = full.customInput;
             await guardedApi(main, full.purpose === 'run' ? '/submissions/runs' : '/submissions', body);
             if (clientState.sessionInvalid || !live()) return;
             toast(t('Đã gửi lại bài này — bản ghi mới sẽ xuất hiện đầu danh sách.', 'Re-submitted — the new record will appear at the top of the list.'));
             await load();
         } catch (e) { if (live()) notice(errorMessage(e), true); }
-        finally { if (btn) btn.disabled = !hasSource; }
+        finally { if (btn) btn.disabled = !evaluateRerunEligibility(full).allowed; }
     }
 
     async function compareSelected() {

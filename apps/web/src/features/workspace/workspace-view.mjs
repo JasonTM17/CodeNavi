@@ -2,6 +2,7 @@ import { el, button, select, empty, toast, skeleton } from '../../core/ui/dom.mj
 import { t, getLocale, createLocaleBinder, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { base, clientState, guardedApi, renderAccountChangeNotice, setSessionNoticeSink } from '../../core/http/api.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 import { problemTrack } from '../../core/state/state.mjs';
 import { createDraftSyncClient } from '../../core/http/draft-sync-client.mjs';
 import { createDraftConflictModal } from '../../components/draft-conflict-modal.mjs';
@@ -91,7 +92,9 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     t('Phiên làm việc đã thay đổi', 'Session changed'),
                     t('Tài khoản đã thay đổi hoặc phiên đăng nhập không còn hợp lệ. Hãy tải lại trang để tiếp tục.', 'Your account changed or your session is no longer valid. Reload the page to continue.'),
                 ),
-                button(t('Tải lại', 'Reload'), () => location.reload()),
+                button(t('Mở lại trang', 'Open the page'), () =>
+                    navigateTo(location.href, { restartSession: true }),
+                ),
             );
         };
         // S6: the draft-sync caller issues requests with no DOM host, so this

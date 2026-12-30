@@ -11,6 +11,7 @@ import {
 } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 import { countdown, serverClockOffset } from '../../domain/server-time.mjs';
 import { contestStateLabel, stopStops, durationText } from './contest-time.mjs';
 import { closeCreationModal, creationPanel } from './contest-creation-modal.mjs';
@@ -115,7 +116,7 @@ export async function renderContestListView(main, ctx) {
             [t('Đã kết thúc', 'Ended'), stateCounts.ended],
         ].map(([label, val]) => el('div', { class: 'cn-kpi-card' }, [el('span', { text: label }), el('strong', { text: String(val) })]))));
     }
-    if (clientState.session?.permissions?.publish) section.append(creationPanel(main, (created) => { location.href = `${base}/contests/${created.contestId}`; }));
+    if (clientState.session?.permissions?.publish) section.append(creationPanel(main, (created) => { navigateTo(`${base}/contests/${created.contestId}`); }));
     if (!allContests.length) {
         section.append(empty(t('Chưa có contest nào', 'No contests yet'), t('Người có quyền xuất bản có thể tạo contest từ các bài đã public.', 'A publisher can create a contest from public problems.'), el('a', { class: 'cn-button primary', href: base, text: t('Xem bài tập luyện tập', 'Browse practice problems') })));
         main.replaceChildren(section);
@@ -228,7 +229,7 @@ export async function renderContestDetailView(main, contestId, ctx, lifecycle = 
     if (detail.canManage && detail.state !== 'archived') {
         const archive = button(t('Lưu trữ contest', 'Archive contest'), async () => {
             if (archive.disabled) return; archive.disabled = true;
-            try { await guardedApi(main, `/contests/${contestId}/archive`, {}); if (!live()) return; notice(t('Contest đã được lưu trữ.', 'Contest archived.')); location.href = `${base}/contests`; }
+            try { await guardedApi(main, `/contests/${contestId}/archive`, {}); if (!live()) return; notice(t('Contest đã được lưu trữ.', 'Contest archived.')); navigateTo(`${base}/contests`); }
             catch (error) { if (!live()) return; notice(errorMessage(error), true); archive.disabled = false; }
         });
         actions.append(archive);

@@ -3,6 +3,9 @@ import {
     boundedDelay,
     applyPolledRecord,
     customRunInput,
+    isTerminalLifecycle,
+    normalizeSubmissionRecord,
+    normalizeSubmissionList,
 } from '../../core/state/state.mjs';
 import { uid, notice as defaultNotice } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
@@ -48,6 +51,7 @@ export function createWorkspaceSubmissionSession({
     let current = null;
     let pendingOperation = null;
     let pollCheckCount = 0;
+    let pollRequestSeq = 0;
     let lost = 0;
     let sending = false;
     let cancelBusy = false;
@@ -111,21 +115,30 @@ export function createWorkspaceSubmissionSession({
             !live() ||
             cs.sessionInvalid ||
             !current ||
-            ['finished', 'canceled'].includes(current.lifecycle)
+            isTerminalLifecycle(current.lifecycle)
         ) {
             return;
         }
         const expectedId = current.recordId;
+        const requestSeq = ++pollRequestSeq;
         timer = setTimer(async () => {
             timer = null;
             // A poll armed before another caller (draft autosave) met an account
             // switch must not fire a stale read: the ended session is already
             // announced, so the armed tick is dropped instead of extending the
             // in-flight traffic the user can no longer act on.
-            if (disposed || !live() || getClientState().sessionInvalid) return;
+            if (disposed || !live() || getClientState().sessionInvalid || requestSeq !== pollRequestSeq) return;
             try {
                 const incoming = await pollSubmission(expectedId);
-                if (disposed || !live() || getClientState().sessionInvalid || current?.recordId !== expectedId) return;
+                if (
+                    disposed ||
+                    !live() ||
+                    getClientState().sessionInvalid ||
+                    requestSeq !== pollRequestSeq ||
+                    current?.recordId !== expectedId
+                ) {
+                    return;
+                }
                 current = applyPolledRecord(current, expectedId, incoming);
                 lost = 0;
                 clearReconnectNotice();
@@ -139,7 +152,7 @@ export function createWorkspaceSubmissionSession({
                     noticeFn(errorMessage(e), true);
                     return;
                 }
-                if (getClientState().sessionInvalid || current?.recordId !== expectedId) return;
+                if (getClientState().sessionInvalid || requestSeq !== pollRequestSeq || current?.recordId !== expectedId) return;
                 showReconnectNotice();
                 schedulePoll(delayFn(++lost));
             }
@@ -183,7 +196,8 @@ export function createWorkspaceSubmissionSession({
             body.idempotencyKey = pendingOperation.key;
             const started = await apiFn(purpose === 'run' ? '/submissions/runs' : '/submissions', body);
             if (disposed || !live() || getClientState().sessionInvalid) return;
-            current = started;
+            pollRequestSeq += 1;
+            current = normalizeSubmissionRecord(started);
             pendingOperation = null;
             if (purpose === 'submit') {
                 onInvalidateSubmit(problem.problemId);
@@ -212,7 +226,10 @@ export function createWorkspaceSubmissionSession({
             if (disposed || !live() || getClientState().sessionInvalid) return;
             const incoming = await apiFn(`/submissions/${expectedId}/cancel`, {});
             if (disposed || !live() || getClientState().sessionInvalid || current?.recordId !== expectedId) return;
-            current = applyPolledRecord(current, expectedId, incoming);
+            pollRequestSeq += 1;
+            const merged = current ? { ...current, ...incoming } : incoming;
+            current = applyPolledRecord(current, expectedId, merged);
+            if (isTerminalLifecycle(current?.lifecycle)) clearPollTimer();
             onRenderResult(current);
         } catch (e) {
             if (disposed || !live()) return;
@@ -223,23 +240,23 @@ export function createWorkspaceSubmissionSession({
         }
     }
 
-    // L1: resume-after-reload — attach to the latest non-finished submission
-    // for this problem and keep polling it (800ms + backoff, unchanged).
+    // L1: resume-after-reload — attach to the latest non-terminal submission
+    // for this exact problem and keep polling it (800ms + backoff, unchanged).
     async function resumePendingSubmission() {
         const cs = getClientState();
         if (disposed || !live() || !cs.session?.user || cs.sessionInvalid) return;
         try {
-            const data = await apiFn(`/submissions?problemId=${pid}`, undefined, { signal: viewSignal });
+            const raw = await apiFn(`/submissions?problemId=${pid}`, undefined, { signal: viewSignal });
             if (disposed || !live() || getClientState().sessionInvalid) return;
-            const pending = (data.items || []).find(
-                (r) => r && !['finished', 'canceled'].includes(r.lifecycle),
-            );
+            const data = normalizeSubmissionList(raw, { problemId: pid });
+            const pending = data.items.find((r) => r && !isTerminalLifecycle(r.lifecycle));
             if (!pending && data.localHistory && !current && !sending && data.items[0]) {
                 current = data.items[0];
                 onRenderResult(current);
                 return;
             }
             if (!pending || (current && current.recordId === pending.recordId)) return;
+            pollRequestSeq += 1;
             current = pending;
             onResume(current);
             onRenderResult(current);

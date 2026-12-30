@@ -21,23 +21,19 @@ import {
     replaceTopologyPreservingHistory,
     mapGraphKeyboardEvent,
 } from '../../domain/sysdesign/graph-edit-ops.mjs';
+import { renderGraphEditorView, positionOfNode } from './graph-editor-view.mjs';
+
+export { GRAPH_EDITOR_PALETTE_TYPES, positionOfNode } from './graph-editor-view.mjs';
 
 /**
  * Accessible DOM controller for Phase 71 topology editing verification.
  * Binds keyboard, pointer/touch and toolbar buttons to pure graph-document reducers.
  * Camera (zoom/pan/rotation) and nodePositions live only in doc.view and never enter
  * the semantic submit payload. Pure on module import; DOM touched only in mountGraphEditor.
+ *
+ * Rendering lives in `./graph-editor-view.mjs` and builds the tree with DOM/SVG
+ * builders (no interpolated HTML string, PROF-06).
  */
-
-export const GRAPH_EDITOR_PALETTE_TYPES = Object.freeze([
-    'client_ingress',
-    'api_gateway',
-    'app_server',
-    'redis_cache',
-    'primary_db',
-    'message_queue',
-    'worker_pool',
-]);
 
 const ARROW_DELTAS = Object.freeze({
     ArrowUp: { dx: 0, dy: -24 },
@@ -45,27 +41,6 @@ const ARROW_DELTAS = Object.freeze({
     ArrowLeft: { dx: -24, dy: 0 },
     ArrowRight: { dx: 24, dy: 0 },
 });
-
-function escapeHtml(value) {
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-function defaultPositionForIndex(index) {
-    return { x: 80 + (index % 4) * 230, y: 60 + Math.floor(index / 4) * 130 };
-}
-
-export function positionOfNode(doc, nodeId) {
-    const id = String(nodeId);
-    const p = doc.view?.nodePositions?.[id];
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return { x: Number(p.x), y: Number(p.y) };
-    const idx = (doc.semantic?.nodes || []).findIndex((n) => String(n.id) === id);
-    return defaultPositionForIndex(Math.max(0, idx));
-}
 
 function snapshotFocus(rootEl) {
     const active = rootEl.ownerDocument.activeElement;
@@ -144,74 +119,20 @@ export function mountGraphEditor(rootEl, {
     function render(explicitFocus = undefined, preserveImportText = true) {
         if (disposed) return;
         const focusDesc = explicitFocus !== undefined ? explicitFocus : snapshotFocus(rootEl);
-        const nodes = doc.semantic.nodes || [];
-        const edges = doc.semantic.edges || [];
-        const selected = new Set((doc.view.selectedIds || []).map(String));
-        const cam = doc.view.camera;
-        const issues = formatGraphIssuesForUi(doc, { locale });
-        const payloadJson = computePayload();
-
-        const edgeLines = edges.map((e) => {
-            const a = positionOfNode(doc, e.from);
-            const b = positionOfNode(doc, e.to);
-            const key = `${e.from}->${e.to}:${e.kind}`;
-            return `<line data-edge-line="${escapeHtml(key)}" x1="${a.x + 80}" y1="${a.y + 28}" x2="${b.x + 80}" y2="${b.y + 28}" stroke="${highlightedNodeId && (String(e.from) === highlightedNodeId || String(e.to) === highlightedNodeId) ? '#d97706' : '#64748b'}" stroke-width="2"/>`;
-        }).join('');
-
-        const nodeButtons = nodes.map((n, idx) => {
-            const pos = positionOfNode(doc, n.id);
-            const isSel = selected.has(String(n.id));
-            const isHi = highlightedNodeId === String(n.id);
-            return `<button type="button" data-node-id="${escapeHtml(String(n.id))}" data-node-type="${escapeHtml(String(n.type))}" data-pos-x="${pos.x}" data-pos-y="${pos.y}" aria-pressed="${isSel ? 'true' : 'false'}" aria-label="Nút ${escapeHtml(String(n.id))} loại ${escapeHtml(String(n.type))}" style="position:absolute;left:${pos.x}px;top:${pos.y}px;width:160px;min-height:56px;background:${isSel ? '#dbeafe' : '#ffffff'};border:${isHi ? '3px solid #d97706' : (isSel ? '2px solid #2563eb' : '1px solid #475569')};border-radius:8px;font-size:13px;color:#0f172a;z-index:2;">` +
-                `<strong>${escapeHtml(String(n.id))}</strong><br><span>${escapeHtml(String(n.type))}</span></button>`;
-        }).join('');
-
-        const toolbarButtons = [
-            ['undo', 'Hoàn tác', 'Ctrl+Z', doc.past.length === 0],
-            ['redo', 'Làm lại', 'Ctrl+Shift+Z', doc.future.length === 0],
-            ['copy', 'Sao chép nút', 'Ctrl+C', (doc.view.selectedIds || []).length === 0],
-            ['paste', 'Dán nút', 'Ctrl+V', !clipboard],
-            ['delete', 'Xóa nút đã chọn', 'Delete', (doc.view.selectedIds || []).length === 0],
-            ['connect', 'Nối hai nút đã chọn', 'Enter', false],
-            ['zoom-in', 'Phóng to', '+', false],
-            ['zoom-out', 'Thu nhỏ', '-', false],
-            ['pan-left', 'Dịch khung sang trái', '', false],
-            ['rotate-tablet', 'Xoay tablet 90 độ', 'r', false],
-            ['clear-selection', 'Bỏ chọn', 'Escape', false],
-            ['submit', 'Xem bản nộp', '', false],
-            ['import', 'Nhập sơ đồ cũ', '', false],
-        ].map(([act, label, shortcut, disabled]) =>
-            `<button type="button" data-action="${act}" aria-label="${escapeHtml(label)}"${shortcut ? ` aria-keyshortcuts="${escapeHtml(shortcut)}"` : ''}${disabled ? ' disabled' : ''}>${escapeHtml(label)}</button>`
-        ).join('');
-
-        const palette = GRAPH_EDITOR_PALETTE_TYPES.map((t) =>
-            `<button type="button" data-add-type="${escapeHtml(t)}" aria-label="Thêm nút ${escapeHtml(t)}">+ ${escapeHtml(t)}</button>`
-        ).join('');
-
-        const issueHtml = issues.length === 0
-            ? '<p data-role="issues-empty">Không có lỗi cấu trúc.</p>'
-            : `<ul>${issues.map((iss, i) => `<li><button type="button" data-issue-index="${i}" data-issue-code="${escapeHtml(iss.code)}" aria-label="Lỗi ${escapeHtml(iss.code)} tại nút ${escapeHtml(String(iss.nodeId || ''))}">${escapeHtml(iss.text || iss.code)}</button></li>`).join('')}</ul>`;
-
-        rootEl.innerHTML = `
-<div data-role="graph-editor-root" data-version="${version}" data-orientation-deg="${cam.rotationDeg}" data-last-modality="${escapeHtml(lastInteractionModality)}">
-  <div role="toolbar" aria-label="Thanh thao tác sơ đồ">${toolbarButtons}</div>
-  <div role="group" aria-label="Thêm thành phần">${palette}</div>
-  <div data-role="canvas" tabindex="0" role="group" aria-label="Khung sơ đồ hệ thống" style="position:relative;width:100%;min-height:420px;overflow:hidden;border:1px solid #cbd5e1;">
-    <div data-role="viewport" style="position:relative;width:1100px;height:620px;transform-origin:0 0;transform:translate(${cam.panX}px, ${cam.panY}px) rotate(${cam.rotationDeg}deg) scale(${cam.zoom});">
-      <svg width="1100" height="620" style="position:absolute;left:0;top:0;z-index:1;" aria-hidden="true">${edgeLines}</svg>
-      ${nodeButtons}
-    </div>
-  </div>
-  <div data-role="issues" aria-label="Danh sách lỗi cấu trúc">${issueHtml}</div>
-  <label>Sơ đồ JSON cũ <textarea data-role="import-input" rows="3" cols="50" aria-label="JSON sơ đồ cũ"></textarea></label>
-  <div data-role="status" role="status" aria-live="polite">${escapeHtml(statusText)}</div>
-  <div data-role="error" role="alert">${escapeHtml(errorText)}</div>
-  <pre data-role="submit-json" aria-label="Bản topology nộp bài">${escapeHtml(payloadJson)}</pre>
-</div>`;
-
-        const textarea = rootEl.querySelector('[data-role="import-input"]');
-        if (textarea) textarea.value = preserveImportText ? importText : '';
-        rootEl.querySelector('[data-role="graph-editor-root"]').dataset.viewportOrientation =
+        const rendered = renderGraphEditorView({
+            doc,
+            issues: formatGraphIssuesForUi(doc, { locale }),
+            payloadJson: computePayload(),
+            statusText,
+            errorText,
+            highlightedNodeId,
+            lastInteractionModality,
+            version,
+            hasClipboard: Boolean(clipboard),
+        });
+        rootEl.replaceChildren(rendered.root);
+        rendered.importInput.value = preserveImportText ? importText : '';
+        rendered.root.dataset.viewportOrientation =
             (win && win.innerWidth < win.innerHeight) ? 'portrait' : 'landscape';
 
         if (focusDesc !== null) {
@@ -584,7 +505,7 @@ export function mountGraphEditor(rootEl, {
             for (const [target, type, fn] of ownedListeners.splice(0)) target.removeEventListener(type, fn);
             listenerCount = 0;
             disposed = true;
-            rootEl.innerHTML = '';
+            rootEl.replaceChildren();
         },
     };
 }

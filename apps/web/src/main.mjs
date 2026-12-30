@@ -9,7 +9,9 @@ import {
     LOCALE_EVENT,
 } from './core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from './core/http/api.mjs';
-import { setSession } from './core/state/state.mjs';
+import { setSession, resetClientSession } from './core/state/state.mjs';
+import { NAVIGATE_EVENT } from './core/router/navigation.mjs';
+import { createScrollRestoration } from './core/router/scroll-restoration.mjs';
 import { mountShortcuts } from './core/interactions/shortcuts.mjs';
 import { mountPalette, recordRecent } from './core/interactions/palette.mjs';
 import { mountTour } from './core/interactions/tour.mjs';
@@ -174,99 +176,9 @@ if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
     }
 }
 
-const scrollPositions = new Map();
-let activeScrollKey = `${location.pathname}${location.search}`;
-let scrollGuard = false;
-let scrollToken = 0;
-let scrollTimers = [];
-
-function clearScrollTimers() {
-    for (const id of scrollTimers) clearTimeout(id);
-    scrollTimers = [];
-}
-
-function cancelScrollRestore() {
-    if (!scrollGuard && !scrollTimers.length) return;
-    scrollToken++;
-    clearScrollTimers();
-    scrollGuard = false;
-}
-
-function routeScrollKey(pathname = location.pathname, search = location.search) {
-    return `${pathname}${search}`;
-}
-
-function saveCurrentScroll() {
-    scrollPositions.set(activeScrollKey, window.scrollY);
-}
-
-function beginScrollTransition(key) {
-    scrollToken++;
-    clearScrollTimers();
-    scrollGuard = true;
-    activeScrollKey = key;
-}
-
-function jumpToScroll(y) {
-    const top = Number.isFinite(y) && y > 0 ? y : 0;
-    try {
-        window.scrollTo({ top, left: 0, behavior: 'instant' });
-    } catch {
-        window.scrollTo(0, top);
-    }
-}
-
-function applyRouteScroll(key, y) {
-    const token = ++scrollToken;
-    clearScrollTimers();
-    scrollGuard = true;
-    activeScrollKey = key;
-    const restore = () => {
-        if (token !== scrollToken) return;
-        if (routeScrollKey() !== key) return;
-        jumpToScroll(y);
-    };
-    restore();
-    requestAnimationFrame(() => {
-        if (token !== scrollToken) return;
-        restore();
-        requestAnimationFrame(() => {
-            if (token !== scrollToken) return;
-            restore();
-        });
-    });
-    // Views mount widgets asynchronously after their route promise resolves;
-    // re-apply briefly so late layout growth settles on the stored position.
-    for (const delay of [60, 180, 320]) {
-        const id = setTimeout(() => {
-            if (token !== scrollToken) return;
-            if (y === 0 && window.scrollY > 40) {
-                cancelScrollRestore();
-                scrollPositions.set(activeScrollKey, window.scrollY);
-                return;
-            }
-            restore();
-            if (delay === 320) {
-                clearScrollTimers();
-                scrollGuard = false;
-            }
-        }, delay);
-        scrollTimers.push(id);
-    }
-}
-
 let shellController = new AbortController();
-
-window.addEventListener('wheel', cancelScrollRestore, { passive: true, signal: shellController.signal });
-window.addEventListener('touchmove', cancelScrollRestore, { passive: true, signal: shellController.signal });
-window.addEventListener(
-    'scroll',
-    () => {
-        if (scrollGuard) return;
-        scrollPositions.set(activeScrollKey, window.scrollY);
-    },
-    { passive: true, signal: shellController.signal },
-);
+/** Phase 26 scroll restoration lives in `core/router/scroll-restoration.mjs` (verbatim split). */
+const scroll = createScrollRestoration({ signal: shellController.signal });
 
 let currentView = null;
 let renderSeq = 0;
@@ -348,7 +260,7 @@ async function renderCurrentRoute(options = {}) {
     const ctx = { signal: controller.signal, isCurrent, root: guardRoot(main, isCurrent) };
 
     const routePath = routePathOf(location.pathname);
-    const targetScrollKey = routeScrollKey();
+    const targetScrollKey = scroll.routeScrollKey();
     const route = routes.find((r) => r.pattern.test(routePath));
     disposeCurrentView();
     syncAccount();
@@ -404,9 +316,9 @@ async function renderCurrentRoute(options = {}) {
             main.removeAttribute('aria-busy');
             setRouteBusy(false);
             if (routeScroll) {
-                applyRouteScroll(routeScroll.key, routeScroll.y);
+                scroll.applyRouteScroll(routeScroll.key, routeScroll.y);
             } else {
-                activeScrollKey = targetScrollKey;
+                scroll.trackKey(targetScrollKey);
             }
         }
     }
@@ -418,14 +330,27 @@ async function renderCurrentRoute(options = {}) {
 /** Phase 07: programmatic in-place navigation for palette/shortcuts (app-relative path, '' = catalog). */
 function navigate(path) {
     const target = `${base}${path.startsWith('/') ? path : `/${path}`}`;
-    const url = new URL(target, location.href);
-    if (url.origin !== location.origin) return;
-    if (url.pathname === location.pathname && url.search === location.search && url.hash === location.hash) return;
-    const key = routeScrollKey(url.pathname, url.search);
-    saveCurrentScroll();
-    beginScrollTransition(key);
-    history.pushState(null, '', url.pathname + url.search + url.hash);
+    goToUrl(target);
+}
+
+/**
+ * Shared in-app navigation: same-origin + app-mount guard, history, scroll
+ * hand-off and route render. `replace` keeps the current entry (SPA reload).
+ * Returns false when the target is out of mount or identical to the current URL.
+ */
+function goToUrl(href, { replace = false } = {}) {
+    const url = new URL(href, location.href);
+    if (url.origin !== location.origin) return false;
+    if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return false;
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (next === `${location.pathname}${location.search}${location.hash}` && !replace) return false;
+    const key = scroll.routeScrollKey(url.pathname, url.search);
+    scroll.saveCurrentScroll();
+    scroll.beginScrollTransition(key);
+    if (replace) history.replaceState(null, '', next);
+    else history.pushState(null, '', next);
     renderCurrentRoute({ routeScroll: { key, y: 0 } }).catch(renderRouteError);
+    return true;
 }
 
 /** Click interception for same-origin in-app links; MPA fallback for the rest. */
@@ -441,12 +366,63 @@ function onClickNavigate(event) {
     if (url.origin !== location.origin) return;
     if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return;
     event.preventDefault();
-    if (url.pathname === location.pathname && url.search === location.search) return;
-    const key = routeScrollKey(url.pathname, url.search);
-    saveCurrentScroll();
-    beginScrollTransition(key);
-    history.pushState(null, '', url.pathname + url.search + url.hash);
-    renderCurrentRoute({ routeScroll: { key, y: 0 } }).catch(renderRouteError);
+    goToUrl(url.href);
+}
+
+/**
+ * SPA equivalent of a document reload. Used by the auth/session flows that
+ * genuinely need a new session (logout, password change/reset, email
+ * verification, a detected account switch) and by the boot-failure retry.
+ * Drops view + global chrome, forgets the ended session, re-reads
+ * `/auth/session` and re-renders the current route — no document reload.
+ */
+let appChrome = { shortcuts: null, palette: null, tour: null };
+let restarting = false;
+
+function disposeAppChrome() {
+    for (const key of ['shortcuts', 'palette', 'tour']) {
+        const handle = appChrome[key];
+        appChrome[key] = null;
+        try {
+            handle?.dispose?.();
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+function renderBootFailure(e) {
+    main.removeAttribute('aria-busy');
+    main.replaceChildren(
+        empty(
+            t('Không mở được không gian học tập', 'Unable to open the workspace'),
+            errorMessage(e),
+        ),
+        button(t('Thử lại', 'Retry'), () => {
+            restartApplication().catch(renderBootFailure);
+        }),
+    );
+}
+
+async function restartApplication(targetUrl = null) {
+    if (restarting) return;
+    restarting = true;
+    try {
+        if (targetUrl) {
+            const url = new URL(targetUrl, location.href);
+            if (url.origin === location.origin) history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+        shellController.abort();
+        disposeAppChrome();
+        activeRenderController?.abort();
+        disposeCurrentView();
+        resetClientSession();
+        booted = false;
+        main.replaceChildren();
+        await boot();
+    } finally {
+        restarting = false;
+    }
 }
 
 async function boot() {
@@ -492,10 +468,10 @@ async function boot() {
     }, { signal });
     document.addEventListener('click', onClickNavigate, { signal });
     window.addEventListener('popstate', () => {
-        saveCurrentScroll();
-        const key = routeScrollKey();
-        const savedY = scrollPositions.has(key) ? scrollPositions.get(key) : 0;
-        beginScrollTransition(key);
+        scroll.saveCurrentScroll();
+        const key = scroll.routeScrollKey();
+        const savedY = scroll.savedYFor(key);
+        scroll.beginScrollTransition(key);
         renderCurrentRoute({ routeScroll: { key, y: savedY } }).catch(renderRouteError);
     }, { signal });
     window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount, { signal });
@@ -513,16 +489,16 @@ async function boot() {
         cmdkLabelEl.textContent = t('Tìm kiếm...', 'Search...');
         cmdkButton?.setAttribute('aria-label', t('Tìm kiếm nhanh (Ctrl+K)', 'Quick search (Ctrl+K)'));
     };
-    const shortcuts = mountShortcuts({ navigate });
-    const palette = mountPalette({
+    const shortcuts = (appChrome.shortcuts = mountShortcuts({ navigate }));
+    const palette = (appChrome.palette = mountPalette({
         navigate,
         toggleTheme: () => {
             const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
             storage.set(THEME_STORAGE_KEY, next);
             applyAppTheme(next);
         },
-    });
-    const tour = mountTour({ navigate });
+    }));
+    const tour = (appChrome.tour = mountTour({ navigate }));
     // Idea 15: the topbar ⌘K-styled button opens the palette pre-filled with the catalog query.
     cmdkButton?.addEventListener('click', () => {
         palette.open(new URLSearchParams(location.search).get('q') || '');
@@ -551,15 +527,25 @@ async function boot() {
         }
     }, { signal });
 
+    // PROF-07: views ask for navigation through one cancelable event; the router
+    // owns history, scroll and disposal. `restartSession` = SPA reload.
+    window.addEventListener(NAVIGATE_EVENT, (event) => {
+        event.preventDefault();
+        const detail = event.detail || {};
+        if (detail.restartSession) {
+            restartApplication(detail.url).catch(renderBootFailure);
+            return;
+        }
+        goToUrl(detail.url, { replace: detail.replace === true });
+    }, { signal });
+
     window.addEventListener('pagehide', (event) => {
         if (event.persisted) return;
         clearTimeout(routeProgressTimer);
-        clearScrollTimers();
+        scroll.clearTimers();
         activeRenderController?.abort();
         disposeCurrentView();
-        shortcuts?.dispose?.();
-        palette?.dispose?.();
-        tour?.dispose?.();
+        disposeAppChrome();
         shellController.abort();
     }, { once: true, signal });
 
@@ -569,12 +555,4 @@ async function boot() {
     tour.start();
 }
 
-boot().catch((e) => {
-    main.replaceChildren(
-        empty(
-            t('Không mở được không gian học tập', 'Unable to open the workspace'),
-            errorMessage(e),
-        ),
-        button(t('Thử lại', 'Retry'), () => location.reload()),
-    );
-});
+boot().catch(renderBootFailure);

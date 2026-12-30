@@ -34,8 +34,21 @@ export function invalidateSession(session) {
     return clientStore;
 }
 
-export const THEMES = Object.freeze(['light', 'dark']);
+/**
+ * SPA "reload" reset: forget the ended session so the shell can re-read
+ * `/auth/session` and re-render the current route without a document load.
+ */
+export function resetClientSession() {
+    clientStore.session = null;
+    clientStore.sessionInvalid = false;
+    clientStore.suppressDraftWrite = false;
+    clientStore.capabilities = [];
+    clientStore.editor = null;
+    clientStore.monacoInstance = null;
+    return clientStore;
+}
 
+export const THEMES = Object.freeze(['light', 'dark']);
 export const TRACKS = Object.freeze([
     { id: '', vi: 'Tất cả', en: 'All', count: 99 },
     { id: 'algorithm', vi: 'Thuật toán', en: 'Algorithms', count: 32 },
@@ -92,27 +105,98 @@ export {
     writeDraft,
 } from './draft-store.mjs';
 
+const TERMINAL_LIFECYCLES = new Set(['finished', 'canceled', 'cancelled', 'failed_infra']);
+const LIFECYCLE_RANK = Object.freeze({
+    queued: 1,
+    leased: 2,
+    preparing: 3,
+    compiling: 4,
+    running: 5,
+    checking: 6,
+    finished: 10,
+    canceled: 10,
+    cancelled: 10,
+    failed_infra: 10,
+});
+
+export function normalizeLifecycle(lifecycle) {
+    if (lifecycle === 'cancelled') return 'canceled';
+    return typeof lifecycle === 'string' ? lifecycle : '';
+}
+
+export function isTerminalLifecycle(lifecycle) {
+    return TERMINAL_LIFECYCLES.has(lifecycle);
+}
+
+export function normalizeSubmissionRecord(record) {
+    if (!record || typeof record !== 'object') return record;
+    const problemId = record.problemId ?? record.pid;
+    const hasLifecycle = typeof record.lifecycle === 'string';
+    const lifecycle = hasLifecycle ? normalizeLifecycle(record.lifecycle) : record.lifecycle;
+    if (problemId === record.problemId && lifecycle === record.lifecycle) return record;
+    return {
+        ...record,
+        ...(problemId !== undefined ? { problemId } : {}),
+        ...(hasLifecycle ? { lifecycle } : {}),
+    };
+}
+
+export function normalizeSubmissionList(data, { problemId } = {}) {
+    const isArraySource = Array.isArray(data);
+    const rawItems = isArraySource ? data : Array.isArray(data?.items) ? data.items : [];
+    let items = rawItems.filter(Boolean).map(normalizeSubmissionRecord);
+    if (problemId !== undefined && problemId !== null && problemId !== '') {
+        const expected = Number(problemId);
+        if (Number.isSafeInteger(expected)) {
+            items = items.filter((r) => Number(r.problemId ?? r.pid) === expected);
+        }
+    }
+    if (isArraySource) {
+        return {
+            items,
+            page: 1,
+            pageSize: Math.max(1, items.length || 20),
+            total: undefined,
+            hasMore: false,
+            isArraySource: true,
+        };
+    }
+    return {
+        ...(data && typeof data === 'object' ? data : {}),
+        items,
+        isArraySource: false,
+    };
+}
+
 export function newerRecord(current, incoming) {
-    if (
-        !incoming ||
-        !Number.isSafeInteger(incoming.generation) ||
-        !Number.isSafeInteger(incoming.sequence)
-    ) {
+    if (!incoming || !Number.isSafeInteger(incoming.generation)) {
         return current;
     }
-    if (!current || current.recordId !== incoming.recordId) return incoming;
-    if (incoming.generation < current.generation) return current;
-    if (incoming.generation === current.generation && incoming.sequence < current.sequence) {
+    const next = normalizeSubmissionRecord(incoming);
+    if (!current || current.recordId !== next.recordId) return next;
+    const cur = normalizeSubmissionRecord(current);
+    if (next.generation < cur.generation) return current;
+    if (next.generation > cur.generation) return next;
+
+    // Same generation: never regress a terminal state back to non-terminal.
+    if (isTerminalLifecycle(cur.lifecycle) && !isTerminalLifecycle(next.lifecycle)) {
         return current;
     }
-    if (
-        incoming.generation === current.generation &&
-        ['finished', 'canceled'].includes(current.lifecycle) &&
-        !['finished', 'canceled'].includes(incoming.lifecycle)
-    ) {
-        return current;
+
+    const curHasSeq = Number.isSafeInteger(cur.sequence);
+    const nextHasSeq = Number.isSafeInteger(next.sequence);
+    if (curHasSeq && nextHasSeq) {
+        if (next.sequence < cur.sequence) return current;
+        return next;
     }
-    return incoming;
+
+    // When sequence is omitted by the server, allow monotonic progression
+    // (especially into terminal states) without permitting regressions.
+    if (isTerminalLifecycle(next.lifecycle)) return next;
+    const curRank = LIFECYCLE_RANK[cur.lifecycle] ?? 0;
+    const nextRank = LIFECYCLE_RANK[next.lifecycle] ?? 0;
+    if (nextRank < curRank) return current;
+    return next;
 }
 
 export function operationFingerprint(body) {

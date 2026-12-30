@@ -6,6 +6,7 @@ import { el, button, empty, difficulty, formatDateTime, verdictBadge, pagination
 import { t, getLocale, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { base } from '../../core/http/api.mjs';
 import { prefetchProblem } from '../../core/http/catalog-cache.mjs';
+import { isTerminalLifecycle, normalizeSubmissionRecord } from '../../core/state/state.mjs';
 import { mountWidget } from '../../components/ui-widgets.mjs';
 
 const SHORT_RUNTIME_LABELS = {
@@ -152,7 +153,7 @@ export function renderHistoryTable({
     onClearRuntime,
     onClearPurpose,
 }) {
-    const allItems = Array.isArray(data?.items) ? data.items : [];
+    const allItems = Array.isArray(data?.items) ? data.items.map(normalizeSubmissionRecord) : [];
     const items = allItems.filter((r) => {
         if (verdictFilters.length > 0 && !verdictFilters.includes(verdictCellKey(r))) return false;
         if (runtimeFilter && r.runtimeId !== runtimeFilter) return false;
@@ -170,16 +171,18 @@ export function renderHistoryTable({
         return;
     }
     const rows = items.map((r) => {
+        const problemId = r.problemId ?? r.pid;
         const detailBtn = button(t('Chi tiết', 'Details'), () => onOpenDetail(r, detailBtn));
         detailBtn.classList.add('small');
-        const isPending = !r.verdict && r.lifecycle && !['finished', 'canceled'].includes(r.lifecycle);
-        const probInfo = problemMap.get(Number(r.problemId));
-        return el('tr', { 'data-record-id': String(r.recordId), class: activeRecordId === r.recordId ? 'is-active' : '' }, [
+        const isPending = !r.verdict && r.lifecycle && !isTerminalLifecycle(r.lifecycle);
+        const isInfraFailed = r.lifecycle === 'failed_infra';
+        const probInfo = problemMap.get(Number(problemId));
+        return el('tr', { 'data-record-id': String(r.recordId), 'data-lifecycle': String(r.lifecycle || ''), class: activeRecordId === r.recordId ? 'is-active' : '' }, [
             el('td', { class: 'cn-sub-check-cell' }, [
                 el('input', {
                     type: 'checkbox',
                     checked: selected.has(r.recordId),
-                    'aria-label': t(`Chọn bài nộp ${r.recordId} (bài #${r.problemId}) để so sánh`, `Select submission ${r.recordId} (problem #${r.problemId}) to compare`),
+                    'aria-label': t(`Chọn bài nộp ${r.recordId} (bài #${problemId}) để so sánh`, `Select submission ${r.recordId} (problem #${problemId}) to compare`),
                     onchange: (ev) => {
                         if (ev.target.checked) {
                             if (selected.size >= 2) { ev.target.checked = false; toast(t('Chỉ chọn được tối đa hai bài nộp để so sánh.', 'Select at most two submissions to compare.')); return; }
@@ -189,12 +192,16 @@ export function renderHistoryTable({
                     },
                 }),
             ]),
-            el('td', { class: `cn-sub-verdict-cell ${r.verdict ? `is-${r.verdict}` : isPending ? 'is-pending' : ''}`.trim() }, [
-                el('div', { class: 'cn-sub-verdict-top' }, [verdictBadge(r)]),
+            el('td', { class: `cn-sub-verdict-cell ${r.verdict ? `is-${r.verdict}` : isInfraFailed ? 'is-SE' : isPending ? 'is-pending' : ''}`.trim() }, [
+                el('div', { class: 'cn-sub-verdict-top' }, [
+                    isInfraFailed
+                        ? el('span', { class: 'cn-verdict SE', text: t('Lỗi hạ tầng', 'Infrastructure error') })
+                        : verdictBadge(r),
+                ]),
                 el('div', { class: 'cn-sub-verdict-lang', text: shortRuntime(r.runtimeId) }),
             ]),
             el('td', { class: 'cn-sub-problem-cell' }, [
-                el('a', { class: 'cn-sub-problem-link', href: `${base}/problems/${r.problemId}`, text: problemLabel(r.problemId), onpointerenter: () => prefetchProblem(r.problemId), onfocus: () => prefetchProblem(r.problemId) }),
+                el('a', { class: 'cn-sub-problem-link', href: `${base}/problems/${problemId}`, text: problemLabel(problemId), onpointerenter: () => prefetchProblem(problemId), onfocus: () => prefetchProblem(problemId) }),
                 el('div', { class: 'cn-sub-meta-row' }, [
                     el('span', { class: `cn-sub-purpose ${r.purpose === 'run' ? 'is-run' : 'is-submit'}`, text: r.purpose === 'submit' ? t('Nộp bài', 'Submit') : r.purpose === 'run' ? t('Chạy thử', 'Run') : r.purpose }),
                     probInfo?.difficulty ? difficulty(probInfo.difficulty) : null,
@@ -209,8 +216,8 @@ export function renderHistoryTable({
         ]);
     });
     const pageSize = data.pageSize || 20;
-    const hasTotal = Number.isFinite(data.total);
-    const pages = hasTotal ? Math.max(1, Math.ceil(data.total / pageSize)) : (data.hasMore ?? items.length >= pageSize) ? page + 1 : page;
+    const hasTotal = !data.isArraySource && Number.isFinite(data.total);
+    const pages = hasTotal ? Math.max(1, Math.ceil(data.total / pageSize)) : data.hasMore === true ? page + 1 : page;
     listHost.replaceChildren(
         el('div', { class: 'cn-table-wrap cn-submissions-wrap' }, [
             el('table', { class: 'cn-table cn-submissions-table' }, [

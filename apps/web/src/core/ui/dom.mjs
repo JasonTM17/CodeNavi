@@ -1,4 +1,4 @@
-import { stringifyJson, starGlyphs } from '../state/state.mjs';
+import { stringifyJson, starGlyphs, isTerminalLifecycle } from '../state/state.mjs';
 import { readStorageValue, writeStorageValue, removeStorageValue } from '../state/draft-store.mjs';
 import { t, getLocale } from '../i18n/i18n.mjs';
 
@@ -393,17 +393,28 @@ export function formatDateTime(value) {
     }).format(date);
 }
 
-/** D2: verdict pill incl. the ungraded custom-run label, mapped through t(). */
+/** D2: verdict pill incl. ungraded custom-run and failed_infra labels, mapped through t(). */
 export function verdictBadge(record) {
     const r = record || {};
+    if (r.lifecycle === 'failed_infra') {
+        return el('span', {
+            class: 'cn-verdict SE',
+            'data-infra-error': 'true',
+            text: t('Lỗi hạ tầng', 'Infrastructure error'),
+        });
+    }
     const ungraded =
         r.purpose === 'run' && r.runKind === 'custom' && r.verdict == null && r.executionStatus === 'completed';
-    const isPending = !ungraded && !r.verdict && r.lifecycle && !['finished', 'canceled'].includes(r.lifecycle);
+    const isPending = !ungraded && !r.verdict && r.lifecycle && !isTerminalLifecycle(r.lifecycle);
+    const lifecycleText =
+        r.lifecycle === 'cancelled' || r.lifecycle === 'canceled'
+            ? t('Đã hủy', 'Canceled')
+            : r.lifecycle || '';
     return el('span', {
         class: `cn-verdict ${r.verdict || ''}${isPending ? ' is-pending' : ''}`,
         text: ungraded
             ? t('Đã chạy, chưa chấm', 'Completed, ungraded')
-            : `${r.verdict || r.lifecycle || ''}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
+            : `${r.verdict || lifecycleText}${r.stars ? ` ${starGlyphs(r.stars)}` : ''}`,
     });
 }
 

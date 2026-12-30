@@ -305,6 +305,37 @@ export function buildLoadQueueChartModel(runOrPreview, options = {}) {
     };
 }
 
+/**
+ * Recover plot geometry from a chart model: the model publishes only sampled
+ * coordinates plus the per-series scale, so the axis baseline and the plot height are
+ * solved from two samples with different values instead of duplicating the padding
+ * constants here (a second copy would drift the first time that layout changed).
+ */
+export function resolveChartGeometry(chartModel) {
+    const width = Number(chartModel.width);
+    const height = Number(chartModel.height);
+    const all = [...chartModel.loadPoints, ...chartModel.queuePoints];
+    const left = Math.min(...all.map((point) => Number(point.x)));
+    const right = Math.max(...all.map((point) => Number(point.x)));
+    const scaleOf = (series) => Number(chartModel.seriesMeta?.[series]?.scaleMax ?? 1) || 1;
+    const solve = (points, scaleMax) => {
+        for (let i = 0; i < points.length; i += 1) {
+            for (let j = i + 1; j < points.length; j += 1) {
+                const dv = Number(points[i].value) - Number(points[j].value);
+                if (dv === 0) continue;
+                const plotH = (scaleMax * (Number(points[j].y) - Number(points[i].y))) / dv;
+                const axisY = Number(points[i].y) + (Number(points[i].value) / scaleMax) * plotH;
+                if (plotH > 0) return { plotH, axisY };
+            }
+        }
+        return null;
+    };
+    const loadScaleMax = scaleOf('load');
+    const queueScaleMax = scaleOf('queue');
+    const solved = solve(chartModel.loadPoints, loadScaleMax) || solve(chartModel.queuePoints, queueScaleMax) || { plotH: 0, axisY: height };
+    return { width, height, left, right, loadScaleMax, queueScaleMax, ...solved };
+}
+
 /** Build redundancy cost vs recovery-objective comparison model (baseline vs HA). */
 export function buildRedundancyCostTableModel({ baselineRun, haRun, spec, baselineRecovery, haRecovery, recoveryObjectiveTicks }) {
     assertPublicPreview(baselineRun.systemDesignPreview);

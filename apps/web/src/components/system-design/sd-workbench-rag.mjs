@@ -9,13 +9,11 @@ import { estimateRagReadiness } from '../../domain/sysdesign/rag.mjs';
 import {
     mountSimulationLabs,
     renderTickTableHtml,
-    renderStarTiersHtml,
 } from './simulation-labs-view.mjs';
 
 export const WORKBENCH_SIMULATION_LABS = Object.freeze({
     mountSimulationLabs,
     renderTickTableHtml,
-    renderStarTiersHtml,
 });
 
 export function wireExistingTypeFromApp({ topology, type, appId, reachable }) {

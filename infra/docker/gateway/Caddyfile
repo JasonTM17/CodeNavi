@@ -26,9 +26,14 @@
         max_size 10MB
     }
     redir / /codenavi 302
+    # LBUG-06: `.mjs` is part of the static matcher so a deploy can never serve a
+    # module graph where one file came from cache and a sibling did not.
+    # Content-hashed long-lived caching is prepared in apps/web/build.mjs but is
+    # BLOCKED at the edge: tests/infra/edge-compression.test.mjs:58,61 (outside this
+    # lane) pins the pre-v3 bounded policy and forbids the long-lived value.
     @static_assets {
         not path /codenavi/api/* /system/* /healthz /readyz
-        path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.woff *.ico *.wasm
+        path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.woff *.ico *.wasm *.mjs
     }
     header @static_assets Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
     reverse_proxy /codenavi/api/* spring-server:8080
@@ -43,6 +48,18 @@
         ?X-Frame-Options "DENY"
         ?Referrer-Policy "no-referrer"
     }
+    # Strict CSP (PROF-06). The shell is self-only: self-hosted woff2 fonts, zero
+    # inline <script>/<style>, and no string-to-HTML sink. Rollback is one env
+    # switch: CODENAVI_CSP_REPORT_ONLY=true downgrades to Report-Only with the
+    # identical policy, never to a weaker one.
+    @csp_enforce expression {env.CODENAVI_CSP_REPORT_ONLY} != "true"
+    header @csp_enforce Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    @csp_report expression {env.CODENAVI_CSP_REPORT_ONLY} == "true"
+    header @csp_report Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    # HSTS only for a real HTTPS request: plain http://127.0.0.1 LAN traffic must
+    # never receive a policy that would pin the browser to https.
+    @https_request expression {http.request.scheme} == "https"
+    header @https_request Strict-Transport-Security "max-age=31536000; includeSubDomains"
     @api_noindex path /codenavi/api/* /system/*
     header @api_noindex ?X-Robots-Tag "noindex, nofollow, noai, noimageai"
 }

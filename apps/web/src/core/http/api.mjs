@@ -7,6 +7,7 @@ import {
 } from '../state/state.mjs';
 import { empty, button } from '../ui/dom.mjs';
 import { t } from '../i18n/i18n.mjs';
+import { navigateTo } from '../router/navigation.mjs';
 
 // S5: single base constant for every API call and app link. Derive any host
 // prefix once so the app still works when mounted under a subpath.
@@ -191,17 +192,19 @@ function accountChangedNotice() {
     };
 }
 
-/** Render the reload prompt into a view-owned container (browser only). */
+/** Render the account-change prompt into a view-owned container (browser only). */
 export function renderAccountChangeNotice(main) {
     main.replaceChildren(
         empty(
             t('Tài khoản đã thay đổi', 'Account changed'),
             t(
-                'Tải lại trang để mở không gian của tài khoản hiện tại. Bản nháp trước đó vẫn được giữ nguyên.',
-                'Reload to open the current account workspace. Previous drafts are preserved.',
+                'Mở lại không gian của tài khoản hiện tại. Bản nháp trước đó vẫn được giữ nguyên.',
+                'Reopen the current account workspace. Previous drafts are preserved.',
             ),
         ),
-        button(t('Tải lại', 'Reload'), () => location.reload()),
+        button(t('Mở lại', 'Open workspace'), () =>
+            navigateTo(location.href, { restartSession: true }),
+        ),
     );
     return true;
 }

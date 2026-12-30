@@ -53,22 +53,56 @@ export async function loadMonacoReadOnly(host, value, runtimeId, fallbackPre, on
     }
 }
 
+export function evaluateRerunEligibility(full) {
+    if (!full || typeof full.source !== 'string') {
+        return {
+            allowed: false,
+            code: 'SOURCE_UNAVAILABLE',
+            reasonText: t(
+                'Không thể chạy lại vì mã nguồn không được cung cấp theo chính sách quyền đọc.',
+                'Cannot re-run because the source is unavailable under the read policy.',
+            ),
+        };
+    }
+    const isCustomRun = full.purpose === 'run' && full.runKind === 'custom';
+    const hasCustomInput = Object.hasOwn(full, 'customInput') && full.customInput !== null && full.customInput !== undefined;
+    if (isCustomRun && !hasCustomInput) {
+        return {
+            allowed: false,
+            code: 'CUSTOM_INPUT_ERASED',
+            reasonText: t(
+                'Không thể chạy lại lượt Run tùy chỉnh vì dữ liệu đầu vào đã được xóa sau khi chấm (không tự chuyển sang chạy mẫu).',
+                'Cannot re-run this custom run because its input was erased after execution (refusing to downgrade it to a sample run).',
+            ),
+        };
+    }
+    return { allowed: true, code: null, reasonText: '' };
+}
+
 export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco, setMonaco, onRerun, onClose, scrollToDetail }) {
     disposeMonaco();
+    const problemId = full.problemId ?? full.pid;
     const hasSource = typeof full.source === 'string';
     const sourceText = hasSource ? full.source : '';
     const lineCount = hasSource ? sourceText.split('\n').length : 0;
+    const rerunCheck = evaluateRerunEligibility(full);
     const sourceUnavailableId = uid('cn-source-unavailable');
+    const rerunDisabledId = uid('cn-rerun-disabled');
     const sourcePre = hasSource ? pre(sourceText) : null;
     const sourceUnavailable = hasSource ? null : el('div', { id: sourceUnavailableId, class: 'cn-notice', role: 'status' }, [
         el('span', { class: 'cn-notice-text', text: t('Bạn không có quyền xem mã nguồn bài nộp này. Không thể sao chép hoặc chạy lại.', 'You do not have permission to view this submission’s source. Copy and re-run are disabled.') }),
     ]);
+    const rerunUnavailable = hasSource && !rerunCheck.allowed ? el('div', { id: rerunDisabledId, class: 'cn-notice', role: 'status' }, [
+        el('span', { class: 'cn-notice-text', text: rerunCheck.reasonText }),
+    ]) : null;
     const monacoHost = el('div', { class: 'cn-monaco', hidden: true });
     const customDetail = [];
     if (full.purpose === 'run' && full.runKind === 'custom') {
-        if (Object.hasOwn(full, 'customInput')) customDetail.push(el('h3', { text: t('Dữ liệu đã chạy', 'Executed input') }), pre(full.customInput));
+        if (Object.hasOwn(full, 'customInput') && full.customInput != null) {
+            customDetail.push(el('h3', { text: t('Dữ liệu đã chạy', 'Executed input') }), pre(full.customInput));
+        }
         if (full.executionStatus === 'completed') customDetail.push(el('p', { text: t('Đã chạy — chưa kiểm tra đúng/sai', 'Completed — correctness not checked') }));
-        customDetail.push(runOutputBlock(full.runOutput));
+        if (full.runOutput) customDetail.push(runOutputBlock(full.runOutput));
     }
 
     const copyBtn = button(t('Sao chép mã', 'Copy code'), async () => {
@@ -88,8 +122,8 @@ export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco,
 
     const rerunBtn = button(t('Chạy lại', 'Re-run'), () => onRerun(full, rerunBtn));
     rerunBtn.classList.add('small');
-    rerunBtn.disabled = !hasSource;
-    if (!hasSource) rerunBtn.setAttribute('aria-describedby', sourceUnavailableId);
+    rerunBtn.disabled = !rerunCheck.allowed;
+    if (!rerunCheck.allowed) rerunBtn.setAttribute('aria-describedby', hasSource ? rerunDisabledId : sourceUnavailableId);
 
     const detailHeading = el('h2', { tabindex: '-1', text: t('Mã nguồn đã nộp', 'Submitted source') });
     detail.replaceChildren(
@@ -97,11 +131,11 @@ export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco,
             el('div', { class: 'cn-history-inspector-head' }, [
                 el('div', { class: 'cn-history-inspector-title' }, [
                     detailHeading,
-                    el('p', { class: 'cn-result-meta', text: `${problemLabel(full.problemId)} · ${full.recordId.slice(0, 12)} · ${full.revisionId}` }),
+                    el('p', { class: 'cn-result-meta', text: `${problemLabel(problemId)} · ${full.recordId.slice(0, 12)} · ${full.revisionId}` }),
                 ]),
                 el('div', { class: 'cn-history-detail-actions' }, [
                     verdictBadge(full),
-                    el('a', { class: 'cn-button small', href: `${base}/problems/${full.problemId}`, text: t('Mở đề bài', 'Open problem') }),
+                    el('a', { class: 'cn-button small', href: `${base}/problems/${problemId}`, text: t('Mở đề bài', 'Open problem') }),
                     copyBtn,
                     rerunBtn,
                     el('button', { type: 'button', class: 'cn-button small', text: t('Đóng', 'Close'), onclick: onClose }),
@@ -118,8 +152,9 @@ export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco,
                 monacoHost,
                 sourcePre,
             ]) : sourceUnavailable,
+            rerunUnavailable,
             ...customDetail,
-        ]),
+        ].filter(Boolean)),
     );
     if (hasSource) loadMonacoReadOnly(monacoHost, sourceText, full.runtimeId, sourcePre, setMonaco);
     scrollToDetail();

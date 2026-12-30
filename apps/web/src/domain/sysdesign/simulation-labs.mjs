@@ -25,7 +25,7 @@ export const CONSERVATION_FORMULA_TEXT = 'queueEnd = queueStart + in - served - 
 import { HIDDEN_DATA_FORBIDDEN, HYPOTHESIS_MIN_STATEMENT_CHARS, HYPOTHESIS_OUTCOME_OPTIONS, assertPublicPreview, escapeXml, round2, round3 } from './simulation-labs-primitives.mjs';
 export { HIDDEN_DATA_FORBIDDEN, HYPOTHESIS_MIN_STATEMENT_CHARS, HYPOTHESIS_OUTCOME_OPTIONS, assertPublicPreview, escapeXml } from './simulation-labs-primitives.mjs';
 export { validateHypothesisSubmission, summarizePublicRun, buildHypothesisComparison } from './simulation-labs-charts.mjs';
-export { measureRecoveryOnPublicTimeline, buildLoadQueueChartModel, buildRedundancyCostTableModel } from './simulation-labs-charts.mjs';
+export { measureRecoveryOnPublicTimeline, buildLoadQueueChartModel, buildRedundancyCostTableModel, resolveChartGeometry } from './simulation-labs-charts.mjs';
 
 /**
  * P3 domain split: numeric/XML/privacy primitives → ./simulation-labs-primitives.mjs,
