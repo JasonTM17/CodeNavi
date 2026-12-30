@@ -177,7 +177,7 @@ export function createWorkspaceSubmissionSession({
                 pendingOperation = { fingerprint, key: createId() };
             }
             body.idempotencyKey = pendingOperation.key;
-            const started = await apiFn(purpose === 'run' ? '/runs' : '/submissions', body);
+            const started = await apiFn(purpose === 'run' ? '/submissions/runs' : '/submissions', body);
             if (disposed || !live() || getClientState().sessionInvalid) return;
             current = started;
             pendingOperation = null;

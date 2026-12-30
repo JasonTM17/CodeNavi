@@ -480,10 +480,10 @@ async function boot() {
 
     // Session must be established before other API calls: parallel first-boot
     // requests would otherwise race to create different guest sessions/cookies.
-    const session = await api('/session', undefined, { signal });
+    const session = await api('/auth/session', undefined, { signal });
     setSession(session);
     syncAccount();
-    const capabilities = await api('/capabilities', undefined, { signal });
+    const capabilities = await api('/judging/capabilities', undefined, { signal });
     clientState.capabilities = capabilities.capabilities || [];
     syncAccount();
 

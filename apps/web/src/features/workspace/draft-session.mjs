@@ -29,6 +29,7 @@ export function createWorkspaceDraftSession({
     setTimer = (fn, ms) => setTimeout(fn, ms),
     clearTimer = (id) => clearTimeout(id),
     debounceMs = 300,
+    draftSync = null,
 }) {
     const mountedOwner = ownerIdentityOf(getClientState().session);
     let draftTimer = null;
@@ -37,12 +38,63 @@ export function createWorkspaceDraftSession({
     let dirty = false;
     let restoringDraft = false;
     let draftStatusState = 'scoped';
+    let syncState = draftSync ? 'idle' : 'off';
 
     const canWrite = () => {
         const cs = getClientState();
         if (cs.sessionInvalid || cs.suppressDraftWrite) return false;
         return ownerIdentityOf(cs.session) === mountedOwner;
     };
+
+    /**
+     * Remote 4-pillar sync (RD-04). Never blocks the local write: the local
+     * draft is the SSOT, the remote copy is a background convenience that can
+     * 409/429 without ever losing the learner's typing. `draftSync` is
+     * optional, so the local-only session keeps working (offline, guest).
+     */
+    function syncRemoteNow(value) {
+        if (!draftSync?.client || !canWrite()) return Promise.resolve({ ok: false, skipped: true });
+        if (draftSync.client.isPaused()) {
+            syncState = 'rate-limited';
+            draftSync.onRetryAfter?.({
+                retryAfterMs: draftSync.client.pauseRemainingMs(),
+                resumeAt: draftSync.client.pauseUntilMs(),
+            });
+            return Promise.resolve({ ok: false, rateLimited: true });
+        }
+        if (draftSync.client.isAborted()) return Promise.resolve({ ok: false, aborted: true });
+        syncState = 'syncing';
+        return draftSync.client
+            .pushDraft({
+                track: draftSync.track,
+                problemId: draftSync.problemId,
+                language: draftSync.language,
+                revisionId: draftSync.revisionId,
+                content: value,
+                baseVersion: draftSync.client.baseVersion(),
+            })
+            .then((result) => {
+                if (result.conflict) {
+                    syncState = 'conflict';
+                    draftSync.onConflict?.(result, { localCode: value });
+                } else if (result.rateLimited) {
+                    syncState = 'rate-limited';
+                    draftSync.onRetryAfter?.({
+                        retryAfterMs: result.retryAfterMs,
+                        resumeAt: draftSync.client.pauseUntilMs(),
+                    });
+                } else if (result.ok) {
+                    syncState = 'synced';
+                } else {
+                    syncState = 'offline';
+                }
+                return result;
+            })
+            .catch(() => {
+                syncState = 'offline';
+                return { ok: false, offline: true };
+            });
+    }
 
     const readRaw = (key) => readDraftRaw(key, localStorageRef);
 
@@ -60,6 +112,7 @@ export function createWorkspaceDraftSession({
         if (writeDraftFn(key, value)) {
             lastSavedSource = value;
             draftStatusState = 'saved';
+            if (draftSync) syncRemoteNow(value);
         } else {
             draftStatusState = 'unavailable';
         }
@@ -152,5 +205,7 @@ export function createWorkspaceDraftSession({
         getStatusState: () => draftStatusState,
         getMountedOwner: () => mountedOwner,
         canWrite,
+        syncRemoteNow,
+        getSyncState: () => syncState,
     };
 }

@@ -188,7 +188,7 @@ const WEB_CORE_LAYOUT = {
     state: ['draft-author.mjs', 'draft-storage.mjs', 'draft-store.mjs', 'state.mjs'],
     i18n: ['error-messages.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
-    http: ['api.mjs', 'catalog-cache.mjs'],
+    http: ['api.mjs', 'catalog-cache.mjs', 'draft-sync-client.mjs'],
     interactions: ['command-search.mjs', 'palette-commands.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 
@@ -275,7 +275,7 @@ const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
     contracts: ['__init__.py', 'codec.py', 'errors.py', 'payload.py', 'protocol.py'],
     grading: ['__init__.py', 'comparator.py'],
-    execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'slots.py'],
+    execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'readonly_dialect_provisioner.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
     transport: ['__init__.py', 'attempt_guard.py', 'server.py', 'spring_bridge.py'],
     certification: ['__init__.py', 'integration.py'],
@@ -294,7 +294,7 @@ const DOCKER_LAYOUT = {
     app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
     gateway: ['Caddyfile'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
-    sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml'],
+    sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml', 'seccomp-go-runner.json'],
     sql: ['sql-entrypoint.py'],
 };
 

@@ -202,4 +202,45 @@ if (existsSync(webSrcRoot)) {
     console.log(
         `FE reachability & god-view gate passed: ${webMjs.length} .mjs reachable (0 dead), ${godViewTargets.length} core views <= 600 LOC.`,
     );
+
+    // P3 / OVL2-06: the 600-LOC ceiling is universal for the whole Web source tree, not just
+    // twelve god views. CSS files pinned by the phase-3 split use a shrinking ratchet: a listed
+    // file may not grow past its recorded ceiling, and the entry must be deleted as soon as the
+    // file drops to <= 600 LOC (a stale entry fails the gate).
+    const WEB_MAX_LOC = 600;
+    const CSS_SPLIT_PENDING = new Map([
+        ['styles/design-system/components/catalog-workspace.css', 940],
+        ['styles/design-system/components/shell-auth.css', 768],
+        ['styles/design-system/features/studios.css', 649],
+        ['styles/design-system/features/game.css', 648],
+        ['styles/design-system/features/game-level.css', 640],
+    ]);
+    const locOf = (file) => readFileSync(file, 'utf8').split(/\r?\n/).length;
+    const relOf = (file) => file.slice(webSrcRoot.length + 1).replaceAll('\\', '/');
+
+    const mjsOver = webMjs.filter((file) => locOf(file) > WEB_MAX_LOC).map((file) => `${relOf(file)} (${locOf(file)} LOC)`);
+    const cssOver = [];
+    let pendingCount = 0;
+    for (const file of walk(webSrcRoot).filter((entry) => entry.endsWith('.css'))) {
+        const rel = relOf(file);
+        const loc = locOf(file);
+        const ceiling = CSS_SPLIT_PENDING.get(rel);
+        if (ceiling === undefined) {
+            if (loc > WEB_MAX_LOC) cssOver.push(`${rel} (${loc} LOC)`);
+            continue;
+        }
+        pendingCount += 1;
+        if (loc > ceiling) cssOver.push(`${rel} (${loc} LOC > recorded ceiling ${ceiling})`);
+        else if (loc <= WEB_MAX_LOC) cssOver.push(`${rel} (${loc} LOC <= 600 — remove from CSS_SPLIT_PENDING)`);
+    }
+    if (mjsOver.length || cssOver.length) {
+        console.error('Universal Web LOC gate FAILED:');
+        for (const item of mjsOver) console.error(`  .mjs ${item}`);
+        for (const item of cssOver) console.error(`  .css ${item}`);
+        process.exit(1);
+    }
+    console.log(
+        `Universal Web LOC gate passed: ${webMjs.length} .mjs <= ${WEB_MAX_LOC} LOC; ` +
+            `${pendingCount} of ${CSS_SPLIT_PENDING.size} CSS split targets still on the ratchet.`,
+    );
 }

@@ -15,9 +15,10 @@
  * Writes from a non-owner throw `FORBIDDEN_OWNER` instead of touching data.
  *
  * Snapshot text is bounded by `MAX_SNAPSHOT_BYTES = 262144`, which mirrors
- * `MAX_SOURCE_BYTES` in `apps/api/src/domain/validation/primitives.cjs:24`
- * (also `executor.ts:89`), so a snapshot the editor can hold is a snapshot the
- * judge would accept, and no oversized copy is ever stored locally.
+ * `maxSourceBytesUtf8` in `packages/contracts/domain/golden-vectors-v1.json`
+ * (`validation.submissionLimits`, also the judge executor bound), so a snapshot
+ * the editor can hold is a snapshot the judge would accept, and no oversized
+ * copy is ever stored locally.
  *
  * `digestSource` is the same FNV-1a 64-bit convention as
  * `apps/web/src/domain/custom-tests.mjs:106-117` (text digest only; the custom
@@ -146,10 +147,10 @@ export function saveCheckpoint(history, { owner, scope, name, source, now, sourc
 
 /**
  * Record the immutable local copy of one server submission. `recordId` +
- * `generation` come from the public record projection
- * (`apps/api/src/domain/validation/projection.cjs:192-203`). Re-recording the
- * same record is idempotent and never rewrites the stored copy; a different
- * source for one `recordId` is a conflict, not an edit.
+ * `generation` come from the public record projection (`GET
+ * /codenavi/api/v1/submissions/{rid}` in `apps/server/modules/submission`).
+ * Re-recording the same record is idempotent and never rewrites the stored
+ * copy; a different source for one `recordId` is a conflict, not an edit.
  */
 export function recordSubmitted(
     history,

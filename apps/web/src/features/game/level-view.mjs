@@ -163,7 +163,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     let initialProfile = null;
     try {
         const results = await Promise.all([
-            api(`/problems/${levelId}`, undefined, { signal }),
+            api(`/catalog/problems/${levelId}`, undefined, { signal }),
             api('/game/map', undefined, { signal }),
             clientState.session?.user ? api('/game/profile', undefined, { signal }).catch(() => null) : Promise.resolve(null),
         ]);

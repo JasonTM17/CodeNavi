@@ -420,7 +420,7 @@ export async function renderCatalogView(main, ctx) {
                     const next = !prev;
                     bookmarkBusy = true; p.bookmarked = next; setSnapshotBookmark(p.problemId, next); paintBookmark(next);
                     try {
-                        const d = await guardedApi(main, `/problems/${p.problemId}/bookmark`, { bookmarked: next });
+                        const d = await guardedApi(main, `/catalog/problems/${p.problemId}/bookmark`, { bookmarked: next });
                         if (clientState.sessionInvalid || !routeActive()) { p.bookmarked = prev; setSnapshotBookmark(p.problemId, prev); updateCatalogItem(p.problemId, { bookmarked: prev }); if (routeActive()) renderRecommendations(); bookmarkBusy = false; return; }
                         const confirmed = typeof d?.bookmarked === 'boolean' ? d.bookmarked : next;
                         p.bookmarked = confirmed; setSnapshotBookmark(p.problemId, confirmed); updateCatalogItem(p.problemId, { bookmarked: confirmed }); renderRecommendations();

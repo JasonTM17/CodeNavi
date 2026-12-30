@@ -6,7 +6,8 @@ import { problemTrack } from '../core/state/state.mjs';
  * the read-only endpoints (`/submissions`, `/leaderboard`, `/problems`) — no new
  * backend endpoints, no writes. Every badge maps to real, verifiable progress.
  *
- * This is the browser mirror of `apps/api/src/domain/`: pure functions, no DOM
+ * This is the browser mirror of `packages/contracts/domain/business-rules-v1.json`
+ * (`BR-01..BR-18`): pure functions, no DOM
  * and no fetch, so a feature can reuse the numbers without owning them. The
  * renderer that consumes them lives in `components/profile-strip.mjs`.
  */

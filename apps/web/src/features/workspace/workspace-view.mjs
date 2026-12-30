@@ -1,7 +1,10 @@
 import { el, button, select, empty, toast, skeleton } from '../../core/ui/dom.mjs';
 import { t, getLocale, createLocaleBinder, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
-import { base, clientState } from '../../core/http/api.mjs';
+import { base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { problemTrack } from '../../core/state/state.mjs';
+import { createDraftSyncClient } from '../../core/http/draft-sync-client.mjs';
+import { createDraftConflictModal } from '../../components/draft-conflict-modal.mjs';
 import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
 import { fetchProblemCached } from '../../core/http/catalog-cache.mjs';
@@ -187,6 +190,56 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         const starter = () => problem.starterCode?.[runtime] || '';
         let sdWorkbench = null;
+        // RD-04: authenticated learners get background remote draft sync. The local
+        // draft stays the SSOT; a 409 opens the recovery modal, a 429 pauses sync
+        // without blocking typing, and an account change aborts in-flight writes.
+        const draftTrack = problemTrack(problem.mode);
+        const draftRevisionId = String(problem.revisionId ?? problem.revision?.id ?? '');
+        const draftSyncClient = clientState.session?.user
+            ? createDraftSyncClient({
+                apiFn: (path, body, options) => guardedApi(null, path, body, options),
+                getSession: () => clientState.session,
+                signal: viewSignal,
+            })
+            : null;
+        let conflictModal = null;
+        const closeConflictModal = () => {
+            conflictModal?.dispose();
+            conflictModal = null;
+        };
+        const openConflictModal = (conflict, localCode, client) => {
+            closeConflictModal();
+            const host = document.querySelector('#cn-overlay-root') || document.body;
+            conflictModal = createDraftConflictModal({
+                serverVersion: conflict.serverVersion,
+                serverCode: conflict.serverCode,
+                localCode,
+                deleted: conflict.deleted,
+                updatedAt: conflict.updatedAt,
+                onKeepServer: () => {
+                    editorFacade?.setValue?.(conflict.serverCode ?? '');
+                    client.setBaseVersion(conflict.serverVersion);
+                    toast(t('Đã dùng bản máy chủ.', 'Server draft adopted.'), { kind: 'success', timeout: 2400 });
+                },
+                onOverwrite: () => {
+                    client
+                        .resolveConflict({
+                            resolution: 'overwrite',
+                            conflict,
+                            content: editorFacade?.getValue?.() ?? localCode,
+                        })
+                        .then((result) => {
+                            if (result.ok) toast(t('Đã ghi đè bản máy chủ.', 'Server draft overwritten.'), { kind: 'success', timeout: 2400 });
+                            else if (result.conflict) openConflictModal(result, editorFacade?.getValue?.() ?? localCode, client);
+                        })
+                        .catch(() => {});
+                },
+            });
+            host.append(conflictModal.element);
+            conflictModal.open();
+        };
+        onDispose(closeConflictModal);
+        onDispose(() => draftSyncClient?.dispose?.());
         draftSession = createWorkspaceDraftSession({
             problem,
             getRuntime: () => runtime,
@@ -196,6 +249,30 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             syncGutter: () => editorGutter?.sync(),
             resetQuickSample: () => syncQuickSampleActive(-1),
             onStatusChange: (nextState) => { draftStatusState = nextState; applyDraftStatus(); },
+            draftSync: draftSyncClient && Number(problem.problemId) > 0
+                ? {
+                    client: draftSyncClient,
+                    track: draftTrack,
+                    problemId: Number(problem.problemId),
+                    language: runtime,
+                    revisionId: draftRevisionId,
+                    onConflict: (conflict, { localCode }) => {
+                        if (!live()) return;
+                        openConflictModal(conflict, localCode, draftSyncClient);
+                    },
+                    onRetryAfter: ({ retryAfterMs }) => {
+                        if (!live()) return;
+                        const seconds = Math.max(1, Math.round((Number(retryAfterMs) || 0) / 1000));
+                        toast(
+                            t(
+                                `Đồng bộ bản nháp tạm dừng ${seconds}s do máy chủ giới hạn. Bản nháp vẫn được lưu trên máy.`,
+                                `Draft sync paused for ${seconds}s by server rate limit. Your draft is still saved locally.`,
+                            ),
+                            { kind: 'warning', timeout: 3200 },
+                        );
+                    },
+                }
+                : null,
         });
         if (isSysDesign) {
             sdWorkbench = createSysDesignWorkbench({

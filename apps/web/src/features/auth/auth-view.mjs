@@ -15,7 +15,7 @@ import {
 
 
 async function refreshAndGo(path = '/history') {
-    const fresh = await api('/session');
+    const fresh = await api('/auth/session');
     const { setSession } = await import('../../core/state/state.mjs');
     setSession(fresh);
     location.href = `${base}${path}`;
@@ -471,7 +471,7 @@ export function renderAuthView(main) {
         });
     } else {
         card.replaceChildren(skeleton('block'));
-        api('/session').then((session) => {
+        api('/auth/session').then((session) => {
             if (disposed.value) return;
             if (session.user) renderSignedIn(session.user);
             else renderSignedOut();

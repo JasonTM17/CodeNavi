@@ -121,7 +121,7 @@ export function loadCatalogPage(params = {}, { signal, force = false } = {}) {
         catalogPageCache.set(key, existing);
         return existing.promise;
     }
-    const path = query ? `/problems?${query}` : '/problems';
+    const path = query ? `/catalog/problems?${query}` : '/catalog/problems';
     const entry = { at: Date.now(), promise: null };
     const promise = api(path, undefined, signal ? { signal } : undefined).catch((err) => {
         if (catalogPageCache.get(key) === entry) catalogPageCache.delete(key);
@@ -151,7 +151,7 @@ export function fetchProblemCached(problemId, { signal, force = false } = {}) {
         return existing.promise;
     }
     const entry = { at: Date.now(), data: null, promise: null };
-    const promise = api(`/problems/${pid}`, undefined, signal ? { signal } : undefined)
+    const promise = api(`/catalog/problems/${pid}`, undefined, signal ? { signal } : undefined)
         .then((data) => {
             if (problemCache.get(key) === entry) entry.data = data;
             return data;
@@ -194,7 +194,7 @@ export function fetchAllProblems({ force = false } = {}) {
     cachedCatalogItems = null;
     let promise;
     promise = (async () => {
-        const first = await api(`/problems?pageSize=${CATALOG_PAGE_SIZE}&page=1`);
+        const first = await api(`/catalog/problems?pageSize=${CATALOG_PAGE_SIZE}&page=1`);
         const all = [...(Array.isArray(first.items) ? first.items : [])];
         const total = Number.isFinite(first.total) ? first.total : all.length;
         const pageSize = Number.isFinite(first.pageSize) && first.pageSize > 0 ? first.pageSize : 20;
@@ -202,7 +202,7 @@ export function fetchAllProblems({ force = false } = {}) {
         if (pages > 1 && all.length < total) {
             const rest = await Promise.all(
                 Array.from({ length: pages - 1 }, (_, i) =>
-                    api(`/problems?pageSize=${CATALOG_PAGE_SIZE}&page=${i + 2}`),
+                    api(`/catalog/problems?pageSize=${CATALOG_PAGE_SIZE}&page=${i + 2}`),
                 ),
             );
             for (const pageData of rest) {

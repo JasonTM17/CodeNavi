@@ -133,7 +133,7 @@ test('renderAuthView() renders zero OIDC /start links when discovery is empty or
     let oidcPayload = { providers: [] };
     globalThis.fetch = async (url) => {
         const u = String(url);
-        if (u.endsWith('/api/v1/session')) {
+        if (u.endsWith('/api/v1/auth/session')) {
             return new Response(JSON.stringify({ domainId: 'default', user: null, csrfToken: 'c' }), {
                 status: 200,
                 headers: { 'content-type': 'application/json' },

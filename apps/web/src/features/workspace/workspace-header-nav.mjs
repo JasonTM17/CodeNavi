@@ -41,7 +41,7 @@ export function createWorkspaceHeader({
         bookmarkBusy = true;
         bookmark.disabled = true;
         try {
-            const d = await guardedApi(main, `/problems/${pid}/bookmark`, { bookmarked: target });
+            const d = await guardedApi(main, `/catalog/problems/${pid}/bookmark`, { bookmarked: target });
             if (!live()) return;
             problem.bookmarked = typeof d?.bookmarked === 'boolean' ? d.bookmarked : target;
             invalidateCatalog();

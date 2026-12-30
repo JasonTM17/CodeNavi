@@ -114,7 +114,7 @@ function loadEngagement(uid, api) {
     entry.promise = Promise.all([
         fetchAllPages(api, '/submissions').then((submissions) => submissions),
         api('/leaderboard?limit=100').catch(() => null),
-        fetchAllPages(api, '/problems?difficulty=easy').catch(() => null),
+        fetchAllPages(api, '/catalog/problems?difficulty=easy').catch(() => null),
     ])
         .then(([submissions, board, easyProblems]) => ({
             submissions,

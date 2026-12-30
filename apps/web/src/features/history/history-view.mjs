@@ -205,7 +205,7 @@ export async function renderHistoryView(main, ctx) {
         try {
             const body = { problemId: full.problemId, revisionId: full.revisionId, runtimeId: full.runtimeId, source: full.source, idempotencyKey: uid('') };
             if (full.purpose === 'run' && full.runKind === 'custom' && Object.hasOwn(full, 'customInput')) body.input = full.customInput;
-            await guardedApi(main, full.purpose === 'run' ? '/runs' : '/submissions', body);
+            await guardedApi(main, full.purpose === 'run' ? '/submissions/runs' : '/submissions', body);
             if (clientState.sessionInvalid || !live()) return;
             toast(t('Đã gửi lại bài này — bản ghi mới sẽ xuất hiện đầu danh sách.', 'Re-submitted — the new record will appear at the top of the list.'));
             await load();

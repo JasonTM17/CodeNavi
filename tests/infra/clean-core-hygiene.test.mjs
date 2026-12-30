@@ -248,43 +248,39 @@ test('single Docker Compose SSOT: infra/docker/compose.yaml exists and legacy po
     );
 });
 
-test('web MJS modularization (<= 600 LOC) and split game CSS modules (<= 650 LOC)', () => {
-    const mjsTargets = [
-        'apps/web/src/features/game/game-view.mjs',
-        'apps/web/src/features/game/game-community.mjs',
-        'apps/web/src/features/game/game-map-cards.mjs',
-        'apps/web/src/features/auth/auth-view.mjs',
-        'apps/web/src/features/auth/auth-forms.mjs',
-        'apps/web/src/components/system-design/inspector.mjs',
-        'apps/web/src/components/system-design/inspector-edge.mjs',
-        'apps/web/src/components/ui-widgets.mjs',
-        'apps/web/src/components/ui-widgets-catalog.mjs',
-        'apps/web/src/components/code-editor-gutter.mjs',
-        'apps/web/src/components/code-editor-syntax.mjs',
-        'apps/web/src/core/interactions/palette.mjs',
-        'apps/web/src/core/interactions/palette-commands.mjs',
-        'apps/web/src/core/i18n/i18n.mjs',
-        'apps/web/src/core/i18n/error-messages.mjs',
-        'apps/web/src/core/state/draft-store.mjs',
-        'apps/web/src/core/state/draft-author.mjs',
-        'apps/web/src/core/state/draft-storage.mjs',
-        'apps/web/src/domain/ide-history.mjs',
-        'apps/web/src/domain/ide-history-model.mjs',
-    ];
-    for (const rel of mjsTargets) {
-        assert.equal(existsSync(join(ROOT, rel)), true, `expected module to exist: ${rel}`);
-        const loc = countLoc(rel);
-        assert.ok(loc <= 600, `${rel} has ${loc} LOC (must be <= 600)`);
-    }
+test('web .mjs universal LOC ceiling (<= 600) and CSS split ratchet', () => {
+    // P3 / OVL2-06: the ceiling is universal for the Web source tree. CSS files still awaiting
+    // the browser-verified phase-3 dedupe stay on a shrinking ratchet: their recorded ceiling
+    // holds, and the entry must be removed once the file reaches <= 600 LOC.
+    const webSrcRoot = join(ROOT, 'apps/web/src');
+    const mjsFiles = walk(webSrcRoot).filter((file) => file.endsWith('.mjs'));
+    assert.ok(mjsFiles.length >= 100, `expected the Web source tree, saw ${mjsFiles.length} .mjs files`);
+    const overBudgetMjs = mjsFiles
+        .map((file) => ({ rel: toRel(file), loc: countLoc(toRel(file)) }))
+        .filter((entry) => entry.loc > 600)
+        .map((entry) => `${entry.rel} (${entry.loc} LOC > 600)`);
+    assert.deepEqual(overBudgetMjs, [], `Web .mjs modules over 600 LOC: ${overBudgetMjs.join('; ')}`);
 
-    const cssTargets = [
-        'apps/web/src/styles/design-system/features/game.css',
-        'apps/web/src/styles/design-system/features/game-map.css',
-        'apps/web/src/styles/design-system/features/game-level.css',
-    ];
-    for (const rel of cssTargets) {
-        assert.equal(existsSync(join(ROOT, rel)), true, `expected CSS module to exist: ${rel}`);
+    const cssCeilings = new Map([
+        ['apps/web/src/styles/design-system/components/catalog-workspace.css', 940],
+        ['apps/web/src/styles/design-system/components/shell-auth.css', 768],
+        ['apps/web/src/styles/design-system/features/studios.css', 649],
+        ['apps/web/src/styles/design-system/features/game.css', 648],
+        ['apps/web/src/styles/design-system/features/game-level.css', 640],
+    ]);
+    const cssFiles = walk(join(webSrcRoot, 'styles')).filter((file) => file.endsWith('.css'));
+    assert.ok(cssFiles.length > 0, 'expected CSS modules under apps/web/src/styles');
+    const cssProblems = [];
+    for (const file of cssFiles) {
+        const rel = toRel(file);
         const loc = countLoc(rel);
-        assert.ok(loc <= 650, `${rel} has ${loc} LOC (must be <= 650)`);
+        const ceiling = cssCeilings.get(rel);
+        if (ceiling === undefined) {
+            if (loc > 600) cssProblems.push(`${rel} (${loc} LOC > 600)`);
+            continue;
+        }
+        if (loc > ceiling) cssProblems.push(`${rel} (${loc} LOC > recorded ceiling ${ceiling})`);
+        else if (loc <= 600) cssProblems.push(`${rel} (${loc} LOC <= 600 — remove from the ratchet)`);
     }
+    assert.deepEqual(cssProblems, [], `CSS LOC ratchet violations: ${cssProblems.join('; ')}`);
 });

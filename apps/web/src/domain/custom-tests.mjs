@@ -8,11 +8,12 @@
  *
  * The numbers here are the ones the judge already enforces:
  *  - `MAX_CUSTOM_INPUT_BYTES` mirrors `CUSTOM_RUN_LIMITS.inputBytes` in
- *    `packages/judge-algorithm/src/custom-run.ts` and the 65536 byte bound in
- *    `apps/api/src/domain/validation/primitives.cjs` `normalizeCustomInput`.
- *    `tests/e2e/custom-tests.test.mjs` asserts the two values stay equal.
- *  - `MAX_PENDING_CUSTOM_RUNS` mirrors the default `maxPendingPerUser` of
- *    `apps/api/src/contexts/submission/service/submission-context.ts:244`.
+ *    `packages/judge-algorithm/src/custom-run.ts` and
+ *    `packages/contracts/domain/golden-vectors-v1.json`
+ *    (`validation.submissionLimits.maxCustomInputBytes`).
+ *    `tests/web/draft-sync-conflict.test.mjs` asserts the two values stay equal.
+ *  - `MAX_PENDING_CUSTOM_RUNS` mirrors the default `maxPendingPerUser` of the
+ *    Spring submission admission lock (`apps/server/modules/submission`).
  *
  * A custom run result can never be official: the verdict allowlist is
  * `CUSTOM_RUN_VERDICTS`, and `attachResult` writes `official: false` and

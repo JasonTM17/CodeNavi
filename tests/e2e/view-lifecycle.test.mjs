@@ -242,7 +242,7 @@ test('workspace submission session: single POST, idempotency retry, single timer
         setTimer: timers.setTimer,
         clearTimer: timers.clearTimer,
         apiFn: async (path, body) => {
-            if (path === '/runs') {
+            if (path === '/submissions/runs') {
                 posts.push({ path, body });
                 if (posts.length === 1) throw new Error('transient');
                 return { recordId: 'rec-1', lifecycle: 'queued' };

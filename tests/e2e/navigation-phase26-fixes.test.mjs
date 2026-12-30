@@ -231,7 +231,7 @@ test('workspace revalidates problem access on Back and never leaks a hidden prob
         const detailHits = [];
         page.on('response', (response) => {
             const url = new URL(response.url());
-            if (url.pathname.endsWith(`/api/v1/problems/${problemId}`)) detailHits.push(response.status());
+            if (url.pathname.endsWith(`/api/v1/catalog/problems/${problemId}`)) detailHits.push(response.status());
         });
         await app.store
             .collection('problems')

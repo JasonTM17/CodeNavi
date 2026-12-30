@@ -140,7 +140,7 @@ export function createGameLevelSession({
                               },
                               { signal: controller.signal },
                           )
-                        : await apiFn('/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
+                        : await apiFn('/submissions/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
                 if (!live() || seq !== runSeq || controller.signal.aborted) return;
                 recordId = started.recordId || started._id || started.id;
                 if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });
