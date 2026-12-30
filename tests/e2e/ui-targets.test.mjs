@@ -10,10 +10,10 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(`../../apps/web/src/${path}`, import.meta.url), 'utf8');
 
-const catalogCss = read('styles/design-system/components/catalog.css');
-const feedbackCss = read('styles/design-system/components/feedback.css');
-const workspaceCss = read('styles/design-system/components/workspace.css');
-const layoutCss = read('styles/design-system/responsive/layout.css');
+const catalogCss = read('styles/design-system/components/catalog-workspace.css');
+const feedbackCss = read('styles/design-system/components/shell-auth.css');
+const workspaceCss = read('styles/design-system/components/catalog-workspace.css');
+const layoutCss = read('styles/design-system/components/shell-auth.css');
 const tour = read('core/interactions/tour.mjs');
 
 function block(source, selector) {

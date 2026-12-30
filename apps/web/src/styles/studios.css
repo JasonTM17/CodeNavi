@@ -1,7 +1,2 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
-@import './design-system/features/system-design/workbench.css';
-@import './design-system/features/system-design/rag-status.css';
-@import './design-system/features/system-design/palette-hud.css';
-@import './design-system/features/system-design/canvas-nodes.css';
-@import './design-system/features/pattern-studio.css';
-@import './design-system/responsive/studios.css';
+@import './design-system/features/studios.css' layer(features);

@@ -113,3 +113,29 @@ if (existsSync(join(root, '.git'))) {
     }
     console.log('Asset gate passed: 0 tracked PNG files in Git (policy 3=A).');
 }
+
+// P09 / OVL-04: Quantitative CSS @layer consolidation gate (files <= 22, LOC <= 15000, .cn-* in >=3 files <= 20).
+const cssRoot = join(root, 'apps/web/src/styles');
+if (existsSync(cssRoot)) {
+    const cssFiles = walk(cssRoot).filter((file) => file.endsWith('.css'));
+    let cssLoc = 0;
+    const selectorOwners = new Map();
+    for (const file of cssFiles) {
+        const text = readFileSync(file, 'utf8');
+        cssLoc += text.split(/\r?\n/).length;
+        for (const sel of new Set(text.match(/\.cn-[a-zA-Z0-9_-]+/g) || [])) {
+            if (!selectorOwners.has(sel)) selectorOwners.set(sel, 0);
+            selectorOwners.set(sel, selectorOwners.get(sel) + 1);
+        }
+    }
+    const selectorsGe3 = [...selectorOwners.values()].filter((count) => count >= 3).length;
+    if (cssFiles.length > 22 || cssLoc > 15000 || selectorsGe3 > 20) {
+        console.error(
+            `CSS gate FAILED: files=${cssFiles.length} (max 22), loc=${cssLoc} (max 15000), selectors_ge3=${selectorsGe3} (max 20).`,
+        );
+        process.exit(1);
+    }
+    console.log(
+        `CSS gate passed: ${cssFiles.length} files (<=22), ${cssLoc} LOC (<=15000), ${selectorsGe3} cross-file .cn-* tokens (<=20).`,
+    );
+}

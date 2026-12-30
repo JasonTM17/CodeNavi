@@ -85,7 +85,7 @@ Các chỉ báo tương tác đo thêm và mức tối thiểu: viền input lú
 
 - **File sửa (đã kiểm `git status --short` rỗng trước khi sửa):** `apps/web/src/styles/design-system/tokens/primitives.css`.
 - **Phát hiện:** `--canvas-grid: color-mix(in srgb, var(--line) 75%, transparent)` ban đầu khai báo trên `:root`, nhưng `--line` chỉ được định nghĩa trên `.cn-app` (`themes.css`). Theo đặc tả CSS custom property, giá trị `var(--line)` được thay lúc computed-value trên chính `:root` nơi không có `--line` → custom property trở thành giá trị guaranteed-invalid (rỗng) và được kế thừa như giá trị rỗng xuống `.cn-app`.
-- **Hậu quả thật trước sửa:** `getComputedStyle(document.querySelector('.cn-app')).getPropertyValue('--canvas-grid').trim()` trả về chuỗi rỗng ở cả 8 tổ hợp (8 lượt kiểm tổ hợp đều báo thiếu đúng 1 token này); hai consumer thật dùng `var(--canvas-grid)` không fallback trong `radial-gradient(...)` (`apps/web/src/styles/design-system/features/pattern-studio.css` và `apps/web/src/styles/design-system/features/system-design/`, trước tách U16.E là tệp đơn `system-design.css`) bị invalid-at-computed-value-time nên khai báo gradient mất hiệu lực.
+- **Hậu quả thật trước sửa:** `getComputedStyle(document.querySelector('.cn-app')).getPropertyValue('--canvas-grid').trim()` trả về chuỗi rỗng ở cả 8 tổ hợp (8 lượt kiểm tổ hợp đều báo thiếu đúng 1 token này); hai consumer thật dùng `var(--canvas-grid)` không fallback trong `radial-gradient(...)` (`apps/web/src/styles/design-system/features/studios.css`) bị invalid-at-computed-value-time nên khai báo gradient mất hiệu lực.
 - **Sửa:** chuyển `--canvas-grid` từ khối `:root` sang khối `.cn-app` ngay trong `primitives.css` (cùng lý do với `--focus-ring` đã nằm ở `.cn-app`), không dùng `!important`, không hạ ngưỡng test.
 - **Sau sửa:** giá trị computed trên `.cn-app` không rỗng ở cả 8 tổ hợp, màu xuất ra `#BFE2E7E5` ở light (alpha 0xBF từ 75%), và phần tử probe dùng đúng khai báo `radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px)` có `backgroundImage` computed chứa `radial-gradient(...)`. Sau khi sửa, cả `node tests/e2e/design-system-page-browser.mjs` (`DESIGN_SYSTEM_PAGE_PASSED ...`) lẫn `node --test tests/infra/contrast-tokens.test.mjs` (6/6 pass) đều PASS.
 
@@ -140,7 +140,7 @@ Selector và số đo thực tế (nội dung code là một chuỗi liên tục
 
 | Vùng / selector thật từ CSS | Quy tắc CSS thật | Viewport | `overflowX` computed | `scrollWidth` / `clientWidth` (normal) | `documentElement.scrollWidth` |
 | --- | --- | --- | --- | --- | --- |
-| Code editor thật: `textarea.cn-editor#tc30-code-editor` (trong `.cn-editor-surface`) | `apps/web/src/styles/design-system/components/workspace.css`: `white-space: pre; overflow: auto` | 320 px | `auto` | **1656 / 270** | 320 (≤ clientWidth 320 + 1) |
+| Code editor thật: `textarea.cn-editor#tc30-code-editor` (trong `.cn-editor-surface`) | `apps/web/src/styles/design-system/components/catalog-workspace.css`: `white-space: pre; overflow: auto` | 320 px | `auto` | **1656 / 270** | 320 (≤ clientWidth 320 + 1) |
 | Cùng code editor ở 320 px lúc `zoom: 2` / `font-size: 200%` | như trên | 320 px | `auto` | 1656 / 110 (`zoom: 2`), 1656 / 270 (`font-size: 200%`) | 320 |
 | Code editor thật ở 768 px | như trên | 768 px | `auto` | **1656 / 398** (và 1656/298 lúc `zoom: 2`) | 768 |
 | Wrapper bảng 15 cột: `.cn-table-wrap#tc30-table-wrap` chứa `table.cn-table` | `catalog.css` / `apps/web/src/styles/gallery.css`: `overflow-x: auto` | 320 px | `auto` | **2141 / 286** (1858/126 lúc `zoom: 2`) | 320 |

@@ -3,7 +3,7 @@ import { icon } from '../core/ui/icons.mjs';
 
 const STAT_TONE_COLOR = Object.freeze({
     ok: 'var(--ok)',
-    danger: 'var(--danger)',
+    danger: 'var(--danger-ink)',
     warn: 'var(--warn)',
     accent: 'var(--accent)',
     muted: 'var(--muted)',
