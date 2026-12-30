@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "releaseCandidate": "v1.0.0-web-rag-freeze",
-  "branch": "feat/clean-core-anti-overlap",
-  "generatedAt": "2026-12-30T01:33:00Z",
+  "branch": "fix/web-ci-and-tutor-green",
+  "generatedAt": "2026-12-30T01:55:00Z",
   "ownerSignOffs": {
     "tutorPolicy": "6=A+DeepSeek",
     "tutorDefaultEnabled": false,
@@ -16,9 +16,9 @@
     "reachableProductionMjs": 122,
     "cssFiles": 16,
     "cssFilesBudget": 22,
-    "cssLoc": 5395,
+    "cssLoc": 5407,
     "cssLocBudget": 15000,
-    "cssCrossFileCnTokens": 20,
+    "cssCrossFileCnTokens": 17,
     "cssCrossFileCnTokensBudget": 20,
     "godViewsOver600Loc": 0,
     "antdReactBundleKb": 0,
@@ -35,14 +35,18 @@
   },
   "observedGates": {
     "webBuild": { "status": "PASS", "command": "npm run build:web", "detail": "123 ESM/JS, 16 CSS, 0 KB AntD/React" },
-    "repoCheck": { "status": "PASS", "command": "npm run check", "detail": "489 JS, 288 TS, 229 JSON, ADR 0009 1003 edges / 0 cycles / 0 orphans, 0 PNG, CSS 16/5395/20, FE 122/0 dead/9 views<=600, 296 docs valid" },
+    "repoCheck": { "status": "PASS", "command": "npm run check", "detail": "489 JS, 288 TS, 230 JSON, CSS 16/5407/17, FE 122/0 dead/9 views<=600, check-doc-links 0 deadlinks (296 files)" },
+    "ciEvidenceSelfTest": { "status": "PASS", "command": "node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs", "detail": "32/32 PASS (java-version: '21' aligned)" },
+    "webG3BrowserSuites": { "status": "PASS", "command": "ci-suite-runner.mjs --batch-suites web-*", "detail": "8/8 suites PASS (98/98 tests, fail=0, skipped=0)" },
+    "webEditorLayout": { "status": "PASS", "command": "node tests/e2e/editor-layout.mjs", "detail": "3/3 PASS (1440, 820, 375)" },
+    "chromiumE2E": { "status": "PASS", "command": "node tests/e2e/browser-check.mjs", "detail": "63/63 PASS (fail=0), including 390px mobile tabs, System Design Canvas (#41), and drag persistence" },
     "springArchContractTutor": { "status": "PASS", "command": ".\\gradlew.bat :architecture-tests:test :contract-tests:test :modules:tutor:test", "detail": "ArchUnit 16/16, Contract 8/8, Tutor 9/9 (Gate 1/2/3, DeepSeek tools:[] stream:false, kill-switch <=15s, ledger reserve/settle/release)" },
     "goRunnerRaceAndAudit": { "status": "PASS", "command": "go test -race ./... && go test -tags=audit ./internal/audit/...", "detail": "All prod + audit packages PASS" },
     "sysdesignGolden": { "status": "PASS", "command": "npm run test:sysdesign:golden", "detail": "4/4 PASS (20 published levels)" },
     "sqlWorker": { "status": "PASS", "command": "npm run test:sql", "detail": "135 OK (skipped=8 Docker opt-in)" },
     "dockerComposeConfig": { "status": "PASS", "command": "docker compose -f infra/docker/compose.yaml [--profile polyglot] config --quiet", "detail": "Default and polyglot profiles valid" },
     "tutorContractsAndDrawer": { "status": "PASS", "command": "node --test tests/contracts/tutor-rag-parity.test.mjs tests/e2e/tutor-drawer.test.mjs tests/infra/tutor-chunk-manifest-tc84.test.mjs", "detail": "9/9 PASS" },
-    "pythonTutorIndex": { "status": "PARTIAL_PREEXISTING_FAIL", "command": "python -m unittest discover -s workers/tutor-index/tests -p \"test_*.py\" -v", "detail": "126/127 PASS (skipped=6 Docker opt-in); 1 pre-existing assertion in test_tc100.py:315 ('static_hint' != 'hint')" }
+    "pythonTutorIndex": { "status": "PASS", "command": "python -m unittest discover -s workers/tutor-index/tests -p \"test_*.py\" -v", "detail": "127 total (121 passed, 0 failed, 6 Docker opt-in skipped); test_tc100.py:315 uses grounded claim with Gate 3 enabled" }
   },
   "blockedExternalOrNotRun": [
     { "id": "RAG-08", "item": "Live DeepSeek API canary (api.deepseek.com)", "status": "BLOCKED_EXTERNAL", "reason": "Requires network egress, billing quota, and explicit owner enablement of CODENAVI_TUTOR_LLM_ENABLED=true" },
