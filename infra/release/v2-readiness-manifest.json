@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "releaseCandidate": "v2-clean-domain-redesign",
+  "supersedes": "infra/release/v1-readiness-manifest.json",
+  "generatedAt": "2026-12-30T12:09:18Z",
+  "repository": {
+    "branch": "main",
+    "commit": "c34497117",
+    "commitSource": "git rev-parse --short HEAD",
+    "worktree": "Phase 7 in-repo files are uncommitted working-tree changes; controller commits"
+  },
+  "evidenceCommit": "c34497117",
+  "ownerPolicies": {
+    "tutor": "6=A+DeepSeek stays OFF by default",
+    "trackedPng": "3=A zero tracked PNG files",
+    "rust": "5=A zero Rust crates",
+    "legacyApi": "apps/api sunset is Phase 6 scope, not Phase 7"
+  },
+  "inRepoWiring": {
+    "composeService": "go-runner under profiles: [judge] in infra/docker/compose.yaml",
+    "dockerfile": "workers/go-runner/Dockerfile (multi-stage, pinned builder and runtime digests, approved language toolchains, built without -tags audit)",
+    "seccomp": "infra/docker/sandbox/seccomp-go-runner.json (deny-by-default allowlist)",
+    "preflight": "infra/release/v2-staging-preflight-check.mjs"
+  },
+  "observedGates": {
+    "composeConfig": {
+      "status": "PASS",
+      "command": "docker compose -f infra/docker/compose.yaml config --quiet; ... --profile judge config --quiet; ... --profile ha config --quiet",
+      "detail": "3/3 exits 0; judge render keeps cgroup private, read_only true, pids_limit 256, mem_limit 2147483648, seccomp:./sandbox/seccomp-go-runner.json, no-new-privileges:true"
+    },
+    "composeSecurityRegression": {
+      "status": "PASS",
+      "command": "node --test tests/infra/compose-config.test.cjs tests/infra/v2-staging-preflight.test.mjs",
+      "detail": "17 tests, 17 pass, 0 fail (7 compose-config + 10 preflight-validator cases)"
+    },
+    "goRunnerDefaultBuild": {
+      "status": "PASS",
+      "command": "go -C workers/go-runner list ./... && go -C workers/go-runner build ./...",
+      "detail": "14 packages listed, 0 hits for schedaudit or internal/audit, build exit 0 under default flags"
+    },
+    "tutorLlmDefaultOff": {
+      "status": "PASS",
+      "command": "git grep -n CODENAVI_TUTOR_LLM_ENABLED -- infra/ apps/server/",
+      "detail": "3 code/config hits, every effective default false (apps/server application.yml, compose.yaml spring-server, tutor README)"
+    },
+    "preflightCli": {
+      "status": "PASS",
+      "command": "node infra/release/v2-staging-preflight-check.mjs --evidence infra/release/v2-readiness-manifest.json",
+      "detail": "sanitized manifest accepted (evidenceValidated true); status BLOCKED_EXTERNAL because no staging capability env is present"
+    },
+    "goRunnerImageBuild": {
+      "status": "PASS",
+      "command": "docker build -f workers/go-runner/Dockerfile -t codenavi-go-runner:preflight .",
+      "detail": "build exit 0; image size 1089439904 bytes; Config.User 10001:10001; 0 string hits for schedaudit, internal/audit or osdrill in the shipped binary (an image build is not a containment certification)"
+    },
+    "runtimeToolchain": {
+      "status": "PASS",
+      "command": "docker run --rm --entrypoint /bin/sh codenavi-go-runner:preflight -c 'python3 -V; node -v; g++ --version | head -1; javac -version; java -version 2>&1 | head -1'",
+      "detail": "all six approved binaries resolve under the non-root 10001 shell (Python 3.11.2, node v18.20.4, g++ 12.2.0, OpenJDK 17 headless javac/java); exact version lines are recorded in the Phase 7 wave report because an exact quad-version string is indistinguishable from a host IPv4 and the sanitizer is fail-closed; default stdin_stdout:javascript maps to node"
+    }
+  },
+  "drills": [
+    {
+      "id": "RAG-08",
+      "status": "BLOCKED_EXTERNAL",
+      "missingCapability": "isolated staging host with owner-authorized DeepSeek quota (CN_STAGING_DEEPSEEK_HOST, CN_STAGING_DEEPSEEK_API_KEY)",
+      "waitsFor": "docs/runbooks/deepseek-killswitch.md; kill-switch <= 15000 ms and 0 orphan reservations must be recorded before any PASS"
+    },
+    {
+      "id": "CGROUPS-V2",
+      "status": "BLOCKED_EXTERNAL",
+      "missingCapability": "Linux staging worker host with unified cgroups v2 (/sys/fs/cgroup/cgroup.controllers) and seccomp-bpf (CN_STAGING_LINUX_WORKER_HOST)",
+      "waitsFor": "docs/runbooks/judge-worker-recovery.md; cgroupVersion 2 and seccompMode filter on a disposable Linux VM, never this Windows workstation"
+    },
+    {
+      "id": "PG17-FAILOVER",
+      "status": "BLOCKED_EXTERNAL",
+      "missingCapability": "multi-AZ staging PostgreSQL 17.12 host pair with replication/failover credentials (CN_STAGING_PG_HA_DSN)",
+      "waitsFor": "docs/runbooks/pg17-backup-restore.md; 0 duplicate claims, amcheckExitCode 0, erasure survival after restore"
+    },
+    {
+      "id": "SMTP-RELAY",
+      "status": "BLOCKED_EXTERNAL",
+      "missingCapability": "staging SMTP relay host with TLS credentials and a disposable test inbox (CN_STAGING_SMTP_RELAY_HOST, CN_STAGING_SMTP_TEST_INBOX)",
+      "waitsFor": "TLS verification and password-reset delivery with 429 Retry-After, bounce handling, and secretLeakHits 0"
+    }
+  ],
+  "notRun": [
+    {
+      "id": "ANDROID-PARITY",
+      "status": "NOT_RUN",
+      "reason": "Release keystore and emulator parity remain owner-deferred outside Phase 7 scope"
+    },
+    {
+      "id": "COMPOSE-UP",
+      "status": "NOT_RUN",
+      "reason": "No compose up or live container execution was performed; this workstation is Windows and the judge profile needs a certified Linux host"
+    }
+  ],
+  "executionRulings": [
+    "R1 runtime bundles the approved toolchains (python3, node, g++/gcc, javac/java) so Algorithm/Patterns/Java capabilities are executable; kernel-level cgroups v2 + seccomp-bpf drills stay BLOCKED_EXTERNAL until a disposable Linux host is certified",
+    "R2 builder and runtime base images are digest-pinned from docker buildx imagetools inspect on 2026-12-30",
+    "R3 seccomp deny-all default plus explicit allowlist; socket allowed only when SOCK_RAW type 3 is absent; clone masked to block namespace flags; clone3 forced ENOSYS",
+    "R5 image tag is :preflight; the earlier :audit tag was removed locally because the binary carries no audit build tags",
+    "R6 default CODENAVI_CAPABILITY stdin_stdout:javascript resolves to the bundled node binary, so no capability default change was required"
+  ],
+  "runbooks": [
+    "docs/runbooks/deepseek-killswitch.md",
+    "docs/runbooks/pg17-backup-restore.md",
+    "docs/runbooks/judge-worker-recovery.md",
+    "docs/runbooks/incident-rollback.md"
+  ],
+  "phaseReport": "plans/261230-1230-codenavi-v2-clean-domain-redesign-ultra/reports/wave1-phase7-report.md"
+}

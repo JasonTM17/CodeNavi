@@ -71,6 +71,84 @@ test('optional judge dependencies and healthchecks cover spring-server and both 
     assert.match(sql, /Authorization':'Bearer '\+token/);
 });
 
+test('go-runner judge profile keeps containment posture, bridge wiring and the LLM default OFF', () => {
+    const runner = serviceBlock('go-runner');
+    assert.match(runner, /profiles:\s*\[judge\]/, 'go-runner must stay opt-in under --profile judge');
+    assert.match(runner, /user:\s*"\$\{CODENAVI_RUNNER_UID:-10001\}:\$\{CODENAVI_RUNNER_GID:-10001\}"/);
+    assert.doesNotMatch(runner, /user:\s*['"]?(?:root|0)(?::0)?['"]?\s*$/m, 'go-runner must not run as root');
+    assert.match(runner, /cap_drop:\s*\[ALL\]/);
+    assert.match(runner, /no-new-privileges:true/);
+    assert.match(runner, /seccomp:\s*\.\/sandbox\/seccomp-go-runner\.json/);
+    assert.doesNotMatch(runner, /seccomp:\s*unconfined/);
+    assert.match(runner, /read_only:\s*true/);
+    assert.match(runner, /pids_limit:\s*256/);
+    assert.match(runner, /mem_limit:\s*2g/);
+    assert.match(runner, /cgroup:\s*private/);
+    assert.match(runner, /networks:\s*\[control\]/);
+    assert.match(runner, /CODENAVI_SPRING_URL:\s*\$\{CODENAVI_SPRING_URL:-http:\/\/spring-server:8080\}/);
+    assert.match(runner, /CODENAVI_WORKER_TOKEN:/);
+    assert.match(runner, /CODENAVI_WORKSPACE_ROOT:\s*\/tmp\/ws/);
+    assert.match(runner, /dockerfile:\s*workers\/go-runner\/Dockerfile/);
+    assert.doesNotMatch(runner, /DEEPSEEK_API_KEY/, 'judge runner never receives tutor credentials');
+    assert.doesNotMatch(runner, /privileged:\s*true/);
+
+    assert.doesNotMatch(compose, /CODENAVI_TUTOR_LLM_ENABLED:-true/);
+    assert.match(serviceBlock('spring-server'), /CODENAVI_TUTOR_LLM_ENABLED:\s*\$\{CODENAVI_TUTOR_LLM_ENABLED:-false\}/);
+
+    const dockerfile = readFileSync('workers/go-runner/Dockerfile', 'utf8');
+    assert.match(dockerfile, /golang:[0-9.]+-bookworm@sha256:[0-9a-f]{64}/, 'builder image must be digest-pinned');
+    assert.match(dockerfile, /debian:[a-z]+-slim@sha256:[0-9a-f]{64}/, 'runtime image must be digest-pinned');
+    assert.match(dockerfile, /go build[^\n]*-o \/out\/go-runner \.\/cmd\/go-runner/);
+    const buildLine = dockerfile.split('\n').find((line) => line.trimStart().startsWith('RUN go build'));
+    assert.ok(buildLine, 'Dockerfile must build the runner explicitly');
+    assert.doesNotMatch(buildLine, /-tags/, 'production runner builds without -tags audit');
+    assert.match(dockerfile, /^USER 10001:10001$/m);
+
+    const seccomp = JSON.parse(readFileSync('infra/docker/sandbox/seccomp-go-runner.json', 'utf8'));
+    assert.equal(seccomp.defaultAction, 'SCMP_ACT_ERRNO');
+    const rules = seccomp.syscalls || [];
+    const denied = new Set(rules.filter((rule) => rule.action === 'SCMP_ACT_ERRNO').flatMap((rule) => rule.names || []));
+    const allowed = new Set(rules.filter((rule) => rule.action === 'SCMP_ACT_ALLOW').flatMap((rule) => rule.names || []));
+    for (const syscall of [
+        'mount',
+        'ptrace',
+        'kexec_load',
+        'bpf',
+        'unshare',
+        'setns',
+        'userfaultfd',
+        'keyctl',
+        'perf_event_open',
+        'open_by_handle_at',
+    ]) {
+        assert.ok(denied.has(syscall), `${syscall} must be denied by seccomp-go-runner.json`);
+    }
+    for (const action of rules) assert.notEqual(action.defaultAction, 'SCMP_ACT_ALLOW');
+    const socketRule = rules.find((rule) => (rule.names || []).includes('socket'));
+    assert.ok(socketRule, 'socket must be allowed only for bridge traffic');
+    assert.deepEqual(
+        socketRule.args.map((arg) => [arg.index, arg.op]),
+        [
+            [1, 'SCMP_CMP_NE'],
+        ],
+        'raw SOCK_RAW (type 3) must be refused by a masked socket rule',
+    );
+    assert.ok(allowed.has('execve'), 'execve stays allowed so a toolchain variant can exec approved argv');
+    assert.ok(allowed.has('clone'), 'clone stays allowed behind the namespace mask rule');
+    const cloneRule = rules.find((rule) => (rule.names || []).includes('clone'));
+    assert.deepEqual(cloneRule.args, [{ index: 0, value: 2114060288, valueTwo: 0, op: 'SCMP_CMP_MASKED_EQ' }]);
+    assert.ok(denied.has('clone3'), 'clone3 must stay ENOSYS so clone is the only thread path');
+});
+
+test('bridge endpoints the go-runner compose wiring targets exist in the Spring client', () => {
+    const client = readFileSync('workers/go-runner/internal/springclient/client.go', 'utf8');
+    for (const endpoint of ['heartbeat', 'claim', 'renew', 'result', 'cancel', 'requeue']) {
+        assert.match(client, new RegExp(`/internal/judging/${endpoint}`), endpoint);
+    }
+    assert.match(client, /\/internal\/judging\/tasks\//);
+    assert.match(client, /X-CodeNavi-Worker-Token/);
+});
+
 test('SQL worker keeps bind mounts and installs the Git and slot-root prerequisites used by the CLI', () => {
     const sql = serviceBlock('sql-worker');
     assert.ok(sql.includes('${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}:${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}'));

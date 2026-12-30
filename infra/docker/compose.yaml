@@ -247,6 +247,50 @@ services:
       retries: 6
     restart: unless-stopped
 
+  # Opt-in native Go judge runner: slot scheduler + Spring /internal/judging/*
+  # bridge. Deny-by-default seccomp allowlist, no privileged mode, no tutor
+  # credentials, and no language toolchains in this image (Phase 7 R1).
+  go-runner:
+    profiles: [judge]
+    user: "${CODENAVI_RUNNER_UID:-10001}:${CODENAVI_RUNNER_GID:-10001}"
+    build:
+      context: ../..
+      dockerfile: workers/go-runner/Dockerfile
+      args:
+        GO_IMAGE: ${GO_IMAGE:-golang:1.26-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0}
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c}
+    environment:
+      CODENAVI_SPRING_URL: ${CODENAVI_SPRING_URL:-http://spring-server:8080}
+      CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
+      CODENAVI_WORKER_ID: ${CODENAVI_WORKER_ID:-go-runner-1}
+      CODENAVI_CAPABILITY: ${CODENAVI_CAPABILITY:-stdin_stdout:javascript}
+      CODENAVI_CONTENT_ROOT: /app/content
+      CODENAVI_WORKSPACE_ROOT: /tmp/ws
+      CODENAVI_HOST_MEMORY_BYTES: ${CODENAVI_HOST_MEMORY_BYTES:-1717986918}
+      CODENAVI_TASK_MEMORY_BYTES: ${CODENAVI_TASK_MEMORY_BYTES:-268435456}
+      CODENAVI_TASK_DEADLINE: ${CODENAVI_TASK_DEADLINE:-20s}
+    depends_on:
+      spring-server: {condition: service_healthy, required: false}
+    networks: [control]
+    cgroup: private
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./sandbox/seccomp-go-runner.json
+    pids_limit: 256
+    mem_limit: 2g
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, test, -x, /usr/local/bin/go-runner]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+
   redis-cache:
     profiles: [polyglot, ha, redis]
     image: ${REDIS_IMAGE:-redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe}
