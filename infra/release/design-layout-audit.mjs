@@ -23,7 +23,7 @@ export const GALLERY_ORIGIN = 'http://codenavi.local';
 export const GALLERY_URL = `${GALLERY_ORIGIN}/design-system.html`;
 export const CONTRAST_BROWSER_MODULE = '/src/domain/ui-layout/contrast.mjs';
 export const ANDROID_COMPOSE_TOKENS_PATH = join(HERE, 'android-compose-tokens-v1.json');
-export const REPORT_DIR = join(REPO_ROOT, 'plans/261226-1624-codenavi-judge-roadmap/reports');
+export const REPORT_DIR = join(REPO_ROOT, 'artifacts/reports');
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -237,7 +237,7 @@ export function collectCssTokenInventory({ root = REPO_ROOT } = {}) {
     // The historical figures (130 tokens, 18 literals) are cited constants so clean
     // `git archive` trees (which never contain plans/) stay deterministic; when the
     // report file IS present we additionally verify the strings in its text.
-    const matrixPath = join(root, 'plans/261226-1624-codenavi-judge-roadmap/reports/design-system-matrix.md');
+    const matrixPath = join(root, 'artifacts/reports/design-system-matrix.md');
     const matrixExists = existsSync(matrixPath);
     const matrixText = matrixExists ? readFileSync(matrixPath, 'utf8') : '';
     const matrixVerifiedInFile = matrixExists ? /130 token/.test(matrixText) && /18 literal/.test(matrixText) : null;
@@ -266,7 +266,7 @@ export function collectCssTokenInventory({ root = REPO_ROOT } = {}) {
         noFallbackTokens: [...referencedNoFallback].sort(),
         matrixReference: {
             reportExists: matrixExists,
-            reportPath: 'plans/261226-1624-codenavi-judge-roadmap/reports/design-system-matrix.md',
+            reportPath: 'artifacts/reports/design-system-matrix.md',
             documentedUniqueTokensAtPhase05: 130,
             documentedHardcodedLiteralsAtPhase05: 18,
             matrixVerifiedInFile,

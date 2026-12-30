@@ -43,7 +43,7 @@ from codenavi_sql.execution.slots import (
 from codenavi_sql.grading.comparator import compare
 
 DOCKER_OPT_IN = os.environ.get("CODENAVI_SQL_TC49_DOCKER") == "1"
-REPORT_JSON = ROOT / "plans" / "261226-1624-codenavi-judge-roadmap" / "reports" / "phase-49-tc49-results.json"
+REPORT_JSON = ROOT / "artifacts" / "reports" / "phase-49-tc49-results.json"
 
 # Policy-allowed CPU-heavy query (no pg_sleep, no temp-table group-by spill).
 SLOW_SQL = (

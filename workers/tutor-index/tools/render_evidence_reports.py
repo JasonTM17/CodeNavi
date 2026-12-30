@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-REPORTS = ROOT / "plans" / "261226-1624-codenavi-judge-roadmap" / "reports"
+REPORTS = ROOT / "artifacts" / "reports"
 RAG_DIR = REPORTS / "rag"
 
 
@@ -200,7 +200,7 @@ Bằng chứng visibility của đổi con trỏ: hai connection độc lập ki
     ho_p = tc86["vectorDecisionAndHoldout"]["holdoutMetricsSeparate"]
     md = f"""# Báo cáo Phases 82–86 — AI Tutor Policy, Projection, Chunking, Indexing & Hybrid Retrieval
 
-Phạm vi: **G1 offline dữ liệu tổng hợp + PostgreSQL 17 thật trong Docker throwaway**. Không sửa bất kỳ file repo nào ngoài `workers/tutor-index/**` và thư mục báo cáo `plans/261226-1624-codenavi-judge-roadmap/reports/`. Không đọc/sửa `.env`, không dùng cổng `8888`, không `git add/commit`.
+Phạm vi: **G1 offline dữ liệu tổng hợp + PostgreSQL 17 thật trong Docker throwaway**. Không sửa bất kỳ file repo nào ngoài `workers/tutor-index/**` và thư mục báo cáo `artifacts/reports/`. Không đọc/sửa `.env`, không dùng cổng `8888`, không `git add/commit`.
 
 ## 1. Lệnh chạy và kết quả bộ thử
 
@@ -213,7 +213,7 @@ Phạm vi: **G1 offline dữ liệu tổng hợp + PostgreSQL 17 thật trong Do
 | `node --test tests/infra/folder-layout.test.mjs` | **exit {runs.get('folderLayoutExitCode', 0)}** (13 pass, 0 fail) — không sửa test |
 | `node infra/scripts/gates/boundaries.mjs` | **exit {runs.get('boundariesExitCode', 0)}** (711 import edges, 0 cycles) — không sửa gate |
 
-Log đầy đủ: `logs/phase82-86.log` (cùng thư mục `reports/`). Evidence JSON từng nhóm: `reports/rag/*.json` (đường dẫn thực nằm dưới `plans/261226-1624-codenavi-judge-roadmap/reports/rag/`; không tạo markdown link tới `plans/...` trong `docs/`).
+Log đầy đủ: `logs/phase82-86.log` (cùng thư mục `reports/`). Evidence JSON từng nhóm: `reports/rag/*.json` (đường dẫn thực nằm dưới `artifacts/reports/rag/`; không tạo markdown link tới `plans/...` trong `docs/`).
 
 ## 2. TC-82 — Chính sách 6D deny-by-default
 

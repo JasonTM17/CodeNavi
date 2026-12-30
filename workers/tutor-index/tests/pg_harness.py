@@ -22,7 +22,7 @@ if str(SRC) not in sys.path:
 from codenavi_tutor_index.indexing import connect_psycopg, psql_exec_docker
 
 PG17_IMAGE = "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
-REPORTS_DIR = ROOT / "plans" / "261226-1624-codenavi-judge-roadmap" / "reports"
+REPORTS_DIR = ROOT / "artifacts" / "reports"
 RAG_REPORTS_DIR = REPORTS_DIR / "rag"
 
 _OWNED_CONTAINER_IDS: set[str] = set()

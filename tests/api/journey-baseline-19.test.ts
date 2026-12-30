@@ -18,7 +18,7 @@
  *    (và khớp OpenAPI), nên tài liệu không thể trôi khỏi mã nguồn.
  * 3. Bản ghi công khai không rò `attemptId`, lease, testcase ẩn hay chẩn đoán chấm.
  *
- * Trace ghi ra `plans/261226-1624-codenavi-judge-roadmap/reports/phase-19-trace-redacted.json`
+ * Trace ghi ra `artifacts/reports/phase-19-trace-redacted.json`
  * chỉ chứa route/status/purpose/thời điểm và id đã băm — không có mã nguồn, cookie,
  * email hay token.
  */
@@ -36,7 +36,7 @@ import domain from '../../apps/api/src/domain/bridge.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const JOURNEY_DOC = 'docs/architecture-journey-flows.md';
-const TRACE_REPORT = 'plans/261226-1624-codenavi-judge-roadmap/reports/phase-19-trace-redacted.json';
+const TRACE_REPORT = 'artifacts/reports/phase-19-trace-redacted.json';
 const SD_PROBLEM = 'content/problems/system-design/01-viral-blog-launch/problem.json';
 
 const DOMAIN_ID = 'default';

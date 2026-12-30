@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "description": "Cross-stack deterministic golden test vectors (OVL2-02) for contest, progression, leaderboard, and validation primitives shared across Node/Web, Spring Boot (apps/server), and Android.",
+  "contest": {
+    "windowCases": [
+      {
+        "id": "before-start-upcoming",
+        "startAt": "2026-12-01T08:00:00Z",
+        "freezeAt": "2026-12-01T10:00:00Z",
+        "endAt": "2026-12-01T11:00:00Z",
+        "now": "2026-12-01T07:59:59Z",
+        "expectedState": "upcoming",
+        "acceptsContestSubmit": false,
+        "publicCutoffAt": "2026-12-01T07:59:59Z"
+      },
+      {
+        "id": "exact-start-running",
+        "startAt": "2026-12-01T08:00:00Z",
+        "freezeAt": "2026-12-01T10:00:00Z",
+        "endAt": "2026-12-01T11:00:00Z",
+        "now": "2026-12-01T08:00:00Z",
+        "expectedState": "running",
+        "acceptsContestSubmit": true,
+        "publicCutoffAt": "2026-12-01T08:00:00Z"
+      },
+      {
+        "id": "during-freeze-hidden-verdicts",
+        "startAt": "2026-12-01T08:00:00Z",
+        "freezeAt": "2026-12-01T10:00:00Z",
+        "endAt": "2026-12-01T11:00:00Z",
+        "now": "2026-12-01T10:15:00Z",
+        "expectedState": "frozen",
+        "acceptsContestSubmit": true,
+        "publicCutoffAt": "2026-12-01T10:00:00Z"
+      },
+      {
+        "id": "exact-end-ended",
+        "startAt": "2026-12-01T08:00:00Z",
+        "freezeAt": "2026-12-01T10:00:00Z",
+        "endAt": "2026-12-01T11:00:00Z",
+        "now": "2026-12-01T11:00:00Z",
+        "expectedState": "ended",
+        "acceptsContestSubmit": false,
+        "publicCutoffAt": "2026-12-01T11:00:00Z"
+      }
+    ],
+    "acmPenaltyCases": [
+      {
+        "id": "first-try-ac-at-25m",
+        "elapsedMinutes": 25,
+        "wrongPenaltyAttempts": 0,
+        "nonScoringAttempts": 1,
+        "penaltyMinutesPerWrong": 20,
+        "expectedPenaltyMinutes": 25,
+        "expectedPenaltySec": 1500
+      },
+      {
+        "id": "two-wa-one-ce-then-ac-at-42m",
+        "elapsedMinutes": 42,
+        "wrongPenaltyAttempts": 2,
+        "nonScoringAttempts": 1,
+        "penaltyMinutesPerWrong": 20,
+        "expectedPenaltyMinutes": 82,
+        "expectedPenaltySec": 4920
+      }
+    ]
+  },
+  "progression": {
+    "constants": {
+      "solutionTier": "solution",
+      "solutionTierStarCap": 1,
+      "worldUnlockRatio": 0.7,
+      "weeklyPointsPerStar": 1,
+      "weeklyPointsBossBonus": 2
+    },
+    "titleRanks": [
+      { "id": "bronze", "minStars": 0 },
+      { "id": "silver", "minStars": 20 },
+      { "id": "gold", "minStars": 45 },
+      { "id": "platinum", "minStars": 75 },
+      { "id": "diamond", "minStars": 110 },
+      { "id": "master", "minStars": 150 },
+      { "id": "grandmaster", "minStars": 185 }
+    ],
+    "effectiveStarsCases": [
+      { "cap": 1, "engineStars": 3, "solutionUnlocked": false, "expected": 3 },
+      { "cap": 1, "engineStars": 3, "solutionUnlocked": true, "expected": 1 },
+      { "cap": 1, "engineStars": 0, "solutionUnlocked": true, "expected": 0 },
+      { "cap": 1, "engineStars": 5, "solutionUnlocked": false, "expected": 3 },
+      { "cap": 1, "engineStars": -2, "solutionUnlocked": false, "expected": 0 }
+    ],
+    "rankProgressCases": [
+      { "totalStars": 0, "expectedRankId": "bronze", "expectedNextRankId": "silver", "expectedStarsToNext": 20 },
+      { "totalStars": 19, "expectedRankId": "bronze", "expectedNextRankId": "silver", "expectedStarsToNext": 1 },
+      { "totalStars": 20, "expectedRankId": "silver", "expectedNextRankId": "gold", "expectedStarsToNext": 25 },
+      { "totalStars": 185, "expectedRankId": "grandmaster", "expectedNextRankId": null, "expectedStarsToNext": 0 },
+      { "totalStars": 250, "expectedRankId": "grandmaster", "expectedNextRankId": null, "expectedStarsToNext": 0 }
+    ],
+    "worldUnlockCases": [
+      { "id": "threshold-met-exact", "possibleStars": 10, "earnedEffective": 7, "earnedUncapped": 7, "ratio": 0.7, "expectedUnlocked": true },
+      { "id": "threshold-short-by-one", "possibleStars": 10, "earnedEffective": 6, "earnedUncapped": 6, "ratio": 0.7, "expectedUnlocked": false },
+      { "id": "never-relock-after-solution-hint", "possibleStars": 10, "earnedEffective": 5, "earnedUncapped": 8, "ratio": 0.7, "expectedUnlocked": true }
+    ]
+  },
+  "leaderboard": {
+    "penaltyVerdicts": ["WA", "RE", "TLE", "MLE", "OLE"],
+    "nonScoringVerdicts": ["CE", "SE"],
+    "defaultAcScore": "100.00",
+    "acmStandingsVector": {
+      "contestStartAt": "2026-12-01T08:00:00Z",
+      "freezeAt": "2026-12-01T09:00:00Z",
+      "endAt": "2026-12-01T10:00:00Z",
+      "penaltyMinutes": 20,
+      "problemIds": [101, 102],
+      "entries": [
+        { "uid": 10, "solvedCount": 2, "penaltySec": 3600, "lastAcAt": "2026-12-01T08:40:00Z", "expectedRank": 1 },
+        { "uid": 20, "solvedCount": 2, "penaltySec": 3600, "lastAcAt": "2026-12-01T08:45:00Z", "expectedRank": 1 },
+        { "uid": 30, "solvedCount": 2, "penaltySec": 4800, "lastAcAt": "2026-12-01T08:50:00Z", "expectedRank": 3 },
+        { "uid": 40, "solvedCount": 1, "penaltySec": 600, "lastAcAt": "2026-12-01T08:10:00Z", "expectedRank": 4 }
+      ]
+    },
+    "oiStandingsVector": {
+      "scoringMode": "oi",
+      "entries": [
+        { "uid": 11, "totalScore": "180.00", "solvedCount": 1, "penaltySec": 1800, "expectedRank": 1 },
+        { "uid": 12, "totalScore": "150.00", "solvedCount": 1, "penaltySec": 900, "expectedRank": 2 },
+        { "uid": 13, "totalScore": "150.00", "solvedCount": 1, "penaltySec": 900, "expectedRank": 2 }
+      ]
+    }
+  },
+  "validation": {
+    "authLimits": {
+      "maxFailedLoginAttempts": 5,
+      "minPasswordChars": 12,
+      "maxPasswordChars": 256,
+      "maxPasswordBytes": 512,
+      "usernamePattern": "^[a-z0-9][a-z0-9._-]{2,31}$",
+      "maxEmailChars": 254
+    },
+    "usernameCases": [
+      { "input": "alice_01", "valid": true, "normalized": "alice_01" },
+      { "input": "  Bob.Dev  ", "valid": true, "normalized": "bob.dev" },
+      { "input": "ab", "valid": false, "errorCode": "INVALID_USERNAME" },
+      { "input": "_leading", "valid": false, "errorCode": "INVALID_USERNAME" },
+      { "input": "bad space", "valid": false, "errorCode": "INVALID_USERNAME" }
+    ],
+    "submissionLimits": {
+      "maxSourceBytesUtf8": 262144,
+      "maxCustomInputBytes": 65536,
+      "draftMaxPayloadBytes": 262144,
+      "modeRuntimes": {
+        "stdin_stdout": ["cpp", "python", "java", "javascript"],
+        "function": ["cpp", "python", "java", "javascript"],
+        "class_sequence": ["cpp", "python", "java", "javascript"],
+        "sql_query": ["postgresql", "mysql"],
+        "system_design": ["sysdesign_sim"],
+        "design_pattern": ["cpp", "python", "java", "javascript"]
+      }
+    }
+  }
+}

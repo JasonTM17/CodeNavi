@@ -52,7 +52,7 @@ from codenavi_sql.grading.comparator import compare
 DIALECTS = ("postgresql", "mysql")
 SQL_ROOT = ROOT / "content" / "problems" / "sql"
 CAMPAIGN_FILE = ROOT / "content" / "game" / "campaign.json"
-REPORTS_DIR = ROOT / "plans" / "261226-1624-codenavi-judge-roadmap" / "reports"
+REPORTS_DIR = ROOT / "artifacts" / "reports"
 EVIDENCE_JSON = REPORTS_DIR / "tc-63-sql-curriculum-results.json"
 
 PINNED_IMAGES = {

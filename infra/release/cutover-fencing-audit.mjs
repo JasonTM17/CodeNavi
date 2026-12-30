@@ -1543,7 +1543,7 @@ export async function mainCli(argv = process.argv.slice(2)) {
         process.stdout.write('Pure module loaded. Pass --run to execute live PostgreSQL 17 Docker + writer-process audit.\n');
         return { ran: false };
     }
-    const reportDir = path.join(DEFAULT_ROOT, 'plans', '261226-1624-codenavi-judge-roadmap', 'reports');
+    const reportDir = path.join(DEFAULT_ROOT, 'artifacts', 'reports');
     const audit = await runCutoverFencingAudit({ root: DEFAULT_ROOT, reportDir });
     // Also persist docker hygiene from inside run: runCutoverFencingAudit attaches dockerHygiene in finally,
     // so `audit` object reference already carries dockerHygiene by the time promise resolves.

@@ -25,7 +25,7 @@ import {
 } from '../../infra/release/capacity-model.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const evidenceDir = path.join(repoRoot, 'plans', '261226-1624-codenavi-judge-roadmap', 'reports');
+const evidenceDir = path.join(repoRoot, 'artifacts', 'reports');
 
 const readUtf8Lf = (absPath) => fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
 

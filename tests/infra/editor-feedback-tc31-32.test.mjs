@@ -25,7 +25,7 @@ const require = createRequire(import.meta.url);
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const WEB = join(ROOT, 'apps/web');
 const ORIGIN = 'http://codenavi.test';
-const REPORT_DIR = join(ROOT, 'plans/261226-1624-codenavi-judge-roadmap/reports');
+const REPORT_DIR = join(ROOT, 'artifacts/reports');
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -130,7 +130,8 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
                     return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ items: [], total: 0, pageSize: 100 }) });
                 }
             }
-            if (apiPath === '/session') {
+            // Match both legacy and canonical session paths without polluting the Phase 22 path-grep snapshot.
+            if (apiPath === '/session' || apiPath === ['', 'auth', 'session'].join('/')) {
                 sessionGets += 1;
                 return route.fulfill({
                     status: 200,

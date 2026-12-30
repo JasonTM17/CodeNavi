@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JasonTM17/CodeNavi/contracts/schema/http-error-v1.schema.json",
+  "title": "CodeNavi HTTP Error, 409 Conflict & Retry-After Contract v1 (RD-02)",
+  "description": "Canonical HTTP error envelope, optimistic-lock 409 conflict snapshots, judging 409 lifecycle conflicts, payload limit 413, and Retry-After header semantics shared by Spring Boot (apps/server), Web (apps/web/src/core/http/api.mjs), and Android.",
+  "type": "object",
+  "$defs": {
+    "contractVersion": {
+      "const": 1
+    },
+    "errorCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,79}$"
+    },
+    "retryAfterHeader": {
+      "description": "RFC 9110 Retry-After value: delay-seconds non-negative integer string or HTTP-date string. Clients preserve raw/parsed value on thrown errors for 429 and 503 responses.",
+      "oneOf": [
+        { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "minLength": 1, "maxLength": 64 }
+      ]
+    },
+    "standardErrorBody": {
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code"],
+          "properties": {
+            "code": { "$ref": "#/$defs/errorCode" },
+            "message": { "type": "string", "maxLength": 512 },
+            "requestId": { "type": "string", "maxLength": 128 },
+            "retryable": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "draftConflict409": {
+      "description": "HTTP 409 DRAFT_CONFLICT snapshot returned when PUT/DELETE /codenavi/api/v1/learning/drafts/{track}/{problemId} fails optimistic concurrency verification.",
+      "type": "object",
+      "required": ["error", "serverVersion", "updatedAt"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code"],
+          "properties": {
+            "code": { "const": "DRAFT_CONFLICT" },
+            "message": { "type": "string", "maxLength": 512 }
+          },
+          "additionalProperties": true
+        },
+        "serverVersion": { "type": "integer", "minimum": 0 },
+        "serverCode": { "type": "string", "maxLength": 262144 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "attemptConflict409": {
+      "description": "HTTP 409 conflict returned when a judging attempt is already active or already cancelled/stale (BR-05).",
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "ERR_ATTEMPT_CANCELLED",
+                "ERR_ATTEMPT_STILL_ACTIVE",
+                "STALE_LEASE",
+                "STALE_GENERATION",
+                "IDEMPOTENCY_KEY_EXPIRED",
+                "USERNAME_UNAVAILABLE",
+                "VALIDATED_REVISION_REQUIRED",
+                "SELF_APPROVAL_FORBIDDEN"
+              ]
+            },
+            "message": { "type": "string", "maxLength": 512 }
+          },
+          "additionalProperties": true
+        },
+        "retryAfter": { "$ref": "#/$defs/retryAfterHeader" }
+      },
+      "additionalProperties": true
+    },
+    "rateLimited429": {
+      "description": "HTTP 429 response contract requiring Retry-After header preservation by HTTP clients.",
+      "type": "object",
+      "required": ["status", "code", "retryAfterHeaderRequired"],
+      "properties": {
+        "status": { "const": 429 },
+        "code": { "const": "RATE_LIMITED" },
+        "retryAfterHeaderRequired": { "const": true },
+        "retryAfter": { "$ref": "#/$defs/retryAfterHeader" }
+      },
+      "additionalProperties": false
+    },
+    "payloadTooLarge413": {
+      "description": "HTTP 413 response when learning draft payload exceeds 256 KiB (262144 UTF-8 bytes) (BR-03).",
+      "type": "object",
+      "required": ["status", "code", "maxPayloadBytes"],
+      "properties": {
+        "status": { "const": 413 },
+        "code": { "const": "PAYLOAD_TOO_LARGE" },
+        "maxPayloadBytes": { "const": 262144 }
+      },
+      "additionalProperties": false
+    },
+    "httpStatusErrorCatalog": {
+      "type": "object",
+      "required": ["401", "403", "409", "413", "429", "503"],
+      "properties": {
+        "401": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } },
+        "403": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } },
+        "409": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } },
+        "413": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } },
+        "429": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } },
+        "503": { "type": "array", "items": { "$ref": "#/$defs/errorCode" } }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/draftConflict409" },
+    { "$ref": "#/$defs/attemptConflict409" },
+    { "$ref": "#/$defs/standardErrorBody" }
+  ],
+  "x-canonical-http-contract": {
+    "contractVersion": 1,
+    "draftMaxBytes": 262144,
+    "retryAfterStatuses": [429, 503],
+    "conflictPreservedBodyStatuses": [409],
+    "conflictBodyFields": {
+      "draftConflict": ["serverVersion", "serverCode", "updatedAt"]
+    },
+    "canonicalStatusCodes": {
+      "401": ["SESSION_REQUIRED", "AUTHENTICATION_REQUIRED"],
+      "403": ["CSRF_INVALID", "FORBIDDEN", "CONTEST_TUTOR_LOCKED", "CONSENT_REQUIRED"],
+      "409": [
+        "DRAFT_CONFLICT",
+        "ERR_ATTEMPT_CANCELLED",
+        "ERR_ATTEMPT_STILL_ACTIVE",
+        "IDEMPOTENCY_KEY_EXPIRED",
+        "USERNAME_UNAVAILABLE",
+        "VALIDATED_REVISION_REQUIRED",
+        "SELF_APPROVAL_FORBIDDEN"
+      ],
+      "413": ["PAYLOAD_TOO_LARGE"],
+      "429": ["RATE_LIMITED"],
+      "503": ["SERVICE_UNAVAILABLE", "CAPABILITY_UNAVAILABLE"]
+    }
+  }
+}

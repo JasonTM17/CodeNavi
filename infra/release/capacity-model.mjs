@@ -86,7 +86,7 @@ export const DEFAULT_TARGET_PROFILE = Object.freeze({
     label: 'assumed-target-profile',
     sourceNotes: [
         'plan.md Phase 97 line 4814 references "2.000+ req/min contest burst" (contest HTTP burst reference).',
-        'Local-only plans/261226-1624-codenavi-judge-roadmap/reports/performance-capacity.md exists (NOT in git HEAD: `git cat-file -e HEAD:reports/performance-capacity.md` exit 128): reports O1 0 PASS / 10 NOT_RUN, read p95 ≤400 ms and submit confirm ≤750 ms explicitly marked "đề xuất", arrivalRatePerSecond=0.5 and serviceSeconds=8 explicitly marked "giả định, không phải số đo", and unit prices not supplied.',
+        'Local-only artifacts/reports/performance-capacity.md (archived roadmap report; NOT in git HEAD): reports O1 0 PASS / 10 NOT_RUN, read p95 ≤400 ms and submit confirm ≤750 ms explicitly marked "đề xuất", arrivalRatePerSecond=0.5 and serviceSeconds=8 explicitly marked "giả định, không phải số đo", and unit prices not supplied.',
         'Target mix, arrival rates and resource counts below are therefore an explicit assumed-target-profile, not an approved production measurement.',
     ],
     contestBurstReferenceReqPerMin: 2000,
