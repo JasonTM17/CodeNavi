@@ -154,4 +154,37 @@ class CatalogSingleFlightCacheTest {
         assertThat(listCalls.get()).isEqualTo(2)
         assertThat(detailCalls.get()).isEqualTo(2)
     }
+
+    @Test
+    fun `isolated cache keys prevent delimiter collision across domain, viewer role, and revision`() {
+        val k1 = BoundedSingleFlightCache.isolatedKey("a|b", "public", "learner", "r1", "10")
+        val k2 = BoundedSingleFlightCache.isolatedKey("a", "b|public", "learner", "r1", "10")
+        val k3 = BoundedSingleFlightCache.isolatedKey("a|b", "public", "admin", "r1", "10")
+        val k4 = BoundedSingleFlightCache.isolatedKey("a|b", "public", "learner", "r2", "10")
+
+        assertThat(setOf(k1, k2, k3, k4)).hasSize(4)
+
+        val calls = AtomicInteger(0)
+        val port = object : ProblemReadPort {
+            override fun listPublished(domainId: String, afterSortKey: Int?, afterDocId: Int?, limit: Int, pillar: String?) =
+                CatalogPage(emptyList(), null, null)
+            override fun findPublishedByDocId(domainId: String, docId: Int): PublicProblemDetail {
+                val n = calls.incrementAndGet()
+                return PublicProblemDetail(docId, "p-$docId", "algorithm", "stdin_stdout", "easy", "$domainId-$n", emptyList(), UUID.randomUUID())
+            }
+            override fun isAccessible(domainId: String, docId: Int, includeDrafts: Boolean) = true
+            override fun setBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant) {}
+            override fun isBookmarked(domainId: String, docId: Int, uid: Long) = false
+            override fun upsertFromSeed(command: SeedProblemCommand, now: Instant) {}
+        }
+        val service = CatalogService(port)
+
+        val guestDetail = service.getPublicDetail("d1", 5, "public", "guest", "rev-1")
+        val authorDetail = service.getPublicDetail("d1", 5, "public", "author", "rev-1")
+        val rev2Detail = service.getPublicDetail("d1", 5, "public", "guest", "rev-2")
+        assertThat(guestDetail.title).isEqualTo("d1-1")
+        assertThat(authorDetail.title).isEqualTo("d1-2")
+        assertThat(rev2Detail.title).isEqualTo("d1-3")
+        assertThat(calls.get()).isEqualTo(3)
+    }
 }

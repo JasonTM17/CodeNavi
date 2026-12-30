@@ -142,5 +142,23 @@ class JobV1EnvelopeContractTest {
         val missingInfra = resJson.replace("\"infraErrorCode\":null,", "")
         assertThat(JobV1WireCodec.decodeAndValidateResult(mapper, missingInfra))
             .isEqualTo(JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_MISSING_FIELD, "infraErrorCode"))
+
+        // Canonical problemId (reject legacy pid) & canonical canceled (reject legacy cancelled).
+        val withProblemId = jobJson.dropLast(1) + ""","problemId":42}"""
+        val decodedWithPid = JobV1WireCodec.decodeAndValidateJob(mapper, withProblemId)
+        assertThat(decodedWithPid).isInstanceOf(JobV1ValidationResult.Ok::class.java)
+        assertThat((decodedWithPid as JobV1ValidationResult.Ok).value.problemId).isEqualTo(42L)
+
+        val legacyPid = jobJson.dropLast(1) + ""","pid":42}"""
+        assertThat(JobV1WireCodec.decodeAndValidateJob(mapper, legacyPid))
+            .isInstanceOf(JobV1ValidationResult.Err::class.java)
+
+        val canceledRes = resJson.dropLast(1) + ""","lifecycle":"canceled"}"""
+        assertThat(JobV1WireCodec.decodeAndValidateResult(mapper, canceledRes))
+            .isInstanceOf(JobV1ValidationResult.Ok::class.java)
+
+        val legacyCancelledRes = resJson.dropLast(1) + ""","lifecycle":"cancelled"}"""
+        assertThat(JobV1WireCodec.decodeAndValidateResult(mapper, legacyCancelledRes))
+            .isEqualTo(JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "lifecycle"))
     }
 }

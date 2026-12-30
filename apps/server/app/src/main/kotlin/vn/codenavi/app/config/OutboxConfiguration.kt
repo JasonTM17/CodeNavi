@@ -54,6 +54,7 @@ class ApplicationOutboxEventConsumer(
                     ?.let { UUID.fromString(it) }
                     ?: event.aggregateId
                 val problemId = payload.path("pid").takeIf { it.isIntegralNumber }?.asInt()
+                    ?: payload.path("problemId").takeIf { it.isIntegralNumber }?.asInt()
                     ?: throw IllegalStateException("Missing pid in $EVENT_SUBMISSION_ACCEPTED payload")
                 val purpose = payload.path("purpose").takeIf { it.isTextual }?.asText() ?: "submit"
                 val runtimeId = payload.path("runtimeId").takeIf { it.isTextual }?.asText() ?: ""

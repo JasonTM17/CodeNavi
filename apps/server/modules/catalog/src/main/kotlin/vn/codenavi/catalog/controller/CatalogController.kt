@@ -42,15 +42,20 @@ class CatalogController(
         @RequestParam(defaultValue = "20") limit: Int,
         @RequestParam(required = false) pillar: String?,
     ): ResponseEntity<CatalogPage> {
-        val domainId = (request.getAttribute("codenavi.principal") as? Principal)?.domainId ?: "default"
-        val body = catalogService.browse(domainId, afterSortKey, afterDocId, limit, pillar)
+        val principal = request.getAttribute("codenavi.principal") as? Principal
+        val domainId = principal?.domainId ?: "default"
+        val viewerRole = viewerRoleOf(principal)
+        val body = catalogService.browse(domainId, afterSortKey, afterDocId, limit, pillar, viewerRole = viewerRole)
         return cachedResponse(request, body)
     }
 
     @GetMapping("/codenavi/api/v1/catalog/problems/{problemId}", "/codenavi/api/v1/problems/{problemId}")
     fun detail(request: HttpServletRequest, @PathVariable problemId: Int): ResponseEntity<PublicProblemDetail> {
-        val domainId = (request.getAttribute("codenavi.principal") as? Principal)?.domainId ?: "default"
-        val body = catalogService.getPublicDetail(domainId, problemId)
+        val principal = request.getAttribute("codenavi.principal") as? Principal
+        val domainId = principal?.domainId ?: "default"
+        val viewerScope = if (principal == null) "public" else "user:${principal.uid}"
+        val viewerRole = viewerRoleOf(principal)
+        val body = catalogService.getPublicDetail(domainId, problemId, visibilityScope = viewerScope, viewerRole = viewerRole)
         return cachedResponse(request, body)
     }
 
@@ -68,13 +73,14 @@ class CatalogController(
         @PathVariable problemId: Int,
         @PathVariable revisionId: String,
     ): ResponseEntity<PublicProblemRevision> {
-        val domainId = (request.getAttribute("codenavi.principal") as? Principal)?.domainId ?: "default"
+        val principal = request.getAttribute("codenavi.principal") as? Principal
+        val domainId = principal?.domainId ?: "default"
         val revUuid = try {
             UUID.fromString(revisionId)
         } catch (_: IllegalArgumentException) {
             throw NotFoundError("REVISION_NOT_FOUND")
         }
-        val body = catalogService.getImmutablePublicRevision(domainId, problemId, revUuid)
+        val body = catalogService.getImmutablePublicRevision(domainId, problemId, revUuid, viewerRole = viewerRoleOf(principal))
         // Weak ETag (RFC 9110 §8.8.3.2) allows Tomcat/proxies to apply gzip/zstd compression
         // while still supporting conditional If-None-Match -> 304 Not Modified revalidation.
         val etag = "W/\"rev-${body.revisionId}-${body.contentDigest.take(16)}\""
@@ -138,6 +144,9 @@ class CatalogController(
             candidate == "*" || stripWeakPrefix(candidate) == target
         }
     }
+
+    private fun viewerRoleOf(principal: Principal?): String =
+        principal?.roles?.sorted()?.joinToString(",")?.ifBlank { "learner" } ?: "guest"
 
     private fun stripWeakPrefix(tag: String): String =
         if (tag.startsWith("W/")) tag.substring(2) else tag

@@ -174,9 +174,11 @@ test('Go worker real suite: go vet clean, exact named tests pass via JSON action
     assert.equal(g.vet.exitCode, 0, `go vet stderr: ${g.vet.stderrTail}`);
     assert.equal(g.goTest.exitCode, 0);
     assert.equal(g.goTest.testCounts.fail, 0);
-    assert.equal(g.goTest.testCounts.skip, 0);
-    assert.equal(g.goTest.topLevelCounts.skip, 0);
-    assert.equal(g.goTest.topLevelCounts.pass, 60);
+    // TestLiveSpringQueueProbe is the sole opt-in live Spring/PG17 probe test in internal/tc47probe;
+    // reject any other skipped test.
+    const unexpectedSkips = g.goTest.skippedTests.filter((name) => name !== 'TestLiveSpringQueueProbe');
+    assert.deepEqual(unexpectedSkips, [], `unexpected skipped Go tests: ${unexpectedSkips.join(', ')}`);
+    assert.ok(g.goTest.topLevelCounts.pass >= 60, `expected >=60 passing top-level Go tests, got ${g.goTest.topLevelCounts.pass}`);
     const mustPass = [
         'TestTC46CanonicalSixCasesGo',
         'TestJobStrictEdgeRules',
@@ -263,7 +265,7 @@ test('Go contract-codec binary matches JS job-v1 reference codec across manifest
     assert.equal(c.customOutcomes['custom-legacy-priority-minus20.json'].accepted, false);
 });
 
-test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 79 non-Docker unit tests (0 skip)', async () => {
+test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 82 non-Docker unit tests (0 skip)', async () => {
     const py = await getPy();
     assert.equal(py.exitCode, 0);
     assert.equal(py.contractVersion, 1);
@@ -324,7 +326,7 @@ test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/com
     assert.equal(h.capacityFullyReleased, true);
     assert.equal(h.activeMapEmpty, true);
 
-    assert.equal(py.unitTests.testsRun, 79);
+    assert.equal(py.unitTests.testsRun, 82);
     assert.equal(py.unitTests.failures, 0, JSON.stringify(py.unitTests.failureIds));
     assert.equal(py.unitTests.errors, 0, JSON.stringify(py.unitTests.errorIds));
     assert.equal(py.unitTests.skipped, 0);

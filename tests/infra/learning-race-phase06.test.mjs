@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 import { runAudit, EVIDENCE_REL } from '../../infra/release/learning-race-phase06-audit.mjs';
-import { createCurrentIntentModel, INTENT_REASONS } from '../../apps/web/src/domain/current-intent-navigation.mjs';
+import { createCurrentIntentModel, INTENT_REASONS } from '../spec-models/domain/current-intent-navigation.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

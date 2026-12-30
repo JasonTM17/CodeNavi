@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,27 +13,92 @@ import (
 	"codenavi.dev/workers/go-runner/internal/springclient"
 )
 
-func TestLocalAdapterEnvironmentIsCapabilityScoped(t *testing.T) {
-	keys := []string{"CODENAVI_LOCAL_FREE_SOURCE", "CODENAVI_MYSQL_IMAGE_DIGEST", "CODENAVI_SQL_IMAGE_DIGEST",
-		"CODENAVI_SQL_TOKEN", "CODENAVI_SQL_URL", "CODENAVI_WORKER_TOKEN", "GO_JUDGE_URL"}
-	for _, key := range keys {
-		t.Setenv(key, "synthetic")
-	}
-	for capability, want := range map[string]string{
-		"sql_query:mysql":             "CODENAVI_SQL_URL CODENAVI_SQL_TOKEN CODENAVI_MYSQL_IMAGE_DIGEST",
-		"sql_query:postgresql":        "CODENAVI_SQL_URL CODENAVI_SQL_TOKEN CODENAVI_SQL_IMAGE_DIGEST",
-		"system_design:sysdesign_sim": "",
-		"stdin_stdout:javascript":     "GO_JUDGE_URL",
-		"design_pattern:javascript":   "GO_JUDGE_URL",
+func TestAllowedServiceURLAllowsLoopbackAndDockerDNSAndBlocksMetadata(t *testing.T) {
+	for _, valid := range []string{
+		"http://127.0.0.1:8080",
+		"http://localhost:8080",
+		"http://[::1]:8080",
+		"http://spring-server:8080",
+		"https://sql-worker:8110",
 	} {
-		engine := localEngine{node: "node", capability: capability}
-		got := strings.Join(engine.command(context.Background(), "probe").Env, "\n")
-		for _, key := range keys {
-			expect := key == "CODENAVI_LOCAL_FREE_SOURCE" || strings.Contains(want, key)
-			if strings.Contains(got, key+"=synthetic") != expect {
-				t.Errorf("%s: unexpected visibility for %s", capability, key)
-			}
+		if _, err := allowedServiceURL(valid); err != nil {
+			t.Errorf("expected %q to be allowed, got %v", valid, err)
 		}
+	}
+
+	t.Setenv("CODENAVI_ALLOWED_SERVICE_HOSTS", "spring.internal.local")
+	if _, err := allowedServiceURL("http://spring.internal.local:8080"); err != nil {
+		t.Errorf("expected allowlisted host to pass, got %v", err)
+	}
+
+	for _, bad := range []string{
+		"",
+		"ftp://127.0.0.1:8080",
+		"http://127.0.0.1",
+		"http://169.254.169.254:80",
+		"http://10.0.0.5:8080",
+		"http://evil.example.com:8080",
+		"http://user:pass@127.0.0.1:8080",
+		"http://127.0.0.1:8080/api",
+		"http://127.0.0.1:8080?x=1",
+	} {
+		if _, err := allowedServiceURL(bad); err == nil {
+			t.Errorf("expected %q to be rejected", bad)
+		}
+	}
+}
+
+func TestNativeEngineExecutesAlgorithmPatternsAndSysDesignWithoutNodeJudge(t *testing.T) {
+	wsRoot := t.TempDir()
+
+	// 1. Algorithm native Go execution
+	algoEng, err := newNativeEngine("stdin_stdout:python", wsRoot, "")
+	if err != nil {
+		t.Fatalf("newNativeEngine algorithm: %v", err)
+	}
+	if err := algoEng.probe(context.Background()); err != nil {
+		t.Fatalf("probe algorithm: %v", err)
+	}
+	algoRes, err := algoEng.execute(context.Background(), springclient.ClaimedTask{
+		TaskID: "t-algo", Attempt: 1,
+		JobPayload: map[string]any{
+			"mode": "stdin_stdout", "runtimeId": "python", "purpose": "submit", "revisionId": "rev-a",
+			"source":     "print(int(input()) + 1)\n",
+			"comparison": map[string]any{"kind": "tokens"},
+			"testcases":  []map[string]any{{"id": "c1", "input": "41\n", "expected": "42\n"}},
+		},
+	})
+	if err != nil || algoRes.Verdict != "AC" || algoRes.RevisionID != "rev-a" {
+		t.Fatalf("native algorithm failed: res=%+v err=%v", algoRes, err)
+	}
+
+	// 2. System Design native Go simulation (0 Node processes)
+	sdEng, err := newNativeEngine("system_design:sysdesign_sim", wsRoot, "")
+	if err != nil {
+		t.Fatalf("newNativeEngine sysdesign: %v", err)
+	}
+	problemPath := filepath.Join("..", "..", "..", "..", "content", "problems", "system-design", "01-viral-blog-launch", "problem.json")
+	rawProblem, err := os.ReadFile(problemPath)
+	if err != nil {
+		t.Fatalf("read sysdesign fixture: %v", err)
+	}
+	var prob struct {
+		SystemDesign       map[string]any    `json:"systemDesign"`
+		ReferenceSolutions map[string]string `json:"referenceSolutions"`
+	}
+	if err := json.Unmarshal(rawProblem, &prob); err != nil {
+		t.Fatal(err)
+	}
+	sdRes, err := sdEng.execute(context.Background(), springclient.ClaimedTask{
+		TaskID: "t-sd", Attempt: 1,
+		JobPayload: map[string]any{
+			"mode": "system_design", "runtimeId": "sysdesign_sim", "purpose": "submit", "revisionId": "rev-sd",
+			"source":       prob.ReferenceSolutions["sysdesign_sim"],
+			"systemDesign": prob.SystemDesign,
+		},
+	})
+	if err != nil || sdRes.Verdict != "AC" || sdRes.Stars == nil || *sdRes.Stars != 3 {
+		t.Fatalf("native sysdesign failed: res=%+v err=%v", sdRes, err)
 	}
 }
 

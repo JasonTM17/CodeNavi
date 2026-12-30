@@ -185,7 +185,7 @@ def _map_mysql_error(exc: Exception) -> JudgeError:
         return JudgeError("SQL_QUERY_TIMEOUT", "TLE")
     if number in {1064, 1149}:
         return JudgeError("SQL_SYNTAX_ERROR", "RE")
-    if number in {1044, 1045, 1142, 1143, 1227, 1370}:
+    if number in {1044, 1045, 1142, 1143, 1227, 1290, 1370, 1792}:
         return JudgeError("SQL_PERMISSION_DENIED", "RE")
     return JudgeError("SQL_EXECUTION_ERROR", "RE")
 
@@ -289,6 +289,7 @@ class ReadonlyGuard:
                     cursor.execute(statement)
                 cursor.execute(pgsql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(pgsql.Identifier(self.target.database)))
                 cursor.execute(pgsql.SQL("REVOKE CREATE, TEMP ON DATABASE {} FROM PUBLIC").format(pgsql.Identifier(self.target.database)))
+                cursor.execute(pgsql.SQL("REVOKE ALL ON SCHEMA public FROM PUBLIC"))
                 cursor.execute(pgsql.SQL("REVOKE ALL ON SCHEMA {} FROM PUBLIC").format(pgsql.Identifier(self.schema)))
                 cursor.execute(pgsql.SQL("REVOKE ALL ON ALL TABLES IN SCHEMA {} FROM PUBLIC").format(pgsql.Identifier(self.schema)))
                 cursor.execute(pgsql.SQL("REVOKE ALL ON ALL SEQUENCES IN SCHEMA {} FROM PUBLIC").format(pgsql.Identifier(self.schema)))
@@ -298,6 +299,7 @@ class ReadonlyGuard:
                     )
                 )
                 cursor.execute(pgsql.SQL("ALTER ROLE {} SET search_path = {}, pg_catalog").format(pgsql.Identifier(self.role), pgsql.Identifier(self.schema)))
+                cursor.execute(pgsql.SQL("ALTER ROLE {} SET default_transaction_read_only = on").format(pgsql.Identifier(self.role)))
                 cursor.execute(pgsql.SQL("ALTER ROLE {} SET statement_timeout = {}").format(pgsql.Identifier(self.role), pgsql.Literal(f"{self.statement_timeout_ms}ms")))
                 cursor.execute(pgsql.SQL("ALTER ROLE {} SET lock_timeout = {}").format(pgsql.Identifier(self.role), pgsql.Literal(f"{self.lock_timeout_ms}ms")))
                 cursor.execute(
@@ -307,6 +309,7 @@ class ReadonlyGuard:
                 )
                 cursor.execute(pgsql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(pgsql.Identifier(self.target.database), pgsql.Identifier(self.role)))
                 cursor.execute(pgsql.SQL("REVOKE CREATE, TEMP ON DATABASE {} FROM {}").format(pgsql.Identifier(self.target.database), pgsql.Identifier(self.role)))
+                cursor.execute(pgsql.SQL("REVOKE ALL ON SCHEMA public FROM {}").format(pgsql.Identifier(self.role)))
                 cursor.execute(pgsql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(pgsql.Identifier(self.schema), pgsql.Identifier(self.role)))
                 cursor.execute(pgsql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA {} TO {}").format(pgsql.Identifier(self.schema), pgsql.Identifier(self.role)))
                 cursor.execute(pgsql.SQL("REVOKE ALL ON ALL SEQUENCES IN SCHEMA {} FROM {}").format(pgsql.Identifier(self.schema), pgsql.Identifier(self.role)))
@@ -331,7 +334,14 @@ class ReadonlyGuard:
         finally:
             conn.close()
 
-    def execute_read(self, source: str, *, max_rows: int | None = None, max_read_bytes: int | None = None) -> ReadResult:
+    def execute_read(
+        self,
+        source: str,
+        *,
+        max_rows: int | None = None,
+        max_read_bytes: int | None = None,
+        cancel: threading.Event | None = None,
+    ) -> ReadResult:
         """Run one streaming read as the per-job role with row and byte quotas."""
         if not isinstance(source, str) or not source.strip():
             raise JudgeError("SQL_SYNTAX_ERROR", "RE")
@@ -339,13 +349,21 @@ class ReadonlyGuard:
             raise JudgeError("READONLY_JOB_CLEANED")
         if not self._provisioned:
             raise JudgeError("READONLY_JOB_NOT_READY")
+        self._check_cancel(cancel)
         rows_limit = self.max_rows if max_rows is None else min(_positive_int(max_rows), self.max_rows)
         bytes_limit = self.max_read_bytes if max_read_bytes is None else min(_positive_int(max_read_bytes), self.max_read_bytes)
         if self.target.dialect == "postgresql":
-            return self._execute_read_postgresql(source, rows_limit, bytes_limit)
-        return self._execute_read_mysql(source, rows_limit, bytes_limit)
+            return self._execute_read_postgresql(source, rows_limit, bytes_limit, cancel=cancel)
+        return self._execute_read_mysql(source, rows_limit, bytes_limit, cancel=cancel)
 
-    def _execute_read_postgresql(self, source: str, rows_limit: int, bytes_limit: int) -> ReadResult:
+    def _execute_read_postgresql(
+        self,
+        source: str,
+        rows_limit: int,
+        bytes_limit: int,
+        *,
+        cancel: threading.Event | None = None,
+    ) -> ReadResult:
         import psycopg
         from psycopg import sql as pgsql
 
@@ -367,6 +385,7 @@ class ReadonlyGuard:
                     raise JudgeError("SQL_TABLE_RESULT_REQUIRED", "RE")
                 columns = tuple(item.name for item in description)
                 for raw_row in cursor:
+                    self._check_cancel(cancel)
                     observed_rows += 1
                     if observed_rows > rows_limit:
                         raise ReadQuotaExceeded("rows", rows_limit, observed_rows)
@@ -382,7 +401,14 @@ class ReadonlyGuard:
         finally:
             conn.close()
 
-    def _execute_read_mysql(self, source: str, rows_limit: int, bytes_limit: int) -> ReadResult:
+    def _execute_read_mysql(
+        self,
+        source: str,
+        rows_limit: int,
+        bytes_limit: int,
+        *,
+        cancel: threading.Event | None = None,
+    ) -> ReadResult:
         import pymysql
 
         conn = self._job_connection(autocommit=True)
@@ -392,6 +418,7 @@ class ReadonlyGuard:
                 control.execute("SET SESSION time_zone = '+00:00'")
                 control.execute("SET SESSION max_execution_time = %s", (self.statement_timeout_ms,))
                 control.execute("SET SESSION innodb_lock_wait_timeout = 1")
+                control.execute("SET SESSION TRANSACTION READ ONLY")
                 control.execute("START TRANSACTION READ ONLY")
             cursor = conn.cursor(pymysql.cursors.SSCursor)
             cursor.execute(source)
@@ -404,6 +431,7 @@ class ReadonlyGuard:
             observed_rows = 0
             try:
                 for raw_row in cursor:
+                    self._check_cancel(cancel)
                     observed_rows += 1
                     if observed_rows > rows_limit:
                         raise ReadQuotaExceeded("rows", rows_limit, observed_rows)
@@ -411,7 +439,7 @@ class ReadonlyGuard:
                     if total_bytes > bytes_limit:
                         raise ReadQuotaExceeded("bytes", bytes_limit, total_bytes)
                     rows.append(tuple(raw_row))
-            except ReadQuotaExceeded:
+            except (ReadQuotaExceeded, JudgeError):
                 if cursor._result is not None:
                     cursor._result.unbuffered_active = False
                 try:
@@ -451,6 +479,7 @@ class ReadonlyGuard:
             conn = self._job_connection(autocommit=True)
             try:
                 with conn.cursor() as cursor:
+                    cursor.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
                     cursor.execute(source)
                     row_count = len(cursor.fetchall()) if fetch and cursor.description else 0
                 return {"ok": True, "rowCount": row_count}
@@ -470,6 +499,7 @@ class ReadonlyGuard:
         conn = self._job_connection(autocommit=True)
         try:
             with conn.cursor() as cursor:
+                cursor.execute("SET SESSION TRANSACTION READ ONLY")
                 cursor.execute(source)
                 row_count = len(cursor.fetchall()) if fetch and cursor.description else 0
             return {"ok": True, "rowCount": row_count}

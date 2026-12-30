@@ -101,13 +101,6 @@ async function setupContext(chromium, options = {}) {
             if (apiHandler) return apiHandler(route, url, apiPathOf(url));
             return route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: '{}' });
         }
-        if (pathname.endsWith('/assets/antd-ui.js')) {
-            return route.fulfill({
-                status: 200,
-                contentType: 'text/javascript; charset=utf-8',
-                body: 'export function mountWidget(){ return { update(){}, dispose(){} }; }\n',
-            });
-        }
         if (pathname === '/tc33-harness.html' || pathname === '/tc28-harness.html') {
             return route.fulfill({
                 status: 200,

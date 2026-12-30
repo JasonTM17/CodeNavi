@@ -25,6 +25,18 @@
       "fixtureOnlyDetail": [
         {
           "apiCallFiles": [
+            "infra/scripts/local/polyglot-projection-sync.mjs"
+          ],
+          "apiCallSites": 1,
+          "collection": "catalog_read_projections",
+          "mentionFiles": [
+            "infra/scripts/local/polyglot-projection-sync.mjs"
+          ],
+          "mentionOccurrences": 1,
+          "runtimeOccurrences": 0
+        },
+        {
+          "apiCallFiles": [
             "tests/api/index-usage-mongo.integration.ts"
           ],
           "apiCallSites": 1,
@@ -379,7 +391,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 108,
+          "fixtureMentionOccurrences": 107,
           "group": "catalog",
           "serviceExposedProperties": [
             "bookmarks",
@@ -419,8 +431,8 @@
             "tests/api/contest-phase40.test.ts",
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/index-usage-mongo.integration.ts",
-            "tests/e2e/browser-check.mjs",
-            "tests/e2e/pages-contrast.mjs"
+            "tests/e2e/pages-contrast.mjs",
+            "tests/e2e/suites/contest.mjs"
           ],
           "fixtureApiCallSites": 20,
           "fixtureMentionFiles": [
@@ -433,8 +445,8 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/lifecycle.integration.ts",
-            "tests/e2e/browser-check.mjs",
-            "tests/e2e/pages-contrast.mjs"
+            "tests/e2e/pages-contrast.mjs",
+            "tests/e2e/suites/contest.mjs"
           ],
           "fixtureMentionOccurrences": 32,
           "group": "contest",
@@ -740,8 +752,8 @@
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/rolling-upgrade-mongo.integration.ts",
             "tests/api/session-revocation-tc02.integration.ts",
-            "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
+            "tests/e2e/suites/contest.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
           "fixtureApiCallSites": 170,
@@ -793,8 +805,8 @@
             "tests/api/submission-authorization.test.ts",
             "tests/api/submission-idempotency.test.ts",
             "tests/api/worker-fault.integration.ts",
-            "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
+            "tests/e2e/suites/contest.mjs",
             "tests/infra/admission-idempotency-phase03.test.mjs",
             "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/language-pilot-d8-d9.test.mjs",
@@ -832,6 +844,7 @@
           "codenavi.contest_registrations"
         ],
         "fixtureOnlyCollections": [
+          "catalog_read_projections",
           "codenavi.audit_preupgrade_probe",
           "codenavi.future.inventory",
           "codenavi.probe_undeclared",
@@ -1229,7 +1242,7 @@
             "tests/api/contest-phase40.test.ts",
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/index-usage-mongo.integration.ts",
-            "tests/e2e/browser-check.mjs"
+            "tests/e2e/suites/contest.mjs"
           ],
           "fixtureApiCallSites": 10,
           "fixtureMentionFiles": [
@@ -1241,7 +1254,7 @@
             "tests/api/contest-scale-mongo.integration.ts",
             "tests/api/index-usage-mongo.integration.ts",
             "tests/api/lifecycle.integration.ts",
-            "tests/e2e/browser-check.mjs"
+            "tests/e2e/suites/contest.mjs"
           ],
           "fixtureMentionOccurrences": 15,
           "group": "contest",
@@ -1834,7 +1847,7 @@
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ux-protocol-tc25-34.test.mjs"
           ],
-          "fixtureMentionOccurrences": 101,
+          "fixtureMentionOccurrences": 100,
           "group": "catalog",
           "infrastructure": false,
           "owner": "catalog",
@@ -1941,8 +1954,8 @@
             "tests/api/ratelimit-routes-mongo.integration.ts",
             "tests/api/rolling-upgrade-mongo.integration.ts",
             "tests/api/session-revocation-tc02.integration.ts",
-            "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
+            "tests/e2e/suites/contest.mjs",
             "tests/infra/language-pilot-d8d.test.mjs"
           ],
           "fixtureApiCallSites": 130,
@@ -1993,8 +2006,8 @@
             "tests/api/submission-authorization.test.ts",
             "tests/api/submission-idempotency.test.ts",
             "tests/api/worker-fault.integration.ts",
-            "tests/e2e/browser-check.mjs",
             "tests/e2e/contest-browser.mjs",
+            "tests/e2e/suites/contest.mjs",
             "tests/infra/judge-live-phase04.test.mjs",
             "tests/infra/language-pilot-d8-d9.test.mjs",
             "tests/infra/language-pilot-d8d.test.mjs",
@@ -2086,10 +2099,10 @@
       "totals": {
         "businessCollections": 24,
         "contextOpenSites": 24,
-        "fixtureApiCallSites": 495,
-        "fixtureFilesScanned": 447,
-        "fixtureMentionOccurrences": 855,
-        "fixtureOnlyCollections": 6,
+        "fixtureApiCallSites": 496,
+        "fixtureFilesScanned": 455,
+        "fixtureMentionOccurrences": 854,
+        "fixtureOnlyCollections": 7,
         "groups": 9,
         "infrastructureCollections": 1,
         "infrastructureOpenSites": 2,

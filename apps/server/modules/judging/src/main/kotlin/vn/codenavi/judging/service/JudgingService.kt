@@ -1,6 +1,7 @@
 package vn.codenavi.judging.service
 
 import org.springframework.stereotype.Service
+import vn.codenavi.judging.api.CertificationApi
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.judging.domain.CapabilityProjection
 import vn.codenavi.judging.domain.PublicCapability
@@ -21,9 +22,13 @@ class JudgingService(
     private val submissionApi: SubmissionApi,
     private val submissionCountReadPort: SubmissionCountReadPort,
     private val clock: Clock,
+    private val certificationApi: CertificationApi,
 ) {
     fun capabilities(): CapabilitiesResponse {
-        val caps = CapabilityProjection.fromLive(judgingApi.listAllLiveCapabilities(clock.instant()))
+        val caps = CapabilityProjection.fromLive(
+            judgingApi.listAllLiveCapabilities(clock.instant()),
+            certificationApi.listActiveAttestations(),
+        )
         return CapabilitiesResponse(contractVersion = 1, capabilities = caps.map(::toDto))
     }
 
@@ -32,7 +37,10 @@ class JudgingService(
             throw ForbiddenError("PERMISSION_DENIED")
         }
         val now = clock.instant()
-        val capabilities = CapabilityProjection.fromLive(judgingApi.listAllLiveCapabilities(now))
+        val capabilities = CapabilityProjection.fromLive(
+            judgingApi.listAllLiveCapabilities(now),
+            certificationApi.listActiveAttestations(),
+        )
         val history = submissionApi.listHistory(principal.domainId, principal.uid, HISTORY_PAGE_SIZE)
         val total = submissionCountReadPort.countUserRecords(principal.domainId, principal.uid)
         val activeValidations = judgingApi.countActiveTasks(principal.domainId)

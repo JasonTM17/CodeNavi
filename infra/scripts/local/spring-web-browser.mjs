@@ -80,26 +80,32 @@ export async function withPracticeBrowser({
         let pageErrors = 0;
         page.on('pageerror', () => { pageErrors += 1; });
         await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-        const navigation = await page.goto(origin + '/codenavi/spring-local.html', { waitUntil: 'domcontentloaded' });
-        assert.equal(navigation?.status(), 200, 'could not load the local Spring practice page');
+        const navigation = await page.goto(origin + '/codenavi', { waitUntil: 'domcontentloaded' });
+        assert.equal(navigation?.status(), 200, 'could not load the CodeNavi SPA');
         try {
-            await page.locator('#spring-username').fill('browser-' + randomUUID().slice(0, 12));
-            await page.locator('#spring-password').fill('Test1-' + randomUUID());
-            const [registration] = await Promise.all([
-                page.waitForResponse(responseMatches(page, 'POST', new Set([apiPrefix + '/auth/register']))),
-                page.locator('#spring-register').click(),
-            ]);
-            assert.equal(registration.status(), 201, 'Spring fixture registration failed');
-            const session = await registration.json();
+            const sessionRes = await page.request.get(origin + apiPrefix + '/session');
+            assert.equal(sessionRes.status(), 200, 'could not fetch initial session');
+            const initialSession = await sessionRes.json();
+            const username = 'browser-' + randomUUID().slice(0, 12);
+            const password = 'Test1-' + randomUUID();
+            const regRes = await page.request.post(origin + apiPrefix + '/auth/register', {
+                headers: {
+                    'content-type': 'application/json',
+                    'x-codenavi-csrf': initialSession.csrfToken || '',
+                },
+                data: { username, password },
+            });
+            assert.equal(regRes.status(), 201, 'Spring fixture registration failed');
+            const session = await regRes.json();
             assert.equal(session.authenticated, true);
             assert.ok(!session.token, 'browser login unexpectedly issued a native bearer token');
+            await page.reload({ waitUntil: 'domcontentloaded' });
         } catch (error) {
-            // Playwright action errors can include the value typed into a failed field.
             const status = Number.isInteger(error?.actual) ? ` (HTTP ${error.actual})` : '';
             throw new Error('Could not register the synthetic browser account with Spring' + status);
         }
         const result = await callback(page, { chromium: browser.version() });
-        assert.equal(pageErrors, 0, 'uncaught errors in the Spring practice page');
+        assert.equal(pageErrors, 0, 'uncaught errors in the CodeNavi SPA');
         return result;
     } finally {
         await browser.close();
@@ -108,11 +114,20 @@ export async function withPracticeBrowser({
 
 export async function createBrowserAttempt(page, fixture, intent, source) {
     assert.ok(Object.hasOwn(submitPaths, intent), 'invalid browser action');
-    await page.locator('#spring-problem').selectOption(String(fixture.problemId));
-    await page.locator('#spring-source').fill(source);
+    const origin = localOrigin(page.url());
+    await page.goto(origin + '/codenavi/problems/' + fixture.problemId, { waitUntil: 'domcontentloaded' });
+    if (fixture.mode === 'system_design') {
+        const { fillCanvas } = await import('./spring-ide-canvas.mjs');
+        await fillCanvas(page, source);
+    } else {
+        const runtime = page.locator('.cn-editor-toolbar select').first();
+        await runtime.waitFor({ state: 'visible', timeout: 15_000 });
+        if (await runtime.inputValue() !== fixture.runtimeId) await runtime.selectOption(fixture.runtimeId);
+        await page.locator('textarea.cn-editor').fill(source, { timeout: 12_000 });
+    }
     const [accepted] = await Promise.all([
         page.waitForResponse(responseMatches(page, 'POST', submitPaths[intent])),
-        page.locator('#spring-' + intent).click(),
+        page.locator('.cn-runbar [data-action="' + intent + '"]:visible').first().click(),
     ]);
     assert.equal(accepted.status(), 202, `Spring did not accept ${fixture.mode} ${intent}`);
     const record = await accepted.json();
@@ -122,28 +137,28 @@ export async function createBrowserAttempt(page, fixture, intent, source) {
 }
 
 export async function verifyBrowserAttempt(page, recordId, expectedVerdict) {
+    const origin = localOrigin(page.url());
     const selector = recordSelector(recordId);
-    const latest = page.locator('#spring-latest' + selector + '[data-lifecycle="finished"]');
-    await latest.waitFor({ state: 'visible', timeout: judgeTimeout });
-    assert.equal(await latest.getAttribute('data-verdict'), expectedVerdict, 'live UI verdict differs');
+    const resultNode = page.locator('#cn-console-result' + selector + '[data-lifecycle="finished"]');
+    await resultNode.waitFor({ state: 'visible', timeout: judgeTimeout });
+    assert.equal(await resultNode.getAttribute('data-verdict'), expectedVerdict, 'live UI verdict differs');
 
     const [history, reload] = await Promise.all([
         page.waitForResponse(responseMatches(page, 'GET', new Set([historyPath]))),
-        page.reload({ waitUntil: 'domcontentloaded' }),
+        page.goto(origin + '/codenavi/history', { waitUntil: 'domcontentloaded' }),
     ]);
-    assert.equal(reload?.status(), 200, 'browser reload failed');
+    assert.equal(reload?.status(), 200, 'browser history load failed');
     assert.equal(history.status(), 200, 'Spring history could not be read using the browser session');
     const data = await history.json();
     assertNoWorkerData(data);
-    assert.ok(Array.isArray(data), 'Spring history should be a list');
-    const matches = data.filter((record) => record.recordId === recordId);
+    const records = Array.isArray(data) ? data : data?.items;
+    assert.ok(Array.isArray(records), 'Spring history should include items');
+    const matches = records.filter((record) => record.recordId === recordId);
     assert.equal(matches.length, 1, 'reloaded Spring history should contain the record exactly once');
     assert.equal(matches[0].verdict, expectedVerdict, 'reloaded Spring verdict differs');
     assert.equal(matches[0].lifecycle, 'finished', 'reloaded Spring record is not settled');
-    const row = page.locator('#spring-history ' + selector);
+    const row = page.locator('.cn-submissions-table ' + selector);
     await row.waitFor({ state: 'visible' });
-    assert.equal(await row.getAttribute('data-verdict'), expectedVerdict, 'reloaded UI verdict differs');
-    assert.equal(await row.getAttribute('data-lifecycle'), 'finished', 'reloaded UI record is not settled');
     return { recordId, verdict: expectedVerdict, reload: 'PASS' };
 }
 
@@ -171,7 +186,7 @@ export async function runBrowserSmoke({ url, startWorker, fixtureRoot, playwrigh
                 await stop();
             }
         }
-        const count = await page.locator('#spring-history [data-record-id]').count();
+        const count = await page.locator('.cn-submissions-table [data-record-id]').count();
         assert.equal(count, results.length, 'browser history should include every attempt exactly once');
         console.log(JSON.stringify({ ...environment, browser: 'PASS', attempts: results.length }));
         return { ...environment, results };

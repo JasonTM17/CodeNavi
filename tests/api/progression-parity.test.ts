@@ -15,7 +15,7 @@ const vector = require('../fixtures/progression-vector.json');
  * fixture must produce the same value on both sides.
  */
 
-const mirror = await import(new URL('../../apps/web/src/domain/progression.mjs', import.meta.url).href);
+const mirror = await import(new URL('../../tests/spec-models/domain/progression.mjs', import.meta.url).href);
 
 test('the browser mirror and the server spine share the same constants', () => {
     assert.equal(mirror.TIMEZONE, server.TIMEZONE);
@@ -55,7 +55,7 @@ test('the mirror never re-derives a verdict the spine already owns', () => {
 });
 
 test('the mirror stays free of browser-only dependencies so Node can assert it', () => {
-    const url = new URL('../../apps/web/src/domain/progression.mjs', import.meta.url);
+    const url = new URL('../../tests/spec-models/domain/progression.mjs', import.meta.url);
     assert.ok(resolve(url.pathname.replace(/^\//, '')));
     assert.equal(typeof mirror.titleRankOf, 'function');
     assert.equal(typeof mirror.dayKeyOf, 'function');

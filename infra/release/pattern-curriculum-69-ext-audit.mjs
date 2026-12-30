@@ -32,11 +32,11 @@ import {
     retainBestStars,
     starsSummary,
     unlockCriteria,
-} from '../../apps/web/src/domain/feedback-states.mjs';
+} from '../../tests/spec-models/domain/feedback-states.mjs';
 import {
     evaluateSimpleFunctionSufficiency,
     matchStrategyRoleGraph,
-} from '../../apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs';
+} from '../../tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs';
 import {
     CROSS_DOMAIN_SCENARIOS,
     JUSTIFICATION_RUBRIC,
@@ -672,7 +672,7 @@ export function buildItem2PureEvidence(rootDir = REPO_ROOT) {
             label: roleMatch.label,
             relabeledPermutedNodesIsomorphic: roleMatch.isomorphic === true,
             wrongEdgeKindIsomorphic: roleMismatch.isomorphic,
-            scopeNoteVi: 'Matcher trong apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs là teaching model cho đồ thị vai trò Strategy (bất biến theo đổi nhãn node, thứ tự mảng, tọa độ và đúng ngữ nghĩa cạnh), KHÔNG phải bộ chấm code trong packages/judge-patterns — bộ chấm code vẫn ghim tên lớp/hợp đồng qua require_declarations.',
+            scopeNoteVi: 'Matcher trong tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs là teaching model cho đồ thị vai trò Strategy (bất biến theo đổi nhãn node, thứ tự mảng, tọa độ và đúng ngữ nghĩa cạnh), KHÔNG phải bộ chấm code trong packages/judge-patterns — bộ chấm code vẫn ghim tên lớp/hợp đồng qua require_declarations.',
         },
         transferScenariosFixtureSummary: {
             total: transferScenarioChecks.length,

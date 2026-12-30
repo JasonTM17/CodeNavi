@@ -47,6 +47,10 @@ codenavi:
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}
   attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
   datasource:
+    direct:
+      url: ${CODENAVI_PG_DIRECT_URL:}
+      username: ${CODENAVI_PG_DIRECT_USER:${CODENAVI_PG_USER:codenavi_app}}
+      password: ${CODENAVI_PG_DIRECT_PASSWORD:${CODENAVI_PG_PASSWORD:}}
     replica:
       url: ${CODENAVI_PG_REPLICA_URL:}
       username: ${CODENAVI_PG_REPLICA_USER:${CODENAVI_PG_USER:codenavi_app}}
@@ -78,6 +82,15 @@ codenavi:
       enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}
       initial-delay-ms: ${CODENAVI_REQUEUE_SCHEDULER_INITIAL_DELAY_MS:5000}
       interval-ms: ${CODENAVI_REQUEUE_SCHEDULER_INTERVAL_MS:5000}
+  tutor:
+    deepseek:
+      enabled: ${CODENAVI_TUTOR_LLM_ENABLED:false}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:}
+      model: ${DEEPSEEK_MODEL:deepseek-chat}
+      timeout-ms: ${DEEPSEEK_TIMEOUT_MS:12000}
+      max-tokens: ${DEEPSEEK_MAX_TOKENS:512}
+      kill-switch-cache-ttl-ms: ${CODENAVI_TUTOR_KILLSWITCH_TTL_MS:15000}
 
 ---
 spring:

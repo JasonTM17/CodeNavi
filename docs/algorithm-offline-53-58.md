@@ -18,13 +18,13 @@ Các nhãn phạm vi dùng thống nhất:
 
 Các module miền thuần (browser-safe, không import `node:*`, không import `features/` hay `components/`, không phụ thuộc package ngoài):
 
-- `apps/web/src/domain/algorithm-learning/lesson-reducer.mjs` — TC-53: schema `lessonVersion: 1`, `validateLesson`, reducer thuần `reduceLesson`, `buildPublicLessonBundle`.
+- `tests/spec-models/domain/algorithm-learning/lesson-reducer.mjs` — TC-53: schema `lessonVersion: 1`, `validateLesson`, reducer thuần `reduceLesson`, `buildPublicLessonBundle`.
 - `apps/web/src/domain/algorithm-learning/step-player.mjs` — TC-54: `createStepPlayer` checkpoint theo đoạn, snapshot deep-freeze, `tableRows`, `mapPlayerKey`, `exportPublicTrace`.
-- `apps/web/src/domain/algorithm-learning/harness-codec.mjs` — TC-55 phần thuần: codec `int64`/`-0.0` helper, `assignNodeIds`/`encodeGraphWithIds`/`decodeGraphWithIds`, spec ví dụ cộng dồn `Accumulator`/`accumulate` ở 3 khung, `composeFunctionSource`, `checkStarterAgainstSpec`, `runtimePairAvailability`.
-- `apps/web/src/domain/algorithm-learning/trace-debug.mjs` — TC-56: `diffTraces`, `findPairPositions`, `pairSearchTrace`, `buildErrorScenarios`, `buildProgressiveHint`, `toSampleChecks`.
-- `apps/web/src/domain/algorithm-learning/complexity-counters.mjs` — TC-57: bộ đếm thao tác instrumented (không đo wall-time), Kahn `topologicalSortKahn`, BFS/Dijkstra, các hàm tương phản đoạn đóng/nửa mở và 0/1 vs unbounded, `predictThenCount`, `buildUnhintedVariants`.
-- `apps/web/src/domain/algorithm-learning/curriculum-graph.mjs` — TC-58: `PEDAGOGICAL_PREREQUISITES`, `analyzePrerequisiteDag`, `canSelectLevel`, `shortestPath`, `returnAfterDropoutPath`, `isJ3StdinStdoutAllowed`, `auditCurriculum`.
-- `apps/web/src/domain/algorithm-learning/curriculum-solvers.mjs` — solver tham chiếu thuần cho 32 bài (dùng để tính `expected` của `newVariant`) và `newVariantInputForLevel` sinh input mới.
+- `tests/spec-models/domain/algorithm-learning/harness-codec.mjs` — TC-55 phần thuần: codec `int64`/`-0.0` helper, `assignNodeIds`/`encodeGraphWithIds`/`decodeGraphWithIds`, spec ví dụ cộng dồn `Accumulator`/`accumulate` ở 3 khung, `composeFunctionSource`, `checkStarterAgainstSpec`, `runtimePairAvailability`.
+- `tests/spec-models/domain/algorithm-learning/trace-debug.mjs` — TC-56: `diffTraces`, `findPairPositions`, `pairSearchTrace`, `buildErrorScenarios`, `buildProgressiveHint`, `toSampleChecks`.
+- `tests/spec-models/domain/algorithm-learning/complexity-counters.mjs` — TC-57: bộ đếm thao tác instrumented (không đo wall-time), Kahn `topologicalSortKahn`, BFS/Dijkstra, các hàm tương phản đoạn đóng/nửa mở và 0/1 vs unbounded, `predictThenCount`, `buildUnhintedVariants`.
+- `tests/spec-models/domain/algorithm-learning/curriculum-graph.mjs` — TC-58: `PEDAGOGICAL_PREREQUISITES`, `analyzePrerequisiteDag`, `canSelectLevel`, `shortestPath`, `returnAfterDropoutPath`, `isJ3StdinStdoutAllowed`, `auditCurriculum`.
+- `tests/spec-models/domain/algorithm-learning/curriculum-solvers.mjs` — solver tham chiếu thuần cho 32 bài (dùng để tính `expected` của `newVariant`) và `newVariantInputForLevel` sinh input mới.
 
 File audit và bằng chứng chạy:
 

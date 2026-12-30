@@ -16,27 +16,27 @@ import { renderPatternVerdict } from '../../apps/web/src/components/pattern-stud
 import {
     PATTERN_DECISION_CARDS,
     runDecisionCounterexample,
-} from '../../apps/web/src/domain/pattern-scenarios/structure-decisions.mjs';
+} from '../spec-models/domain/pattern-scenarios/structure-decisions.mjs';
 import {
     renderTextTimeline,
     renderStateTransitionTable,
-} from '../../apps/web/src/domain/pattern-scenarios/behavior-timeline.mjs';
+} from '../spec-models/domain/pattern-scenarios/behavior-timeline.mjs';
 import {
     projectPatternVerdict,
-} from '../../apps/web/src/domain/pattern-scenarios/verdict-projection.mjs';
+} from '../spec-models/domain/pattern-scenarios/verdict-projection.mjs';
 
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const readAbs = (p) => readFileSync(join(REPO_ROOT, p), 'utf8');
 
 const DOMAIN_DIR_REL = 'apps/web/src/domain/pattern-scenarios';
 const OWN_NEW_FILES = [
-    'apps/web/src/domain/pattern-scenarios/snapshot-utils.mjs',
-    'apps/web/src/domain/pattern-scenarios/structure-decisions.mjs',
-    'apps/web/src/domain/pattern-scenarios/behavior-timeline.mjs',
-    'apps/web/src/domain/pattern-scenarios/circuit-breaker-model.mjs',
-    'apps/web/src/domain/pattern-scenarios/refactor-practice.mjs',
-    'apps/web/src/domain/pattern-scenarios/verdict-projection.mjs',
-    'apps/web/src/domain/pattern-scenarios/index.mjs',
+    'tests/spec-models/domain/pattern-scenarios/snapshot-utils.mjs',
+    'tests/spec-models/domain/pattern-scenarios/structure-decisions.mjs',
+    'tests/spec-models/domain/pattern-scenarios/behavior-timeline.mjs',
+    'tests/spec-models/domain/pattern-scenarios/circuit-breaker-model.mjs',
+    'tests/spec-models/domain/pattern-scenarios/refactor-practice.mjs',
+    'tests/spec-models/domain/pattern-scenarios/verdict-projection.mjs',
+    'tests/spec-models/domain/pattern-scenarios/index.mjs',
     'infra/release/pattern-scenarios-audit.mjs',
     'tests/infra/pattern-scenarios-tc65-68.test.mjs',
     'docs/pattern-scenarios-65-68.md',

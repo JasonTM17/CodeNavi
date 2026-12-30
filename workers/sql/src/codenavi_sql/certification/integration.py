@@ -91,7 +91,7 @@ def run_native(config: SlotConfig, dialect: str) -> dict:
                 except Exception as error:
                     state=getattr(error,"sqlstate",None)
                     number=error.args[0] if error.args else None
-                    if state!="42501" and number not in {1142,1143,1227}:
+                    if state not in {"42501", "25006"} and number not in {1142, 1143, 1227, 1290, 1792}:
                         raise AssertionError("write failed for a reason other than missing privilege") from error
                 else:
                     raise AssertionError("candidate role mutated fixture")

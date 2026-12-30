@@ -21,6 +21,6 @@ Combine **SQL** and **NoSQL** with strict single-writer ownership and **zero spl
 
 ## Operational Boundaries
 
-- Default `infra/docker/compose.postgres.yaml` remains pure PostgreSQL 17 (preserving all cutover tests and ArchUnit rules).
-- Layered overlay `infra/docker/compose.polyglot.yaml` activates Redis 7 L2 caching and MongoDB 8.0 read-side projection together (`docker compose -f infra/docker/compose.postgres.yaml -f infra/docker/compose.polyglot.yaml up -d`).
+- Default `infra/docker/compose.yaml` remains pure PostgreSQL 17 (`gateway`, `spring-server`, `postgres`, plus opt-in `judge` profile), preserving all cutover tests and ArchUnit rules.
+- Optional polyglot profile inside `infra/docker/compose.yaml` activates Redis 7 L2 caching (`redis-cache`) and MongoDB 8.0 read-side projection (`mongo-projection`) together (`docker compose -f infra/docker/compose.yaml --profile polyglot up -d`).
 - `apps/server/` continues enforcing zero JPA/Hibernate/MongoDB drivers (`ArchitectureBoundaryTest`, `ModuleFolderStructureTest`).

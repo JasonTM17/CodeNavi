@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { mapDiagnostics, isStale, ceSummary } from '../../apps/web/src/domain/compile-diagnostics.mjs';
 import { digestSource } from '../../apps/web/src/domain/ide-history.mjs';
-import { patternViolations, verdictState, rowText } from '../../apps/web/src/domain/feedback-states.mjs';
+import { patternViolations, verdictState, rowText } from '../spec-models/domain/feedback-states.mjs';
 import { cursorPositionOf } from '../../apps/web/src/components/code-editor-gutter.mjs';
 
 const require = createRequire(import.meta.url);
@@ -163,9 +163,6 @@ test('TC-31: late A error after B success, 403 drops revoked data, bounded retri
                 contentType: 'text/html; charset=utf-8',
                 body: '<!doctype html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/layout.css"></head><body><div id="codenavi" class="cn-app"><button id="open-drawer" type="button" class="cn-button">Danh sách bài</button><div id="cn-overlay-root"></div></div></body></html>',
             });
-        }
-        if (pathname.endsWith('/assets/antd-ui.js')) {
-            return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: 'export function mountWidget(){ return { update(){}, dispose(){} }; }\n' });
         }
         const rel = normalize(pathname.replace(/^\/+/, '').replace(/^codenavi\//, ''));
         if (rel.includes('..')) return route.fulfill({ status: 403, body: 'forbidden' });

@@ -31,7 +31,7 @@ import {
     ACCUMULATE_SOURCES,
     composeFunctionSource,
     checkStarterAgainstSpec,
-} from '../../apps/web/src/domain/algorithm-learning/harness-codec.mjs';
+} from '../../tests/spec-models/domain/algorithm-learning/harness-codec.mjs';
 import {
     auditCurriculum,
     analyzePrerequisiteDag,
@@ -45,12 +45,12 @@ import {
     LEVEL_KNOWLEDGE_GROUP,
     KNOWLEDGE_GROUP_LABELS,
     J3_INTRO_STDIN_ALLOWLIST,
-} from '../../apps/web/src/domain/algorithm-learning/curriculum-graph.mjs';
+} from '../../tests/spec-models/domain/algorithm-learning/curriculum-graph.mjs';
 import {
     solveLevelVariant,
     newVariantInputForLevel,
     VARIANT_SOLVERS,
-} from '../../apps/web/src/domain/algorithm-learning/curriculum-solvers.mjs';
+} from '../../tests/spec-models/domain/algorithm-learning/curriculum-solvers.mjs';
 
 export { auditCurriculum };
 

@@ -39,11 +39,11 @@ Các module đặt trong `apps/web/src/domain/sql-learning/` không import `node
 
 | File | Trách nhiệm |
 |---|---|
-| `apps/web/src/domain/sql-learning/select-projection.mjs` | Phase 59 / TC-59: thứ tự viết vs logic, pipeline `FROM / WHERE / SELECT / DISTINCT` theo từng pha có bảng trung gian, nhãn hàng (`rowLabels`) tồn tại kể cả khi ẩn `id`, multiset counts, collation CS/CI, bài chuyển giao và parser SQL học viên tự viết (không `eval`) |
-| `apps/web/src/domain/sql-learning/join-lineage.mjs` | Phase 60 / TC-60: LEFT JOIN ON vs WHERE bằng reducer thật, cờ `nullExtended`, `COUNT(order_id)` vs `COUNT(*)`, sơ đồ nhãn văn bản kèm ký hiệu + màu, cardinality explosion 1:N / M:N, `NOT IN` NULL (3-valued truth table) vs `NOT EXISTS`, lineage chỉ theo catalog công khai |
-| `apps/web/src/domain/sql-learning/null-window.mjs` | Phase 61 / TC-61: `COUNT(*)`/`COUNT(col)`, `RANK()`/`ROW_NUMBER()` và tie-breaker, khung `ROWS` vs `RANGE`, median lẻ/chẵn, integer division theo dialect, 3-valued logic + `COALESCE`, bảo vệ timestamp thiếu timezone |
+| `tests/spec-models/domain/sql-learning/select-projection.mjs` | Phase 59 / TC-59: thứ tự viết vs logic, pipeline `FROM / WHERE / SELECT / DISTINCT` theo từng pha có bảng trung gian, nhãn hàng (`rowLabels`) tồn tại kể cả khi ẩn `id`, multiset counts, collation CS/CI, bài chuyển giao và parser SQL học viên tự viết (không `eval`) |
+| `tests/spec-models/domain/sql-learning/join-lineage.mjs` | Phase 60 / TC-60: LEFT JOIN ON vs WHERE bằng reducer thật, cờ `nullExtended`, `COUNT(order_id)` vs `COUNT(*)`, sơ đồ nhãn văn bản kèm ký hiệu + màu, cardinality explosion 1:N / M:N, `NOT IN` NULL (3-valued truth table) vs `NOT EXISTS`, lineage chỉ theo catalog công khai |
+| `tests/spec-models/domain/sql-learning/null-window.mjs` | Phase 61 / TC-61: `COUNT(*)`/`COUNT(col)`, `RANK()`/`ROW_NUMBER()` và tie-breaker, khung `ROWS` vs `RANGE`, median lẻ/chẵn, integer division theo dialect, 3-valued logic + `COALESCE`, bảo vệ timestamp thiếu timezone |
 | `apps/web/src/domain/sql-learning/comparison-model.mjs` | Phase 62 / TC-62: bản mirror thuần browser của `workers/sql/src/codenavi_sql/grading/comparator.py`, `workers/sql/src/codenavi_sql/contracts/payload.py` và `workers/sql/src/codenavi_sql/contracts/codec.py`; dựng feedback public/hidden và rút gọn preview |
-| `apps/web/src/domain/sql-learning/index.mjs` | Barrel export namespace thuần (tránh trùng tên giữa các module) |
+| `tests/spec-models/domain/sql-learning/index.mjs` | Barrel export namespace thuần (tránh trùng tên giữa các module) |
 | `infra/release/sql-pedagogy-audit.mjs` | Node orchestration (import-safe, không chạy gì khi import): gọi Python comparator theo batch 1 lần, dựng 194 ca parity, chạy opt-in Docker `Slot` 2 luồng tối đa |
 
 ## 3. TC-59 — Chọn cột, lọc dòng và collation thực tế

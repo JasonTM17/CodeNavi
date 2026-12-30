@@ -1,12 +1,3 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
-@import './design-system/components/shell.css';
-@import './design-system/components/catalog.css';
-@import './design-system/components/workspace.css';
-@import './design-system/responsive/layout.css';
-@import './design-system/components/overlays.css';
-@import './design-system/components/command-palette.css';
-@import './design-system/components/shortcuts.css';
-@import './design-system/components/onboarding.css';
-@import './design-system/components/feedback.css';
-@import './design-system/responsive/overlays.css';
-@import './design-system/components/auth.css';
+@import './design-system/components/shell-auth.css' layer(components);
+@import './design-system/components/catalog-workspace.css' layer(components);

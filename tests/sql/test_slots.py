@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -5,13 +6,60 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from codenavi_sql.execution.slots import Slot, SlotConfig
+from codenavi_sql.execution.slots import Slot, SlotConfig, preflight
 import codenavi_sql.execution.drivers.common as common
 import codenavi_sql.execution.drivers.mysql as mysql
 import codenavi_sql.execution.drivers.postgresql as postgresql
 
 
 class SlotMountTests(unittest.TestCase):
+    def test_preflight_rechecks_host_and_digest_on_each_slot(self):
+        image = "postgres:17@sha256:" + "a"*64
+        info = dict(OSType="linux", MemoryLimit=True, PidsLimit=True, CPUCfsQuota=True,
+                    SecurityOptions=["name=seccomp"])
+        metadata = dict(RepoDigests=[image], Id="fixture")
+
+        def probe(_config, args, **_kwargs):
+            return SimpleNamespace(stdout=json.dumps(info if args[0] == "info" else [metadata]))
+
+        with tempfile.TemporaryDirectory() as tmp, patch("codenavi_sql.execution.slots._docker", side_effect=probe):
+            config = SlotConfig(Path(tmp), {"postgresql": image})
+            self.assertTrue(preflight(config, "postgresql")["available"])
+            metadata["RepoDigests"] = []
+            self.assertEqual(preflight(config, "postgresql")["reasonCode"], "ENGINE_DIGEST_MISMATCH")
+            info["SecurityOptions"] = []
+            self.assertEqual(preflight(config, "postgresql")["reasonCode"], "SECCOMP_REQUIRED")
+
+    def test_disposable_bootstrap_retains_limits_and_cleanup(self):
+        for dialect in ("mysql", "postgresql"):
+            with self.subTest(dialect=dialect), tempfile.TemporaryDirectory() as tmp:
+                calls = []
+                def docker(_config, args, **opts):
+                    calls.append((args, opts.get("env", {})))
+                    return SimpleNamespace(stdout={"create": "a"*64, "run": "a"*64,
+                                                   "port": "127.0.0.1:32123"}.get(args[0], ""))
+
+                with patch("codenavi_sql.execution.slots.preflight", return_value={"available": True}), \
+                     patch("codenavi_sql.execution.slots._docker", side_effect=docker):
+                    with Slot(SlotConfig(Path(tmp), {dialect: "fixture"}), dialect, "test") as slot:
+                        self.assertTrue(slot.path.exists())
+                args, env = calls[0]
+                self.assertIn("--read-only", args)
+                self.assertIn("--pull=never", args)
+                self.assertIn("no-new-privileges", args)
+                self.assertNotIn(slot.password, args)
+                self.assertFalse(slot.path.exists())
+                self.assertEqual([a[0] for a, _ in calls][-2:], ["rm", "ps"])
+                if os.name == "nt":
+                    self.assertEqual([a[0] for a, _ in calls][:2], ["run", "port"])
+                    self.assertIn("--detach", args)
+                if dialect == "mysql":
+                    self.assertEqual(env["MYSQL_INITDB_SKIP_TZINFO"], "1")
+                    self.assertIn("--default-time-zone=+00:00", args)
+                else:
+                    self.assertIn("--no-sync", env["POSTGRES_INITDB_ARGS"])
+                    self.assertTrue(any(a.startswith("/var/lib/postgresql/data:rw,") for a in args))
+
     def test_bind_mounts_keep_current_topology(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = SlotConfig(Path(tmp), {"postgresql": "", "mysql": ""})

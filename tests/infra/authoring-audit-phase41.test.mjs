@@ -15,7 +15,7 @@ import {
     redactAuditEvent,
     transitionRevision,
     verifyAuditEvent,
-} from '../../apps/web/src/domain/authoring-revision-policy.mjs';
+} from '../spec-models/domain/authoring-revision-policy.mjs';
 import { runAudit, EVIDENCE_REL } from '../../infra/release/authoring-audit-phase41-audit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

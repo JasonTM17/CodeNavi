@@ -115,7 +115,7 @@ test('all five stacks carry an offline consumer of the shared fixture parity loc
     assert.ok(androidCorpus.includes('mobile-v1') && androidCorpus.includes('manifest') && androidCorpus.includes('SHA-256'));
     const androidTestPaths = readFileSync(join(root, 'apps/android/app/src/test/java/dev/codenavi/app/testing/TestPaths.kt'), 'utf8');
     assert.ok(androidTestPaths.includes('packages/contracts/fixtures/mobile-v1/manifest.json'));
-    const goAudit = readFileSync(join(root, 'workers/go-runner/internal/workerproto/broker_audit.go'), 'utf8');
+    const goAudit = readFileSync(join(root, 'workers/go-runner/internal/audit/workerproto/broker_audit.go'), 'utf8');
     assert.ok(goAudit.includes('packages/contracts/fixtures/judging/manifest.json'));
     const webMobile = readFileSync(join(root, 'tests/contracts/mobile-v1.test.mjs'), 'utf8');
     assert.ok(webMobile.includes("'packages/contracts/fixtures/mobile-v1'"));

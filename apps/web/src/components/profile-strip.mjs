@@ -1,7 +1,7 @@
 import { el, button, skeleton } from '../core/ui/dom.mjs';
 import { t, getLocale } from '../core/i18n/i18n.mjs';
 import { computeEngagement } from '../domain/engagement.mjs';
-import { mountAntdWidget } from './antd-bridge.mjs';
+import { mountWidget } from './ui-widgets.mjs';
 
 /**
  * Shared engagement strip shown on History and Leaderboard. Because more than
@@ -143,14 +143,14 @@ export function renderProfileStrip(container, { signal } = {}) {
         else signal.addEventListener('abort', abortFromSignal, { once: true });
     }
     let disposed = false;
-    let antdHandle = null;
+    let widgetHandle = null;
     const dispose = () => {
         if (disposed) return;
         disposed = true;
         if (signal) signal.removeEventListener('abort', abortFromSignal);
         controller.abort();
-        antdHandle?.dispose();
-        antdHandle = null;
+        widgetHandle?.dispose();
+        widgetHandle = null;
     };
 
     async function load() {
@@ -199,11 +199,11 @@ export function renderProfileStrip(container, { signal } = {}) {
                     ],
                     badges: stats.badges,
                 };
-                if (!antdHandle) {
+                if (!widgetHandle) {
                     container.replaceChildren();
-                    antdHandle = mountAntdWidget(container, 'ProfileStripWidget', props);
+                    widgetHandle = mountWidget(container, 'ProfileStripWidget', props);
                 } else {
-                    antdHandle.update(props);
+                    widgetHandle.update(props);
                 }
             } else {
                 container.replaceChildren(renderStripCard(stats, user));

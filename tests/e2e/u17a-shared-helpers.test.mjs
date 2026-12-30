@@ -9,7 +9,7 @@ import {
     strictTrackForMode,
     trackForMode,
 } from '../../apps/web/src/domain/tracks.mjs';
-import { modeTrack } from '../../apps/web/src/domain/dashboard.mjs';
+import { modeTrack } from '../spec-models/domain/dashboard.mjs';
 import { problemTrack } from '../../apps/web/src/core/state/state.mjs';
 import { createLocaleBinder, getLocale, setLocale } from '../../apps/web/src/core/i18n/i18n.mjs';
 import { formatRecommendationReason } from '../../apps/web/src/domain/recommendations.mjs';

@@ -2513,7 +2513,7 @@
     "origin": "http://r30-audit.local",
     "routePattern": "context.route(**/*) virtual origin — 0 HTTP listening sockets",
     "servedFiles": [
-      "apps/web/src/domain/ui-layout/responsive-pane-model.mjs",
+      "tests/spec-models/domain/ui-layout/responsive-pane-model.mjs",
       "apps/web/src/styles/design-system/components/auth.css",
       "apps/web/src/styles/design-system/components/catalog.css",
       "apps/web/src/styles/design-system/components/command-palette.css",

@@ -329,7 +329,7 @@
         "beforeStart": true,
         "noFreezeContestNeverFrozen": true
       },
-      "scopeLabel": "pure module apps/web/src/domain/contest-simulation-model.mjs (0 imports, 0 DOM globals) evaluated at fixed dates",
+      "scopeLabel": "pure module tests/spec-models/domain/contest-simulation-model.mjs (0 imports, 0 DOM globals) evaluated at fixed dates",
       "viewChecks": {
         "endedCutoffAtEnd": true,
         "endedViewNotFrozen": true,

@@ -275,6 +275,7 @@ class GameService(
     }
 
     fun unlockHint(principal: Principal, body: GameHintRequest): GameHintResponse {
+        requireSubmitPermission(principal)
         val now = clock.instant()
         if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
         val tierName = body.tier

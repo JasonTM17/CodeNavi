@@ -13,7 +13,7 @@ import {
     projectShareableQuery,
 } from '../../apps/web/src/domain/navigation/route-state.mjs';
 import { tooltip } from '../../apps/web/src/core/ui/overlay.mjs';
-import { buildComponentContracts } from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+import { buildComponentContracts } from '../spec-models/domain/ui-tokens/token-contracts.mjs';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
@@ -59,11 +59,12 @@ function createFakeElement(tagName, ownerDocument) {
         },
         addEventListener(type, fn, opts) {
             const list = listeners.get(type) || [];
-            list.push({ fn, capture: Boolean(opts) });
+            const capture = typeof opts === 'boolean' ? opts : Boolean(opts?.capture);
+            list.push({ fn, capture });
             listeners.set(type, list);
         },
         removeEventListener(type, fn, opts) {
-            const capture = Boolean(opts);
+            const capture = typeof opts === 'boolean' ? opts : Boolean(opts?.capture);
             const list = (listeners.get(type) || []).filter((entry) => !(entry.fn === fn && entry.capture === capture));
             listeners.set(type, list);
         },
@@ -219,25 +220,25 @@ test('Phase 28: z-index primitive tokens are strictly ascending and replace raw 
         assert.ok(values[i] > values[i - 1], `${names[i]} (${values[i]}) must exceed ${names[i - 1]} (${values[i - 1]})`);
     }
 
-    const overlays = read('apps/web/src/styles/design-system/components/overlays.css');
+    const overlays = read('apps/web/src/styles/design-system/components/shell-auth.css');
     assert.match(overlays, /\.cn-overlay\s*\{[^}]*z-index:\s*var\(--z-modal\);/s);
     assert.match(overlays, /\.cn-drawer-overlay\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
     assert.match(overlays, /\.cn-tooltip\s*\{[^}]*z-index:\s*var\(--z-tooltip\);/s);
 
-    const onboarding = read('apps/web/src/styles/design-system/components/onboarding.css');
+    const onboarding = read('apps/web/src/styles/design-system/components/shell-auth.css');
     assert.match(onboarding, /\.cn-tour-card\s*\{[^}]*z-index:\s*var\(--z-tour\);/s);
 
-    const shell = read('apps/web/src/styles/design-system/components/shell.css');
+    const shell = read('apps/web/src/styles/design-system/components/shell-auth.css');
     assert.match(shell, /\.cn-route-progress\s*\{[^}]*z-index:\s*var\(--z-toast\);/s);
     assert.doesNotMatch(shell, /z-index:\s*90;/);
 
-    const feedback = read('apps/web/src/styles/design-system/components/feedback.css');
+    const feedback = read('apps/web/src/styles/design-system/components/shell-auth.css');
     assert.match(feedback, /\.cn-toasts\s*\{[^}]*z-index:\s*var\(--z-toast\);/s);
 
-    const contests = read('apps/web/src/styles/design-system/features/contests.css');
+    const contests = read('apps/web/src/styles/design-system/features/contests-leaderboard.css');
     assert.match(contests, /\.cn-overlay\.cn-modal-backdrop\s*\{[^}]*z-index:\s*var\(--z-modal\);/s);
 
-    const mobileStudio = read('apps/web/src/styles/design-system/responsive/game/mobile-studio.css');
+    const mobileStudio = read('apps/web/src/styles/design-system/features/game.css');
     assert.match(mobileStudio, /\.cn-phone-sheet-overlay\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
     assert.match(mobileStudio, /\.cn-phone-sheet-backdrop\s*\{[^}]*z-index:\s*var\(--z-sticky\);/s);
     assert.match(mobileStudio, /\.cn-phone-sheet\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);

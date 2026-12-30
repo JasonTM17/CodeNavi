@@ -29,13 +29,27 @@ export const storage = {
     },
 };
 
+const BLOCKED_EL_KEYS = new Set(['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc', 'style']);
+const URL_ATTR_KEYS = new Set(['href', 'src', 'action', 'formAction']);
+
+function isUnsafeUrl(raw) {
+    const cleaned = String(raw ?? '').replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
+    return cleaned.startsWith('javascript:') || cleaned.startsWith('vbscript:') || cleaned.startsWith('data:text/html');
+}
+
 export function el(tag, props = {}, children = []) {
     const n = document.createElement(tag);
+    const signal = props && typeof props === 'object' ? props.signal : undefined;
     for (const [key, value] of Object.entries(props)) {
+        if (key === 'signal' || value === undefined || value === null) continue;
+        if (BLOCKED_EL_KEYS.has(key)) continue;
         if (key === 'text') n.textContent = value;
         else if (key === 'class') n.className = value;
-        else if (key.startsWith('on')) n.addEventListener(key.slice(2), value);
-        else if (key in n && !key.startsWith('aria')) n[key] = value;
+        else if (key.startsWith('on') && typeof value === 'function') {
+            n.addEventListener(key.slice(2), value, signal ? { signal } : undefined);
+        } else if (URL_ATTR_KEYS.has(key) && isUnsafeUrl(value)) {
+            continue;
+        } else if (key in n && !key.startsWith('aria')) n[key] = value;
         else n.setAttribute(key, value);
     }
     const list = Array.isArray(children) ? children : [children];
@@ -307,39 +321,42 @@ export function toast(message, { kind = 'info', timeout = TOAST_TIMEOUT } = {}) 
         (document.querySelector('#codenavi') || document.body).append(stack);
     }
     while (stack.children.length >= TOAST_LIMIT) stack.firstElementChild?.remove();
+    const toastController = new AbortController();
     const isError = kind === 'error';
     const item = el('div', {
         class: `cn-toast ${kind}`,
         ...(isError ? { role: 'alert', 'aria-live': 'assertive' } : {}),
         text: message,
     });
+    let timer = null;
+    const clearTimer = () => {
+        if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+        }
+    };
+    const dismiss = () => {
+        clearTimer();
+        toastController.abort();
+        if (item.isConnected !== false) item.remove();
+    };
     item.append(
         el('button', {
             type: 'button',
             class: 'cn-toast-close',
             text: '✕',
             'aria-label': t('Đóng thông báo', 'Dismiss notification'),
-            onclick: () => item.remove(),
+            onclick: dismiss,
         }),
     );
     stack.append(item);
     if (timeout > 0) {
         let remaining = timeout;
         let startedAt = 0;
-        let timer = null;
         let hovered = false;
         let focused = false;
-        const clearTimer = () => {
-            if (timer !== null) {
-                clearTimeout(timer);
-                timer = null;
-            }
-        };
-        const dismiss = () => {
-            if (item.isConnected !== false) item.remove();
-        };
         const startTimer = () => {
-            if (timer !== null) return;
+            if (timer !== null || toastController.signal.aborted) return;
             if (remaining <= 0) {
                 dismiss();
                 return;
@@ -356,29 +373,29 @@ export function toast(message, { kind = 'info', timeout = TOAST_TIMEOUT } = {}) 
             remaining = Math.max(0, remaining - (Date.now() - startedAt));
         };
         const resumeTimer = () => {
-            if (hovered || focused || item.isConnected === false) return;
+            if (hovered || focused || item.isConnected === false || toastController.signal.aborted) return;
             startTimer();
         };
         startTimer();
         item.addEventListener('pointerenter', () => {
             hovered = true;
             pauseTimer();
-        });
+        }, { signal: toastController.signal });
         item.addEventListener('pointerleave', () => {
             hovered = false;
             resumeTimer();
-        });
+        }, { signal: toastController.signal });
         item.addEventListener('focusin', () => {
             focused = true;
             pauseTimer();
-        });
+        }, { signal: toastController.signal });
         item.addEventListener('focusout', (event) => {
             if (event?.relatedTarget && typeof item.contains === 'function' && item.contains(event.relatedTarget)) {
                 return;
             }
             focused = false;
             resumeTimer();
-        });
+        }, { signal: toastController.signal });
     }
     return item;
 }
@@ -536,14 +553,23 @@ export function field(label, input) {
     return [el('label', { htmlFor: id, text: label }), input];
 }
 
-/** L1 idiom: interval that clears itself once `scope` leaves the DOM. Returns a stop handle. */
-export function selfCleaningInterval(fn, ms, scope) {
+/** L1 idiom: interval that clears itself once `scope` leaves the DOM or `signal` aborts. Returns a stop handle. */
+export function selfCleaningInterval(fn, ms, scope, { signal } = {}) {
+    if (signal?.aborted) return () => {};
+    let stopped = false;
+    const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(timer);
+        signal?.removeEventListener?.('abort', stop);
+    };
     const timer = setInterval(() => {
-        if (!scope || !scope.isConnected) {
-            clearInterval(timer);
+        if (stopped || signal?.aborted || !scope || !scope.isConnected) {
+            stop();
             return;
         }
         fn();
     }, ms);
-    return () => clearInterval(timer);
+    signal?.addEventListener?.('abort', stop, { once: true });
+    return stop;
 }

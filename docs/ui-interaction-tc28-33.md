@@ -12,8 +12,8 @@ Tài liệu ghi kết quả đo thật bằng code production hiện có của r
 - Nguyên tắc dùng module thật (không sửa bất kỳ file tracked nào):
   - TC-28: màn chơi thật `renderGameLevelView` trong `apps/web/src/features/game/level-view.mjs` (nút Run thật `data-action="game-run"`, hàm `submit('run')` và `setControlsDisabled` thật) và trang gallery thật `apps/web/design-system.html` + `apps/web/src/features/design-system/sample-gallery.mjs` + helper overlay thật `apps/web/src/core/ui/overlay.mjs`.
   - TC-29: `createSysDesignWorkbench` trong `apps/web/src/components/system-design/workbench.mjs` cùng canvas/handler thật trong `apps/web/src/components/system-design/canvas.mjs`, cùng Dialog gallery và CSS thật. File `workbench.mjs` đang được session khác sửa ở working tree; phần handler bàn phím, `addEdge`, `undo` và `Ctrl+Z` không nằm trong diff của session đó (diff working tree chỉ đổi hàm `reachableNodeIds`), và kiểm chứng trên cây `git archive HEAD` chạy đúng bản `HEAD` của file này.
-  - TC-31: `createProblemDrawer` trong `apps/web/src/components/problem-drawer.mjs` (bộ đếm `loadSeq` chống phản hồi muộn, nút `Thử lại`), cache thật `apps/web/src/core/http/catalog-cache.mjs` (`invalidateCatalog`), và HTTP client thật `apps/web/src/core/http/api.mjs` (`api`, `guardedApi`, `API_TIMEOUTS`), bổ sung hợp đồng copy trạng thái thật `apps/web/src/domain/feedback-states.mjs`.
-  - TC-32: `mapDiagnostics`, `isStale` trong `apps/web/src/domain/compile-diagnostics.mjs`, `digestSource` trong `apps/web/src/domain/ide-history.mjs`, chuyển line/column sang offset trong `patternViolations` của `apps/web/src/domain/feedback-states.mjs`, và cursor/status bar thật của `attachCodeEditorGutter` + `cursorPositionOf` trong `apps/web/src/components/code-editor-gutter.mjs`.
+  - TC-31: `createProblemDrawer` trong `apps/web/src/components/problem-drawer.mjs` (bộ đếm `loadSeq` chống phản hồi muộn, nút `Thử lại`), cache thật `apps/web/src/core/http/catalog-cache.mjs` (`invalidateCatalog`), và HTTP client thật `apps/web/src/core/http/api.mjs` (`api`, `guardedApi`, `API_TIMEOUTS`), bổ sung hợp đồng copy trạng thái thật `tests/spec-models/domain/feedback-states.mjs`.
+  - TC-32: `mapDiagnostics`, `isStale` trong `apps/web/src/domain/compile-diagnostics.mjs`, `digestSource` trong `apps/web/src/domain/ide-history.mjs`, chuyển line/column sang offset trong `patternViolations` của `tests/spec-models/domain/feedback-states.mjs`, và cursor/status bar thật của `attachCodeEditorGutter` + `cursorPositionOf` trong `apps/web/src/components/code-editor-gutter.mjs`.
   - TC-33: màn chơi thật `renderGameLevelView` ở chế độ System Design (có workbench, phone sheet, 2 `ResizeObserver`, listener `window`), đo vòng đởi bằng instrumentation gắn trước mọi script qua `context.addInitScript`.
 
 ## 2. TC-28 — Double Enter khi Run đang gửi và mở/đóng Dialog (PASS)
@@ -225,7 +225,7 @@ Nhấn **Run một lần bằng `Enter` thật** sau 10 chu kỳ vào/rờI (ở
 - Số lệnh `window.fetch` `POST /api/v1/runs` tăng đúng **1** (`runFetchDelta = 1`).
 - Route mock phía server nhận đúng **1** request `POST /codenavi/api/v1/runs` (không bắn 10 request từ 10 handler cũ).
 
-Chưa chạy (`NOT_RUN`): kiểm React root của `apps/web/src/components/antd-bridge.mjs` khi điều hướng nhanh A→B→A, so ảnh pixel-diff trước/sau khi tách CSS và kiểm thứ tự cascade CSS đầu ra, và đo rò listener khi đổi tài khoản trực tiếp qua luồng session thật.
+Chưa chạy (`NOT_RUN`): đo rò listener khi đổi tài khoản trực tiếp qua luồng session thật và so ảnh pixel-diff trước/sau khi tách CSS. (Cầu nối AntD cũ trước P07 đã được thay thế bằng `apps/web/src/components/ui-widgets.mjs` thuần vanilla với `AbortController`.)
 
 ## 7. Bảng đề xuất tick / giữ mở từng dòng checklist
 

@@ -45,7 +45,7 @@ flowchart TB
 | Contracts / JSON protocol | `packages/contracts/` | Versioned protocol schema, request parsing, result sanitizers | `packages-no-apps` |
 | Data plane | `apps/api/src/platform/store.ts` + `apps/api/src/platform/store/`, `apps/api/src/contexts/*/repository/` | `MemoryStore`/`MongoStore` implementation split, one owning context per collection | data-ownership gate + `docs/audit/database-inventory.md` parity |
 | Problem bank / content | `content/problems/{algorithms,sql,system-design,design-patterns}/`, `content/game/`, `content/README.md` | 67 problem manifests, references/mutants, campaign manifest and topic verdicts; JSON/Markdown data only, never imported by runtime source | content certify, `content-no-runtime-import`, content data-only test in `tests/infra/folder-layout.test.mjs` |
-| Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `infra/release/` (`candidate-dossier.mjs`), `.github/workflows/ci.yml` | Docker Compose (gateway/web/dispatcher/mongo/sandbox/sql-worker), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; release-candidate dossier generator; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
+| Delivery / operations | `infra/docker/` (`compose.yaml`, `images.lock.json`, `app/`, `gateway/`, `mongo/`, `sandbox/`, `sql/`), `infra/scripts/{gates,certify,content,ops,local,lib}/`, `infra/release/` (`candidate-dossier.mjs`), `.github/workflows/ci.yml` | Docker Compose (gateway/spring-server/postgres + `--profile judge` sandbox/sql-worker + `--profile polyglot` redis-cache/mongo-projection), service-grouped scripts/Dockerfiles/Caddyfile/entrypoints; purpose-grouped gates/certification/content/ops/local scripts; release-candidate dossier generator; CI jobs | `tests/infra/*`, compose static checks, folder-layout Docker-reference test |
 | Verification | `tests/algorithm/`, `tests/api/`, `tests/contracts/`, `tests/e2e/`, `tests/infra/`, `tests/patterns/`, `tests/sql/`, `tests/sysdesign/` | Unit, contract, HTTP/Mongo, SQL, browser and structural gates | `npm test`, `npm run test:e2e`, `npm run test:mongo`, `npm run test:sql` |
 
 ## Judge-plane folder contract
@@ -205,10 +205,10 @@ relative and dynamic `codenavi_sql.*` reference resolves inside the package, pin
 
 ```text
 infra/docker/
-├── compose.yaml                # gateway, web, dispatcher, mongo, sandbox, sql-worker
+├── compose.yaml                # gateway, spring-server, postgres (+judge, +polyglot profiles)
 ├── images.lock.json            # digest-pinned base images
 ├── app/                        # Dockerfile.web, web-entrypoint.mjs, dispatcher-health.mjs, mongo-url.mjs
-├── gateway/Caddyfile
+├── gateway/Caddyfile           # single edge Caddyfile proxying to spring-server:8080
 ├── mongo/                      # mongo-entrypoint.sh, mongo-init.js
 ├── sandbox/                    # Dockerfile.sandbox, sandbox-mount.yaml
 └── sql/sql-entrypoint.py

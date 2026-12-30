@@ -37,20 +37,22 @@ function runCmd(cmd, args, cwd, timeoutMs = 120000) {
 
 export function runWorkerLifecyclePhase46Audit() {
     const goDir = join(ROOT, 'workers', 'go-runner');
-    const vet = runCmd(process.env.CODENAVI_GO_BIN || 'go', ['vet', './internal/workerproto/...'], goDir);
-    const test = runCmd(process.env.CODENAVI_GO_BIN || 'go', ['test', '-race', '-count=1', '-json', './internal/workerproto/...'], goDir, 150000);
+    const vet = runCmd(process.env.CODENAVI_GO_BIN || 'go', ['vet', '-tags=audit', './internal/workerproto/...', './internal/audit/workerproto/...'], goDir);
+    const test = runCmd(process.env.CODENAVI_GO_BIN || 'go', ['test', '-tags=audit', '-race', '-count=1', '-json', './internal/workerproto/...', './internal/audit/workerproto/...'], goDir, 150000);
 
     const passedTopLevel = [];
     const failedTests = [];
     const skippedTests = [];
-    let packageOk = false;
+    const packagePassed = new Set();
+    const packageFailed = new Set();
     for (const line of test.stdout.split('\n')) {
         const trimmed = line.trim();
         if (!trimmed.startsWith('{')) continue;
         let ev;
         try { ev = JSON.parse(trimmed); } catch { continue; }
         if (!ev.Test) {
-            if (ev.Action === 'pass') packageOk = true;
+            if (ev.Package && ev.Action === 'pass') packagePassed.add(ev.Package);
+            if (ev.Package && ev.Action === 'fail') packageFailed.add(ev.Package);
             continue;
         }
         if (ev.Test.includes('/')) continue;
@@ -58,6 +60,7 @@ export function runWorkerLifecyclePhase46Audit() {
         else if (ev.Action === 'fail') failedTests.push(ev.Test);
         else if (ev.Action === 'skip') skippedTests.push(ev.Test);
     }
+    const packageOk = packagePassed.size === 2 && packageFailed.size === 0;
     passedTopLevel.sort();
     failedTests.sort();
     skippedTests.sort();

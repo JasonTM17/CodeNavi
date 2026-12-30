@@ -8,7 +8,7 @@
  * TC2728_RESULT_OUT outside the repo captures measured numbers for documentation.
  */
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ import {
     parseAntdThemeBindings,
     parseCssColor,
     roundRatio,
-} from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+} from '../spec-models/domain/ui-tokens/token-contracts.mjs';
 import {
     buildDesignTokensEvidence,
     canonicalJsonStringify,
@@ -33,11 +33,11 @@ import {
 import {
     contrastRatio as referenceContrastRatio,
     parseCssColor as referenceParseCssColor,
-} from '../../apps/web/src/domain/ui-layout/contrast.mjs';
+} from '../spec-models/domain/ui-layout/contrast.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const EVIDENCE_PATH = resolve(ROOT, 'infra/release/design-tokens-phase27-evidence-v1.json');
-const DOMAIN_PATH = resolve(ROOT, 'apps/web/src/domain/ui-tokens/token-contracts.mjs');
+const DOMAIN_PATH = resolve(ROOT, 'tests/spec-models/domain/ui-tokens/token-contracts.mjs');
 const TEST_PATH = fileURLToPath(import.meta.url);
 
 const summary = {
@@ -149,9 +149,7 @@ test('3-layer inventory, duplicate colour/dimension inventory, 4 states and CSS-
     assert.ok(sixPx && sixPx.tokens.includes('--radius-sm') && sixPx.tokens.includes('--radius-md'));
 
     const hc = ta.hardcodedLiteralsOutsideTokens;
-    assert.ok(hc.paletteMatchingOccurrenceCount > 0, 'hardcoded hex duplicates matching palette exist outside token files');
-    const starPinHex = hc.matchingTokenEntries.find((e) => e.selector.includes('.cn-sd-star-pin') && e.literal === '#ffffff');
-    assert.ok(starPinHex && starPinHex.matchingTokens.includes('--panel'), 'hardcoded #ffffff on star-pin cross-checked against --panel');
+    assert.equal(hc.paletteMatchingOccurrenceCount, 0, 'zero hardcoded hex duplicates matching palette outside token files (Wave 1 remediated .cn-sd-star-pin #ffffff)');
 
     summary.tokenInventory = {
         tokenCount: ta.tokenCount,
@@ -212,10 +210,15 @@ test('3-layer inventory, duplicate colour/dimension inventory, 4 states and CSS-
 test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Android transparent focus token truthfully', () => {
     const ev = buildDesignTokensEvidence({ root: ROOT });
     const ta = ev.tokenAnalysis;
-    const antdSource = readFileSync(resolve(ROOT, 'apps/web/src/components/antd/theme-provider.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    const antdThemePath = resolve(ROOT, 'apps/web/src/components/antd/theme-provider.tsx');
+    const antdSource = existsSync(antdThemePath) ? readFileSync(antdThemePath, 'utf8').replace(/\r\n/g, '\n') : '';
     const parsedAntd = parseAntdThemeBindings(antdSource);
-    assert.ok(parsedAntd.dynamic.length >= 20, `expected >=20 real AntD token() bindings, got ${parsedAntd.dynamic.length}`);
-    assert.ok(ta.antdAdapter.staticValues.some((s) => s.antdTokenKey === 'borderRadius'));
+    if (antdSource) {
+        assert.ok(parsedAntd.dynamic.length >= 20, `expected >=20 real AntD token() bindings, got ${parsedAntd.dynamic.length}`);
+        assert.ok(ta.antdAdapter.staticValues.some((s) => s.antdTokenKey === 'borderRadius'));
+    } else {
+        assert.equal(parsedAntd.dynamic.length, 0, 'AntD sunsetted: zero AntD token bindings');
+    }
 
     const tokenNames = new Set(ta.tokens.map((t) => t.name));
     const existingKotlinCss = new Set();
@@ -233,7 +236,6 @@ test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Androi
         if (row.composeTokenStatus === 'existing') {
             assert.equal(row.composeKotlinHexVerified, true);
             assert.ok(row.composeTokenName.startsWith('MaterialTheme.colorScheme.'));
-            assert.ok(antdSource.length > 0);
             existingKotlinCss.add(row.cssToken);
         } else {
             assert.ok(row.composeTokenName.startsWith('DesignTokens.LIGHT_HEX_'));
@@ -246,7 +248,7 @@ test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Androi
     assert.equal(af.composeJsonAlpha, 0);
     assert.equal(af.composeJsonContrastVsLightPanel, 1);
     assert.equal(af.composeJsonContrastVsDarkPanel, 1);
-    assert.equal(af.kotlinFocusRingConstantPresent, false);
+    assert.equal(af.kotlinFocusRingConstantPresent, true, 'ThemeTokens.kt defines LIGHT_HEX_FOCUS_RING / DARK_HEX_FOCUS_RING per owner sign-off #2=A');
     assert.deepEqual(Object.keys(af.composeJsonValuesByCombination).sort(), ['dark-en', 'dark-vi', 'light-en', 'light-vi']);
     for (const v of Object.values(af.composeJsonValuesByCombination)) assert.equal(v, '#00000000');
     assert.equal(af.gameFocusRingJsonLight, '#FF0A8460');

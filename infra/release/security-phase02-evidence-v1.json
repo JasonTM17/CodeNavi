@@ -864,12 +864,13 @@
       "sandboxMountsHostCgroup": false,
       "sandboxPrivileged": true,
       "serviceNames": [
-        "dispatcher",
         "gateway",
-        "mongo",
+        "mongo-projection",
+        "postgres",
+        "redis-cache",
         "sandbox",
-        "sql-worker",
-        "web"
+        "spring-server",
+        "sql-worker"
       ],
       "sqlWorkerGroupAdd": true,
       "sqlWorkerHasJudgeProfile": true,
@@ -881,7 +882,7 @@
     },
     "imageLock": {
       "allDigestPinned": true,
-      "imageCount": 8
+      "imageCount": 9
     },
     "nodeLock": {
       "allResolvedHaveIntegrity": true,

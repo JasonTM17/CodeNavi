@@ -79,8 +79,10 @@ class ReadWriteDataSourceConfig {
             this.maximumPoolSize = replicaMaxPoolSize.coerceAtLeast(1)
             this.minimumIdle = 2.coerceAtMost(replicaMaxPoolSize.coerceAtLeast(1))
             this.connectionTimeout = primary.connectionTimeout
+            this.validationTimeout = primary.connectionTimeout.coerceAtLeast(1000L)
             this.idleTimeout = primary.idleTimeout
             this.maxLifetime = primary.maxLifetime
+            this.leakDetectionThreshold = primary.leakDetectionThreshold
             this.isReadOnly = true
         }
     }

@@ -16,6 +16,31 @@ Cell = tuple[str, Any]
 _INTEGER = re.compile(r"-?(?:0|[1-9][0-9]*)\Z")
 _DECIMAL = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\Z")
 
+CANONICAL_CSRF_ERROR_CODE = "CSRF_INVALID"
+CANONICAL_CANCEL_STATE = "canceled"
+CANONICAL_PROBLEM_ID_FIELD = "problemId"
+CANONICAL_LIFECYCLES = frozenset({"queued", "preparing", "compiling", "running", "checking", "finished", "canceled"})
+
+
+def validate_csrf_error_code(code: Any) -> str:
+    if code != CANONICAL_CSRF_ERROR_CODE:
+        raise ConfigurationError("LEGACY_OR_INVALID_CSRF_CODE")
+    return code
+
+
+def validate_cancel_state(state: Any) -> str:
+    if state != CANONICAL_CANCEL_STATE:
+        raise ConfigurationError("LEGACY_OR_INVALID_CANCEL_STATE")
+    return state
+
+
+def validate_job_wire_keys(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict) or "pid" in payload:
+        raise ConfigurationError("LEGACY_OR_INVALID_JOB_WIRE_KEY")
+    if "lifecycle" in payload and payload["lifecycle"] not in CANONICAL_LIFECYCLES:
+        raise ConfigurationError("LEGACY_OR_INVALID_LIFECYCLE")
+    return payload
+
 
 def _numeric(value: Any, kind: str) -> int | Decimal:
     if not isinstance(value, str) or len(value) > 1024:

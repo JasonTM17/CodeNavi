@@ -240,6 +240,11 @@ function applyRouteScroll(key, y) {
     for (const delay of [60, 180, 320]) {
         const id = setTimeout(() => {
             if (token !== scrollToken) return;
+            if (y === 0 && window.scrollY > 40) {
+                cancelScrollRestore();
+                scrollPositions.set(activeScrollKey, window.scrollY);
+                return;
+            }
             restore();
             if (delay === 320) {
                 clearScrollTimers();
@@ -250,15 +255,17 @@ function applyRouteScroll(key, y) {
     }
 }
 
-window.addEventListener('wheel', cancelScrollRestore, { passive: true });
-window.addEventListener('touchmove', cancelScrollRestore, { passive: true });
+let shellController = new AbortController();
+
+window.addEventListener('wheel', cancelScrollRestore, { passive: true, signal: shellController.signal });
+window.addEventListener('touchmove', cancelScrollRestore, { passive: true, signal: shellController.signal });
 window.addEventListener(
     'scroll',
     () => {
         if (scrollGuard) return;
         scrollPositions.set(activeScrollKey, window.scrollY);
     },
-    { passive: true },
+    { passive: true, signal: shellController.signal },
 );
 
 let currentView = null;
@@ -439,6 +446,10 @@ function onClickNavigate(event) {
 }
 
 async function boot() {
+    shellController.abort();
+    shellController = new AbortController();
+    const { signal } = shellController;
+
     applyAppTheme(resolveTheme());
     applySkin(getSkin());
     document.documentElement.lang = getLocale();
@@ -446,44 +457,44 @@ async function boot() {
     const skinSelect = document.querySelector('#cn-skin');
     if (skinSelect) {
         skinSelect.value = getSkin();
-        skinSelect.addEventListener('change', () => setSkin(skinSelect.value));
+        skinSelect.addEventListener('change', () => setSkin(skinSelect.value), { signal });
     }
 
     document.querySelector('#cn-theme')?.addEventListener('click', () => {
         const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
         storage.set(THEME_STORAGE_KEY, next);
         applyAppTheme(next);
-    });
+    }, { signal });
 
     const localeSelect = document.querySelector('#cn-locale');
     if (localeSelect) {
         localeSelect.value = getLocale();
-        localeSelect.addEventListener('change', () => setLocale(localeSelect.value));
+        localeSelect.addEventListener('change', () => setLocale(localeSelect.value), { signal });
     }
     applyShellStrings(document);
     syncAccount();
 
     // Session must be established before other API calls: parallel first-boot
     // requests would otherwise race to create different guest sessions/cookies.
-    const session = await api('/session');
+    const session = await api('/session', undefined, { signal });
     setSession(session);
     syncAccount();
-    const capabilities = await api('/capabilities');
+    const capabilities = await api('/capabilities', undefined, { signal });
     clientState.capabilities = capabilities.capabilities || [];
     syncAccount();
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) freshSession(main).catch((e) => notice(errorMessage(e), true));
-    });
-    document.addEventListener('click', onClickNavigate);
+    }, { signal });
+    document.addEventListener('click', onClickNavigate, { signal });
     window.addEventListener('popstate', () => {
         saveCurrentScroll();
         const key = routeScrollKey();
         const savedY = scrollPositions.has(key) ? scrollPositions.get(key) : 0;
         beginScrollTransition(key);
         renderCurrentRoute({ routeScroll: { key, y: savedY } }).catch(renderRouteError);
-    });
-    window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount);
+    }, { signal });
+    window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount, { signal });
 
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
     // All mounts are idempotent and return { dispose }; they live for the page lifetime.
@@ -498,7 +509,7 @@ async function boot() {
         cmdkLabelEl.textContent = t('Tìm kiếm...', 'Search...');
         cmdkButton?.setAttribute('aria-label', t('Tìm kiếm nhanh (Ctrl+K)', 'Quick search (Ctrl+K)'));
     };
-    mountShortcuts({ navigate });
+    const shortcuts = mountShortcuts({ navigate });
     const palette = mountPalette({
         navigate,
         toggleTheme: () => {
@@ -511,7 +522,7 @@ async function boot() {
     // Idea 15: the topbar ⌘K-styled button opens the palette pre-filled with the catalog query.
     cmdkButton?.addEventListener('click', () => {
         palette.open(new URLSearchParams(location.search).get('q') || '');
-    });
+    }, { signal });
     syncCmdkLabel();
 
     // R4: locale switch re-renders in place — no reload. A view with refresh()
@@ -534,7 +545,19 @@ async function boot() {
         } else {
             renderCurrentRoute().catch(renderRouteError);
         }
-    });
+    }, { signal });
+
+    window.addEventListener('pagehide', (event) => {
+        if (event.persisted) return;
+        clearTimeout(routeProgressTimer);
+        clearScrollTimers();
+        activeRenderController?.abort();
+        disposeCurrentView();
+        shortcuts?.dispose?.();
+        palette?.dispose?.();
+        tour?.dispose?.();
+        shellController.abort();
+    }, { once: true, signal });
 
     await renderCurrentRoute();
     booted = true;

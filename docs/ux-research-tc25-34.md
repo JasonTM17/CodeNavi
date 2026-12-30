@@ -18,7 +18,7 @@ Tài liệu này tổng hợp hai phần việc độc lập với nhau nhưng d
 
 Các artifact bàn giao (đều tồn tại trên cây sạch sau khi thêm file mới):
 
-- `apps/web/src/domain/ux-protocol/ux-protocol.mjs` — module thuần (pure ESM), không import `node:*`, không chạm DOM, fetch hay storage, không side-effect lúc import. Cung cấp giao thức, fixture, validator PII, tính ITT/median/bảng nền, phân loại nguyên nhân, chuẩn hóa màu và tương phản WCAG.
+- `tests/spec-models/domain/ux-protocol/ux-protocol.mjs` — module thuần (pure ESM), không import `node:*`, không chạm DOM, fetch hay storage, không side-effect lúc import. Cung cấp giao thức, fixture, validator PII, tính ITT/median/bảng nền, phân loại nguyên nhân, chuẩn hóa màu và tương phản WCAG.
 - `infra/release/ux-protocol-audit-v1.json` — bản ghi JSON kiểm toán (canonical JSON chuẩn LF, khóa sort đệ quy, SHA-256 ở trường `payloadSha256` của payload bỏ trường hash đó). Mở trực tiếp: [ux-protocol-audit-v1.json](../infra/release/ux-protocol-audit-v1.json).
 - `tests/infra/ux-protocol-tc25-34.test.mjs` — bộ `node:test` độc lập (không đọc thư mục VCS nội bộ, không đọc thư mục kế hoạch, không ghi file, không listen cổng, 0 test bị skip).
 - `docs/ux-research-tc25-34.md` — tài liệu này.

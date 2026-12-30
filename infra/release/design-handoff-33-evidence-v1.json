@@ -1320,11 +1320,11 @@
   "fileMapReference": {
     "groups": [
       {
-        "fileCount": 8,
+        "fileCount": 7,
         "id": "u16-a-router-lifecycle",
-        "internalDependencyCount": 28,
-        "publicApiCount": 55,
-        "regressionTestCount": 34,
+        "internalDependencyCount": 24,
+        "publicApiCount": 54,
+        "regressionTestCount": 33,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
@@ -1398,8 +1398,8 @@
       ],
       "groupCount": 7,
       "proposedModuleCount": 6,
-      "totalGroupFileAssignments": 63,
-      "uniqueTrackedFileCount": 57
+      "totalGroupFileAssignments": 62,
+      "uniqueTrackedFileCount": 56
     }
   },
   "lifecycleModel": {
@@ -1432,7 +1432,7 @@
       "runAsync: so khớp epoch + accountId + AbortSignal trước khi commit kết quả; bỏ phản hồi muộn của tài khoản cũ."
     ]
   },
-  "modulePath": "apps/web/src/domain/screen-lifecycle.mjs",
+  "modulePath": "tests/spec-models/domain/screen-lifecycle.mjs",
   "phase": 33,
   "schemaVersion": 1,
   "title": "Phase 33 design handoff — lifecycle ownership, listener leak, CSS specificity and U16–U17 map"

@@ -10,6 +10,9 @@ requires-python = ">=3.12,<3.13"
 license = "AGPL-3.0-only"
 dependencies = ["sqlglot==30.35.0", "psycopg[binary]==3.3.9", "PyMySQL==1.2.4"]
 
+[project.optional-dependencies]
+redis = ["redis==5.2.1"]
+
 [project.scripts]
 codenavi-sql = "codenavi_sql.cli:main"
 

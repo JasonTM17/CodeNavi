@@ -126,6 +126,7 @@ interface CertificationApi {
     fun upsertAttestation(command: UpsertAttestationCommand)
     fun revokeAttestation(profileDigest: String, reason: String, revokedAt: Instant): Boolean
     fun listActiveAttestedProfiles(): Set<String>
+    fun listActiveAttestations(): List<CertificationAttestation> = emptyList()
     fun recordCertification(record: CertificationRecord)
     fun listCertificationRecords(pillar: String? = null): List<CertificationRecord>
     fun evaluateParity(expectedKeys: Set<String>, pillar: String? = null): CertificationParityReport

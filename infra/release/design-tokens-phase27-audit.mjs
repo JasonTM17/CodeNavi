@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildTokenContractEvidence } from '../../apps/web/src/domain/ui-tokens/token-contracts.mjs';
+import { buildTokenContractEvidence } from '../../tests/spec-models/domain/ui-tokens/token-contracts.mjs';
 
 const require = createRequire(import.meta.url);
 export const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
@@ -43,12 +43,16 @@ export function readTokenAuditInputs(root = REPO_ROOT) {
         styleCssFiles[rel] = readTextLf(join(root, rel));
     }
     const readRepo = (rel) => readTextLf(join(root, rel));
+    const readOptionalRepo = (rel) => {
+        const abs = join(root, rel);
+        return existsSync(abs) ? readTextLf(abs) : '';
+    };
     return {
         styleCssFiles,
-        antdThemeSource: readRepo('apps/web/src/components/antd/theme-provider.tsx'),
+        antdThemeSource: readOptionalRepo('apps/web/src/components/antd/theme-provider.tsx'),
         domModuleSource: readRepo('apps/web/src/core/ui/dom.mjs'),
         sampleGallerySource: readRepo('apps/web/src/features/design-system/sample-gallery.mjs'),
-        feedbackStatesSource: readRepo('apps/web/src/domain/feedback-states.mjs'),
+        feedbackStatesSource: readRepo('tests/spec-models/domain/feedback-states.mjs'),
         androidThemeTokensSource: readRepo('apps/android/app/src/main/java/dev/codenavi/app/core/designsystem/ThemeTokens.kt'),
         androidComposeContrastTestSource: readRepo('apps/android/app/src/test/java/dev/codenavi/app/core/designsystem/ComposeTokenContrastTest.kt'),
         androidComposeTokens: JSON.parse(readRepo('infra/release/android-compose-tokens-v1.json')),
@@ -277,9 +281,6 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
 
         if (pathname === LEVEL_HTML_PATH) {
             return route.fulfill({ status: 200, contentType: MIME['.html'], body: LEVEL_HTML });
-        }
-        if (pathname.endsWith('/assets/antd-ui.js') || pathname === '/antd-ui.js') {
-            return route.fulfill({ status: 200, contentType: MIME['.js'], body: 'export function mountWidget(){ return { update(){}, dispose(){} }; }\n' });
         }
 
         const rel = pathname.replace(/^\/+/, '');

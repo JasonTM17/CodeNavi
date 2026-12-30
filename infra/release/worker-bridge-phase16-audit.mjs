@@ -127,13 +127,15 @@ export async function runAudit({ rootDir = ROOT } = {}) {
     let summary;
     try {
         const summaryOut = join(goTmp, 'go-summary.json');
-        const vet = runCmd(goBin, ['vet', './internal/workerbridge/...'], goDir, 120000);
+        const vetArgs = ['vet', '-tags=audit', './internal/audit/workerbridge/...', './internal/workerbridge/...'];
+        const testArgs = ['test', '-tags=audit', '-race', '-count=1', '-json', './internal/audit/workerbridge/...'];
+        const vet = runCmd(goBin, vetArgs, goDir, 120000);
         if (vet.status !== 0) {
             throw new Error(`go vet failed (exit ${vet.status}): ${vet.stderr.slice(0, 1200)}`);
         }
         const test = runCmd(
             goBin,
-            ['test', '-race', '-count=1', '-json', './internal/workerbridge/...'],
+            testArgs,
             goDir,
             180000,
             { CODENAVI_P16B_SUMMARY_OUT: summaryOut },
@@ -146,8 +148,8 @@ export async function runAudit({ rootDir = ROOT } = {}) {
         const dataRaceDetected = /DATA RACE/.test(test.stdout + '\n' + test.stderr);
         const expectedPresent = EXPECTED_PHASE16B_GO_TESTS.every((name) => parsed.topLevelPassedNamesSorted.includes(name));
         goTestInfo = {
-            goVetCommand: ['go', 'vet', './internal/workerbridge/...'],
-            goTestRaceCommand: ['go', 'test', '-race', '-count=1', '-json', './internal/workerbridge/...'],
+            goVetCommand: ['go', ...vetArgs],
+            goTestRaceCommand: ['go', ...testArgs],
             goVetExitCode: vet.status,
             goTestRaceExitCode: test.status,
             raceDetectorEnabled: true,

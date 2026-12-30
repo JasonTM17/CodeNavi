@@ -40,7 +40,7 @@ Audit đặt `process.env.CODENAVI_LOCAL_PATTERN_CERT = '1'` và gọi `applyLoc
 
 ## 2. TC-65 — Mẫu khởi tạo và cấu trúc (màn 53–61 + ma trận 9 mẫu)
 
-Nguồn: `apps/web/src/domain/pattern-scenarios/structure-decisions.mjs` và barrel `apps/web/src/domain/pattern-scenarios/index.mjs`.
+Nguồn: `tests/spec-models/domain/pattern-scenarios/structure-decisions.mjs` và barrel `tests/spec-models/domain/pattern-scenarios/index.mjs`.
 
 ### 2.1. Decorator `+2` và `×3` trên đầu vào `4`
 
@@ -125,7 +125,7 @@ Cơ chế gốc trong `structural-analyzer.ts`: các rule `require_declarations`
 
 ## 3. TC-66 — Hành vi, trạng thái và thứ tự gọi (màn 63–66)
 
-Nguồn: `apps/web/src/domain/pattern-scenarios/behavior-timeline.mjs` (nhãn `model-simulation`), đối chiếu chéo với chạy thật reference JS trên `createPatternExecutor` (`reference-executed`) và đo văn bản driver/harness trong manifest.
+Nguồn: `tests/spec-models/domain/pattern-scenarios/behavior-timeline.mjs` (nhãn `model-simulation`), đối chiếu chéo với chạy thật reference JS trên `createPatternExecutor` (`reference-executed`) và đo văn bản driver/harness trong manifest.
 
 ### 3.1. Cấu trúc timeline và bảng trạng thái trước–sau
 
@@ -162,7 +162,7 @@ Reference JS chạy thật (`reference-executed` qua local-toolchain-port) cho c
 
 ## 4. TC-67 — Circuit Breaker đồng hồ ảo và tách 5 kết luận (`verdict.mjs`)
 
-Nguồn model: `apps/web/src/domain/pattern-scenarios/circuit-breaker-model.mjs` (`model-simulation`); nguồn chạy judge: `createPatternExecutor` + `createLocalPatternPort` (`reference-executed`).
+Nguồn model: `tests/spec-models/domain/pattern-scenarios/circuit-breaker-model.mjs` (`model-simulation`); nguồn chạy judge: `createPatternExecutor` + `createLocalPatternPort` (`reference-executed`).
 
 ### 4.1. Trace Circuit Breaker bằng đồng hồ ảo (mã kiểm tra code không dùng `Date.now` hay `setTimeout`)
 
@@ -191,7 +191,7 @@ Kiểm tra trực tiếp mã nguồn sau khi bỏ comment của file model: `use
 Thứ tự 5 kết luận kiểm tra (`FIVE_PATTERN_CONCLUSIONS`): `['CE', 'Structural Fail', 'Phase A', 'Phase B', 'Phase C OCP']`.
 
 Bảng dưới đây ghi **sự thật quan sát được** từ 2 nguồn song song:
-- Cột **Policy (`projectPatternVerdict`)**: module thuần mới `apps/web/src/domain/pattern-scenarios/verdict-projection.mjs`, dùng nhãn `Đạt` / `Chưa đạt` / `Chưa chạy` và kèm cờ trung thực `harnessExecuted` (cho biết harness thật có đã chạy pha đó hay chưa — tránh nói dối rằng "chưa chạy" khi harness đã chạy độc lập).
+- Cột **Policy (`projectPatternVerdict`)**: module thuần mới `tests/spec-models/domain/pattern-scenarios/verdict-projection.mjs`, dùng nhãn `Đạt` / `Chưa đạt` / `Chưa chạy` và kèm cờ trung thực `harnessExecuted` (cho biết harness thật có đã chạy pha đó hay chưa — tránh nói dối rằng "chưa chạy" khi harness đã chạy độc lập).
 - Cột **`verdict.mjs` thật (sau bản vá của controller)**: DOM giả tối thiểu gọi `renderPatternVerdict` thật từ `apps/web/src/components/pattern-studio/verdict.mjs`. Thẻ pha đã chạy dùng `cn-ps-phase-card pass`/`fail` với badge `PASS`/`FAIL`; thẻ pha bị bỏ qua (mọi `reasonCode` bắt đầu bằng `SKIPPED_`) dùng `cn-ps-phase-card skipped`, badge `cn-verdict is-pending` chữ **`Chưa chạy`** và `data-status="not-run"` (không kèm số `0/N` gây hiểu nhầm là đã chạy).
 
 | # | Kết luận & nguồn chạy thật | Kết quả executor đo được sau vá | Nhãn policy (`projectPatternVerdict`) | Thẻ pha thực tế do `renderPatternVerdict` render | Khớp kỳ vọng plan? |
@@ -231,7 +231,7 @@ Hai finding cũ (`FINDING-67-VERDICT-MJS-PHASE-SKIP-LABEL` và `FINDING-67-HARNE
 
 ## 5. TC-68 — Thực hành tái cấu trúc có kiểm thử (YAGNI, diff và rollback)
 
-Nguồn: `apps/web/src/domain/pattern-scenarios/refactor-practice.mjs`. Mỗi bước là chuỗi mã nguồn JS thật được biên dịch bằng `new Function` thành module chạy được, chạy qua bộ test hành vi gồm cả kiểm tra **giá trị trả về** (`return-value:*`) và **chuỗi tác dụng phụ thông báo** (`notification-log:*`).
+Nguồn: `tests/spec-models/domain/pattern-scenarios/refactor-practice.mjs`. Mỗi bước là chuỗi mã nguồn JS thật được biên dịch bằng `new Function` thành module chạy được, chạy qua bộ test hành vi gồm cả kiểm tra **giá trị trả về** (`return-value:*`) và **chuỗi tác dụng phụ thông báo** (`notification-log:*`).
 
 ### 5.1. Bốn bước tái cấu trúc + bước mở rộng, so phiên bản trước–sau
 
@@ -302,13 +302,13 @@ Phiên rollback chạy thật trên 3 sự kiện `sessionTrace`:
 ## 6. Các file đã tạo (100% nằm trong whitelist, không file nào tracked bị sửa)
 
 - Domain thuần browser-safe (`apps/web/src/domain/pattern-scenarios/`):
-  - `apps/web/src/domain/pattern-scenarios/snapshot-utils.mjs`
-  - `apps/web/src/domain/pattern-scenarios/structure-decisions.mjs`
-  - `apps/web/src/domain/pattern-scenarios/behavior-timeline.mjs`
-  - `apps/web/src/domain/pattern-scenarios/circuit-breaker-model.mjs`
-  - `apps/web/src/domain/pattern-scenarios/refactor-practice.mjs`
-  - `apps/web/src/domain/pattern-scenarios/verdict-projection.mjs`
-  - `apps/web/src/domain/pattern-scenarios/index.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/snapshot-utils.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/structure-decisions.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/behavior-timeline.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/circuit-breaker-model.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/refactor-practice.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/verdict-projection.mjs`
+  - `tests/spec-models/domain/pattern-scenarios/index.mjs`
 - Audit Node: `infra/release/pattern-scenarios-audit.mjs` (pure khi import, khôi phục `process.env` và `globalThis.document` trong `finally`).
 - Bộ test `node:test`: `tests/infra/pattern-scenarios-tc65-68.test.mjs` (26/26 pass, 0 fail, **0 skipped**, thờI gian chạy ~6 giây — xa ngưỡng 120 giây).
 - Tài liệu này: `docs/pattern-scenarios-65-68.md`.

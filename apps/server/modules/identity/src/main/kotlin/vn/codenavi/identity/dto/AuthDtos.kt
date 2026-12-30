@@ -86,6 +86,86 @@ data class LoginRequest(
     }
 }
 
+data class PasswordChangeRequest(
+    val currentPassword: JsonNode? = null,
+    val newPassword: JsonNode? = null,
+) {
+    companion object {
+        private val REQUIRED_KEYS = setOf("currentPassword", "newPassword")
+
+        fun fromBody(body: Map<String, JsonNode>?): PasswordChangeRequest {
+            if (body == null || body.keys != REQUIRED_KEYS) {
+                throw ValidationError("INVALID_BODY")
+            }
+            return PasswordChangeRequest(
+                currentPassword = body["currentPassword"],
+                newPassword = body["newPassword"],
+            )
+        }
+    }
+}
+
+data class PasswordForgotRequest(
+    val username: JsonNode? = null,
+) {
+    companion object {
+        private val REQUIRED_KEYS = setOf("username")
+
+        fun fromBody(body: Map<String, JsonNode>?): PasswordForgotRequest {
+            if (body == null || body.keys != REQUIRED_KEYS) {
+                throw ValidationError("INVALID_BODY")
+            }
+            return PasswordForgotRequest(username = body["username"])
+        }
+    }
+}
+
+data class PasswordResetRequest(
+    val token: JsonNode? = null,
+    val password: JsonNode? = null,
+) {
+    companion object {
+        private val REQUIRED_KEYS = setOf("token", "password")
+
+        fun fromBody(body: Map<String, JsonNode>?): PasswordResetRequest {
+            if (body == null || body.keys != REQUIRED_KEYS) {
+                throw ValidationError("INVALID_BODY")
+            }
+            return PasswordResetRequest(token = body["token"], password = body["password"])
+        }
+    }
+}
+
+data class EmailUpdateRequest(
+    val email: JsonNode? = null,
+) {
+    companion object {
+        private val REQUIRED_KEYS = setOf("email")
+
+        fun fromBody(body: Map<String, JsonNode>?): EmailUpdateRequest {
+            if (body == null || body.keys != REQUIRED_KEYS) {
+                throw ValidationError("INVALID_BODY")
+            }
+            return EmailUpdateRequest(email = body["email"])
+        }
+    }
+}
+
+data class EmailVerifyRequest(
+    val token: JsonNode? = null,
+) {
+    companion object {
+        private val REQUIRED_KEYS = setOf("token")
+
+        fun fromBody(body: Map<String, JsonNode>?): EmailVerifyRequest {
+            if (body == null || body.keys != REQUIRED_KEYS) {
+                throw ValidationError("INVALID_BODY")
+            }
+            return EmailVerifyRequest(token = body["token"])
+        }
+    }
+}
+
 data class SessionUserDto(
     val id: Long,
     val name: String,
@@ -146,4 +226,23 @@ data class AuthSessionResponse(
 
 data class OkResponse(
     val ok: Boolean = true,
+)
+
+data class DeliverableResponse(
+    val ok: Boolean = true,
+    val deliverable: Boolean,
+)
+
+data class EmailStatusResponse(
+    val email: String?,
+    val verified: Boolean,
+)
+
+data class OidcProviderDto(
+    val key: String,
+    val displayName: String,
+)
+
+data class OidcProvidersResponse(
+    val providers: List<OidcProviderDto>,
 )

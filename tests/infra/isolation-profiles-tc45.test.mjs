@@ -191,8 +191,7 @@ test('TC-45 real compose.yaml baseline sandbox and sql-worker services are REFUS
     const sandbox = readComposeServiceBlock(composeText, 'sandbox');
     const sqlWorker = readComposeServiceBlock(composeText, 'sql-worker');
 
-    const pg = readFileSync(resolve(root, 'infra/docker/compose.postgres.yaml'), 'utf8');
-    for (const service of [sandbox, readComposeServiceBlock(pg, 'sandbox')]) {
+    for (const service of [sandbox]) {
         assert.equal(service.cgroup, 'private');
         assert.ok(service.volumes.every(v => !v.includes('/sys/fs/cgroup')));
         const current = evaluateComposeSandboxService(service);

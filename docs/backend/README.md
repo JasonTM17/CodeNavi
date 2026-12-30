@@ -75,10 +75,10 @@ State machine `status`: `pending → leased → completed | cancelled`; `leased 
 | `learning` | `learning` | `drafts`, `preferences` | `LearningApi` | `PostgresLearningRepository` |
 | [submission](../../apps/server/modules/submission/README.md) | `submission` | 8 bảng split dọc (`records`, `record_payloads`, ...) | `SubmissionApi` + các read port | `PostgresSubmissionRepository` |
 | `support` | `support` | `tickets` | `SupportApi` | `PostgresSupportRepository` |
-| [tutor](../../apps/server/modules/tutor/README.md) | `tutor` | `index_snapshots`, `chunks`, `tombstones`, `daily_budgets`, `usage_ledger` | `TutorApi` | `PostgresTutorRepository` |
+| [tutor](../../apps/server/modules/tutor/README.md) | `tutor` | `index_snapshots`, `chunks`, `tombstones`, `daily_budgets`, `usage_ledger`, `learner_context_records`, `erasure_runs` | `TutorApi`, `TutorPolicyContextProvider`, `TutorErasureTombstonePort` | `PostgresTutorRepository` |
 | Shared kernel | `platform` | `rate_limits`, `erasure_tombstones`, `processed_events`, `content_seed_runs` | — | không có repository riêng |
 
-Tổng cộng **13 schema / 44 bảng logic (49 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** do **16 migration Flyway (`V0001`–`V0016`)** tạo. `learning` và `support` đã tách thành module Gradle riêng; `app/support/LearningAndSupportService.kt` giữ facade `@Deprecated` bọc lại để tương thích ngược. Bảng đầy đủ cột trách nhiệm/phụ thuộc nằm ở [apps/server/modules/README.md](../../apps/server/modules/README.md); tổng quan server ở [apps/server/README.md](../../apps/server/README.md).
+Tổng cộng **13 schema / 46 bảng logic (51 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** do **17 migration Flyway (`V0001`–`V0017`)** tạo. `learning` và `support` đã tách thành module Gradle riêng (facade `@Deprecated` `app/support/LearningAndSupportService.kt` đã gỡ). Bảng đầy đủ cột trách nhiệm/phụ thuộc nằm ở [apps/server/modules/README.md](../../apps/server/modules/README.md); tổng quan server ở [apps/server/README.md](../../apps/server/README.md).
 
 ## 5. Khuôn module & quy tắc phụ thuộc
 
@@ -95,7 +95,7 @@ Tóm tắt quy tắc được ArchUnit trong `architecture-tests` thực thi:
 
 ## 6. Dữ liệu, migration & an toàn
 
-- 16 migration `V0001`–`V0016` trong `apps/server/app/src/main/resources/db/migration/` là **bất biến** với Flyway (`validate-on-migrate=true`, `out-of-order=false`); thay đổi schema phải thêm phiên bản mới theo quy trình Expand → Backfill → Verify → Contract. Trong đó `V0014` bổ sung Hồ sơ 52 (`certification_*`), `V0015` cho phép `active_revision_id` nullable ở `authoring`, và `V0016` thêm partial composite index `idx_problems_published_pillar_sort`.
+- 17 migration `V0001`–`V0017` trong `apps/server/app/src/main/resources/db/migration/` là **bất biến** với Flyway (`validate-on-migrate=true`, `out-of-order=false`); thay đổi schema phải thêm phiên bản mới theo quy trình Expand → Backfill → Verify → Contract. Trong đó `V0014` bổ sung Hồ sơ 52 (`certification_*`), `V0015` cho phép `active_revision_id` nullable ở `authoring`, `V0016` thêm partial composite index `idx_problems_published_pillar_sort`, và `V0017` thêm `tutor.learner_context_records` + `tutor.erasure_runs`.
 - Khóa ngoại chỉ trong cùng schema (kiểm bằng integration test); không có ETL/dual-write MongoDB.
 - `V0013` tạo role DB tối thiểu (`role_api_public`, `role_submission_rw`, `role_judging_rw`, `role_staff_ro`, `role_audit_rw`), thu hồi `submission.record_private_results` khỏi API công khai và `UPDATE/DELETE/TRUNCATE` khỏi `audit.events`.
 - Seed nội dung đọc trực tiếp từ `content/problems` qua `ContentSeedService` (gọi `AuthoringApi` + `ProblemReadPort`, không chạm SQL `authoring.revisions`) và ghi dấu idempotency vào `platform.content_seed_runs`.

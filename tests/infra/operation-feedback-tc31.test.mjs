@@ -44,7 +44,7 @@ function codeProblem(id, marker) {
 }
 
 test('Phase 31 pure transition table: 5 operations x states, safe action, retry, support code, bilingual labels, unknown-outcome lock', async () => {
-    const m = await import(pathToFileURL(join(WEB, 'src/domain/feedback-states.mjs')).href);
+    const m = await import(pathToFileURL(join(ROOT, 'tests/spec-models/domain/feedback-states.mjs')).href);
     const table = m.buildOperationFeedbackTransitionTable();
     assert.deepEqual([...table.operations].sort(), ['bookmark-write', 'catalog-read', 'problem-read', 'run', 'submit']);
     assert.equal(table.rows.length, 5 * 10);
@@ -201,9 +201,6 @@ test('Phase 31 Chromium real DOM: drawer error taxonomy, focus after retry, vi/e
                 contentType: 'text/html; charset=utf-8',
                 body: '<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body><div id="cn-overlay-root"></div><main id="game-root"></main></body></html>',
             });
-        }
-        if (pathname.endsWith('/assets/antd-ui.js')) {
-            return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: 'export function mountWidget(){ return { update(){}, dispose(){} }; }\n' });
         }
         const rel = normalize(pathname.replace(/^\/+/, '').replace(/^codenavi\//, ''));
         if (rel.includes('..')) return route.fulfill({ status: 403, body: 'forbidden' });

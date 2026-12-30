@@ -5,7 +5,7 @@
  * infra/cancel compensation, cross-level isolation, hint star cap and the
  * TC-39 AC -> WA rejudge drill on clean-HEAD portable HTTP (`createApp`,
  * MemoryStore, 127.0.0.1 ephemeral non-8888 port) plus the pure model in
- * `apps/web/src/domain/game-progress-projection.mjs`.
+ * `tests/spec-models/domain/game-progress-projection.mjs`.
  *
  * Scope honesty: local clean-HEAD offline only. Executors: sysdesign_sim
  * in-process simulator, algorithm/pattern dev-local Node child for real star
@@ -2690,7 +2690,7 @@ export async function runAudit(options = {}) {
         const domain = (await import(pathToFileURL(join(rootDir, 'apps/api/src/domain/bridge.ts')).href)).default;
         const progression = (await import(pathToFileURL(join(rootDir, 'apps/api/src/domain/progression.cjs')).href)).default;
         const model = await import(
-            pathToFileURL(join(rootDir, 'apps/web/src/domain/game-progress-projection.mjs')).href
+            pathToFileURL(join(rootDir, 'tests/spec-models/domain/game-progress-projection.mjs')).href
         );
 
         const baseCampaign = JSON.parse(readFileSync(join(rootDir, 'content/game/campaign.json'), 'utf8'));

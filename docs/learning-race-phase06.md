@@ -2,7 +2,7 @@
 
 Tài liệu ghi lại phạm vi và số đo thực của gói bằng chứng Phase 06:
 
-- `apps/web/src/domain/current-intent-navigation.mjs` — mô hình thuần buộc ngữ cảnh bài hiện hành `{problemId, mode, revisionId}` với `intentSeq` tăng đơn điệu, kho điểm theo khóa `(problemId, mode, revisionId)` và chặn điều hướng theo ý định cũ.
+- `tests/spec-models/domain/current-intent-navigation.mjs` — mô hình thuần buộc ngữ cảnh bài hiện hành `{problemId, mode, revisionId}` với `intentSeq` tăng đơn điệu, kho điểm theo khóa `(problemId, mode, revisionId)` và chặn điều hướng theo ý định cũ.
 - `infra/release/learning-race-phase06-audit.mjs` — audit chạy trên cây sạch `git archive HEAD`: HTTP `createApp` + `MemoryStore` trên `127.0.0.1` cổng 0, DOM Chromium thật qua virtual origin `http://codenavi.test` bằng `context.route` (0 socket lắng nghe), và luồng HTTP biên soạn 06H.
 - `infra/release/learning-race-phase06-evidence-v1.json` — bằng chứng JSON chuẩn hóa, không chứa cổng, timestamp, UUID hay đường dẫn máy.
 - `tests/infra/learning-race-phase06.test.mjs` — kiểm thử mô hình thuần và đối chiếu `deepEqual` sống với bằng chứng đã ghi.

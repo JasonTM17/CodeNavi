@@ -185,10 +185,10 @@ const ROOT_FACADES = EXECUTOR_TRACKS.map((track) => `${track}-executor.ts`).sort
 const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'identity', 'judging', 'leaderboard', 'submission'];
 
 const WEB_CORE_LAYOUT = {
-    state: ['state.mjs'],
-    i18n: ['glossary.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
+    state: ['draft-store.mjs', 'state.mjs'],
+    i18n: ['i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
-    http: ['api.mjs', 'catalog-cache.mjs', 'poll.mjs', 'spring-local.mjs'],
+    http: ['api.mjs', 'catalog-cache.mjs'],
     interactions: ['command-search.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
 };
 
@@ -277,7 +277,7 @@ const SQL_WORKER_LAYOUT = {
     grading: ['__init__.py', 'comparator.py'],
     execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
-    transport: ['__init__.py', 'server.py', 'spring_bridge.py'],
+    transport: ['__init__.py', 'attempt_guard.py', 'server.py', 'spring_bridge.py'],
     certification: ['__init__.py', 'integration.py'],
 };
 
@@ -292,7 +292,7 @@ const SQL_WORKER_LAYER_DEPENDENCIES = {
 
 const DOCKER_LAYOUT = {
     app: ['Dockerfile.web', 'dispatcher-health.mjs', 'mongo-url.mjs', 'web-entrypoint.mjs'],
-    gateway: ['Caddyfile', 'Caddyfile.postgres'],
+    gateway: ['Caddyfile'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
     sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml'],
     sql: ['sql-entrypoint.py'],
@@ -342,7 +342,7 @@ const INFRA_SCRIPT_GROUPS = {
     ],
     local: ['compose.sh', 'polyglot-projection-sync.mjs', 'prepare-local.mjs', 'spring-ide-browser.mjs', 'spring-ide-canvas.mjs', 'spring-ide-faults.mjs',
         'spring-judge-engine.mjs', 'spring-judge-smoke.mjs', 'spring-result-ack.mjs', 'spring-runtime-load.mjs',
-        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-web-proxy.mjs'],
+        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 
@@ -683,7 +683,7 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     const entries = directoryEntries(dockerRoot);
     assert.deepEqual(
         entries.map((entry) => entry.name).sort(),
-        ['app', 'compose.polyglot.yaml', 'compose.postgres.yaml', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
+        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
         'infra/docker/ root may hold only compose.yaml, images.lock.json and service folders',
     );
     for (const [group, files] of Object.entries(DOCKER_LAYOUT)) {
@@ -691,8 +691,9 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     }
 
     const compose = read(`${dockerRoot}/compose.yaml`);
-    for (const match of compose.matchAll(/^\s*dockerfile:\s*(\S+)\s*$/gm)) {
-        assert.ok(exists(match[1]), `compose.yaml dockerfile path does not exist: ${match[1]}`);
+    for (const match of compose.matchAll(/context:\s*(\S+)\s*\n\s*dockerfile:\s*(\S+)/g)) {
+        const resolvedDockerfile = relative(root, resolve(path(dockerRoot), match[1], match[2])).replaceAll('\\', '/');
+        assert.ok(exists(resolvedDockerfile), `compose.yaml dockerfile path does not exist: ${resolvedDockerfile}`);
     }
     for (const match of compose.matchAll(/(?:-\s+|\[")\.\/([A-Za-z0-9_./-]+):/g)) {
         assert.ok(exists(`${dockerRoot}/${match[1]}`), `compose.yaml bind mount does not exist: ${match[1]}`);

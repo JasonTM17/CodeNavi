@@ -16,38 +16,15 @@ const FACADES = {
         './design-system/tokens/base.css',
     ],
     'layout.css': [
-        './design-system/components/shell.css',
-        './design-system/components/catalog.css',
-        './design-system/components/workspace.css',
-        './design-system/responsive/layout.css',
-        './design-system/components/overlays.css',
-        './design-system/components/command-palette.css',
-        './design-system/components/shortcuts.css',
-        './design-system/components/onboarding.css',
-        './design-system/components/feedback.css',
-        './design-system/responsive/overlays.css',
-        './design-system/components/auth.css',
+        './design-system/components/shell-auth.css',
+        './design-system/components/catalog-workspace.css',
     ],
     'studios.css': [
-        './design-system/features/system-design/workbench.css',
-        './design-system/features/system-design/rag-status.css',
-        './design-system/features/system-design/palette-hud.css',
-        './design-system/features/system-design/canvas-nodes.css',
-        './design-system/features/pattern-studio.css',
-        './design-system/responsive/studios.css',
+        './design-system/features/studios.css',
     ],
     'contests.css': [
-        './design-system/features/contests.css',
-        './design-system/features/leaderboard.css',
-        './design-system/features/game/game-map.css',
-        './design-system/features/game/game-level.css',
-        './design-system/features/game/game-verdict.css',
-        './design-system/features/game/game-arenas.css',
-        './design-system/features/game-hints.css',
-        './design-system/responsive/contests.css',
-        './design-system/responsive/game/base-breakpoints.css',
-        './design-system/responsive/game/desktop-studio.css',
-        './design-system/responsive/game/mobile-studio.css',
+        './design-system/features/contests-leaderboard.css',
+        './design-system/features/game.css',
     ],
 };
 
@@ -138,7 +115,7 @@ test('index.html keeps the legacy stylesheet URLs in cascade order', () => {
         .filter((href) => href.startsWith('/codenavi/src/styles/'));
     assert.deepEqual(
         links,
-        Object.keys(FACADES).map((file) => `/codenavi/src/styles/${file}`),
+        ['layers.css', ...Object.keys(FACADES)].map((file) => `/codenavi/src/styles/${file}`),
     );
 });
 
@@ -151,7 +128,7 @@ test('Design System facades contain only ordered imports to owned non-empty modu
         for (const line of source.split('\n')) {
             const text = line.trim();
             if (!text || text.startsWith('/*')) continue;
-            const match = /^@import '([^']+)';$/.exec(text);
+            const match = /^@import '([^']+)'(?:\s+layer\([a-z]+\))?;$/.exec(text);
             assert.ok(match, `${file} must contain only comments and @import rules: ${text}`);
             imports.push(match[1]);
         }
@@ -278,26 +255,26 @@ test('accessibility baseline covers form disabled states and SVG node focus-visi
         assert.ok(base.includes(selector), `base.css must cover ${selector}`);
     }
 
-    const pattern = stripComments(read(resolve(designSystemRoot, 'features/pattern-studio.css')));
+    const pattern = stripComments(read(resolve(designSystemRoot, 'features/studios.css')));
     assert.match(pattern, /\.cn-ps-uml-node:focus-visible\s+\.cn-ps-uml-box-rect/);
 
-    const overlays = stripComments(read(resolve(designSystemRoot, 'components/overlays.css')));
+    const overlays = stripComments(read(resolve(designSystemRoot, 'components/shell-auth.css')));
     assert.match(overlays, /\.cn-backdrop\s*\{[^}]*background:\s*var\(--backdrop\)/s);
     assert.equal(/rgb\(2 6 23/.test(overlays), false, '.cn-backdrop must consume --backdrop, not a raw color');
 
-    const catalog = stripComments(read(resolve(designSystemRoot, 'components/catalog.css')));
+    const catalog = stripComments(read(resolve(designSystemRoot, 'components/catalog-workspace.css')));
     assert.match(
         catalog,
         /\.cn-input,\s*\.cn-select\s*\{[^}]*border:\s*1px solid var\(--line-strong\)/s,
         '.cn-input and .cn-select resting borders must use the 3:1 --line-strong token',
     );
     assert.equal(
-        [...catalog.matchAll(/(^|\n)\.cn-pill\s*\{/g)].length,
+        [...catalog.matchAll(/(^|\n)\s*\.cn-pill\s*\{/g)].length,
         1,
         '.cn-pill base should have a single owner',
     );
-    const contests = stripComments(read(resolve(designSystemRoot, 'features/contests.css')));
-    assert.equal(/(^|\n)\.cn-pill\b/.test(contests), false, 'contests.css must not duplicate the .cn-pill base');
+    const contests = stripComments(read(resolve(designSystemRoot, 'features/contests-leaderboard.css')));
+    assert.equal(/(^|\n)\s*\.cn-pill\b/.test(contests), false, 'contests-leaderboard.css must not duplicate the .cn-pill base');
 });
 
 test('design-system CSS references only tokens defined in tokens/', () => {
@@ -452,7 +429,7 @@ test('frontend JS delegates static presentation styles to Design System CSS', ()
     }
     assert.deepEqual(violations, [], `static inline presentation styles must move to CSS:\n${violations.join('\n')}`);
 
-    const feedback = stripComments(read(resolve(designSystemRoot, 'components/feedback.css')));
+    const feedback = stripComments(read(resolve(designSystemRoot, 'components/shell-auth.css')));
     for (const selector of [
         '.cn-skeleton-row',
         '.cn-field-error',

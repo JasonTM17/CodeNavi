@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import secrets
 import threading
 import time
@@ -13,6 +14,7 @@ from ..execution.executor import execute_job, parse_job
 from ..execution.policy import warm_parser
 from ..contracts.protocol import CONTRACT_VERSION, validate_identity
 from ..execution.slots import SlotConfig, preflight, reap_expired
+from .attempt_guard import AttemptGuard, AttemptResourceCaps
 
 MAX_REQUEST_BYTES = 16*1024*1024
 MAX_CANCEL_TOMBSTONES = 1024
@@ -33,13 +35,22 @@ class WorkerServer(ThreadingHTTPServer):
             raise ValueError("CODENAVI_SQL_TOKEN must contain at least 32 bytes")
         if not 1 <= slots <= 8:
             raise ValueError("slots must be 1..8")
+        if os.getenv("CODENAVI_SQL_LOOKAHEAD") == "1" and (slots > 4 or address[0] != "127.0.0.1"):
+            raise ValueError("SQL lookahead requires loopback and at most four worker slots")
         self.config = config
         self.token = token
         self.capacity = threading.BoundedSemaphore(slots)
         self.active: dict[str, threading.Event] = {}
         self.canceled: dict[str, float] = {}
         self.active_lock = threading.Lock()
+        self.guard = AttemptGuard()
         super().__init__(address, Handler)
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            self.guard.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -133,11 +144,13 @@ class Handler(BaseHTTPRequestHandler):
                     event = self.server.active.get(key)
                     if event:
                         event.set()
+                self.server.guard.cancel(key)
                 # A bounded tombstone acknowledges cancellation even when the
                 # execute request is still in transport, parsing or admission.
                 self._send(202, {"cancelRequested": True})
                 return
-            job, _, _ = parse_job(payload)
+            job, spec, _ = parse_job(payload)
+            AttemptResourceCaps.from_spec_and_slot(spec, self.server.config)
             key = identity_key(job["identity"])
             with self.server.active_lock:
                 if key in self.server.active:
@@ -162,10 +175,16 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(409, {"error": "ATTEMPT_ALREADY_RUNNING"})
                         return
                     self.server.active[key] = event
+                self.server.guard.register_cancel(key, event.set)
                 try:
-                    result = execute_job(job, self.server.config, event)
-                    self._send(200, result)
+                    with self.server.guard.hold(key, spec.limits.total_ms + 60_000) as admitted:
+                        if not admitted:
+                            self._send(409, {"error": "ATTEMPT_ALREADY_RUNNING"})
+                            return
+                        result = execute_job(job, self.server.config, event)
+                        self._send(200, result)
                 finally:
+                    self.server.guard.unregister_cancel(key)
                     with self.server.active_lock:
                         self.server.active.pop(key, None)
             finally:

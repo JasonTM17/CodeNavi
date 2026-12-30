@@ -6,14 +6,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, isAbsolute, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startSpringWebProxy } from './spring-web-proxy.mjs';
 import { runBrowserSmoke, withPracticeBrowser, readPracticeFixtures, createBrowserAttempt, verifyBrowserAttempt } from './spring-web-browser.mjs';
 
 const spring = process.env.CODENAVI_SPRING_URL;
 const worker = process.env.CN_LOCAL_GO_RUNNER;
 assert.ok(process.env.CODENAVI_WORKER_TOKEN && worker && isAbsolute(worker));
 const actualEngine = fileURLToPath(new URL('./spring-judge-engine.mjs', import.meta.url));
-const webRoot = fileURLToPath(new URL('../../../apps/web/', import.meta.url));
 
 async function startWorker(mode, runtimeId, { engine = actualEngine, name = 'web-' + mode, ttl = 30, deadline, springUrl = spring } = {}) {
     const child = spawn(worker, [
@@ -149,18 +147,13 @@ async function recoverLease(page) {
     }
 }
 
-const proxy = await startSpringWebProxy({ spring, webRoot });
-try {
-    if (process.argv.includes('--runtime-load')) {
-        const { runRuntimeLoad } = await import('./spring-runtime-load.mjs');
-        await runRuntimeLoad({ spring, startWorker });
-    } else if (process.argv.includes('--ide')) {
-        const { runIde } = await import('./spring-ide-browser.mjs');
-        await withPracticeBrowser({ url: proxy.url }, page => runIde({ page, spring, startWorker }));
-    } else {
-        await runBrowserSmoke({ url: proxy.url, startWorker });
-        await withPracticeBrowser({ url: proxy.url }, recoverLease);
-    }
-} finally {
-    await proxy.close();
+if (process.argv.includes('--runtime-load')) {
+    const { runRuntimeLoad } = await import('./spring-runtime-load.mjs');
+    await runRuntimeLoad({ spring, startWorker });
+} else if (process.argv.includes('--ide')) {
+    const { runIde } = await import('./spring-ide-browser.mjs');
+    await withPracticeBrowser({ url: spring }, page => runIde({ page, spring, startWorker }));
+} else {
+    await runBrowserSmoke({ url: spring, startWorker });
+    await withPracticeBrowser({ url: spring }, recoverLease);
 }

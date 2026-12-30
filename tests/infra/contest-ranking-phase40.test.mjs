@@ -19,7 +19,7 @@ import {
     projectScoreboardForViewer,
     rankStandingRows,
     selectVisibleRecords,
-} from '../../apps/web/src/domain/contest-ranking-policy.mjs';
+} from '../spec-models/domain/contest-ranking-policy.mjs';
 import { EVIDENCE_REL, runAudit, serializeCanonical } from '../../infra/release/contest-ranking-phase40-audit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

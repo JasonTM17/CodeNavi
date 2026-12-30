@@ -35,7 +35,7 @@ engine decided about the topology.
    calendar day/ISO week (`Asia/Ho_Chi_Minh`), never on the process timezone or a UTC day, and never
    by reusing the sliding-window rate limiter, which measures a rolling window instead of a day.
 6. **The browser mirrors, it does not decide.** There is no bundler and the browser cannot import a
-   workspace package, so `apps/web/src/domain/progression.mjs` re-states the presentation half. Both
+   workspace package, so `tests/spec-models/domain/progression.mjs` re-states the presentation half. Both
    sides are asserted against one shared fixture in `tests/fixtures/progression-vector.json`, and
    `tests/api/progression-parity.test.ts` fails if they diverge.
 

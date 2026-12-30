@@ -1,4 +1,4 @@
-// Command go-runner is the standalone Go judging worker daemon entrypoint
+// Command go-runner is the standalone native Go judging worker daemon
 // speaking the /internal/judging/* HTTP protocol with Spring Boot.
 package main
 
@@ -6,7 +6,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -45,9 +44,11 @@ func main() {
 	springURL := flag.String("spring-url", os.Getenv("CODENAVI_SPRING_URL"), "Spring Boot base URL")
 	token := flag.String("token", os.Getenv("CODENAVI_WORKER_TOKEN"), "Service auth token for X-CodeNavi-Worker-Token")
 	workerID := flag.String("worker-id", os.Getenv("CODENAVI_WORKER_ID"), "Unique worker identifier")
-	capability := flag.String("capability", os.Getenv("CODENAVI_CAPABILITY"), "Capability key (e.g. algo:cpp)")
-	enginePath := flag.String("local-engine", "", "Absolute path to the trusted local judge adapter")
-	nodePath := flag.String("node", "node", "Node 24 executable for the local adapter")
+	capability := flag.String("capability", os.Getenv("CODENAVI_CAPABILITY"), "Capability key (e.g. stdin_stdout:cpp)")
+	contentRoot := flag.String("content-root", os.Getenv("CODENAVI_CONTENT_ROOT"), "Path to content/problems directory")
+	workspaceRoot := flag.String("workspace-root", os.Getenv("CODENAVI_WORKSPACE_ROOT"), "Path to sandbox attempt workspaces")
+	legacyEnginePath := flag.String("local-engine", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
+	legacyNodePath := flag.String("node", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
 	execVer := flag.String("executor-version", "go-runner-v1", "Executor version tag")
 	rtDigest := flag.String("runtime-digest", "sha256:unattested", "Runtime image digest")
 	profDigest := flag.String("profile-digest", "sha256:unattested", "Sandbox profile digest")
@@ -58,21 +59,22 @@ func main() {
 	runBudget := flag.Int64("run-budget-weight", envInt64("CODENAVI_RUN_BUDGET_WEIGHT", 0), "Weighted run-budget capacity (0 uses slots)")
 	taskWeight := flag.Int64("task-weight", envInt64("CODENAVI_TASK_WEIGHT", 0), "Weighted run-budget weight per task (0 uses 1)")
 	taskDeadline := flag.Duration("task-deadline", envDuration("CODENAVI_TASK_DEADLINE", 0), "Per-task execution deadline (0 uses bounded default)")
-	cleanupTimeout := flag.Duration("cleanup-timeout", envDuration("CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses local engine default 15s, above adapter WaitDelay 12s / SQL cancel 5s)")
+	cleanupTimeout := flag.Duration("cleanup-timeout", envDuration("CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses native engine default 15s)")
 	flag.Parse()
 
+	if *legacyEnginePath != "" || *legacyNodePath != "" {
+		fmt.Fprintln(os.Stderr, "warning: -local-engine and -node flags are deprecated and ignored; go-runner runs natively in Go")
+	}
 	if *leaseTTL < 2 || *leaseTTL > 120 {
 		fmt.Fprintln(os.Stderr, "local lease duration must be between 2 and 120 seconds")
 		os.Exit(2)
 	}
 
-	base, err := url.Parse(*springURL)
-	if err != nil || base.Scheme != "http" || base.Hostname() != "127.0.0.1" || base.Port() == "" ||
-		base.User != nil || base.Path != "" || base.RawQuery != "" || base.Fragment != "" {
-		fmt.Fprintln(os.Stderr, "local worker requires an explicit loopback Spring base URL")
+	if _, err := allowedServiceURL(*springURL); err != nil {
+		fmt.Fprintf(os.Stderr, "invalid -spring-url: %v\n", err)
 		os.Exit(2)
 	}
-	engine, err := newLocalEngine(*nodePath, *enginePath, *capability)
+	engine, err := newNativeEngine(*capability, *workspaceRoot, *contentRoot)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
@@ -80,22 +82,23 @@ func main() {
 
 	resolvedCleanupTimeout := resolveLocalCleanupTimeout(*cleanupTimeout)
 	client, err := springclient.NewClient(springclient.Config{
-		BaseURL:              *springURL,
-		Token:                *token,
-		WorkerID:             *workerID,
-		CapabilityKey:        *capability,
-		ExecutorVersion:      *execVer,
-		RuntimeDigest:        *rtDigest,
-		ProfileDigest:        *profDigest,
-		TotalSlots:           *slots,
-		LeaseTTLSeconds:      *leaseTTL,
-		PollInterval:         200 * time.Millisecond,
-		HostMemoryLimitBytes: *hostMemory,
-		TaskMemoryBytes:      *taskMemory,
-		RunBudget:            *runBudget,
-		TaskRunWeight:        *taskWeight,
-		TaskDeadline:         *taskDeadline,
-		CleanupTimeout:       resolvedCleanupTimeout,
+		BaseURL:                *springURL,
+		Token:                  *token,
+		WorkerID:               *workerID,
+		CapabilityKey:          *capability,
+		ExecutorVersion:        *execVer,
+		RuntimeDigest:          *rtDigest,
+		ProfileDigest:          *profDigest,
+		TotalSlots:             *slots,
+		LeaseTTLSeconds:        *leaseTTL,
+		PollInterval:           200 * time.Millisecond,
+		HostMemoryLimitBytes:   *hostMemory,
+		TaskMemoryBytes:        *taskMemory,
+		RunBudget:              *runBudget,
+		TaskRunWeight:          *taskWeight,
+		TaskDeadline:           *taskDeadline,
+		CleanupTimeout:         resolvedCleanupTimeout,
+		ReportInfraSEOnTimeout: true,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "go-runner config error: %v\n", err)

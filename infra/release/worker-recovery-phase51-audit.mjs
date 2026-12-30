@@ -57,14 +57,14 @@ export function runAudit(options = {}) {
     const goDir = path.join(rootDir, 'workers', 'go-runner');
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-p51-audit-'));
     try {
-        const vet = runCmd('go', ['vet', './internal/recovery/...'], { cwd: goDir, timeoutMs: 120000 });
+        const vet = runCmd('go', ['vet', '-tags=audit', './internal/recovery/...', './internal/audit/recovery/...'], { cwd: goDir, timeoutMs: 120000 });
         if (vet.status !== 0) throw new Error('go vet failed: ' + vet.stderr);
         const verRes = runCmd('go', ['version'], { cwd: goDir, timeoutMs: 30000 });
         const goVersion = verRes.stdout.trim().replace(/^go version go(\S+) .*/, '$1');
 
         const summaryPath = path.join(tmp, 'summary.json');
         const timingsPath = path.join(tmp, 'timings.json');
-        const fullRace = runCmd('go', ['test', '-race', '-count=1', '-json', './internal/recovery/...'], {
+        const fullRace = runCmd('go', ['test', '-tags=audit', '-race', '-count=1', '-json', './internal/recovery/...', './internal/audit/recovery/...'], {
             cwd: goDir,
             env: { CODENAVI_P51_SUMMARY_OUT: summaryPath, CODENAVI_P51_TIMINGS_OUT: timingsPath },
             timeoutMs: 200000,

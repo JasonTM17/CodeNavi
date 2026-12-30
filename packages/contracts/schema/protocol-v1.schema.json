@@ -14,6 +14,9 @@
     "runtime": {"type": "string", "enum": ["cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim"]},
     "verdict": {"type": "string", "enum": ["AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE"]},
     "purpose": {"type": "string", "enum": ["run", "submit", "validate"]},
+    "lifecycle": {"type": "string", "enum": ["queued", "preparing", "compiling", "running", "checking", "finished", "canceled"]},
+    "csrfErrorCode": {"type": "string", "const": "CSRF_INVALID"},
+    "problemId": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
     "identity": {
       "type": "object", "additionalProperties": false,
       "required": ["recordId", "domainId", "attemptId", "generation", "leaseToken", "sequence"],

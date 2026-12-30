@@ -11,7 +11,7 @@ import {
     summarizeCdnEffect,
     measureOriginLoadFromPreview,
     LOAD_ASSUMPTIONS_NO_RETRY_NO_EXTRA_CACHE,
-} from '../../apps/web/src/domain/sysdesign/learning-load.mjs';
+} from '../spec-models/domain/sysdesign/learning-load.mjs';
 import {
     createGraphDocument,
     addNode,
@@ -53,14 +53,14 @@ import {
     explainReplicaTradeoffs,
     classifyRecoveryImpact,
     FAILURE_LAB_SCOPE,
-} from '../../apps/web/src/domain/sysdesign/failure-lab.mjs';
+} from '../spec-models/domain/sysdesign/failure-lab.mjs';
 import {
     RAG_SIMULATOR_SCOPE_NOTICE,
     computeRagTokenLoad,
     computeEngineAlignedRagTokenLoad,
     compareWebRagWithEngine,
     classifyRagBottleneck,
-} from '../../apps/web/src/domain/sysdesign/rag-lab.mjs';
+} from '../spec-models/domain/sysdesign/rag-lab.mjs';
 import { estimateRagReadiness, recommendRagActions, RAG_SEMANTIC_CACHE_HIT_RATIO, RAG_TIERED_TOKEN_FACTOR } from '../../apps/web/src/domain/sysdesign/rag.mjs';
 import {
     simulateArchitecture,

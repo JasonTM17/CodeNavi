@@ -39,7 +39,7 @@ var approvedProfiles = map[string]RuntimeProfile{
 	},
 	"c": {
 		RuntimeID:   "c",
-		CompileBase: []string{"gcc", "-std=c17", "-O2", "-lm"},
+		CompileBase: []string{"gcc", "-std=c17", "-O2"},
 		SourceFile:  "main.c",
 		BinaryName:  "main",
 		HasCompile:  true,
@@ -71,6 +71,9 @@ func BuildArgv(runtimeID string, phase Phase) ([]string, error) {
 		argv = append(argv, p.SourceFile)
 		if runtimeID == "cpp" || runtimeID == "c" {
 			argv = append(argv, "-o", p.BinaryName)
+		}
+		if runtimeID == "c" {
+			argv = append(argv, "-lm")
 		}
 		return argv, nil
 	case PhaseRun:

@@ -37,7 +37,7 @@ Commit `80b376c` đã tạo module nền trong
   tiêm vào trên DOM trình duyệt thật.
 
 Để không sửa file đang dùng chung, bổ sung một module thuần mới chạy được trên trình
-duyệt tại `apps/web/src/domain/algorithm-learning/trace-structures.mjs` (không
+duyệt tại `tests/spec-models/domain/algorithm-learning/trace-structures.mjs` (không
 import module ngoài, không đụng DOM/fetch/`Date.now`/`Math.random`), tái sử dụng
 nguyên tắc của model cũ và giữ nguyên regression TC-54 trên module cũ.
 
@@ -116,7 +116,7 @@ lắng nghe, tuyệt đối không dùng cổng 8888). Trang harness:
 
 ## 6. Tệp bàn giao và lệnh tái chạy
 
-- Module model thuần: `apps/web/src/domain/algorithm-learning/trace-structures.mjs`
+- Module model thuần: `tests/spec-models/domain/algorithm-learning/trace-structures.mjs`
 - Audit và nguồn sinh bằng chứng: `infra/release/algorithm-trace-54-audit.mjs`
 - Bằng chứng JSON chuẩn (khóa sắp xếp, xuống dòng LF, có newline cuối, có `payloadSha256`,
   không chứa timestamp): `infra/release/algorithm-trace-54-evidence-v1.json`

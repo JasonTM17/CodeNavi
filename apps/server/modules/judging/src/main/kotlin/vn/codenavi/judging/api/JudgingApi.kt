@@ -87,6 +87,7 @@ data class LiveCapability(
     val freeSlots: Int,
     val totalSlots: Int,
     val expiresAt: Instant,
+    val profileDigest: String = "",
 )
 
 interface JudgingApi {

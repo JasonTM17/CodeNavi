@@ -10,6 +10,12 @@
     }
     respond @denied_ai_agents 403
 
+    # Block internal worker/management routes at the edge
+    @internal_blocked {
+        path /internal/* /actuator/*
+    }
+    respond @internal_blocked 403
+
     # Block common vulnerability scanners and deflection trap paths (anywhere in normalized path)
     @scanner_and_traps {
         path_regexp (?i)(^|/)(\.env|\.git|\.svn|\.hg|\.aws|\.ssh|\.htpasswd|\.htaccess|wp-|wordpress|xmlrpc\.php|phpmyadmin|pma(/|$)|adminer|phpinfo|info\.php|server-status|server-info|actuator|backup|dump\.sql|db\.sql|config\.(json|ya?ml|toml)|docker-compose|vendor/phpunit|cgi-bin|debug(/|$)|console(/|$)|shell\.php|check\.py|agent-trap|bot-trap|crawler-check)
@@ -25,14 +31,18 @@
         path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.woff *.ico *.wasm
     }
     header @static_assets Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
-    reverse_proxy web:8888
+    reverse_proxy /codenavi/api/* spring-server:8080
+    reverse_proxy /system/* spring-server:8080
+    reverse_proxy /healthz spring-server:8080
+    reverse_proxy /readyz spring-server:8080
+    reverse_proxy spring-server:8080
     header {
-        X-Robots-Tag "noai, noimageai"
-        Content-Signal "search=yes, ai-train=no, ai-input=no"
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "no-referrer"
+        ?X-Robots-Tag "noai, noimageai"
+        ?Content-Signal "search=yes, ai-train=no, ai-input=no"
+        ?X-Content-Type-Options "nosniff"
+        ?X-Frame-Options "DENY"
+        ?Referrer-Policy "no-referrer"
     }
     @api_noindex path /codenavi/api/* /system/*
-    header @api_noindex X-Robots-Tag "noindex, nofollow, noai, noimageai"
+    header @api_noindex ?X-Robots-Tag "noindex, nofollow, noai, noimageai"
 }

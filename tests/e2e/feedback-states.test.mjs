@@ -20,7 +20,7 @@ import {
     unlockCriteria,
     patternViolations,
     systemDesignExplanation,
-} from '../../apps/web/src/domain/feedback-states.mjs';
+} from '../spec-models/domain/feedback-states.mjs';
 
 const campaign = JSON.parse(readFileSync(new URL('../../content/game/campaign.json', import.meta.url), 'utf8'));
 

@@ -1,94 +1,6 @@
 {
   "files": [
     {
-      "consumerCount": 4,
-      "directTestReferences": [],
-      "existsAtHead": true,
-      "format": "mjs",
-      "groups": [
-        "u16-a-router-lifecycle"
-      ],
-      "importedBy": [
-        "apps/web/src/components/profile-strip.mjs",
-        "apps/web/src/features/catalog/catalog-view.mjs",
-        "apps/web/src/features/history/history-view.mjs",
-        "apps/web/src/features/leaderboard/leaderboard-view.mjs"
-      ],
-      "imports": [],
-      "internalDependencies": [],
-      "path": "apps/web/src/components/antd-bridge.mjs",
-      "publicExportCount": 1,
-      "publicExports": [
-        "mountAntdWidget"
-      ],
-      "publicSelectors": null,
-      "regressionTests": [
-        "tests/e2e/i18n-terms.test.mjs",
-        "tests/e2e/state.test.mjs",
-        "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
-      ]
-    },
-    {
-      "consumerCount": 0,
-      "directTestReferences": [
-        "tests/e2e/navigation-phase26-fixes.test.mjs",
-        "tests/infra/navigation-tc26.test.mjs"
-      ],
-      "existsAtHead": true,
-      "format": "tsx",
-      "groups": [
-        "u16-a-router-lifecycle"
-      ],
-      "importedBy": [],
-      "imports": [
-        {
-          "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd/CatalogWidgets.tsx",
-          "specifier": "./CatalogWidgets"
-        },
-        {
-          "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd/EngagementWidgets.tsx",
-          "specifier": "./EngagementWidgets"
-        },
-        {
-          "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd/theme-provider.tsx",
-          "specifier": "./theme-provider"
-        },
-        {
-          "kind": "static",
-          "resolvedPath": null,
-          "specifier": "react"
-        },
-        {
-          "kind": "static",
-          "resolvedPath": null,
-          "specifier": "react-dom/client"
-        }
-      ],
-      "internalDependencies": [
-        "apps/web/src/components/antd/CatalogWidgets.tsx",
-        "apps/web/src/components/antd/EngagementWidgets.tsx",
-        "apps/web/src/components/antd/theme-provider.tsx"
-      ],
-      "path": "apps/web/src/components/antd/index.tsx",
-      "publicExportCount": 1,
-      "publicExports": [
-        "mountWidget"
-      ],
-      "publicSelectors": null,
-      "regressionTests": [
-        "tests/e2e/i18n-terms.test.mjs",
-        "tests/e2e/navigation-phase26-fixes.test.mjs",
-        "tests/e2e/state.test.mjs",
-        "tests/e2e/view-lifecycle.test.mjs",
-        "tests/infra/navigation-tc26.test.mjs",
-        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
-      ]
-    },
-    {
       "consumerCount": 2,
       "directTestReferences": [
         "tests/e2e/ide-components.test.mjs",
@@ -730,12 +642,59 @@
       ]
     },
     {
-      "consumerCount": 20,
+      "consumerCount": 4,
+      "directTestReferences": [
+        "tests/infra/navigation-tc26.test.mjs"
+      ],
+      "existsAtHead": true,
+      "format": "mjs",
+      "groups": [
+        "u16-a-router-lifecycle"
+      ],
+      "importedBy": [
+        "apps/web/src/components/profile-strip.mjs",
+        "apps/web/src/features/catalog/catalog-view.mjs",
+        "apps/web/src/features/history/history-view.mjs",
+        "apps/web/src/features/leaderboard/leaderboard-view.mjs"
+      ],
+      "imports": [
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/ui/dom.mjs",
+          "specifier": "../core/ui/dom.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/core/ui/icons.mjs",
+          "specifier": "../core/ui/icons.mjs"
+        }
+      ],
+      "internalDependencies": [
+        "apps/web/src/core/ui/dom.mjs",
+        "apps/web/src/core/ui/icons.mjs"
+      ],
+      "path": "apps/web/src/components/ui-widgets.mjs",
+      "publicExportCount": 1,
+      "publicExports": [
+        "mountWidget"
+      ],
+      "publicSelectors": null,
+      "regressionTests": [
+        "tests/e2e/i18n-terms.test.mjs",
+        "tests/e2e/state.test.mjs",
+        "tests/e2e/view-lifecycle.test.mjs",
+        "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/ui-interaction-tc28-29-33.test.mjs"
+      ]
+    },
+    {
+      "consumerCount": 19,
       "directTestReferences": [
         "tests/contracts/build-codenavi-openapi.mjs",
         "tests/contracts/kotlin-mobile-client/generate-models.mjs",
         "tests/contracts/mobile-v1.test.mjs",
         "tests/e2e/catalog-cache.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/folder-layout.test.mjs"
@@ -760,7 +719,6 @@
         "apps/web/src/features/game/level-view.mjs",
         "apps/web/src/features/history/history-view.mjs",
         "apps/web/src/features/leaderboard/leaderboard-view.mjs",
-        "apps/web/src/features/spring-local/practice.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-utils.mjs",
@@ -768,11 +726,6 @@
         "apps/web/src/main.mjs"
       ],
       "imports": [
-        {
-          "kind": "dynamic",
-          "resolvedPath": "apps/web/src/core/http/spring-local.mjs",
-          "specifier": "./spring-local.mjs"
-        },
         {
           "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
@@ -790,7 +743,6 @@
         }
       ],
       "internalDependencies": [
-        "apps/web/src/core/http/spring-local.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs"
@@ -814,6 +766,7 @@
         "tests/contracts/mobile-v1.test.mjs",
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/i18n-terms.test.mjs",
+        "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
         "tests/e2e/ui-components.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
@@ -1004,14 +957,14 @@
       ]
     },
     {
-      "consumerCount": 23,
+      "consumerCount": 22,
       "directTestReferences": [
         "tests/api/catalog-filter.test.ts",
-        "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
+        "tests/e2e/suites/harness.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/infra/capacity-budget.test.mjs",
@@ -1043,7 +996,6 @@
         "apps/web/src/features/catalog/catalog-view.mjs",
         "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/level-view.mjs",
-        "apps/web/src/features/spring-local/practice.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
         "apps/web/src/features/workspace/sql-sample-view.mjs",
@@ -1107,7 +1059,6 @@
       "publicSelectors": null,
       "regressionTests": [
         "tests/api/catalog-filter.test.ts",
-        "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
@@ -1119,6 +1070,7 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
+        "tests/e2e/suites/harness.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
@@ -1134,7 +1086,8 @@
       "consumerCount": 0,
       "directTestReferences": [
         "tests/e2e/compile-diagnostics.test.mjs",
-        "tests/infra/editor-feedback-tc31-32.test.mjs"
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/ux-protocol-tc25-34.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1178,7 +1131,8 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
-        "tests/infra/editor-feedback-tc31-32.test.mjs"
+        "tests/infra/editor-feedback-tc31-32.test.mjs",
+        "tests/infra/ux-protocol-tc25-34.test.mjs"
       ]
     },
     {
@@ -1265,7 +1219,7 @@
         "apps/web/src/domain/primitives.mjs",
         "apps/web/src/domain/tracks.mjs"
       ],
-      "path": "apps/web/src/domain/dashboard.mjs",
+      "path": "tests/spec-models/domain/dashboard.mjs",
       "publicExportCount": 18,
       "publicExports": [
         "AC_RATE_WINDOW_DAYS",
@@ -1374,7 +1328,7 @@
       ],
       "importedBy": [
         "apps/web/src/domain/compile-diagnostics.mjs",
-        "apps/web/src/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
       ],
       "imports": [
         {
@@ -1536,7 +1490,7 @@
       ],
       "importedBy": [
         "apps/web/src/components/system-design/workbench.mjs",
-        "apps/web/src/domain/sysdesign/learning-load.mjs",
+        "tests/spec-models/domain/sysdesign/learning-load.mjs",
         "apps/web/src/domain/sysdesign/preflight.mjs",
         "apps/web/src/domain/sysdesign/rag.mjs"
       ],
@@ -1633,8 +1587,8 @@
         "apps/web/src/components/system-design/inspector.mjs",
         "apps/web/src/components/system-design/verdict.mjs",
         "apps/web/src/components/system-design/workbench.mjs",
-        "apps/web/src/domain/sysdesign/rag-flow-diagram.mjs",
-        "apps/web/src/domain/sysdesign/rag-lab.mjs"
+        "tests/spec-models/domain/sysdesign/rag-flow-diagram.mjs",
+        "tests/spec-models/domain/sysdesign/rag-lab.mjs"
       ],
       "imports": [
         {
@@ -1841,13 +1795,13 @@
       "imports": [
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd-bridge.mjs",
-          "specifier": "../../components/antd-bridge.mjs"
+          "resolvedPath": "apps/web/src/components/problem-drawer.mjs",
+          "specifier": "../../components/problem-drawer.mjs"
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/problem-drawer.mjs",
-          "specifier": "../../components/problem-drawer.mjs"
+          "resolvedPath": "apps/web/src/components/ui-widgets.mjs",
+          "specifier": "../../components/ui-widgets.mjs"
         },
         {
           "kind": "static",
@@ -1916,8 +1870,8 @@
         }
       ],
       "internalDependencies": [
-        "apps/web/src/components/antd-bridge.mjs",
         "apps/web/src/components/problem-drawer.mjs",
+        "apps/web/src/components/ui-widgets.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
@@ -2365,13 +2319,13 @@
       "imports": [
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd-bridge.mjs",
-          "specifier": "../../components/antd-bridge.mjs"
+          "resolvedPath": "apps/web/src/components/profile-strip.mjs",
+          "specifier": "../../components/profile-strip.mjs"
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/profile-strip.mjs",
-          "specifier": "../../components/profile-strip.mjs"
+          "resolvedPath": "apps/web/src/components/ui-widgets.mjs",
+          "specifier": "../../components/ui-widgets.mjs"
         },
         {
           "kind": "static",
@@ -2405,8 +2359,8 @@
         }
       ],
       "internalDependencies": [
-        "apps/web/src/components/antd-bridge.mjs",
         "apps/web/src/components/profile-strip.mjs",
+        "apps/web/src/components/ui-widgets.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
@@ -2441,13 +2395,13 @@
       "imports": [
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/antd-bridge.mjs",
-          "specifier": "../../components/antd-bridge.mjs"
+          "resolvedPath": "apps/web/src/components/profile-strip.mjs",
+          "specifier": "../../components/profile-strip.mjs"
         },
         {
           "kind": "static",
-          "resolvedPath": "apps/web/src/components/profile-strip.mjs",
-          "specifier": "../../components/profile-strip.mjs"
+          "resolvedPath": "apps/web/src/components/ui-widgets.mjs",
+          "specifier": "../../components/ui-widgets.mjs"
         },
         {
           "kind": "static",
@@ -2466,8 +2420,8 @@
         }
       ],
       "internalDependencies": [
-        "apps/web/src/components/antd-bridge.mjs",
         "apps/web/src/components/profile-strip.mjs",
+        "apps/web/src/components/ui-widgets.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/ui/dom.mjs"
@@ -2933,7 +2887,7 @@
       "path": "apps/web/src/styles/design-system/components/catalog.css",
       "publicExportCount": 0,
       "publicExports": [],
-      "publicSelectorCount": 394,
+      "publicSelectorCount": 408,
       "publicSelectors": [
         ".cn-active-filters",
         ".cn-antd-campaign-card",
@@ -2946,7 +2900,6 @@
         ".cn-antd-quick-controls",
         ".cn-antd-quick-controls .cn-saved-toggle.active",
         ".cn-antd-rec-card",
-        ".cn-antd-seg-wrap .ant-segmented",
         ".cn-antd-sidebar-stack",
         ".cn-antd-strip-inner",
         ".cn-antd-topic-tag",
@@ -2954,10 +2907,6 @@
         ".cn-antd-topic-tag.is-active .cn-topic-count",
         ".cn-antd-topic-tag:focus-visible",
         ".cn-antd-topic-tag:hover",
-        ".cn-app .ant-btn-primary.cn-campaign-cta",
-        ".cn-app .ant-btn-primary.cn-campaign-cta:hover",
-        ".cn-app .ant-progress-bg[style*='width: 0%;']",
-        ".cn-app .ant-progress-bg[style^='width: 0']",
         ".cn-app .cn-campaign-card .cn-campaign-title",
         ".cn-app .cn-catalog .cn-btn-filter",
         ".cn-app .cn-catalog .cn-filter-btn",
@@ -3051,6 +3000,7 @@
         ".cn-button.small",
         ".cn-button:hover",
         ".cn-campaign-badge",
+        ".cn-campaign-card",
         ".cn-campaign-card-body",
         ".cn-campaign-card-head",
         ".cn-campaign-cta",
@@ -3058,7 +3008,6 @@
         ".cn-campaign-sub",
         ".cn-campaign-title",
         ".cn-catalog",
-        ".cn-catalog .cn-antd-seg-wrap .ant-segmented-item-label",
         ".cn-catalog .cn-filter-submit",
         ".cn-catalog .cn-filter-submit:hover",
         ".cn-catalog .cn-kpi-card",
@@ -3095,6 +3044,7 @@
         ".cn-daily-strip:hover",
         ".cn-diff-controls",
         ".cn-diff-meter",
+        ".cn-diff-meter-bar",
         ".cn-diff-meter-label",
         ".cn-diff-meter-label.is-easy",
         ".cn-diff-meter-label.is-hard",
@@ -3115,10 +3065,15 @@
         ".cn-donut-center",
         ".cn-donut-center span",
         ".cn-donut-center strong",
+        ".cn-donut-ring-wrap",
+        ".cn-donut-ring-wrap .cn-donut-text",
         ".cn-donut-seg.is-easy",
         ".cn-donut-seg.is-hard",
         ".cn-donut-seg.is-medium",
         ".cn-donut-svg",
+        ".cn-donut-text",
+        ".cn-donut-text span",
+        ".cn-donut-text strong",
         ".cn-donut-track",
         ".cn-donut-wrap",
         ".cn-empty",
@@ -3210,6 +3165,7 @@
         ".cn-problem-title:hover",
         ".cn-problem-title:hover .cn-problem-name",
         ".cn-progress-bar",
+        ".cn-progress-donut-svg",
         ".cn-progress-glyph",
         ".cn-progress-glyph.is-attempted",
         ".cn-progress-glyph.is-solved",
@@ -3224,6 +3180,8 @@
         ".cn-progress-seg.hard",
         ".cn-progress-seg.medium",
         ".cn-quick-bar",
+        ".cn-quick-controls",
+        ".cn-quick-controls .cn-saved-toggle.active",
         ".cn-rec-arrow",
         ".cn-rec-card",
         ".cn-rec-card-top",
@@ -3269,14 +3227,19 @@
         ".cn-side a",
         ".cn-side a:hover",
         ".cn-side p",
+        ".cn-side-card",
+        ".cn-side-card-body",
+        ".cn-side-card-head",
         ".cn-side-card-title",
         ".cn-side-progress-card",
         ".cn-side-progress-head",
         ".cn-side-title",
+        ".cn-sidebar-stack",
         ".cn-sort-btn",
         ".cn-sort-btn:hover",
         ".cn-star-pill",
         ".cn-star-pill.earned",
+        ".cn-strip-inner",
         ".cn-study-plans",
         ".cn-study-plans-wrap",
         ".cn-table",
@@ -3296,6 +3259,11 @@
         ".cn-title-sub",
         ".cn-top-tags",
         ".cn-topic-count",
+        ".cn-topic-tag",
+        ".cn-topic-tag.is-active",
+        ".cn-topic-tag.is-active .cn-topic-count",
+        ".cn-topic-tag:focus-visible",
+        ".cn-topic-tag:hover",
         ".cn-track-count",
         ".cn-track-icon",
         ".cn-track-label",
@@ -6445,11 +6413,8 @@
   ],
   "groups": [
     {
-      "externalSpecifiers": [
-        "react",
-        "react-dom/client"
-      ],
-      "fileCount": 8,
+      "externalSpecifiers": [],
+      "fileCount": 7,
       "filePaths": [
         "apps/web/src/main.mjs",
         "apps/web/src/core/http/api.mjs",
@@ -6457,16 +6422,11 @@
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/interactions/shortcuts.mjs",
-        "apps/web/src/components/antd-bridge.mjs",
-        "apps/web/src/components/antd/index.tsx"
+        "apps/web/src/components/ui-widgets.mjs"
       ],
       "id": "u16-a-router-lifecycle",
       "internalDependencies": [
-        "apps/web/src/components/antd/CatalogWidgets.tsx",
-        "apps/web/src/components/antd/EngagementWidgets.tsx",
-        "apps/web/src/components/antd/theme-provider.tsx",
         "apps/web/src/core/http/api.mjs",
-        "apps/web/src/core/http/spring-local.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/interactions/command-search.mjs",
         "apps/web/src/core/interactions/palette.mjs",
@@ -6524,7 +6484,6 @@
         "invalidateSession",
         "isEditableTarget",
         "loadCatalogPage",
-        "mountAntdWidget",
         "mountShortcuts",
         "mountWidget",
         "newerRecord",
@@ -6557,7 +6516,6 @@
         "tests/contracts/build-codenavi-openapi.mjs",
         "tests/contracts/kotlin-mobile-client/generate-models.mjs",
         "tests/contracts/mobile-v1.test.mjs",
-        "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
@@ -6565,11 +6523,11 @@
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
-        "tests/e2e/navigation-phase26-fixes.test.mjs",
         "tests/e2e/phase26-28-unit.test.mjs",
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
+        "tests/e2e/suites/harness.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
         "tests/e2e/ui-components.test.mjs",
@@ -6592,7 +6550,7 @@
       ],
       "targetResponsibilities": [
         "Giữ tên module mà router và bản dựng đang nhập; nối mount/render/attachListeners/dispose vào phiên hiển thị router.",
-        "Bridge Ant Design unmount đúng một lần qua handle dispose, không tạo React root lần hai trên cùng container."
+        "Widget vanilla ui-widgets.mjs unmount đúng một lần qua handle dispose, cleanup listener bằng AbortController."
       ],
       "title": "Khóa hành vi hiện tại, router, core HTTP/state và vòng đởi chung",
       "wave": "U16.A"
@@ -6876,10 +6834,10 @@
       ],
       "id": "u16-d-catalog-authoring-contest",
       "internalDependencies": [
-        "apps/web/src/components/antd-bridge.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/split-pane.mjs",
+        "apps/web/src/components/ui-widgets.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/http/catalog-cache.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
@@ -7029,7 +6987,7 @@
         "apps/web/src/domain/custom-tests.mjs",
         "apps/web/src/domain/editor-settings.mjs",
         "apps/web/src/domain/ide-history.mjs",
-        "apps/web/src/domain/dashboard.mjs",
+        "tests/spec-models/domain/dashboard.mjs",
         "apps/web/src/domain/recommendations.mjs",
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/features/authoring/author-view.mjs",
@@ -7199,7 +7157,6 @@
       ],
       "regressionTests": [
         "tests/api/catalog-filter.test.ts",
-        "tests/e2e/browser-check.mjs",
         "tests/e2e/catalog-cache.test.mjs",
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
@@ -7213,6 +7170,7 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/e2e/spring-local-ide.test.mjs",
         "tests/e2e/state.test.mjs",
+        "tests/e2e/suites/harness.mjs",
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
         "tests/e2e/u17a-shared-helpers.test.mjs",
@@ -7381,7 +7339,7 @@
     ],
     "groupCount": 7,
     "proposedModuleCount": 6,
-    "totalGroupFileAssignments": 63,
-    "uniqueTrackedFileCount": 57
+    "totalGroupFileAssignments": 62,
+    "uniqueTrackedFileCount": 56
   }
 }

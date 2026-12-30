@@ -29,8 +29,8 @@ export function canonicalJson(value) {
 }
 
 export async function runRagFlowPhase74Audit() {
-    const { buildRagFlowDiagramModel, buildRagFlowSvg } = await import('../../apps/web/src/domain/sysdesign/rag-flow-diagram.mjs');
-    const { computeRagTokenLoad } = await import('../../apps/web/src/domain/sysdesign/rag-lab.mjs');
+    const { buildRagFlowDiagramModel, buildRagFlowSvg } = await import('../../tests/spec-models/domain/sysdesign/rag-flow-diagram.mjs');
+    const { computeRagTokenLoad } = await import('../../tests/spec-models/domain/sysdesign/rag-lab.mjs');
 
     const problem = JSON.parse(readFileSync(join(ROOT, 'content/problems/system-design/10-rag-support-copilot/problem.json'), 'utf8'));
     const publicWave = problem.systemDesign.publicWaves.find((w) => w.visibility === 'public');

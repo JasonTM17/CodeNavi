@@ -439,7 +439,8 @@ test('TC-99 current repo observation dossier from real tracked files is NO_GO fa
     const judgeMetricsText = readRepo('apps/api/src/platform/observability/judge-metrics.ts');
     const metricsText = readRepo('apps/api/src/platform/observability/metrics.ts');
 
-    assert.ok(composeText.includes('mongo:'), 'tracked compose.yaml runs MongoDB for current Node stack');
+    assert.ok(composeText.includes('postgres:'), 'tracked compose.yaml runs PostgreSQL 17 by default');
+    assert.ok(composeText.includes('profiles: [polyglot]'), 'tracked compose.yaml gates polyglot read-side behind --profile polyglot');
     assert.ok(!/\bpatroni\b/i.test(composeText), 'tracked compose.yaml has no Patroni 3-node HA cluster');
     assert.ok(!/\bpgbackrest\b/i.test(composeText), 'tracked compose.yaml has no pgBackRest');
     assert.ok(typeof packageJson.name === 'string');
@@ -473,7 +474,7 @@ test('TC-99 current repo observation dossier from real tracked files is NO_GO fa
     assert.equal(prod.go, false);
     assert.equal(prod.mode, 'production');
     assert.ok(prod.failedChecks.some((c) => c.reasonCode === 'MISSING_LIVE_EVIDENCE'));
-    assert.ok(prod.failedChecks.some((c) => c.reasonCode === 'MONGODB_PRESENT_IN_TARGET'));
+    assert.equal(prod.checklist.find((c) => c.id === 'zero_mongodb_in_target_product').status, 'PASS');
     assert.ok(prod.failedChecks.some((c) => c.reasonCode === 'MAINTENANCE_NOTICE_NOT_READY'));
     assert.ok(prod.failedChecks.some((c) => c.reasonCode === 'INDEPENDENT_SIGNOFF_MISSING'));
     assert.equal(prod.notRunChecks.length, 8, '8 live-dependent checks must be NOT_RUN with MISSING_LIVE_EVIDENCE');

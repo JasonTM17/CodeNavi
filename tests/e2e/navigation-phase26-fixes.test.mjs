@@ -63,25 +63,10 @@ let tempFrontend;
 async function buildTempFrontend() {
     const tempRoot = mkdtempSync(join(tmpdir(), 'codenavi-navfix-'));
     const front = join(tempRoot, 'front');
-    mkdirSync(join(front, 'dist'), { recursive: true });
+    mkdirSync(front, { recursive: true });
     writeFileSync(join(front, 'index.html'), readFileSync(join(WEB, 'index.html')));
     writeFileSync(join(front, 'design-system.html'), readFileSync(join(WEB, 'design-system.html')));
     symlinkSync(join(WEB, 'src'), join(front, 'src'), process.platform === 'win32' ? 'junction' : 'dir');
-    const esbuild = require('esbuild');
-    const bundle = await esbuild.build({
-        entryPoints: [join(WEB, 'src/components/antd/index.tsx')],
-        bundle: true,
-        write: false,
-        minify: true,
-        format: 'esm',
-        platform: 'browser',
-        target: ['es2022'],
-        jsx: 'automatic',
-        define: { 'process.env.NODE_ENV': '"production"' },
-        legalComments: 'none',
-        logLevel: 'silent',
-    });
-    writeFileSync(join(front, 'dist/antd-ui.js'), bundle.outputFiles[0].text);
     return { tempRoot, front };
 }
 

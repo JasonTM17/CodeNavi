@@ -18,10 +18,10 @@ import {
     projectionView,
     recordBinding,
     verifyEditMapping,
-} from '../../apps/web/src/domain/contest-simulation-model.mjs';
+} from '../spec-models/domain/contest-simulation-model.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MODEL_PATH = resolve(ROOT, 'apps/web/src/domain/contest-simulation-model.mjs');
+const MODEL_PATH = resolve(ROOT, 'tests/spec-models/domain/contest-simulation-model.mjs');
 
 const START = new Date('2026-01-01T10:00:00.000Z');
 const FREEZE = new Date('2026-01-01T11:00:00.000Z');

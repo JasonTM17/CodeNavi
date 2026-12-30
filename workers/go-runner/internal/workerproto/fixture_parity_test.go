@@ -7,10 +7,24 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
 )
+
+func fixtureParityRootDir(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller failed")
+	}
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", ".."))
+	if _, err := os.Stat(filepath.Join(root, "packages", "contracts", "fixture-parity-v1.json")); err != nil {
+		t.Fatalf("fixture parity lock missing under %s: %v", root, err)
+	}
+	return root
+}
 
 func fixtureParitySHA256Hex(data []byte) string {
 	sum := sha256.Sum256(data)
@@ -18,7 +32,7 @@ func fixtureParitySHA256Hex(data []byte) string {
 }
 
 func TestSharedContractFixtureParityLock(t *testing.T) {
-	root := phase16RootDir(t)
+	root := fixtureParityRootDir(t)
 	raw, err := os.ReadFile(filepath.Join(root, "packages", "contracts", "fixture-parity-v1.json"))
 	if err != nil {
 		t.Fatalf("read fixture parity lock: %v", err)

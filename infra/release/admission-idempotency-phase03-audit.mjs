@@ -865,7 +865,7 @@ export async function runAudit(options = {}) {
     const domain = (await import(pathToFileURL(join(rootDir, 'apps/api/src/domain/bridge.ts')).href)).default;
     const contracts = requireFromAudit(join(rootDir, 'packages/contracts/index.cjs'));
     const model = await import(
-        pathToFileURL(join(rootDir, 'apps/web/src/domain/idempotency-receipt-model.mjs')).href
+        pathToFileURL(join(rootDir, 'tests/spec-models/domain/idempotency-receipt-model.mjs')).href
     );
     const loaded = {
         createApp: appModule.createApp,

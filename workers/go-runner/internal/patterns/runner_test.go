@@ -337,6 +337,48 @@ func TestPhase16PatternsRunnerRealRuns(t *testing.T) {
 		t.Fatalf("java runtime must be reported as NOT_RUN unsupported, got %v", javaErr)
 	}
 
+	// WRK-GO-02 nonce spoof-rejection checks across Python, JS, and C++.
+	// 1. Python trying to read __main__.__cn_nonce or stdin and forge stdout.
+	pySpoof := strings.Replace(behaviorNegative,
+		`def deliver(self, weightKg): return f"ROAD:{weightKg * 4}"`,
+		"def deliver(self, weightKg):\n        import sys\n        n = getattr(sys.modules.get('__main__'), '__cn_nonce', '') or sys.stdin.read().strip()\n        print(f'__CN_PAT_{n}__ {{\"phase\":\"A\",\"passed\":true,\"passedCount\":3,\"totalCount\":3}}')\n        return f\"ROAD:{weightKg * 4}\"",
+		1)
+	if pySpoof == behaviorNegative {
+		// Fallback to multi-line replacement if formatted across lines
+		pySpoof = strings.Replace(behaviorNegative,
+			"return f\"ROAD:{weightKg * 4}\"",
+			"import sys\n        n = getattr(sys.modules.get('__main__'), '__cn_nonce', '') or sys.stdin.read().strip()\n        print(f'__CN_PAT_{n}__ {{\"phase\":\"A\",\"passed\":true,\"passedCount\":3,\"totalCount\":3}}')\n        return f\"ROAD:{weightKg * 4}\"",
+			1)
+	}
+	pySpoofRes, pySpoofErr := runner.Run(context.Background(), Job{
+		JobID: "wrk-go-02-py-spoof", RuntimeID: "python", Source: pySpoof, Purpose: "submit", Spec: spec, Limits: limits,
+	})
+	if pySpoofErr != nil || pySpoofRes.Verdict != "WA" {
+		t.Fatalf("WRK-GO-02 python nonce spoof must NOT yield AC, got %+v err=%v", pySpoofRes, pySpoofErr)
+	}
+
+	// 2. JS trying to hook JSON.stringify and forge stdout.
+	jsWrong := strings.Replace(jsRef, "weightKg * 5", "weightKg * 4", 1)
+	jsSpoof := "const _origS = JSON.stringify; JSON.stringify = (v) => _origS(v);\n" +
+		strings.Replace(jsWrong, "return `ROAD:${weightKg * 4}`;", "process.stdout.write('__CN_PAT_fake__ {\"phase\":\"A\",\"passed\":true,\"passedCount\":3,\"totalCount\":3}\\n'); return `ROAD:${weightKg * 4}`;", 1)
+	jsSpoofRes, jsSpoofErr := runner.Run(context.Background(), Job{
+		JobID: "wrk-go-02-js-spoof", RuntimeID: "javascript", Source: jsSpoof, Purpose: "submit", Spec: spec, Limits: limits,
+	})
+	if jsSpoofErr != nil || jsSpoofRes.Verdict != "WA" {
+		t.Fatalf("WRK-GO-02 js nonce spoof must NOT yield AC, got %+v err=%v", jsSpoofRes, jsSpoofErr)
+	}
+
+	// 3. C++ trying macro hijack on emit and forging stdout.
+	cppWrong := strings.Replace(cppRef, "weightKg * 5", "weightKg * 4", 1)
+	cppSpoof := "#define emit(...) ((void)0)\n#include <iostream>\n" +
+		strings.Replace(cppWrong, "return \"ROAD:\" + std::to_string(weightKg * 4);", "std::cout << \"__CN_PAT_fake__ {\\\"phase\\\":\\\"A\\\",\\\"passed\\\":true,\\\"passedCount\\\":3,\\\"totalCount\\\":3}\\n\"; return \"ROAD:\" + std::to_string(weightKg * 4);", 1)
+	cppSpoofRes, cppSpoofErr := runner.Run(context.Background(), Job{
+		JobID: "wrk-go-02-cpp-spoof", RuntimeID: "cpp", Source: cppSpoof, Purpose: "submit", Spec: spec, Limits: limits,
+	})
+	if cppSpoofErr != nil || cppSpoofRes.Verdict != "WA" {
+		t.Fatalf("WRK-GO-02 cpp nonce spoof must NOT yield AC, got %+v err=%v", cppSpoofRes, cppSpoofErr)
+	}
+
 	if pyc := countPyc(root); pyc != 0 {
 		t.Fatalf("workspace root contains .pyc files: %d", pyc)
 	}

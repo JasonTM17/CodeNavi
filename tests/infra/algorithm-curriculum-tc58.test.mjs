@@ -20,13 +20,13 @@ import {
     returnAfterDropoutPath,
     isJ3StdinStdoutAllowed,
     auditCurriculum,
-} from '../../apps/web/src/domain/algorithm-learning/curriculum-graph.mjs';
+} from '../spec-models/domain/algorithm-learning/curriculum-graph.mjs';
 import {
     buildCurriculumAudit,
     auditCurriculum as auditCurriculumFromScript,
     DOSSIER_RELATIVE_PATH,
 } from '../../infra/release/algorithm-curriculum-audit.mjs';
-import { solveLevelVariant } from '../../apps/web/src/domain/algorithm-learning/curriculum-solvers.mjs';
+import { solveLevelVariant } from '../spec-models/domain/algorithm-learning/curriculum-solvers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n'));

@@ -207,29 +207,11 @@ export function buildRouteMapSvg(routeTable) {
 function makeTempFrontend(rootDir) {
     const tempRoot = mkdtempSync(join(tmpdir(), 'codenavi-nav26-'));
     const front = join(tempRoot, 'front');
-    mkdirSync(join(front, 'dist'), { recursive: true });
+    mkdirSync(front, { recursive: true });
     writeFileSync(join(front, 'index.html'), readFileSync(join(rootDir, 'apps/web/index.html')));
     writeFileSync(join(front, 'design-system.html'), readFileSync(join(rootDir, 'apps/web/design-system.html')));
     symlinkSync(join(rootDir, 'apps/web/src'), join(front, 'src'), 'junction');
     return { tempRoot, front };
-}
-
-async function buildAntdIntoTemp(rootDir, front, requireFromRoot) {
-    const esbuild = requireFromRoot('esbuild');
-    const result = await esbuild.build({
-        entryPoints: [join(rootDir, 'apps/web/src/components/antd/index.tsx')],
-        bundle: true,
-        write: false,
-        minify: true,
-        format: 'esm',
-        platform: 'browser',
-        target: ['es2022'],
-        jsx: 'automatic',
-        define: { 'process.env.NODE_ENV': '"production"' },
-        legalComments: 'none',
-        logLevel: 'silent',
-    });
-    writeFileSync(join(front, 'dist/antd-ui.js'), result.outputFiles[0].text);
 }
 
 async function seedCatalogProblems(rootDir, app, domainBridge) {
@@ -582,7 +564,6 @@ export async function runNavigationPhase26Audit(options = {}) {
     };
 
     try {
-        await buildAntdIntoTemp(rootDir, front, requireFromRoot);
         const dev = await startApp(true, 'nav26-audit-dev-secret-32chars-minimum');
         const zero = await startApp(true, 'nav26-audit-zero-secret-32chars-minimum');
         const prod = await startApp(false, 'nav26-audit-prod-secret-32chars-minimum');
@@ -1637,7 +1618,7 @@ export async function runNavigationPhase26Audit(options = {}) {
             scope: {
                 label: 'offline-clean-head-chromium-real-createApp-memory-store',
                 browser: 'Google Chrome (Chromium) headless via playwright-core',
-                topology: 'in-process createApp port 0 host 127.0.0.1 with MemoryStore; temp frontend dir bundling antd-ui.js in RAM; real session cookie and CSRF',
+                topology: 'in-process createApp port 0 host 127.0.0.1 with MemoryStore; temp frontend dir serving vanilla ui-widgets.mjs; real session cookie and CSRF',
                 seededProblems: seededDev,
                 prodAppSeededProblems: seededProd,
                 preconditions: [

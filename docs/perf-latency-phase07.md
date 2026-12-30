@@ -4,7 +4,7 @@
 
 - **Nhãn phép đo:** `real-http-loopback-measured` — pipeline bốn chặng chạy thật bằng HTTP loopback trên `127.0.0.1` cổng `0` (không dùng cổng `8888`) trong một tiến trình Node: chặng `admission` nhận `POST`, chặng `queue` xếp hàng FIFO trên coordinator, chặng `execute` gọi worker server HTTP thật cho 3 worker `w-a`/`w-b`/`w-c`, chặng `finalize` chốt trạng thái vào kho trạng thái đọc được qua endpoint `GET` theo mã lượt.
 - **Đồng hồ:** một đồng hồ monotonic duy nhất của coordinator (`process.hrtime.bigint()`); `queue` đo từ lúc enqueue tới lúc dequeue trên cùng đồng hồ; không trừ wall-clock giữa các máy.
-- **Mô hình miền thuần:** `apps/web/src/domain/latency-window-model.mjs` (phân vị nearest-rank, thống kê mô tả, kiểm bảo toàn cửa sổ, đọc ngưỡng O1 từ catalog, bộ đánh giá cảnh báo O1 kèm kế toán lượt lỗi; không I/O, không timer, không DOM).
+- **Mô hình miền thuần:** `tests/spec-models/domain/latency-window-model.mjs` (phân vị nearest-rank, thống kê mô tả, kiểm bảo toàn cửa sổ, đọc ngưỡng O1 từ catalog, bộ đánh giá cảnh báo O1 kèm kế toán lượt lỗi; không I/O, không timer, không DOM).
 - **Bộ đo và sinh bằng chứng:** `infra/release/perf-latency-phase07-audit.mjs` (CLI ghi JSON chuẩn và SVG; đóng mọi `http.Server`, socket và timer trong `finally`).
 - **Bằng chứng máy đọc:** `infra/release/perf-latency-phase07-evidence-v1.json` (JSON chuẩn khóa sắp xếp, thụt 2 dấu cách, LF, newline cuối) gồm khối `canonical` tất định và khối `observedTimings` chứa số mili-giây đo thật.
 - **Biểu đồ vector:** `infra/release/perf-latency-phase07-chart-v1.svg` (48 cột `p50`/`p95`/`p99` cho 4 môn × 4 chặng, kèm bảng biên bản cảnh báo O1; thuộc tính `data-subject`, `data-stage`, `data-metric`, `data-value-ms`).

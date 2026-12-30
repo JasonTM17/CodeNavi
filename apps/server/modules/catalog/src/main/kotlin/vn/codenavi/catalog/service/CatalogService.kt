@@ -21,8 +21,9 @@ open class CatalogService(
 ) {
     /**
      * Visibility-scoped bounded LRU + TTL + single-flight caches keyed strictly by
-     * (domainId, scope, ...) so guest, owner, and revoked-privilege reads can never
-     * reuse another scope's entry (TC-36), and memory stays capped under high cardinality.
+     * `(domainId, viewerScope, viewerRole, revision)` with injective segment escaping
+     * so guest, owner, and revoked-privilege reads can never collide or poison
+     * another tenant/role/revision entry.
      */
     private val browseCache = BoundedSingleFlightCache<String, CatalogPage>(
         maxSize = 512,
@@ -38,17 +39,41 @@ open class CatalogService(
     )
 
     @Transactional(readOnly = true)
-    open fun browse(domainId: String, afterSortKey: Int?, afterDocId: Int?, limit: Int, pillar: String?): CatalogPage {
+    open fun browse(
+        domainId: String,
+        afterSortKey: Int?,
+        afterDocId: Int?,
+        limit: Int,
+        pillar: String?,
+        viewerRole: String = "guest",
+        revisionKey: String = "published",
+    ): CatalogPage {
         val safeLimit = limit.coerceIn(1, 100)
-        val cacheKey = "$domainId|public|${pillar.orEmpty()}|$afterSortKey|$afterDocId|$safeLimit"
+        val dom = BoundedSingleFlightCache.escapeKeySegment(domainId)
+        val role = BoundedSingleFlightCache.escapeKeySegment(viewerRole)
+        val rev = BoundedSingleFlightCache.escapeKeySegment(revisionKey)
+        val pil = BoundedSingleFlightCache.escapeKeySegment(pillar.orEmpty())
+        val cacheKey = "$dom|public|$role|$rev|$pil|$afterSortKey|$afterDocId|$safeLimit"
         return browseCache.get(cacheKey) {
             problemReadPort.listPublished(domainId, afterSortKey, afterDocId, safeLimit, pillar)
         }
     }
 
     @Transactional(readOnly = true)
-    open fun getPublicDetail(domainId: String, docId: Int, visibilityScope: String = "public"): PublicProblemDetail {
-        val cacheKey = "$domainId|$visibilityScope|$docId"
+    open fun getPublicDetail(
+        domainId: String,
+        docId: Int,
+        visibilityScope: String = "public",
+        viewerRole: String = "guest",
+        revisionKey: String = "active",
+    ): PublicProblemDetail {
+        val cacheKey = BoundedSingleFlightCache.isolatedKey(
+            domainId = domainId,
+            viewerScope = visibilityScope,
+            viewerRole = viewerRole,
+            revision = revisionKey,
+            resourceId = docId.toString(),
+        )
         return detailCache.get(cacheKey) {
             sharedCache.getDetail(cacheKey)?.let { return@get it }
             val loaded = problemReadPort.findPublishedByDocId(domainId, docId)
@@ -59,8 +84,15 @@ open class CatalogService(
     }
 
     @Transactional(readOnly = true)
-    open fun getImmutablePublicRevision(domainId: String, docId: Int, revisionId: UUID): PublicProblemRevision {
-        val cacheKey = "$domainId|$docId|$revisionId"
+    open fun getImmutablePublicRevision(
+        domainId: String,
+        docId: Int,
+        revisionId: UUID,
+        viewerRole: String = "guest",
+    ): PublicProblemRevision {
+        val dom = BoundedSingleFlightCache.escapeKeySegment(domainId)
+        val role = BoundedSingleFlightCache.escapeKeySegment(viewerRole)
+        val cacheKey = "$dom|$docId|$role:$revisionId"
         return revisionCache.get(cacheKey) {
             sharedCache.getRevision(cacheKey)?.let { return@get it }
             val loaded = publicRevisionReadPort.findPublicRevision(domainId, docId, revisionId)
@@ -71,13 +103,14 @@ open class CatalogService(
     }
 
     open fun invalidateDetailCache(domainId: String, docId: Int? = null) {
-        browseCache.invalidate { it.startsWith("$domainId|") }
+        val domPrefix = "${BoundedSingleFlightCache.escapeKeySegment(domainId)}|"
+        browseCache.invalidate { it.startsWith(domPrefix) }
         if (docId == null) {
-            detailCache.invalidate { it.startsWith("$domainId|") }
-            revisionCache.invalidate { it.startsWith("$domainId|") }
+            detailCache.invalidate { it.startsWith(domPrefix) }
+            revisionCache.invalidate { it.startsWith(domPrefix) }
         } else {
-            detailCache.invalidate { it.startsWith("$domainId|") && it.endsWith("|$docId") }
-            revisionCache.invalidate { it.startsWith("$domainId|$docId|") }
+            detailCache.invalidate { it.startsWith(domPrefix) && it.endsWith("|$docId") }
+            revisionCache.invalidate { it.startsWith("$domPrefix$docId|") }
         }
         sharedCache.invalidate(domainId, docId)
     }

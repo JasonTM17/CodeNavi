@@ -1,9 +1,10 @@
 """Bounded synchronous executor called only by the authenticated native adapter."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import importlib
 import json
+import os
 import re
 import secrets
 import sys
@@ -64,18 +65,18 @@ def _timed_slot(config: SlotConfig, dialect: str, attempt_id: str, timing_ms: di
         yield slot
     except BaseException:
         exc_info = sys.exc_info()
-        t0 = time.monotonic()
+        t0 = time.perf_counter()
         try:
             slot.__exit__(*exc_info)
         finally:
-            timing_ms["cleanup"] += round((time.monotonic() - t0) * 1000, 3)
+            timing_ms["cleanup"] += round((time.perf_counter() - t0) * 1000, 3)
         raise
     else:
-        t0 = time.monotonic()
+        t0 = time.perf_counter()
         try:
             slot.__exit__(None, None, None)
         finally:
-            timing_ms["cleanup"] += round((time.monotonic() - t0) * 1000, 3)
+            timing_ms["cleanup"] += round((time.perf_counter() - t0) * 1000, 3)
 
 
 def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = None) -> dict:
@@ -85,7 +86,7 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     identity["sequence"] += 1
     result = {"contractVersion": CONTRACT_VERSION, "identity": identity, "lifecycle": "finished", "verdict": "SE", "reasonCode": "INTERNAL_ERROR", "timingMs": {"parse": 0, "prepare": 0, "query": 0, "compare": 0, "cleanup": 0}, "completedDatasets": 0, "totalDatasets": len(datasets), "passed": 0, "total": len(datasets)}
     # Omit memoryKiB until a trustworthy peak measurement is available.
-    started = time.monotonic()
+    started = time.perf_counter()
     deadline = started + spec.limits.total_ms / 1000
     deadline_exceeded = threading.Event()
     verdict_lock = threading.Lock()
@@ -102,6 +103,9 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     deadline_timer.daemon = True
     deadline_timer.start()
     feedback = []
+    profile = os.getenv("CODENAVI_SQL_PROFILE") == "1"
+    resources = [] if profile and os.getenv("CODENAVI_SQL_RESOURCES") == "1" else None
+    phases = {"preflight": 0.0, "container": 0.0, "ready": 0.0, "seed": 0.0}
     feedback_bytes = 0
     current_visibility = "hidden"
     try:
@@ -114,64 +118,92 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
                 or req_digest != pinned_digest
             ):
                 raise ConfigurationError("RUNTIME_DIGEST_MISMATCH")
-        step = time.monotonic()
+        step = time.perf_counter()
         validate_sql(job["source"], spec.dialect, spec.tables, spec.limits)
         for dataset in datasets:
             for kind in ("schema", "seed"):
                 for statement in dataset[kind]:
                     if cancel.is_set():
                         raise JudgeError("CANCELED")
-                    if time.monotonic() > deadline:
+                    if time.perf_counter() > deadline:
                         raise ConfigurationError("SUBMISSION_DEADLINE_EXCEEDED")
                     try:
                         validate_sql(statement, spec.dialect, spec.tables, spec.limits, purpose=kind)
                     except JudgeError:
                         raise ConfigurationError("AUTHOR_FIXTURE_POLICY_VIOLATION") from None
-        result["timingMs"]["parse"] = round((time.monotonic()-step)*1000, 3)
+        result["timingMs"]["parse"] = round((time.perf_counter()-step)*1000, 3)
         driver = importlib.import_module("codenavi_sql.execution.drivers."+spec.dialect)
-        for dataset in datasets:
-            current_visibility = dataset["visibility"]
-            if time.monotonic() > deadline:
-                raise ConfigurationError("SUBMISSION_DEADLINE_EXCEEDED")
-            if cancel.is_set():
-                raise JudgeError("CANCELED")
-            expected = parse_table(dataset["expected"], spec.limits, oracle=True)
-            if expected.columns != spec.columns:
-                raise ConfigurationError("ORACLE_COLUMN_CONTRACT_MISMATCH")
-            with _timed_slot(config, spec.dialect, identity["attemptId"], result["timingMs"]) as slot:
-                step = time.monotonic()
-                try:
-                    runtime = driver.provision(slot, spec, dataset, cancel)
-                finally:
-                    result["timingMs"]["prepare"] += round((time.monotonic()-step)*1000, 3)
-                step = time.monotonic()
-                try:
-                    actual: Table = driver.execute(slot, spec, job["source"], cancel)
-                finally:
-                    result["timingMs"]["query"] += round((time.monotonic()-step)*1000, 3)
-                # Cleanup is checked before accepting a dataset result.
-            if cancel.is_set():
-                raise JudgeError("CANCELED")
-            step = time.monotonic()
-            comparison = compare(expected, actual, spec.comparison, spec.limits)
-            result["timingMs"]["compare"] += round((time.monotonic()-step)*1000, 3)
-            result["completedDatasets"] += 1
-            result["runtime"] = {**runtime, "imageDigest": config.images[spec.dialect].split("@")[-1], "checkerVersion": "codenavi-sql-0.1.0"}
-            if current_visibility == "public":
-                preview = {"datasetId": dataset["id"], "expected": expected.preview(spec.limits), "actual": actual.preview(spec.limits), "reasonCode": comparison.reason_code}
-                size = len(json.dumps(preview, ensure_ascii=False, separators=(",", ":")).encode())
-                if feedback_bytes + size <= spec.limits.max_feedback_bytes:
-                    feedback.append(preview)
-                    feedback_bytes += size
-                else:
-                    result["publicFeedbackTruncated"] = True
-            if comparison.equal:
-                result["passed"] += 1
-            if not comparison.equal:
-                result.update(verdict="WA", reasonCode="RESULT_MISMATCH")
-                break
-        else:
-            result.update(verdict="AC", reasonCode="ACCEPTED")
+
+        def start_slot(stack):
+            enter = time.perf_counter()
+            slot = stack.enter_context(_timed_slot(config, spec.dialect, identity["attemptId"], result["timingMs"]))
+            if profile:
+                phases["preflight"] += slot.preflight_ms
+                phases["container"] += (time.perf_counter() - enter) * 1000 - slot.preflight_ms
+            return slot
+
+        lookahead = os.getenv("CODENAVI_SQL_LOOKAHEAD") == "1"
+        pending = None
+        # Transfer exactly one disposable slot per dataset. WA, cancellation
+        # and exceptions also unwind any unopened dataset before returning.
+        with ExitStack() as standby:
+            for index, dataset in enumerate(datasets):
+                current_visibility = dataset["visibility"]
+                if time.perf_counter() > deadline:
+                    raise ConfigurationError("SUBMISSION_DEADLINE_EXCEEDED")
+                if cancel.is_set():
+                    raise JudgeError("CANCELED")
+                expected = parse_table(dataset["expected"], spec.limits, oracle=True)
+                if expected.columns != spec.columns:
+                    raise ConfigurationError("ORACLE_COLUMN_CONTRACT_MISMATCH")
+                with standby.pop_all() as active:
+                    slot = pending if pending is not None else start_slot(active)
+                    pending = None
+                    if lookahead and index + 1 < len(datasets) and not cancel.is_set():
+                        # Only start a clean DB. Never load data or run SQL out of order.
+                        pending = start_slot(standby)
+                    if cancel.is_set():
+                        raise JudgeError("CANCELED")
+                    step = time.perf_counter()
+                    try:
+                        runtime = driver.provision(slot, spec, dataset, cancel)
+                    finally:
+                        result["timingMs"]["prepare"] += round((time.perf_counter()-step)*1000, 3)
+                        if profile:
+                            phases["ready"] += slot.ready_ms
+                            phases["seed"] += slot.seed_ms
+                    step = time.perf_counter()
+                    try:
+                        actual: Table = driver.execute(slot, spec, job["source"], cancel)
+                    finally:
+                        result["timingMs"]["query"] += round((time.perf_counter()-step)*1000, 3)
+                    # Cleanup is checked before accepting a dataset result.
+                    if resources is not None:
+                        probe = time.perf_counter()
+                        resources.append(slot.usage())
+                        phases["probe"] = phases.get("probe", 0) + (time.perf_counter() - probe) * 1000
+                if cancel.is_set():
+                    raise JudgeError("CANCELED")
+                step = time.perf_counter()
+                comparison = compare(expected, actual, spec.comparison, spec.limits)
+                result["timingMs"]["compare"] += round((time.perf_counter()-step)*1000, 3)
+                result["completedDatasets"] += 1
+                result["runtime"] = {**runtime, "imageDigest": config.images[spec.dialect].split("@")[-1], "checkerVersion": "codenavi-sql-0.1.0"}
+                if current_visibility == "public":
+                    preview = {"datasetId": dataset["id"], "expected": expected.preview(spec.limits), "actual": actual.preview(spec.limits), "reasonCode": comparison.reason_code}
+                    size = len(json.dumps(preview, ensure_ascii=False, separators=(",", ":")).encode())
+                    if feedback_bytes + size <= spec.limits.max_feedback_bytes:
+                        feedback.append(preview)
+                        feedback_bytes += size
+                    else:
+                        result["publicFeedbackTruncated"] = True
+                if comparison.equal:
+                    result["passed"] += 1
+                if not comparison.equal:
+                    result.update(verdict="WA", reasonCode="RESULT_MISMATCH")
+                    break
+            else:
+                result.update(verdict="AC", reasonCode="ACCEPTED")
     except JudgeError as exc:
         result.update(verdict=exc.verdict, reasonCode=exc.code)
         if exc.code == "CANCELED":
@@ -182,14 +214,29 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
         # Never stringify driver/parser errors: they can contain hidden cells.
         result.update(verdict="SE", reasonCode="WORKER_INTERNAL_ERROR")
     with verdict_lock:
+        # Both the active and speculative slots have unwound. A stop can
+        # arrive during either cleanup, even after a mismatch was detected.
+        if result["reasonCode"] != "SLOT_CLEANUP_FAILED":
+            if deadline_exceeded.is_set() or time.perf_counter() >= deadline:
+                result.update(lifecycle="finished", verdict="SE", reasonCode="SUBMISSION_DEADLINE_EXCEEDED")
+            elif cancel.is_set():
+                result.update(lifecycle="canceled", verdict="SE", reasonCode="CANCELED")
         finalized = True
     deadline_timer.cancel()
-    if deadline_exceeded.is_set() and result["verdict"] == "SE" and result["lifecycle"] != "canceled":
-        result.update(lifecycle="finished", verdict="SE", reasonCode="SUBMISSION_DEADLINE_EXCEEDED")
     if result["verdict"] not in VERDICTS:
         result.update(verdict="SE", reasonCode="UNSUPPORTED_WORKER_VERDICT")
-    result["timingMs"]["total"] = round((time.monotonic()-started)*1000, 3)
+    result["timingMs"]["total"] = round((time.perf_counter()-started)*1000, 3)
     result["timeMs"] = result["timingMs"]["query"]
+    if profile and result["verdict"] == "AC":
+        timing = result["timingMs"]
+        phases["setup"] = timing["prepare"] - phases["ready"] - phases["seed"]
+        phases.update({k: timing[k] for k in ("parse", "query", "compare", "cleanup", "total")})
+        try:
+            print(json.dumps({"sqlProfile": spec.dialect, "datasets": len(datasets),
+                              **({"slots": resources} if resources is not None else {}),
+                              "ms": {k: round(v, 3) for k, v in phases.items()}}), file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass  # A closed diagnostic stream cannot invalidate a completed grade.
     if feedback:
         result["publicFeedback"] = feedback
     return result

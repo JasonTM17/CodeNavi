@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const catalogCss = readFileSync(
-    new URL('../../apps/web/src/styles/design-system/components/catalog.css', import.meta.url),
+    new URL('../../apps/web/src/styles/design-system/components/catalog-workspace.css', import.meta.url),
     'utf8',
 );
 const catalogView = readFileSync(new URL('../../apps/web/src/features/catalog/catalog-view.mjs', import.meta.url), 'utf8');

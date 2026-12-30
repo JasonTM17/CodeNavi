@@ -38,7 +38,7 @@ var (
 		"runtimeId", "revisionId",
 	}
 	jobAllowed = stringSet(append(append([]string{}, jobRequired...),
-		"pillar", "priority", "traceparent", "deadlineAt", "limits")...)
+		"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits")...)
 
 	resultRequired = []string{
 		"schemaVersion", "jobId", "recordId", "attemptId", "generation",
@@ -46,7 +46,7 @@ var (
 		"phaseTimingsMs",
 	}
 	resultAllowed = stringSet(append(append([]string{}, resultRequired...),
-		"domainId", "timeMs", "memoryKiB", "passed", "total")...)
+		"domainId", "lifecycle", "timeMs", "memoryKiB", "passed", "total")...)
 
 	limitsRequired = []string{
 		"cpuQuotaMs", "wallMs", "memoryLimitBytes", "pidsLimit",
@@ -65,6 +65,7 @@ var (
 	runtimes        = stringSet("cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim")
 	purposes        = stringSet("run", "submit")
 	verdicts        = stringSet("AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE")
+	lifecycles      = stringSet("queued", "preparing", "compiling", "running", "checking", "finished", "canceled")
 	infraErrorCodes = stringSet(
 		"SANDBOX_TIMEOUT", "CLEANUP_FAILED", "IMAGE_MISSING",
 		"GOJUDGE_UNAVAILABLE", "SQL_WORKER_UNAVAILABLE", "CAPABILITY_UNAVAILABLE",
@@ -129,6 +130,7 @@ type JobEnvelopeV1 struct {
 	Purpose       string    `json:"purpose"`
 	RuntimeID     string    `json:"runtimeId"`
 	RevisionID    string    `json:"revisionId"`
+	ProblemID     *int64    `json:"problemId,omitempty"`
 	Priority      *int64    `json:"priority,omitempty"`
 	Traceparent   *string   `json:"traceparent,omitempty"`
 	DeadlineAt    *string   `json:"deadlineAt,omitempty"`
@@ -155,6 +157,7 @@ type ResultEnvelopeV1 struct {
 	LeaseToken     string         `json:"leaseToken"`
 	Sequence       int64          `json:"sequence"`
 	Verdict        string         `json:"verdict"`
+	Lifecycle      *string        `json:"lifecycle,omitempty"`
 	ReasonCode     string         `json:"reasonCode"`
 	InfraErrorCode *string        `json:"infraErrorCode"`
 	PhaseTimingsMs PhaseTimingsMs `json:"phaseTimingsMs"`
@@ -242,6 +245,10 @@ func buildJobStruct(m map[string]json.RawMessage) *JobEnvelopeV1 {
 	}
 	j.SchemaVersion, _ = asJSONString(m["schemaVersion"])
 	j.Pillar = optString(m, "pillar")
+	if raw, ok := m["problemId"]; ok {
+		v := rawInt64(raw)
+		j.ProblemID = &v
+	}
 	j.Traceparent = optString(m, "traceparent")
 	j.DeadlineAt = optString(m, "deadlineAt")
 	if raw, ok := m["priority"]; ok {
@@ -279,6 +286,7 @@ func buildResultStruct(m map[string]json.RawMessage) *ResultEnvelopeV1 {
 		LeaseToken:    mustStr(m["leaseToken"]),
 		Sequence:      rawInt64(m["sequence"]),
 		Verdict:       mustStr(m["verdict"]),
+		Lifecycle:     optString(m, "lifecycle"),
 		ReasonCode:    mustStr(m["reasonCode"]),
 	}
 	if string(m["infraErrorCode"]) != "null" {
@@ -503,6 +511,11 @@ func validateJobMap(m map[string]json.RawMessage, now time.Time) string {
 			return ErrInvalidField
 		}
 	}
+	if raw, present := m["problemId"]; present {
+		if !isJSONInteger(raw, 1, MaxSafeInt) {
+			return ErrInvalidField
+		}
+	}
 	if raw, present := m["priority"]; present {
 		valid := false
 		for _, pv := range []int64{1, 5, 10, 50} {
@@ -597,6 +610,12 @@ func validateResultMap(m map[string]json.RawMessage) string {
 	v, ok := asJSONString(m["verdict"])
 	if !ok || !verdicts[v] {
 		return ErrInvalidField
+	}
+	if raw, present := m["lifecycle"]; present {
+		lc, ok := asJSONString(raw)
+		if !ok || !lifecycles[lc] {
+			return ErrInvalidField
+		}
 	}
 	if rc, ok := asJSONString(m["reasonCode"]); !ok || !reReasonCode.MatchString(rc) {
 		return ErrInvalidField

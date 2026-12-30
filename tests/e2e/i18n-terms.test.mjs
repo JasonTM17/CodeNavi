@@ -19,7 +19,7 @@ import {
     placeholdersOf,
     looksRawKey,
     glossaryTerm,
-} from '../../apps/web/src/core/i18n/glossary.mjs';
+} from '../spec-models/core/i18n/glossary.mjs';
 import { SHELL_STRINGS } from '../../apps/web/src/core/i18n/i18n.mjs';
 import { GAME_STRINGS } from '../../apps/web/src/core/i18n/strings/game.mjs';
 import { EN_PROBLEM_TITLES } from '../../apps/web/src/core/i18n/strings/problem-titles.mjs';

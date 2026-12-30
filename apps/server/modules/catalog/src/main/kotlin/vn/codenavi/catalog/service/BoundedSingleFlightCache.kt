@@ -21,6 +21,11 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
         val expiresAtNanos: Long,
     )
 
+    init {
+        require(maxSize > 0) { "maxSize must be positive" }
+        require(!ttl.isNegative && !ttl.isZero) { "ttl must be positive" }
+    }
+
     private val ttlNanos: Long = ttl.toNanos()
     private val lock = ReentrantLock()
     private var invalidationEpoch: Long = 0L
@@ -98,4 +103,41 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
     }
 
     fun size(): Int = lock.withLock { entries.size }
+
+    companion object {
+        /**
+         * Escapes delimiter characters (`%`, `|`, `:`) so composite cache keys isolated by
+         * `(domainId, viewerScope, viewerRole, revision)` remain strictly injective.
+         */
+        fun escapeKeySegment(raw: String): String = buildString(raw.length) {
+            for (ch in raw) {
+                when (ch) {
+                    '%' -> append("%25")
+                    '|' -> append("%7C")
+                    ':' -> append("%3A")
+                    '\r' -> append("%0D")
+                    '\n' -> append("%0A")
+                    else -> append(ch)
+                }
+            }
+        }
+
+        fun isolatedKey(
+            domainId: String,
+            viewerScope: String,
+            viewerRole: String,
+            revision: String,
+            resourceId: String,
+        ): String = buildString {
+            append(escapeKeySegment(domainId))
+            append('|')
+            append(escapeKeySegment(viewerScope))
+            append(':')
+            append(escapeKeySegment(viewerRole))
+            append(':')
+            append(escapeKeySegment(revision))
+            append('|')
+            append(escapeKeySegment(resourceId))
+        }
+    }
 }

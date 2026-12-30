@@ -95,26 +95,29 @@ Việc tách đã được **diễn tập bằng hai tiến trình thật**, kh�
 
 ## Khởi chạy & kiểm tra nhanh (Development)
 
-Yêu cầu: **Node.js 24.x** (đã kiểm chứng trên `v24.12.0`), **npm 11+**, **Python 3.12+** (cho SQL worker), **JDK 24** (cho backend Spring Boot), Google Chrome/Chromium (cho E2E), và Docker cho production/SQL containers/Testcontainers.
+Yêu cầu: **Node.js 24.x** (đã kiểm chứng trên `v24.12.0`), **npm 11+**, **Python 3.12+** (cho SQL worker), **JDK 21+** (cho backend Spring Boot), **Go 1.24+** (cho Go runner), Google Chrome/Chromium (cho E2E), và Docker cho production/SQL containers/Testcontainers.
 
 ### Backend Spring Boot
 
-Trỏ `JAVA_HOME` tới JDK 24 rồi chạy Gradle wrapper 8.14.3 (biên dịch bytecode JVM 21). Integration test dùng Testcontainers `postgres:17-alpine` với `--data-checksums`, không cần PostgreSQL thật hay MongoDB:
+Trỏ `JAVA_HOME` tới JDK 21+ rồi chạy Gradle wrapper 8.14.3 (biên dịch bytecode JVM 21). Integration test dùng Testcontainers `postgres:17-alpine` với `--data-checksums`, không cần PostgreSQL thật hay MongoDB:
 
 ```powershell
 cd apps/server
 .\gradlew.bat test :architecture-tests:test :contract-tests:test :app:integrationTest :app:bootJar
 ```
 
-Xem thêm [apps/server/README.md](apps/server/README.md) cho HTTP surface và trạng thái từng lớp; các lệnh Node bên dưới vẫn dành cho backend tham chiếu `apps/api`.
+Xem thêm [apps/server/README.md](apps/server/README.md) cho HTTP surface và trạng thái từng lớp; `npm run dev` khởi chạy trực tiếp Spring Boot (`:app:bootRun` ở cổng `8080`, profile `dev,local,local-judge`).
 
 ```bash
 git clone https://github.com/JasonTM17/CodeNavi.git
 cd CodeNavi
 npm install
 
-# Khởi chạy full-stack server cục bộ (tự seed đủ 99 bài với MemoryStore, http://127.0.0.1:8888/codenavi)
+# Khởi chạy server cục bộ Spring Boot + PostgreSQL 17 (http://127.0.0.1:8080/codenavi)
 npm run dev
+
+# Hoặc chạy toàn bộ stack Docker (Caddy gateway + Spring server + PostgreSQL 17, cổng 8080)
+docker compose -f infra/docker/compose.yaml up -d
 ```
 
 Chạy kiểm định mã nguồn & test suite:

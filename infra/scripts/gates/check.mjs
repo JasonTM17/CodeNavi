@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { stripTypeScriptTypes } from 'node:module';
@@ -97,3 +97,106 @@ if (notStrict.length) {
     process.exit(1);
 }
 console.log(`Strict-type gate passed: ${tsconfigs.length} tsconfig projects set strict=true.`);
+
+// Policy 3=A: keep zero tracked PNG binaries in Git (SHA-256 manifests only).
+if (existsSync(join(root, '.git'))) {
+    const pngRes = spawnSync('git', ['ls-files', '*.png'], { cwd: root, encoding: 'utf8' });
+    if (pngRes.status !== 0) {
+        console.error('Asset gate FAILED: unable to inspect tracked PNG files via git ls-files.');
+        process.exit(pngRes.status || 1);
+    }
+    const trackedPngs = (pngRes.stdout || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (trackedPngs.length) {
+        console.error(`Asset gate FAILED: ${trackedPngs.length} tracked PNG file(s) violate policy 3=A:`);
+        for (const file of trackedPngs) console.error(`  ${file}`);
+        process.exit(1);
+    }
+    console.log('Asset gate passed: 0 tracked PNG files in Git (policy 3=A).');
+}
+
+// P09 / OVL-04: Quantitative CSS @layer consolidation gate (files <= 22, LOC <= 15000, .cn-* in >=3 files <= 20).
+const cssRoot = join(root, 'apps/web/src/styles');
+if (existsSync(cssRoot)) {
+    const cssFiles = walk(cssRoot).filter((file) => file.endsWith('.css'));
+    let cssLoc = 0;
+    const selectorOwners = new Map();
+    for (const file of cssFiles) {
+        const text = readFileSync(file, 'utf8');
+        cssLoc += text.split(/\r?\n/).length;
+        for (const sel of new Set(text.match(/\.cn-[a-zA-Z0-9_-]+/g) || [])) {
+            if (!selectorOwners.has(sel)) selectorOwners.set(sel, 0);
+            selectorOwners.set(sel, selectorOwners.get(sel) + 1);
+        }
+    }
+    const selectorsGe3 = [...selectorOwners.values()].filter((count) => count >= 3).length;
+    if (cssFiles.length > 22 || cssLoc > 15000 || selectorsGe3 > 20) {
+        console.error(
+            `CSS gate FAILED: files=${cssFiles.length} (max 22), loc=${cssLoc} (max 15000), selectors_ge3=${selectorsGe3} (max 20).`,
+        );
+        process.exit(1);
+    }
+    console.log(
+        `CSS gate passed: ${cssFiles.length} files (<=22), ${cssLoc} LOC (<=15000), ${selectorsGe3} cross-file .cn-* tokens (<=20).`,
+    );
+}
+
+// P10/P11 / OVL-02 & OVL-07: FE production reachability (0 dead .mjs) + 9 God View LOC <= 600.
+const webSrcRoot = join(root, 'apps/web/src');
+if (existsSync(webSrcRoot)) {
+    const webMjs = walk(webSrcRoot).filter((file) => file.endsWith('.mjs'));
+    const reachable = new Set();
+    const queue = [
+        join(webSrcRoot, 'main.mjs'),
+        join(webSrcRoot, 'theme-boot.js'),
+        join(webSrcRoot, 'features/design-system/sample-gallery.mjs'),
+    ].filter(existsSync);
+    const staticRe = /(?:from|import)\s*['"](\.[^'"]+)['"]/g;
+    const dynamicRe = /import\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+    while (queue.length) {
+        const current = queue.shift();
+        if (reachable.has(current)) continue;
+        reachable.add(current);
+        const text = readFileSync(current, 'utf8');
+        const dir = resolve(current, '..');
+        for (const rx of [staticRe, dynamicRe]) {
+            rx.lastIndex = 0;
+            let match;
+            while ((match = rx.exec(text))) {
+                const target = resolve(dir, match[1]);
+                if (existsSync(target) && !reachable.has(target)) queue.push(target);
+            }
+        }
+    }
+    const deadMjs = webMjs.filter((file) => !reachable.has(file)).map((file) => file.slice(webSrcRoot.length + 1).replaceAll('\\', '/')).sort();
+    if (deadMjs.length) {
+        console.error(`FE reachability gate FAILED: ${deadMjs.length} unreachable .mjs module(s) under apps/web/src/:`);
+        for (const file of deadMjs) console.error(`  ${file}`);
+        process.exit(1);
+    }
+    const godViewTargets = [
+        'components/system-design/verdict.mjs',
+        'components/system-design/workbench.mjs',
+        'components/system-design/canvas.mjs',
+        'features/workspace/workspace-view.mjs',
+        'features/authoring/author-view.mjs',
+        'features/game/level-view.mjs',
+        'features/catalog/catalog-view.mjs',
+        'features/contests/contest-view.mjs',
+        'features/history/history-view.mjs',
+    ];
+    const overBudget = [];
+    for (const rel of godViewTargets) {
+        const full = join(webSrcRoot, rel);
+        if (!existsSync(full)) continue;
+        const loc = readFileSync(full, 'utf8').split(/\r?\n/).length;
+        if (loc > 600) overBudget.push(`${rel} (${loc} LOC > 600)`);
+    }
+    if (overBudget.length) {
+        console.error(`God-view LOC gate FAILED: ${overBudget.length} view(s) exceed 600 LOC:`);
+        for (const item of overBudget) console.error(`  ${item}`);
+        process.exit(1);
+    }
+    console.log(
+        `FE reachability & god-view gate passed: ${webMjs.length} .mjs reachable (0 dead), ${godViewTargets.length} core views <= 600 LOC.`,
+    );
+}

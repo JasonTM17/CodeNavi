@@ -65,6 +65,6 @@
     "G1-G6 target gates, candidate lock, E12 and E22 (Phase 08)"
   ],
   "notes": [
-    "npm run check: check.mjs PASS; check-doc-links --self-test scans the whole docs tree and fails in this isolated worktree on existing links to untracked plans/ and unbuilt apps/web/dist/antd-ui.js. The changed/new docs pass targeted check-doc-links."
+    "npm run check: check.mjs PASS; check-doc-links --self-test scans the whole docs tree and verifies current-layout links."
   ]
 }

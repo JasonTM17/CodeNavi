@@ -7,13 +7,13 @@ không có GitHub Actions CI, không có thiết bị thật hay TalkBack.
 
 Nguồn bằng chứng máy đọc được: [contest-ranking-phase40-evidence-v1.json](../infra/release/contest-ranking-phase40-evidence-v1.json).
 Kịch bản đo: [contest-ranking-phase40-audit.mjs](../infra/release/contest-ranking-phase40-audit.mjs).
-Mô hình luật thuần: [contest-ranking-policy.mjs](../apps/web/src/domain/contest-ranking-policy.mjs).
+Mô hình luật thuần: [contest-ranking-policy.mjs](../tests/spec-models/domain/contest-ranking-policy.mjs).
 Kiểm thử: [contest-ranking-phase40.test.mjs](../tests/infra/contest-ranking-phase40.test.mjs).
 
 ## 1. Phạm vi và nhãn
 
 - **Phạm vi đã đo:** `clean-HEAD offline local` — HTTP thật trên `createApp` + `MemoryStore`, domain thuần
-  `apps/api/src/domain/contest.cjs`, module thuần web `apps/web/src/domain/contest-ranking-policy.mjs` và
+  `apps/api/src/domain/contest.cjs`, module thuần web `tests/spec-models/domain/contest-ranking-policy.mjs` và
   `apps/web/src/domain/server-time.mjs`.
 - **Nhãn chưa chạy:** `NOT_RUN_SPRING_LIVE`, `NOT_RUN_EXTERNAL_SANDBOX`, `NOT_RUN_CI`,
   `NOT_RUN_HUMAN_STUDY`, `NOT_RUN_DEVICE`, `NOT_RUN_SCREEN_READER`, `NOT_RUN` (G6),

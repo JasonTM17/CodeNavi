@@ -35,6 +35,7 @@ data class JobEnvelopeV1(
     val purpose: String,
     val runtimeId: String,
     val revisionId: String,
+    val problemId: Long? = null,
     val priority: Int? = null,
     val traceparent: String? = null,
     val deadlineAt: String? = null,
@@ -62,6 +63,7 @@ data class ResultEnvelopeV1(
     val reasonCode: String,
     val infraErrorCode: String?,
     val phaseTimingsMs: PhaseTimingsV1,
+    val lifecycle: String? = null,
     val timeMs: Double? = null,
     val memoryKiB: Double? = null,
     val passed: Long? = null,
@@ -113,6 +115,7 @@ object JobV1EnvelopeAdapter {
     )
     val VALID_RUNTIMES = setOf("cpp", "python", "java", "javascript", "postgresql", "mysql", "sysdesign_sim")
     val VALID_PURPOSES = setOf("run", "submit")
+    val VALID_LIFECYCLES = setOf("queued", "preparing", "compiling", "running", "checking", "finished", "canceled")
     val VALID_PRIORITIES = setOf(1, 5, 10, 50)
     val VALID_VERDICTS = setOf("AC", "WA", "CE", "RE", "TLE", "MLE", "OLE", "SE")
     val VALID_INFRA_ERROR_CODES = setOf(
@@ -163,6 +166,19 @@ object JobV1EnvelopeAdapter {
         val declaredPillar = (payload["pillar"] as? String)?.trim()
         val pillar = declaredPillar ?: MODE_PILLAR[mode]
         val traceparent = (payload["traceparent"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val problemId = when (val rawProblemId = payload["problemId"]) {
+            null -> null
+            is Int -> rawProblemId.toLong()
+            is Long -> rawProblemId
+            is Number -> {
+                val d = rawProblemId.toDouble()
+                if (!d.isFinite() || d != kotlin.math.floor(d)) {
+                    return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "problemId")
+                }
+                d.toLong()
+            }
+            else -> return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "problemId")
+        }
         val limits = when (val rawLimits = payload["limits"]) {
             null -> null
             is Map<*, *> -> when (val parsed = parseLimits(rawLimits)) {
@@ -185,6 +201,7 @@ object JobV1EnvelopeAdapter {
             purpose = purpose,
             runtimeId = runtimeId,
             revisionId = revisionId,
+            problemId = problemId,
             priority = task.priority,
             traceparent = traceparent,
             deadlineAt = formatDeadline(task.leaseUntil),
@@ -263,6 +280,9 @@ object JobV1EnvelopeAdapter {
         if (job.revisionId.isEmpty() || job.revisionId.length > 128 || !RE_REVISION_ID.matches(job.revisionId)) {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "revisionId")
         }
+        if (job.problemId != null && job.problemId !in 1L..MAX_SAFE_INT) {
+            return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "problemId")
+        }
         if (job.priority != null && job.priority !in VALID_PRIORITIES) {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "priority")
         }
@@ -299,6 +319,9 @@ object JobV1EnvelopeAdapter {
         }
         if (result.sequence !in 0L..MAX_SAFE_INT) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "sequence")
         if (result.verdict !in VALID_VERDICTS) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "verdict")
+        if (result.lifecycle != null && result.lifecycle !in VALID_LIFECYCLES) {
+            return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "lifecycle")
+        }
         if (!RE_REASON_CODE.matches(result.reasonCode)) return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "reasonCode")
         if (result.infraErrorCode != null) {
             if (result.infraErrorCode !in VALID_INFRA_ERROR_CODES) {

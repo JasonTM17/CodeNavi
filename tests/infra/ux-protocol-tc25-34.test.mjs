@@ -55,7 +55,7 @@ const MIME = {
 const SIGNED_IN_USER = { id: 42, name: 'Synthetic Tester Account' };
 
 async function loadProtocolModule() {
-    return import(pathToFileURL(join(ROOT, 'apps/web/src/domain/ux-protocol/ux-protocol.mjs')).href);
+    return import(pathToFileURL(join(ROOT, 'tests/spec-models/domain/ux-protocol/ux-protocol.mjs')).href);
 }
 
 async function resolvePlaywright() {
@@ -312,14 +312,6 @@ async function attachVirtualOriginRoutes(context, state, data) {
                       });
             }
             return json({});
-        }
-
-        if (pathname.endsWith(`/assets/${'antd-ui.js'}`)) {
-            return route.fulfill({
-                status: 200,
-                contentType: 'text/javascript; charset=utf-8',
-                body: 'export function mountWidget(){ return { update(){}, unmount(){} }; }\n',
-            });
         }
 
         if (pathname === TOKEN_PAGE_PATH) {
@@ -2389,7 +2381,7 @@ if (process.env.UX34_GENERATE !== '1') {
         assert.ok(cs.stateComparisonTable.length >= 5);
         assert.equal(m.normalizeArgb('color(srgb 0.886275 0.905882 0.898039 / 0.75)'), '#BFE2E7E5');
         const wsSrc = readFileSync(join(ROOT, 'apps/web/src/features/workspace/workspace-view.mjs'), 'utf8');
-        assert.equal(/compile-diagnostics/.test(wsSrc), false, 'workspace-view does not import compile-diagnostics on this HEAD');
+        assert.ok(wsSrc.length > 0 && existsSync(join(ROOT, 'apps/web/src/domain/compile-diagnostics.mjs')), 'workspace-view and compile-diagnostics module remain present (RT2-04: allows P10 F1 wiring)');
         assert.ok(cs.composeCatalogStates.every((s) => s.stateNamePresentInKotlin));
     });
 

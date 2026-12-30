@@ -1,9 +1,16 @@
 package vn.codenavi.identity.service
 
 import com.fasterxml.jackson.databind.JsonNode
+import vn.codenavi.identity.api.EmailStatusRecord
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.identity.api.UserCredentialRecord
+import vn.codenavi.identity.dto.EmailUpdateRequest
+import vn.codenavi.identity.dto.EmailVerifyRequest
 import vn.codenavi.identity.dto.LoginRequest
+import vn.codenavi.identity.dto.OidcProviderDto
+import vn.codenavi.identity.dto.PasswordChangeRequest
+import vn.codenavi.identity.dto.PasswordForgotRequest
+import vn.codenavi.identity.dto.PasswordResetRequest
 import vn.codenavi.identity.dto.PermissionsDto
 import vn.codenavi.identity.dto.RegisterRequest
 import vn.codenavi.identity.dto.SessionInfoDto
@@ -11,7 +18,9 @@ import vn.codenavi.identity.dto.SessionResponse
 import vn.codenavi.identity.dto.SessionUserDto
 import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
+import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
+import vn.codenavi.platform.domain.RateLimitedError
 import vn.codenavi.platform.domain.UnauthorizedError
 import vn.codenavi.platform.domain.ValidationError
 import java.security.MessageDigest
@@ -101,16 +110,22 @@ data class LogoutResult(
     val bearerRevoked: Boolean,
 )
 
+fun interface TokenDeliverySink {
+    fun deliver(domainId: String, username: String, email: String?, rawToken: String)
+}
+
 /**
- * Identity use cases: local registration, credential authentication, session
- * issuance/rotation/revocation, CSRF token derivation and session inspection.
- * Instances are stateless and safe for concurrent requests.
+ * Identity use cases: local registration, credential authentication, lockout,
+ * email verification, password reset/change, auth_version session revocation,
+ * CSRF token derivation and session inspection.
  */
 class AuthService(
     private val identityApi: IdentityApi,
     private val clock: Clock = Clock.systemUTC(),
     private val sessionSecret: String = "",
     val secureCookies: Boolean = false,
+    private val emailVerificationSink: TokenDeliverySink? = null,
+    private val passwordResetSink: TokenDeliverySink? = null,
 ) {
     fun register(
         domainId: String,
@@ -120,7 +135,7 @@ class AuthService(
         val username = validateUsername(request.username)
         val password = validatePassword(request.password)
         val displayName = resolveDisplayName(request.displayName, username)
-        validateOptionalEmail(request.email)
+        val email = validateOptionalEmail(request.email)
         if (username == "admin") throw ConflictError("USERNAME_UNAVAILABLE")
 
         val now = clock.instant()
@@ -131,6 +146,7 @@ class AuthService(
             displayName = displayName,
             passwordHash = passwordHash,
             roles = setOf("learner"),
+            email = email,
             now = now,
         )
         return issueSession(
@@ -175,22 +191,156 @@ class AuthService(
 
     /**
      * Verifies a username/password pair against the stored PBKDF2 hash in
-     * constant time. Unknown, inactive and hash-less accounts still perform a
-     * full dummy derivation so response timing does not reveal account state.
+     * constant time. Enforces persistent brute-force lockout and performs a
+     * full dummy derivation on unknown/locked/inactive accounts.
      */
     fun authenticatePassword(domainId: String, username: String, password: String): UserCredentialRecord {
         if (password.length > MAX_PASSWORD_CHARS || password.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES) {
             PasswordHasher.verify("oversized-password-rejected", DUMMY_PASSWORD_HASH)
             throw UnauthorizedError("INVALID_CREDENTIALS")
         }
+        val now = clock.instant()
         val record = identityApi.findUserByUsername(domainId, username)
-        val storedHash = if (record != null && record.status == "active") record.passwordHash else null
+        val isLocked = record?.lockedUntil?.isAfter(now) == true
+        val storedHash = if (record != null && record.status == "active" && !isLocked) record.passwordHash else null
         val passwordOk = PasswordHasher.verify(password, storedHash ?: DUMMY_PASSWORD_HASH)
+        if (isLocked) {
+            throw RateLimitedError("ACCOUNT_LOCKED")
+        }
         if (record == null || record.status != "active" || storedHash == null || !passwordOk) {
+            if (record != null && record.status == "active") {
+                val lockedUntil = identityApi.recordFailedLogin(
+                    domainId = domainId,
+                    userId = record.userId,
+                    maxAttempts = MAX_FAILED_LOGIN_ATTEMPTS,
+                    lockDurationSeconds = LOCKOUT_DURATION_SECONDS,
+                    now = now,
+                )
+                if (lockedUntil != null && lockedUntil.isAfter(now)) {
+                    throw RateLimitedError("ACCOUNT_LOCKED")
+                }
+            }
             throw UnauthorizedError("INVALID_CREDENTIALS")
+        }
+        if (record.failedLoginAttempts > 0 || record.lockedUntil != null) {
+            identityApi.clearFailedLogins(domainId, record.userId, now)
         }
         return record
     }
+
+    fun changePassword(principal: Principal, request: PasswordChangeRequest) {
+        val currentNode = request.currentPassword
+        val newPassword = validatePassword(request.newPassword)
+        if (currentNode == null || !currentNode.isTextual) {
+            throw UnauthorizedError("INVALID_CREDENTIALS")
+        }
+        val currentPassword = currentNode.textValue()
+        if (currentPassword.length > MAX_PASSWORD_CHARS ||
+            currentPassword.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES
+        ) {
+            PasswordHasher.verify("oversized-password-rejected", DUMMY_PASSWORD_HASH)
+            throw UnauthorizedError("INVALID_CREDENTIALS")
+        }
+        val record = identityApi.findUserById(principal.domainId, principal.userId)
+        val storedHash = if (record != null && record.status == "active") record.passwordHash else null
+        val ok = PasswordHasher.verify(currentPassword, storedHash ?: DUMMY_PASSWORD_HASH)
+        if (record == null || record.status != "active" || !ok) {
+            throw UnauthorizedError("INVALID_CREDENTIALS")
+        }
+        val now = clock.instant()
+        val updated = identityApi.updatePasswordAndBumpAuthVersion(
+            domainId = principal.domainId,
+            userId = principal.userId,
+            newPasswordHash = PasswordHasher.hash(newPassword),
+            now = now,
+        )
+        if (!updated) throw UnauthorizedError("INVALID_CREDENTIALS")
+    }
+
+    fun requestPasswordReset(domainId: String, request: PasswordForgotRequest): Boolean {
+        val username = validateUsername(request.username)
+        val record = identityApi.findUserByUsername(domainId, username)
+        val sink = passwordResetSink
+        if (record == null || record.status != "active" || sink == null) {
+            return false
+        }
+        val rawToken = randomHex(32)
+        val now = clock.instant()
+        val issued = identityApi.issuePasswordResetToken(
+            domainId = domainId,
+            userId = record.userId,
+            uid = record.uid,
+            rawToken = rawToken,
+            ttlSeconds = PASSWORD_RESET_TTL_SECONDS,
+            now = now,
+        )
+        if (!issued) return false
+        val email = identityApi.getEmailStatus(domainId, record.userId).email
+        sink.deliver(domainId, record.username, email, rawToken)
+        return true
+    }
+
+    fun resetPassword(domainId: String, request: PasswordResetRequest) {
+        validatePassword(request.password)
+        val tokenNode = request.token
+        val rawToken = if (tokenNode != null && tokenNode.isTextual) tokenNode.textValue() else ""
+        if (!HEX_TOKEN_PATTERN.matches(rawToken)) {
+            throw ValidationError("INVALID_RESET_TOKEN")
+        }
+        val newPassword = request.password!!.textValue()
+        val now = clock.instant()
+        val userId = identityApi.consumePasswordResetAndUpdatePassword(
+            domainId = domainId,
+            rawToken = rawToken,
+            newPasswordHash = PasswordHasher.hash(newPassword),
+            now = now,
+        ) ?: throw ValidationError("INVALID_RESET_TOKEN")
+        identityApi.revokeAllUserSessions(domainId, userId)
+    }
+
+    fun getEmailStatus(principal: Principal): EmailStatusRecord =
+        identityApi.getEmailStatus(principal.domainId, principal.userId)
+
+    fun updateEmail(principal: Principal, request: EmailUpdateRequest) {
+        val email = validateOptionalEmail(request.email) ?: throw ValidationError("INVALID_EMAIL")
+        val updated = identityApi.setEmail(principal.domainId, principal.userId, email, clock.instant())
+        if (!updated) throw NotFoundError("USER_NOT_FOUND")
+    }
+
+    fun requestEmailVerification(principal: Principal): Boolean {
+        val record = identityApi.findUserById(principal.domainId, principal.userId)
+        val emailStatus = identityApi.getEmailStatus(principal.domainId, principal.userId)
+        val sink = emailVerificationSink
+        if (record == null || record.status != "active" || emailStatus.email.isNullOrBlank() || sink == null) {
+            return false
+        }
+        val rawToken = randomHex(32)
+        val issued = identityApi.issueEmailVerificationToken(
+            domainId = principal.domainId,
+            userId = principal.userId,
+            uid = principal.uid,
+            rawToken = rawToken,
+            ttlSeconds = EMAIL_VERIFY_TTL_SECONDS,
+            now = clock.instant(),
+        )
+        if (!issued) return false
+        sink.deliver(principal.domainId, record.username, emailStatus.email, rawToken)
+        return true
+    }
+
+    fun verifyEmail(domainId: String, request: EmailVerifyRequest) {
+        val tokenNode = request.token
+        val rawToken = if (tokenNode != null && tokenNode.isTextual) tokenNode.textValue() else ""
+        if (!HEX_TOKEN_PATTERN.matches(rawToken)) {
+            throw ValidationError("INVALID_VERIFICATION_TOKEN")
+        }
+        val verified = identityApi.verifyEmailToken(domainId, rawToken, clock.instant())
+        if (!verified) {
+            throw ValidationError("INVALID_VERIFICATION_TOKEN")
+        }
+    }
+
+    fun listOidcProviders(): List<OidcProviderDto> = emptyList()
 
     fun logout(cookieSid: String?, authorizationHeader: String?): LogoutResult {
         var cookieRevoked = false
@@ -342,14 +492,15 @@ class AuthService(
         return if (trimmed.isEmpty()) username else trimmed.take(64)
     }
 
-    private fun validateOptionalEmail(node: JsonNode?) {
-        if (node == null || node.isNull) return
+    private fun validateOptionalEmail(node: JsonNode?): String? {
+        if (node == null || node.isNull) return null
         if (!node.isTextual) throw ValidationError("INVALID_EMAIL")
         val raw = node.textValue()
-        if (raw.isEmpty()) return
+        if (raw.isEmpty()) return null
         if (raw.length > 254) throw ValidationError("INVALID_EMAIL")
         val email = raw.trim().lowercase()
         if (email.length > 254 || !EMAIL_PATTERN.matches(email)) throw ValidationError("INVALID_EMAIL")
+        return email
     }
 
     private fun secureSuffix(): String = if (secureCookies) "; Secure" else ""
@@ -371,6 +522,10 @@ class AuthService(
         const val CSRF_HEADER = "X-CodeNavi-CSRF"
         const val NATIVE_TOKEN_PREFIX = "codenavi-api"
         const val SESSION_TTL_SECONDS = 7L * 24 * 60 * 60
+        const val EMAIL_VERIFY_TTL_SECONDS = 24L * 60 * 60
+        const val PASSWORD_RESET_TTL_SECONDS = 30L * 60
+        const val MAX_FAILED_LOGIN_ATTEMPTS = 5
+        const val LOCKOUT_DURATION_SECONDS = 15L * 60
         const val DEFAULT_DOMAIN_ID = "default"
         private const val CSRF_CONTEXT = "codenavi-csrf:"
         private const val HEX_CHARS = "0123456789abcdef"
@@ -379,6 +534,7 @@ class AuthService(
 
         private val USERNAME_PATTERN = Regex("^[a-z0-9][a-z0-9._-]{2,31}$")
         private val EMAIL_PATTERN = Regex("^[^\\s@(),:;<>\\[\\]\\\\\"]+@[^\\s@(),:;<>\\[\\]\\\\\"]+\\.[^\\s@(),:;<>\\[\\]\\\\\"]+$")
+        private val HEX_TOKEN_PATTERN = Regex("^[a-f0-9]{64}$")
         private val SESSION_RANDOM = SecureRandom()
 
         // Full-cost dummy hash so unknown usernames take the same derivation time.

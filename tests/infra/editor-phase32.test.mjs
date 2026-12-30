@@ -1,7 +1,7 @@
 /**
  * Phase 32 — editor usability, versioned diagnostics and snapshot/adapter coordinate regression.
  *
- * Runs pure domain tests on `apps/web/src/domain/editor-versioned-diagnostics.mjs` plus a
+ * Runs pure domain tests on `tests/spec-models/domain/editor-versioned-diagnostics.mjs` plus a
  * fresh full `runAudit()` (which itself drives real Chromium via virtual origin and real
  * keyboard/mouse events on a real `<textarea>` + `attachCodeEditorGutter` harness) and
  * compares the full result with committed canonical evidence via `deepStrictEqual` and
@@ -32,7 +32,7 @@ import {
     selectGradedSnapshot,
     setEditorFocusState,
     snapshotOnAction,
-} from '../../apps/web/src/domain/editor-versioned-diagnostics.mjs';
+} from '../spec-models/domain/editor-versioned-diagnostics.mjs';
 import { canonicalJson, runAudit } from '../../infra/release/editor-phase32-audit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -282,7 +282,7 @@ test('Phase 32 canonical evidence: runAudit() in Node + real Chromium deepStrict
 test('Phase 32 doc, evidence and source hygiene: coordinate tables and zero forbidden sequences', () => {
     const doc = readLf(DOC_PATH);
     const evidenceText = readLf(EVIDENCE_PATH);
-    const moduleText = readLf(join(ROOT, 'apps/web/src/domain/editor-versioned-diagnostics.mjs'));
+    const moduleText = readLf(join(ROOT, 'tests/spec-models/domain/editor-versioned-diagnostics.mjs'));
     const testText = readLf(fileURLToPath(import.meta.url));
 
     for (const kind of COORDINATE_KINDS) {

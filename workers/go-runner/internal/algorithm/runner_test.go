@@ -404,6 +404,49 @@ process.stdout.write(String(total) + '\n');
 		t.Fatalf("invalid expected number unexpected: %s %s", v, r)
 	}
 
+	// WRK-GO-05 hardening checks:
+	// 1. External cancel during run classifies as SE/CANCELLED (never RE/CE).
+	cancelCtx, cancelFn := context.WithCancel(context.Background())
+	cancelFn()
+	cancelRes, cancelErr := runner.Run(cancelCtx, JobSpec{
+		JobID: "wrk-go-05-cancel", RuntimeID: "python", Source: "import time\ntime.sleep(2)\n",
+		Comparison: tokensCmp, Testcases: tokensCases[:1],
+	})
+	if cancelErr != nil || cancelRes.Verdict != "SE" || cancelRes.ReasonCode != "CANCELLED" {
+		t.Fatalf("WRK-GO-05 cancel expected SE/CANCELLED, got %+v err=%v", cancelRes, cancelErr)
+	}
+	// 2. Combined stdout+stderr output cap (1x MaxOutputBytes, not 2x).
+	oleRes, oleErr := runner.Run(context.Background(), JobSpec{
+		JobID: "wrk-go-05-ole-comb", RuntimeID: "python",
+		Source:         "import sys\nsys.stdout.write('a'*300)\nsys.stderr.write('b'*300)\n",
+		Comparison:     tokensCmp,
+		Testcases:      tokensCases[:1],
+		MaxOutputBytes: 400,
+	})
+	if oleErr != nil || oleRes.Verdict != "OLE" || oleRes.ReasonCode != "OUTPUT_LIMIT_EXCEEDED" {
+		t.Fatalf("WRK-GO-05 combined stdout+stderr OLE expected, got %+v err=%v", oleRes, oleErr)
+	}
+	// 3. CE populates bounded redacted CompileStderr without leaking workspace root.
+	ceRes, ceErr := runner.Run(context.Background(), JobSpec{
+		JobID: "wrk-go-05-ce-stderr", RuntimeID: "cpp", Source: "int main( { broken\n",
+		Comparison: tokensCmp, Testcases: tokensCases[:1],
+	})
+	if ceErr != nil || ceRes.Verdict != "CE" || ceRes.CompileStderr == "" {
+		t.Fatalf("WRK-GO-05 CE expected non-empty CompileStderr, got %+v err=%v", ceRes, ceErr)
+	}
+	if len(ceRes.CompileStderr) > 2048 {
+		t.Fatalf("WRK-GO-05 CompileStderr exceeded 2048 bytes: %d", len(ceRes.CompileStderr))
+	}
+	// 4. Hidden testcase hides Expected and ActualBounded.
+	hidRes, hidErr := runner.Run(context.Background(), JobSpec{
+		JobID: "wrk-go-05-hidden", RuntimeID: "python", Source: "print(999)\n",
+		Comparison: tokensCmp,
+		Testcases:  []Testcase{{ID: "hid-1", Input: "", Expected: "SECRET_EXPECTED\n", Hidden: true}},
+	})
+	if hidErr != nil || hidRes.Verdict != "WA" || len(hidRes.Cases) != 1 || hidRes.Cases[0].Expected != "" || hidRes.Cases[0].ActualBounded != "" {
+		t.Fatalf("WRK-GO-05 hidden testcase leaked Expected/ActualBounded: %+v err=%v", hidRes, hidErr)
+	}
+
 	// Verify zero .pyc anywhere under the runner workspace root after cleanup.
 	if pyc := countPYC(root); pyc != 0 {
 		t.Fatalf("workspace root contains .pyc files: %d", pyc)

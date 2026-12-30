@@ -11,11 +11,6 @@ const caddyfiles = [
     {
         name: 'Caddyfile',
         path: resolve(repoRoot, 'infra/docker/gateway/Caddyfile'),
-        requiredRoutes: ['reverse_proxy web:8888'],
-    },
-    {
-        name: 'Caddyfile.postgres',
-        path: resolve(repoRoot, 'infra/docker/gateway/Caddyfile.postgres'),
         requiredRoutes: [
             'reverse_proxy /codenavi/api/* spring-server:8080',
             'reverse_proxy /system/* spring-server:8080',

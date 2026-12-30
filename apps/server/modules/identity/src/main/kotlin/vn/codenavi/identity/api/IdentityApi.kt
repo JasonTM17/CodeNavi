@@ -25,6 +25,10 @@ data class UserCredentialRecord(
     val roles: Set<String>,
     val status: String,
     val passwordHash: String?,
+    val authVersion: Int = 1,
+    val failedLoginAttempts: Int = 0,
+    val lockedUntil: Instant? = null,
+    val emailVerifiedAt: Instant? = null,
 )
 
 /**
@@ -40,6 +44,11 @@ data class SessionRecord(
     val authMethod: String,
     val createdAt: Instant,
     val expiresAt: Instant,
+)
+
+data class EmailStatusRecord(
+    val email: String?,
+    val verified: Boolean,
 )
 
 interface IdentityApi {
@@ -68,11 +77,70 @@ interface IdentityApi {
         now: Instant,
     ): CreatedUser
 
+    fun createUserWithPassword(
+        domainId: String,
+        username: String,
+        displayName: String,
+        passwordHash: String,
+        roles: Set<String>,
+        email: String?,
+        now: Instant,
+    ): CreatedUser = createUserWithPassword(domainId, username, displayName, passwordHash, roles, now)
+
     fun findUserByUsername(domainId: String, username: String): UserCredentialRecord?
+    fun findUserById(domainId: String, userId: UUID): UserCredentialRecord? = null
     fun findUserNameById(domainId: String, userId: UUID): String?
     fun findDisplayNamesByUids(domainId: String, uids: List<Long>): Map<Long, String> = emptyMap()
     fun findUserRoles(domainId: String, userId: UUID): Set<String>?
     fun findSessionByRawId(rawSessionId: String, now: Instant): SessionRecord?
+
+    fun getEmailStatus(domainId: String, userId: UUID): EmailStatusRecord = EmailStatusRecord(null, false)
+    fun setEmail(domainId: String, userId: UUID, email: String, now: Instant): Boolean = false
+    fun issueEmailVerificationToken(
+        domainId: String,
+        userId: UUID,
+        uid: Long,
+        rawToken: String,
+        ttlSeconds: Long,
+        now: Instant,
+    ): Boolean = false
+
+    fun verifyEmailToken(domainId: String, rawToken: String, now: Instant): Boolean = false
+
+    fun issuePasswordResetToken(
+        domainId: String,
+        userId: UUID,
+        uid: Long,
+        rawToken: String,
+        ttlSeconds: Long,
+        now: Instant,
+    ): Boolean = false
+
+    fun consumePasswordResetAndUpdatePassword(
+        domainId: String,
+        rawToken: String,
+        newPasswordHash: String,
+        now: Instant,
+    ): UUID? = null
+
+    fun updatePasswordAndBumpAuthVersion(
+        domainId: String,
+        userId: UUID,
+        newPasswordHash: String,
+        now: Instant,
+    ): Boolean = false
+
+    fun bumpAuthVersion(domainId: String, userId: UUID, now: Instant): Int = 0
+
+    fun recordFailedLogin(
+        domainId: String,
+        userId: UUID,
+        maxAttempts: Int,
+        lockDurationSeconds: Long,
+        now: Instant,
+    ): Instant? = null
+
+    fun clearFailedLogins(domainId: String, userId: UUID, now: Instant) {}
 
     private fun parseBearerAndResolve(rawToken: String, expectedAudience: String, now: Instant): Principal? {
         val parts = rawToken.split('.')

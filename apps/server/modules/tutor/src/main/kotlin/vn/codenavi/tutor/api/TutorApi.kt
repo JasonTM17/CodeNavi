@@ -28,4 +28,54 @@ interface TutorApi {
     fun searchLexical(domainId: String, pillar: String, allowedAclScopes: List<String>, query: String, exactToken: String?, limit: Int): List<TutorChunkHit>
     fun ensureDailyBudget(scopeKey: String, dayKey: LocalDate, capUsd: BigDecimal, now: Instant)
     fun reserveBudget(scopeKey: String, dayKey: LocalDate, requestId: String, domainId: String, uid: Long, estimatedMaxUsd: BigDecimal, now: Instant): Boolean
+
+    fun settleBudget(
+        scopeKey: String,
+        dayKey: LocalDate,
+        requestId: String,
+        actualUsd: BigDecimal,
+        inputTokens: Int,
+        outputTokens: Int,
+        providerCode: String,
+        now: Instant,
+    ) {}
+
+    fun releaseBudget(
+        scopeKey: String,
+        dayKey: LocalDate,
+        requestId: String,
+        providerCode: String,
+        now: Instant,
+    ) {}
+
+    /** Fail-closed runtime kill-switch read: missing flag or error evaluates to false. */
+    fun readRuntimeFlag(flagKey: String): Boolean = false
+
+    fun setRuntimeFlag(flagKey: String, enabled: Boolean, reason: String, updatedBy: String, now: Instant) {}
+
+    fun upsertLearnerContext(
+        domainId: String,
+        uid: Long,
+        problemId: Int,
+        consentState: String,
+        draftQuestion: String?,
+        codeSelectionOptIn: String?,
+        expiresAt: Instant?,
+        now: Instant,
+    ): TutorConsentRecord = throw UnsupportedOperationException("upsertLearnerContext not implemented")
+
+    fun findConsentState(domainId: String, uid: Long, problemId: Int): String? = null
+
+    fun eraseLearnerContextFields(domainId: String, uid: Long, now: Instant): Int = 0
+
+    fun recordErasureRun(
+        runId: java.util.UUID,
+        domainId: String,
+        subjectHash: String,
+        requestedByUid: Long,
+        erasedRowCount: Int,
+        tombstoneId: Long,
+        reason: String,
+        executedAt: Instant,
+    ) {}
 }

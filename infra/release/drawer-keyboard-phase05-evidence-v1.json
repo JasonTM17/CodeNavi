@@ -578,7 +578,7 @@
     "harnessWiring": "Local drawer DOM, width resizer, draft textarea and delayed-save deferred wired in the audit harness; production workspace-view/problem-drawer code is not imported or modified.",
     "hostSocketsListened": 0,
     "kind": "HARNESS_WITH_CLEAN_HEAD_MODULES_PLUS_PURE_MODEL",
-    "modelPath": "apps/web/src/domain/drawer-keyboard-model.mjs",
+    "modelPath": "tests/spec-models/domain/drawer-keyboard-model.mjs",
     "productionWorkspaceViewWiringModified": false,
     "productionWorkspaceViewWiringTested": false,
     "virtualOrigin": "http://tc05-drawer.test"

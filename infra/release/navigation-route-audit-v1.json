@@ -1014,7 +1014,7 @@
       "scope": "URL liên kết cũ ngoài lịch sử repo (ví dụ link Hydro cũ chưa từng nằm trong repo)"
     }
   ],
-  "payloadSha256": "383265247f24b14433c4ab577c68c1a630c38e93579967d0694f48f656c53fce",
+  "payloadSha256": "179056926413ad9ac34a02b3309c4652fd6d9c8c20e09e5dfc08b4795f6c1da1",
   "revokedLinkChecks": {
     "cachedWithinTtl": {
       "buttons": [
@@ -1232,7 +1232,6 @@
   ],
   "schemaVersion": 1,
   "scope": {
-    "antdBundle": "Dựng bằng esbuild vào bộ nhớ từ apps/web/src/components/antd/index.tsx và phục vụ tại /codenavi/assets/antd-ui.js (không ghi artifact vào repo)",
     "apiMock": "Mock ở tầng mạng bằng context.route(**/api/v1/**); danh mục và chi tiết 99 bài lấy từ content/problems/* qua đúng projection.publicProblem của HEAD; campaign từ content/game/campaign.json; session/submissions/game/contest mẫu lấy từ packages/contracts/fixtures/mobile-v1/route-samples.json",
     "browserExecutableName": "chrome.exe (Google Chrome thật trên máy, Playwright điều khiển headless)",
     "expectedSummary": {
@@ -1245,6 +1244,7 @@
     "mode": "Offline Chromium E2E + kiểm tĩnh mã nguồn; Phase 26 final fixes đã sửa trong working tree",
     "staticServer": "node:http bind 127.0.0.1 cổng ephemeral (0), dùng đúng DEFAULT_SPA_ROUTES, STATIC_PAGES và legacyWebRedirectTarget từ apps/api/src/transport/controllers/static-controller.ts, redirect / → /codenavi, 302 cho legacy web links giữ query, và 302 canonical hóa trailing slash giữ query như static-controller",
     "testCommand": "node --test tests/infra/navigation-tc26.test.mjs",
+    "uiWidgets": "Các widget UI dùng apps/web/src/components/ui-widgets.mjs thuần vanilla DOM (không bundle AntD)",
     "webRoot": "apps/web"
   },
   "sourceCommit": "1ace6ce + uncommitted Phase 26 final fixes (working tree)",

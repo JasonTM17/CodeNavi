@@ -55,7 +55,7 @@ Vì `worker: false` và `executeTask` được gọi thủ công, hàng `tasks` 
 
 ## 4. Mô hình thuần trên web
 
-`apps/web/src/domain/idempotency-receipt-model.mjs` không import và không dùng DOM toàn cục:
+`tests/spec-models/domain/idempotency-receipt-model.mjs` không import và không dùng DOM toàn cục:
 
 - `canonicalJson` sắp xếp khóa đối tượng, giữ thứ tự mảng, giữ `-0` thành `-0.0`, từ chối `undefined`, số không hữu hạn, chu kỳ và đối tượng không phải plain object.
 - `normalizePayload`, `normalizeSerializedPayload` chuẩn hóa đối tượng hoặc chuỗi JSON thô trước khi so sánh.

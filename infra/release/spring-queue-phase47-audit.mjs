@@ -292,7 +292,7 @@ function javaHomeIfKnown() {
 
 function buildBootJar(repoRoot, env, roots, secrets) {
     const serverDir = path.join(repoRoot, 'apps', 'server');
-    const gradlew = path.join(serverDir, 'gradlew.bat');
+    const gradlew = path.join(serverDir, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
     if (!fs.existsSync(gradlew)) {
         throw new Error('Gradle wrapper missing in clean tree; cannot build Spring Boot jar');
     }

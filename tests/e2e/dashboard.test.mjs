@@ -13,7 +13,7 @@ import {
     recomputeOnRejudge,
     totals,
     learningDashboard,
-} from '../../apps/web/src/domain/dashboard.mjs';
+} from '../spec-models/domain/dashboard.mjs';
 import { computeEngagement } from '../../apps/web/src/domain/engagement.mjs';
 
 const NOW = new Date('2026-06-15T00:00:00Z');

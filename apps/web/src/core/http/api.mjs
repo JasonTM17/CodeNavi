@@ -53,12 +53,7 @@ function trimEtagCache() {
     }
 }
 
-export async function api(path, body, options) {
-    if (globalThis.location?.hostname === '127.0.0.1' &&
-        globalThis.document?.querySelector?.('meta[name="cn-local-spring"]')?.content === '1') {
-        const { localRequest } = await import('./spring-local.mjs');
-        return localRequest(request, path, body, options);
-    }
+export function api(path, body, options) {
     return request(path, body, options);
 }
 

@@ -1,7 +1,9 @@
 """Locks SQL worker validation, slot cleanup and terminal-ack ordering."""
 from pathlib import Path
 import http.client
+import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -19,6 +21,7 @@ from codenavi_sql.execution import executor as executor_module
 from codenavi_sql.execution.executor import execute_job, parse_job
 from codenavi_sql.execution.slots import SlotConfig
 from codenavi_sql.transport.server import WorkerServer
+from codenavi_sql.transport.attempt_guard import AttemptGuard
 
 COLUMNS = [{'name': 'value', 'type': 'integer', 'nullable': True}]
 SPEC = {'dialect': 'postgresql', 'tables': ['numbers'], 'columns': COLUMNS}
@@ -38,6 +41,85 @@ def request(datasets=None, purpose='submit'):
 class ExecutionOrderTests(unittest.TestCase):
     def setUp(self):
         self.config = SlotConfig(Path('/tmp/unused-codenavi-order-test'), {'postgresql': '', 'mysql': ''})
+
+    def test_lookahead_cleans_both_slots_before_return_on_wa_or_cancel(self):
+        for reason in ('WA', 'CANCELED', 'late_cancel', 'deadline', 'cleanup_failure'):
+            live = set()
+            executed = []
+            cancel = threading.Event()
+            timers = []
+
+            class Timer:
+                def __init__(self, _, callback):
+                    timers.append(callback)
+
+                def start(self):
+                    pass
+
+                def cancel(self):
+                    pass
+
+            class FakeSlot:
+                def __init__(self, *_args):
+                    pass
+
+                def __enter__(self):
+                    live.add(self)
+                    return self
+
+                def __exit__(self, *_args):
+                    live.remove(self)
+                    if not live:
+                        if reason == 'late_cancel':
+                            cancel.set()
+                        if reason in ('deadline', 'cleanup_failure'):
+                            timers[0]()
+                        if reason == 'cleanup_failure':
+                            raise JudgeError('SLOT_CLEANUP_FAILED')
+
+            class Driver:
+                @staticmethod
+                def provision(*_args):
+                    return {}
+
+                @staticmethod
+                def execute(slot, spec, *_args):
+                    executed.append(len(live))
+                    if reason == 'CANCELED':
+                        cancel.set()
+                    return parse_table(dict(DATASET['expected'], rows=[]), spec.limits, oracle=True)
+
+            with (patch.dict(os.environ, {'CODENAVI_SQL_LOOKAHEAD': '1', 'CODENAVI_SQL_PROFILE': '0'}),
+                  patch.object(threading, 'Timer', Timer),
+                  patch.object(executor_module, 'Slot', FakeSlot),
+                  patch.object(executor_module, 'validate_sql'),
+                  patch.object(executor_module.importlib, 'import_module', return_value=Driver)):
+                result = execute_job(request([DATASET, dict(DATASET, id='second')]), self.config, cancel)
+            self.assertEqual(executed, [2])
+            self.assertFalse(live)
+            expected = {'WA': 'RESULT_MISMATCH', 'CANCELED': 'CANCELED', 'late_cancel': 'CANCELED',
+                        'deadline': 'SUBMISSION_DEADLINE_EXCEEDED', 'cleanup_failure': 'SLOT_CLEANUP_FAILED'}
+            self.assertEqual(result['reasonCode'], expected[reason])
+            self.assertEqual(result['lifecycle'], 'canceled' if expected[reason] == 'CANCELED' else 'finished')
+
+    def test_redis_duplicate_and_outage_do_not_delete_other_attempts(self):
+        with patch.dict(os.environ, {'CODENAVI_SQL_REDIS_PORT': ''}):
+            guard = AttemptGuard()
+        guard.error = ConnectionError
+        class Offline:
+            def set(self, *_args, **opts):
+                if not opts.get('nx') or opts.get('px') != 60001:
+                    raise AssertionError('missing bounded lease')
+                if self.offline:
+                    raise ConnectionError()
+                return None
+        guard.client = Offline()
+        for offline in (False, True):
+            guard.client.offline = offline
+            with patch.object(sys, 'stderr', io.StringIO()) as warnings:
+                with guard.hold('a'*64, 60001) as admitted:
+                    self.assertEqual(admitted, offline)
+                self.assertEqual('local duplicate check only' in warnings.getvalue(), offline)
 
     def test_source_and_every_fixture_are_validated_before_slot_acquisition(self):
         events = []

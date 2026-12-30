@@ -31,7 +31,7 @@ import {
     evaluateSimpleFunctionSufficiency,
     pureFunctionCheckoutTotal,
     matchStrategyRoleGraph,
-} from '../../apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs';
+} from '../../tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export const STRATEGY_SLUG = '10-strategy-dynamic-pricing';

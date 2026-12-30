@@ -644,7 +644,7 @@
         },
         "emptyDetail": null,
         "emptyHeading": "Không tìm thấy level phù hợp.",
-        "h1": "Giữ hệ thống không sập.Chinh phục 99 thử thách.",
+        "h1": "Chinh phục kỹ năng kỹ sư.99 thử thách thực chiến.",
         "httpStatus": null,
         "mainLinkCount": null,
         "navCurrent": "game",
@@ -1174,7 +1174,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "1ca3330012b450eff4fbc734fa44ba1c7312455e19c61549855a7215f9590add",
+  "payloadSha256": "3a7d02b6c4b61902749103e59b8a5e14aaf90b6ee3a434aff8409837aaedd739",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",
@@ -1330,7 +1330,7 @@
     ],
     "prodAppSeededProblems": 99,
     "seededProblems": 99,
-    "topology": "in-process createApp port 0 host 127.0.0.1 with MemoryStore; temp frontend dir bundling antd-ui.js in RAM; real session cookie and CSRF"
+    "topology": "in-process createApp port 0 host 127.0.0.1 with MemoryStore; temp frontend dir serving vanilla ui-widgets.mjs; real session cookie and CSRF"
   },
   "scroll": {
     "catalogAfterBackY": 600,

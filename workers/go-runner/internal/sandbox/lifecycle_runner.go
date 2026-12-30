@@ -1,7 +1,6 @@
 package sandbox
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -735,15 +734,11 @@ func (l *LocalSandbox) RunPhase(ctx context.Context, workspace string, approvedA
 	cmd := exec.CommandContext(pctx, cmdArgv[0], cmdArgv[1:]...)
 	cmd.Dir = workspace
 	cmd.Env = append(minimalChildEnv(), "CODENAVI_SANDBOX_HELPER=1")
+	ConfigureProcessGroup(cmd, nil)
 
-	limitExceeded := &atomic.Bool{}
-	var killOnce sync.Once
-	outW := newCappedPhaseWriter(maxOutputBytes, limitExceeded, func() {
-		killOnce.Do(func() { pcancel() })
-	})
-	errW := newCappedPhaseWriter(maxOutputBytes, limitExceeded, func() {
-		killOnce.Do(func() { pcancel() })
-	})
+	budget := NewSharedOutputBudget(maxOutputBytes, pcancel)
+	outW := budget.NewWriter()
+	errW := budget.NewWriter()
 	cmd.Stdout = outW
 	cmd.Stderr = errW
 	runErr := cmd.Run()
@@ -756,7 +751,7 @@ func (l *LocalSandbox) RunPhase(ctx context.Context, workspace string, approvedA
 		Stdout:              outW.String(),
 		Stderr:              errW.String(),
 		ExitCode:            exitCodeOf(cmd, runErr),
-		OutputLimitExceeded: limitExceeded.Load(),
+		OutputLimitExceeded: budget.Exceeded(),
 		ChildProcessExited:  exited,
 	}, runErr
 }
@@ -769,44 +764,6 @@ func exitCodeOf(cmd *exec.Cmd, runErr error) int {
 		return 1
 	}
 	return 0
-}
-
-type cappedPhaseWriter struct {
-	mu      sync.Mutex
-	buf     bytes.Buffer
-	max     int64
-	shared  *atomic.Bool
-	onLimit func()
-}
-
-func newCappedPhaseWriter(max int64, shared *atomic.Bool, onLimit func()) *cappedPhaseWriter {
-	return &cappedPhaseWriter{max: max, shared: shared, onLimit: onLimit}
-}
-
-func (w *cappedPhaseWriter) Write(p []byte) (int, error) {
-	w.mu.Lock()
-	rem := w.max - int64(w.buf.Len())
-	origLen := len(p)
-	if int64(origLen) > rem {
-		if rem > 0 {
-			_, _ = w.buf.Write(p[:rem])
-		}
-		already := w.shared.Swap(true)
-		w.mu.Unlock()
-		if !already {
-			w.onLimit()
-		}
-		return origLen, nil
-	}
-	_, _ = w.buf.Write(p)
-	w.mu.Unlock()
-	return origLen, nil
-}
-
-func (w *cappedPhaseWriter) String() string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.buf.String()
 }
 
 // InspectAndReturnSlot implements the controlled recovery procedure for a

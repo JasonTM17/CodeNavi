@@ -26,13 +26,13 @@ import {
     pureFunctionCheckoutTotal,
     PURE_PRICING_POLICIES,
     matchStrategyRoleGraph,
-} from '../../apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs';
+} from '../spec-models/domain/pattern-scenarios/strategy-teaching.mjs';
 import { PATTERN_RUNTIMES } from '../../packages/judge-patterns/src/types.ts';
 import { analyzeDesignPatternStructure } from '../../packages/judge-patterns/src/structural-analyzer.ts';
 
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const readAbs = (rel) => readFileSync(join(REPO_ROOT, rel), 'utf8');
-const DOMAIN_FILE_REL = 'apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs';
+const DOMAIN_FILE_REL = 'tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs';
 const AUDIT_FILE_REL = 'infra/release/pattern-strategy-tc64-audit.mjs';
 const EVIDENCE_FILE_REL = 'infra/release/pattern-strategy-tc64-evidence-v1.json';
 const SVG_FILE_REL = 'infra/release/pattern-strategy-tc64-before-after-v1.svg';

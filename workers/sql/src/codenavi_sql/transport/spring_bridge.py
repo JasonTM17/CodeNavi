@@ -10,6 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from ..contracts.codec import CANONICAL_LIFECYCLES
 from ..contracts.errors import ConfigurationError, JudgeError
 
 SCHEMA_VERSION_V1 = "job-v1"
@@ -22,14 +23,14 @@ _JOB_REQUIRED = frozenset({
     "generation", "leaseToken", "sequence", "mode", "purpose",
     "runtimeId", "revisionId",
 })
-_JOB_ALLOWED = _JOB_REQUIRED | {"pillar", "priority", "traceparent", "deadlineAt", "limits"}
+_JOB_ALLOWED = _JOB_REQUIRED | {"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits"}
 
 _RESULT_REQUIRED = frozenset({
     "schemaVersion", "jobId", "recordId", "attemptId", "generation",
     "leaseToken", "sequence", "verdict", "reasonCode", "infraErrorCode",
     "phaseTimingsMs",
 })
-_RESULT_ALLOWED = _RESULT_REQUIRED | {"domainId", "timeMs", "memoryKiB", "passed", "total"}
+_RESULT_ALLOWED = _RESULT_REQUIRED | {"domainId", "lifecycle", "timeMs", "memoryKiB", "passed", "total"}
 _TIMING_PHASES = ("compile", "run", "check", "cleanup")
 _TIMING_ALLOWED = frozenset(_TIMING_PHASES) | {"total"}
 _LIMITS_REQUIRED = frozenset({
@@ -53,17 +54,34 @@ _INFRA_ERROR_CODES = frozenset({
 })
 _REASON_TO_INFRA = {
     "SQL_WORKER_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
+    "DOCKER_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
     "CONTAINER_CONTROL_ERROR": "SQL_WORKER_UNAVAILABLE",
+    "CONTAINER_CONTROL_TIMEOUT": "SANDBOX_TIMEOUT",
+    "ENGINE_START_TIMEOUT": "SQL_WORKER_UNAVAILABLE",
+    "ENGINE_CONNECTION_FAILED": "SQL_WORKER_UNAVAILABLE",
+    "SQL_PARSER_ERROR": "SQL_WORKER_UNAVAILABLE",
+    "SQL_PARSER_RESOURCE_LIMIT": "SQL_WORKER_UNAVAILABLE",
+    "WORKER_INTERNAL_ERROR": "SQL_WORKER_UNAVAILABLE",
     "SLOT_CLEANUP_FAILED": "CLEANUP_FAILED",
+    "SLOT_TERMINATION_FAILED": "CLEANUP_FAILED",
     "CLEANUP_FAILED": "CLEANUP_FAILED",
     "SANDBOX_TIMEOUT": "SANDBOX_TIMEOUT",
     "SQL_QUERY_TIMEOUT": None,  # Learner query timeout stays TLE/SE without blaming worker infra
+    "CANCELED": None,
     "IMAGE_MISSING": "IMAGE_MISSING",
+    "ENGINE_DIGEST_REQUIRED": "IMAGE_MISSING",
+    "ENGINE_DIGEST_MISMATCH": "IMAGE_MISSING",
+    "RUNTIME_DIGEST_MISMATCH": "IMAGE_MISSING",
     "CAPABILITY_UNAVAILABLE": "CAPABILITY_UNAVAILABLE",
+    "LINUX_RESOURCE_ISOLATION_REQUIRED": "CAPABILITY_UNAVAILABLE",
+    "SECCOMP_REQUIRED": "CAPABILITY_UNAVAILABLE",
+    "UNSAFE_DRIVER_FLAGS": "CAPABILITY_UNAVAILABLE",
     "GOJUDGE_UNAVAILABLE": "GOJUDGE_UNAVAILABLE",
 }
 
 _RE_ID = re.compile(r"^([a-f0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
+_RE_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_RE_SPRING_ATTEMPT_ID = re.compile(r"^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-a([1-9][0-9]*)$")
 _RE_DOMAIN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
 _RE_TOKEN = re.compile(r"^[a-zA-Z0-9_-]+$")
 _RE_REASON = re.compile(r"^[A-Z][A-Z0-9_]{0,79}$")
@@ -122,6 +140,8 @@ def validate_sql_job_v1(job: Any) -> dict[str, Any]:
         raise ConfigurationError("ERR_INVALID_FIELD")
     if not isinstance(job["revisionId"], str) or not (1 <= len(job["revisionId"]) <= 128) or not _RE_TOKEN.fullmatch(job["revisionId"]):
         raise ConfigurationError("ERR_INVALID_FIELD")
+    if "problemId" in job and not _is_safe_int(job["problemId"], minimum=1):
+        raise ConfigurationError("ERR_INVALID_FIELD")
     if "priority" in job and (type(job["priority"]) is not int or job["priority"] not in _VALID_PRIORITIES):
         raise ConfigurationError("ERR_INVALID_FIELD")
     if "traceparent" in job and (not isinstance(job["traceparent"], str) or not _RE_TRACEPARENT.fullmatch(job["traceparent"])):
@@ -171,6 +191,8 @@ def validate_result_v1(res: Any) -> dict[str, Any]:
         raise ConfigurationError("ERR_INVALID_FIELD")
     if res["verdict"] not in _VALID_VERDICTS:
         raise ConfigurationError("ERR_INVALID_FIELD")
+    if "lifecycle" in res and (not isinstance(res["lifecycle"], str) or res["lifecycle"] not in CANONICAL_LIFECYCLES):
+        raise ConfigurationError("ERR_INVALID_FIELD")
     if not isinstance(res["reasonCode"], str) or not _RE_REASON.fullmatch(res["reasonCode"]):
         raise ConfigurationError("ERR_INVALID_FIELD")
     infra = res["infraErrorCode"]
@@ -215,6 +237,8 @@ def map_sql_result_to_result_v1(job: dict[str, Any], sql_result: dict[str, Any])
         phase_timings["run"] = _round_ms(raw_timings["query"])
     if "run" in raw_timings:
         phase_timings["run"] = _round_ms(raw_timings["run"])
+    if "compare" in raw_timings:
+        phase_timings["check"] = _round_ms(raw_timings["compare"])
     if "check" in raw_timings:
         phase_timings["check"] = _round_ms(raw_timings["check"])
     if "cleanup" in raw_timings:
@@ -235,6 +259,11 @@ def map_sql_result_to_result_v1(job: dict[str, Any], sql_result: dict[str, Any])
         "infraErrorCode": infra_error_code,  # explicitly serialized as null when non-infra
         "phaseTimingsMs": phase_timings,
     }
+    if "lifecycle" in sql_result and sql_result["lifecycle"] is not None:
+        lifecycle = sql_result["lifecycle"]
+        if not isinstance(lifecycle, str) or lifecycle not in CANONICAL_LIFECYCLES:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        envelope["lifecycle"] = lifecycle
     if "run" in phase_timings:
         envelope["timeMs"] = phase_timings["run"]
     if type(sql_result.get("passed")) is int and sql_result["passed"] >= 0:
@@ -289,6 +318,16 @@ def _error_code_from_body(raw: bytes) -> str:
     except (UnicodeDecodeError, ValueError):
         pass
     return "SPRING_BRIDGE_ERROR"
+
+
+def decode_attempt_id(attempt_id: str) -> tuple[str, int] | None:
+    """Decode Spring's `<taskUuid>-a<attempt>` identifier."""
+    if not isinstance(attempt_id, str):
+        return None
+    match = _RE_SPRING_ATTEMPT_ID.fullmatch(attempt_id)
+    if not match:
+        return None
+    return match.group(1), int(match.group(2))
 
 
 class SpringWorkerClient:
@@ -364,6 +403,32 @@ class SpringWorkerClient:
         except (UnicodeDecodeError, ValueError) as exc:
             raise ConfigurationError("ERR_INVALID_FIELD") from exc
         return validate_sql_job_v1(job)
+
+    def renew_lease(self, task_id: str, attempt: int, lease_hash: str, extend_seconds: int = 30) -> dict[str, Any]:
+        if not isinstance(task_id, str) or not _RE_UUID.fullmatch(task_id):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if type(attempt) is not int or attempt < 1:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if not isinstance(lease_hash, str) or not (32 <= len(lease_hash) <= 256) or not _RE_TOKEN.fullmatch(lease_hash):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if type(extend_seconds) is not int or extend_seconds < 1:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        status, body = self._post_json(
+            "/internal/judging/renew",
+            {
+                "taskId": task_id,
+                "attempt": attempt,
+                "leaseHash": lease_hash,
+                "extendSeconds": extend_seconds,
+            },
+        )
+        if status == 401:
+            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
+        if status == 409:
+            raise SpringBridgeError(_error_code_from_body(body), 409)
+        if status != 200:
+            raise SpringBridgeError(_error_code_from_body(body), status)
+        return json.loads(body.decode("utf-8"))
 
     def report_result_v1(self, result_v1: dict[str, Any]) -> dict[str, Any]:
         validated = validate_result_v1(result_v1)

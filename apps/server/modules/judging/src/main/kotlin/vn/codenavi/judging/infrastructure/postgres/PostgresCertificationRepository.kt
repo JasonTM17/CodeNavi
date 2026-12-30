@@ -2,6 +2,7 @@ package vn.codenavi.judging.infrastructure.postgres
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import vn.codenavi.judging.api.CertificationApi
+import vn.codenavi.judging.api.CertificationAttestation
 import vn.codenavi.judging.api.CertificationParityEvaluator
 import vn.codenavi.judging.api.CertificationParityReport
 import vn.codenavi.judging.api.CertificationRecord
@@ -62,6 +63,30 @@ class PostgresCertificationRepository(
             .query(String::class.java)
             .list()
             .toSet()
+
+    override fun listActiveAttestations(): List<CertificationAttestation> =
+        jdbc.sql(
+            """
+            SELECT profile_digest, capability_key, executor_version, runtime_digest,
+                   attestation_source, attested_at, revoked_at, revoked_reason
+            FROM judging.certification_attestations
+            WHERE revoked_at IS NULL
+            ORDER BY attested_at DESC, profile_digest ASC
+            """.trimIndent(),
+        )
+            .query { rs, _ ->
+                CertificationAttestation(
+                    profileDigest = rs.getString("profile_digest"),
+                    capabilityKey = rs.getString("capability_key"),
+                    executorVersion = rs.getString("executor_version"),
+                    runtimeDigest = rs.getString("runtime_digest"),
+                    attestationSource = rs.getString("attestation_source"),
+                    attestedAt = rs.getTimestamp("attested_at").toInstant(),
+                    revokedAt = rs.getTimestamp("revoked_at")?.toInstant(),
+                    revokedReason = rs.getString("revoked_reason"),
+                )
+            }
+            .list()
 
     override fun recordCertification(record: CertificationRecord) {
         jdbc.sql(

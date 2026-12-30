@@ -28,7 +28,7 @@ import {
     checkWindowConservation,
     summarizeLatency,
     roundTo,
-} from '../../apps/web/src/domain/latency-window-model.mjs';
+} from '../../tests/spec-models/domain/latency-window-model.mjs';
 import sloCatalog from '../../packages/contracts/operations/observability-slo-v1.json' with { type: 'json' };
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));

@@ -24,7 +24,7 @@ import {
     evaluateConflictDraftRetention,
     evaluateExpectedVersion,
     verifyAuditEvent,
-} from '../../apps/web/src/domain/authoring-revision-policy.mjs';
+} from '../../tests/spec-models/domain/authoring-revision-policy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVIDENCE_REL = 'infra/release/authoring-audit-phase41-evidence-v1.json';

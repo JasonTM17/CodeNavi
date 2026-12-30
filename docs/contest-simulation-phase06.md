@@ -2,7 +2,7 @@
 
 Bằng chứng cho mục 06I được sinh lại trên cây giải nén `git archive HEAD` sạch bằng:
 
-- Mô hình thuần: `apps/web/src/domain/contest-simulation-model.mjs` (0 import, 0 DOM toàn cục).
+- Mô hình thuần: `tests/spec-models/domain/contest-simulation-model.mjs` (0 import, 0 DOM toàn cục).
 - Audit HTTP thật: `infra/release/contest-simulation-phase06-audit.mjs`.
 - Bằng chứng chuẩn (JSON LF, newline cuối): `infra/release/contest-simulation-phase06-evidence-v1.json`.
 - Kiểm thử: `tests/infra/contest-simulation-phase06.test.mjs`.

@@ -96,19 +96,28 @@ class RedisCatalogSharedCache(
         false
     }
 
-    override fun getDetail(key: String): PublicProblemDetail? =
-        readJson(detailKey(key), PublicProblemDetail::class.java)
+    override fun getDetail(key: String): PublicProblemDetail? {
+        if (!isSafeCacheKey(key)) return null
+        return readJson(detailKey(key), PublicProblemDetail::class.java)
+    }
 
     override fun putDetail(key: String, value: PublicProblemDetail) {
+        if (!isSafeCacheKey(key)) return
         writeJson(detailKey(key), value, detailTtl)
     }
 
-    override fun getRevision(key: String): PublicProblemRevision? =
-        readJson(revisionKey(key), PublicProblemRevision::class.java)
+    override fun getRevision(key: String): PublicProblemRevision? {
+        if (!isSafeCacheKey(key)) return null
+        return readJson(revisionKey(key), PublicProblemRevision::class.java)
+    }
 
     override fun putRevision(key: String, value: PublicProblemRevision) {
+        if (!isSafeCacheKey(key)) return
         writeJson(revisionKey(key), value, revisionTtl)
     }
+
+    private fun isSafeCacheKey(key: String): Boolean =
+        key.isNotEmpty() && key.length <= 512 && key.none { it == '\r' || it == '\n' || it == '\u0000' }
 
     override fun invalidate(domainId: String, docId: Int?) {
         val escapedDomain = escapeGlob(domainId)

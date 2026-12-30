@@ -58,7 +58,7 @@ runtime có số sentinel khác 0 để phép kiểm có ý nghĩa.
 
 ### Mục 1 — Cho thay chính sách giá trên cùng giỏ trước khi giới thiệu tên mẫu (đề xuất `tick`)
 
-Mô hình giảng dạy thuần, trình duyệt an toàn nằm tại `apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs`
+Mô hình giảng dạy thuần, trình duyệt an toàn nằm tại `tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs`
 (không import module nào, không `node:*`, không DOM, không truy cập môi trường, LF):
 
 - Trạng thái tuần tự: `cart-setup` → `policy-swap-on-same-cart` → `pattern-naming`.
@@ -175,7 +175,7 @@ tĩnh (và theo bằng chứng TC-69 đã ghi nhận, rule `require_declarations
 không tương đương với chấm role equivalence độc lập tên lớp).
 
 Theo đúng hướng không sửa oracle sản phẩm, bộ kiểm role-equivalence thuần được đặt trong
-`apps/web/src/domain/pattern-scenarios/strategy-teaching.mjs` với nhãn **`teaching-model-graph-matcher`**:
+`tests/spec-models/domain/pattern-scenarios/strategy-teaching.mjs` với nhãn **`teaching-model-graph-matcher`**:
 
 - Chấp nhận đồ thị đã **hoán vị thứ tự mảng `nodes`/`edges`**, đổi hoàn toàn `x`/`y` tọa độ, và đổi tên tự do `id` lẫn
   `label` (nhãn hiển thị không tham gia điều kiện đồng hình) → `isomorphic: true`, ánh xạ đúng vai trò `Context`,

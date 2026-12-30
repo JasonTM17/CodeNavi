@@ -4,7 +4,7 @@
 // precondition for lifting one directory into its own deployable service, so a
 // violation is not style: it is a future extraction that silently becomes a
 // rewrite. Run standalone with `node infra/scripts/gates/boundaries.mjs`.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../../..');
@@ -567,6 +567,35 @@ export function reachabilitySentence({ modules, tracked }) {
     );
 }
 
+export function apiFreezeFindings({ modules, rootDir = root }) {
+    const failures = [];
+    const marker = resolve(rootDir, 'apps/api/DEPRECATED_LEGACY.md');
+    if (!existsSync(marker)) {
+        failures.push('apps/api/DEPRECATED_LEGACY.md [api-freeze] freeze marker document is missing');
+    }
+    const maxFrozenModules = 153;
+    if (modules > maxFrozenModules) {
+        failures.push(
+            `apps/api/src [api-freeze] contains ${modules} modules (frozen ceiling ${maxFrozenModules}); ` +
+                'new backend features must be implemented in apps/server/',
+        );
+    }
+    const pkgPath = resolve(rootDir, 'package.json');
+    if (existsSync(pkgPath)) {
+        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+        for (const scriptName of ['dev', 'start', 'start:http', 'start:worker']) {
+            const cmd = String(pkg?.scripts?.[scriptName] ?? '');
+            if (/apps\/api\b/.test(cmd)) {
+                failures.push(
+                    `package.json scripts.${scriptName} [api-freeze] still points at frozen apps/api/ (${cmd}); ` +
+                        'retarget to apps/server',
+                );
+            }
+        }
+    }
+    return { failures };
+}
+
 export function checkBoundaries() {
     const failures = [];
     const used = new Set();
@@ -629,6 +658,8 @@ export function checkBoundaries() {
     failures.push(...inventoryDoc.failures);
     const ruleDoc = ruleDocFindings({ markdown: readFileSync(resolve(root, RULE_DOC), 'utf8') });
     failures.push(...ruleDoc.failures);
+    const apiFreeze = apiFreezeFindings({ modules: reach.modules });
+    failures.push(...apiFreeze.failures);
 
     return {
         failures,

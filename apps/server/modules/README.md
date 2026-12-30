@@ -1,6 +1,6 @@
 # Danh mục module backend (`apps/server/modules`)
 
-Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQL 17 (**13 schema**, **16 migration Flyway `V0001`–`V0016`**, **44 bảng logic / 49 đối tượng vật lý tính cả 5 partition của `audit.events`**). Mỗi module sở hữu trọn một schema và chỉ lộ hợp đồng qua gói `api`; wiring nằm ở `app`, shared kernel nằm ở `platform`. Kiến trúc tổng thể: [docs/backend/README.md](../../../docs/backend/README.md); khuôn thư mục & phụ thuộc: [docs/backend/module-layout.md](../../../docs/backend/module-layout.md); tổng quan server: [apps/server/README.md](../README.md).
+Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQL 17 (**13 schema**, **17 migration Flyway `V0001`–`V0017`**, **46 bảng logic / 51 đối tượng vật lý tính cả 5 partition của `audit.events`**). Mỗi module sở hữu trọn một schema và chỉ lộ hợp đồng qua gói `api`; wiring nằm ở `app`, shared kernel nằm ở `platform`. Kiến trúc tổng thể: [docs/backend/README.md](../../../docs/backend/README.md); khuôn thư mục & phụ thuộc: [docs/backend/module-layout.md](../../../docs/backend/module-layout.md); tổng quan server: [apps/server/README.md](../README.md).
 
 | Module | Schema | API interface | Repository | Controller / service hiện có | Trách nhiệm chính | Phụ thuộc Gradle |
 |---|---|---|---|---|---|---|
@@ -15,7 +15,7 @@ Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQ
 | `learning` | `learning` | `LearningApi` | `PostgresLearningRepository` | `LearningService` *(chưa có controller riêng)* | Draft mã nguồn & tùy chọn người học (`INSERT ... ON CONFLICT DO NOTHING` + `FOR UPDATE`) | `platform` |
 | [submission](submission/README.md) | `submission` | `SubmissionApi` + các read port (`ContestRecordReadPort`, `LeaderboardRecordReadPort`, `GameRecordReadPort`, `SubmissionCountReadPort`, `SubmissionRuntimePolicy`) | `PostgresSubmissionRepository` | `SubmissionController`, `SubmissionService` | Admission idempotent, quota, lifecycle, cancel/rejudge, outbox, xóa S5 | `platform`, `catalog` |
 | `support` | `support` | `SupportApi` | `PostgresSupportRepository` | `SupportController`, `SupportService` | Phiếu hỗ trợ (`TicketSummaryPolicy` cắt theo Unicode code point, `TicketStatusPolicy` chuyển trạng thái) | `platform` |
-| [tutor](tutor/README.md) | `tutor` | `TutorApi` | `PostgresTutorRepository` | `TutorController`, `TutorService` | Truy hồi từ vựng tiếng Việt, tombstone, sổ ngân sách; capability/search nền | `platform` |
+| [tutor](tutor/README.md) | `tutor` | `TutorApi`, `TutorPolicyContextProvider`, `TutorErasureTombstonePort` | `PostgresTutorRepository` | `TutorController`, `TutorService` | Truy hồi từ vựng tiếng Việt, tombstone, sổ ngân sách, PDP 6 chiều (`TutorContextPolicy`), xóa mức trường (`V0017`) | `platform` |
 
 ## Quy tắc sở hữu & ranh giới
 
