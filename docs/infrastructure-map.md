@@ -280,7 +280,7 @@ evidence).
 | Chromium E2E | `npm run test:e2e` |
 | Content + golden evidence | `npm run content:certify`, `npm run test:sysdesign:golden`; authoring builders `npm run content:build:algorithms`, `content:build:sql`, `content:build:patterns` |
 | Local compose preparation | `infra/scripts/local/prepare-local.mjs`; runtime layout `infra/docker/compose.yaml` |
-| Backup / restore | `infra/scripts/ops/backup.sh`, `infra/scripts/ops/restore.sh`, `infra/scripts/ops/restore-acceptance.mjs` |
+| Backup / restore | `infra/scripts/ops/backup.sh` (PG17 `pg_dump -Fc` snapshot, `postgres.dump` + `SHA256SUMS`), `infra/scripts/ops/pg-backup.sh`, `infra/scripts/ops/pg-restore.sh`, `infra/scripts/ops/restore.sh` (isolated `codenavi-restore-*` project), `infra/scripts/ops/restore-acceptance.mjs` |
 | Release candidate dossier | `node infra/release/candidate-dossier.mjs` (`--gates`, `--evidence-root`, `--digests`, `--approvers`, `--feature-flags`, `--require-releasable`) |
 
 ## LeetCode architecture reference and scope

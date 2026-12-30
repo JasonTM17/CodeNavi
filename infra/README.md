@@ -47,10 +47,18 @@ Local runtime preparation and operations:
 ```sh
 node infra/scripts/local/prepare-local.mjs
 infra/scripts/local/compose.sh config
-infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS
+infra/scripts/ops/backup.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS   # PG17 pg_dump -Fc snapshot, no service stop
 infra/scripts/ops/restore.sh /absolute/private-backups/codenavi-YYYYMMDD-HHMMSS codenavi-restore-drill 18080
+infra/scripts/ops/pg-backup.sh postgres codenavi codenavi_app /absolute/private-backups/manual-YYYYMMDDT-HHMMSSZ
+infra/scripts/ops/pg-restore.sh postgres codenavi codenavi_app /absolute/private-backups/manual-.../<db>-<ts>.dump
 node infra/scripts/ops/reconcile-data.mjs --snapshot <export.json>  # read-only D6 reconciliation; --mongo needs MONGODB_URI
 ```
+
+Backup/restore now target the PostgreSQL 17 `postgres` service: `backup.sh` writes `postgres.dump`
+(custom format), `counts.json`, `source-commit.txt`, `images.lock.json` and `SHA256SUMS`; `restore.sh`
+restores into a new `codenavi-restore-*` project through `pg-restore.sh`. The legacy Mongo lane
+(`web`/`mongo` services, `mongodump`, drain-then-stop) is gone. Details and limits (live drill `NOT_RUN`)
+in `docs/backup-restore.md`.
 
 Authoring the content bank:
 
