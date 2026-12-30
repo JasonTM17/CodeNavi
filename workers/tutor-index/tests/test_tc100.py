@@ -307,7 +307,27 @@ class TestTc100FlagsAndConfigDigest(unittest.TestCase):
 
 class TestTc100KillSwitchAndPropagation(unittest.TestCase):
     def test_kill_switch_purges_cache_static_fallback_and_no_score_write(self):
-        st = _make_orchestrator_stack(flags={"algorithm": True})
+        def grounded_responder(req, prompt_chunks, call_idx):
+            ch = prompt_chunks[0]
+            quote = ch["content_norm"]
+            return {
+                "status": "hint",
+                "text": "Gợi ý có trích dẫn nguồn hợp lệ.",
+                "claims": [
+                    {
+                        "claimId": "c1",
+                        "mainClaim": True,
+                        "text": "Gợi ý có trích dẫn nguồn hợp lệ.",
+                        "citationId": ch["chunk_id"],
+                        "start": ch["start"],
+                        "end": ch["end"],
+                        "quote": quote,
+                        "supportingText": quote,
+                    }
+                ],
+            }
+
+        st = _make_orchestrator_stack(responder=grounded_responder, flags={"algorithm": True})
         guard = st["guard"]
         rev = st["revision"]
         user = st["ctx"]["subjectId"]
