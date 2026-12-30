@@ -1,18 +1,27 @@
-"""Disposable, networkless database containers with manifest-scoped cleanup.
+"""Disposable, networkless database sandboxes with manifest-scoped cleanup.
 
-Only the trusted worker calls Docker. Neither Hydro web nor the database guest
-receives its socket. SQL always goes through database drivers, never this CLI.
+Two backends are supported and never mix:
+
+* ``docker`` (offline certification tool only): a single-use database container
+  started through the trusted worker's Docker socket.
+* ``ephemeral`` (default deployment): a per-attempt database plus two
+  ``NOSUPERUSER NOCREATEDB`` roles created inside a dedicated internal database
+  container (``sql-sandbox-pg`` / ``sql-sandbox-mysql``). No host socket, no
+  privileged container, and every attempt is dropped ``CASCADE`` afterwards.
+
+SQL always goes through database drivers, never a host CLI.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -24,6 +33,19 @@ PINNED_IMAGE = re.compile(r"[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}\Z")
 SLOT_NAME = re.compile(r"[a-f0-9]{32}\Z")
 MANAGED_LABEL = "io.codenavi.managed"
 
+DOCKER_MODE = "docker"
+EPHEMERAL_MODE = "ephemeral"
+
+
+@dataclass(frozen=True)
+class SandboxTarget:
+    """Admin connection to a shared internal database sandbox container."""
+
+    host: str
+    port: int
+    admin_user: str
+    admin_password: str
+
 
 @dataclass(frozen=True)
 class SlotConfig:
@@ -34,14 +56,49 @@ class SlotConfig:
     disk_bytes: int = 256*1024*1024
     pids: int = 128
     tmpfs_bytes: int = 64*1024*1024
+    mode: str = DOCKER_MODE
+    targets: dict[str, SandboxTarget] = field(default_factory=dict)
 
     @classmethod
     def from_env(cls) -> "SlotConfig":
         default_root = str(Path(tempfile.gettempdir()) / "codenavi-sql" / "slots") if os.name == "nt" else "/var/lib/codenavi-sql/slots"
-        return cls(Path(os.environ.get("CODENAVI_SQL_SLOT_ROOT", default_root)), {
-            "postgresql": os.environ.get("CODENAVI_POSTGRES_IMAGE", ""),
-            "mysql": os.environ.get("CODENAVI_MYSQL_IMAGE", ""),
-        })
+        mode = os.environ.get("CODENAVI_SQL_SANDBOX_MODE", DOCKER_MODE)
+        targets = {
+            dialect: target
+            for dialect, target in (
+                ("postgresql", _target_from_env("PG", "postgresql", 5432, "codenavi_sandbox_admin")),
+                ("mysql", _target_from_env("MYSQL", "mysql", 3306, "root")),
+            )
+            if target is not None
+        }
+        return cls(
+            Path(os.environ.get("CODENAVI_SQL_SLOT_ROOT", default_root)),
+            {
+                "postgresql": os.environ.get("CODENAVI_POSTGRES_IMAGE", ""),
+                "mysql": os.environ.get("CODENAVI_MYSQL_IMAGE", ""),
+            },
+            mode=mode,
+            targets=targets,
+        )
+
+
+def _target_from_env(prefix: str, dialect: str, default_port: int, default_user: str) -> SandboxTarget | None:
+    host = os.environ.get(f"CODENAVI_{prefix}_SANDBOX_HOST", "").strip()
+    if not host:
+        return None
+    raw_port = os.environ.get(f"CODENAVI_{prefix}_SANDBOX_PORT", str(default_port))
+    try:
+        port = int(raw_port)
+    except ValueError:
+        raise ConfigurationError("INVALID_SANDBOX_TARGET") from None
+    if not 1 <= port <= 65535:
+        raise ConfigurationError("INVALID_SANDBOX_TARGET")
+    return SandboxTarget(
+        host=host,
+        port=port,
+        admin_user=os.environ.get(f"CODENAVI_{prefix}_SANDBOX_USER", default_user).strip() or default_user,
+        admin_password=os.environ.get(f"CODENAVI_{prefix}_SANDBOX_PASSWORD", ""),
+    )
 
 
 def _docker(config: SlotConfig, args: list[str], *, env: dict | None = None, timeout: float = 30, check: bool = True) -> subprocess.CompletedProcess:
@@ -60,6 +117,8 @@ def _docker(config: SlotConfig, args: list[str], *, env: dict | None = None, tim
 
 
 def preflight(config: SlotConfig, dialect: str) -> dict:
+    if config.mode == EPHEMERAL_MODE:
+        return _preflight_ephemeral(config, dialect)
     image = config.images.get(dialect, "")
     if not PINNED_IMAGE.fullmatch(image):
         return {"available": False, "reasonCode": "ENGINE_DIGEST_REQUIRED"}
@@ -77,9 +136,27 @@ def preflight(config: SlotConfig, dialect: str) -> dict:
         digest = image.split("@", 1)[1]
         if not any(ref.endswith("@"+digest) for ref in image_info.get("RepoDigests", [])):
             raise ConfigurationError("ENGINE_DIGEST_MISMATCH")
-        return {"available": True, "image": image, "imageId": image_info["Id"], "nativeVerified": False}
+        return {"available": True, "image": image, "imageId": image_info["Id"], "nativeVerified": False, "mode": DOCKER_MODE}
     except (JudgeError, ValueError, KeyError, IndexError) as exc:
         return {"available": False, "reasonCode": exc.code if isinstance(exc, JudgeError) else "INVALID_DOCKER_RESPONSE"}
+
+
+def _preflight_ephemeral(config: SlotConfig, dialect: str) -> dict:
+    target = config.targets.get(dialect)
+    if target is None or not target.admin_password:
+        return {"available": False, "reasonCode": "SANDBOX_TARGET_REQUIRED"}
+    try:
+        with socket.create_connection((target.host, target.port), timeout=3):
+            pass
+    except OSError:
+        return {"available": False, "reasonCode": "SANDBOX_UNAVAILABLE"}
+    return {
+        "available": True,
+        "mode": EPHEMERAL_MODE,
+        "host": target.host,
+        "port": target.port,
+        "nativeVerified": False,
+    }
 
 
 def _base_create_args(config: SlotConfig, dialect: str, slot_id: str, socket_mount: str, initdb_mount: str) -> list[str]:
@@ -115,6 +192,18 @@ class Slot:
         self.attempt_id = attempt_id
         self.runtime: dict = {}
         self.preflight_ms = self.ready_ms = self.seed_ms = 0.0
+        self.backend = EPHEMERAL_MODE if config.mode == EPHEMERAL_MODE else DOCKER_MODE
+        target = config.targets.get(dialect) if self.backend == EPHEMERAL_MODE else None
+        # Identifier budget: 32 hex digits keep every name well under 63 bytes.
+        self.database = "codenavi_" + self.id if target else "codenavi"
+        self.author_role = f"cna_{self.id}" if target else "codenavi_author"
+        self.candidate_role = f"cnc_{self.id}" if target else "codenavi_candidate"
+        self.host = target.host if target else "127.0.0.1"
+        self.port = target.port if target else None
+        self.admin_user = (
+            target.admin_user if target else ("codenavi_bootstrap" if dialect == "postgresql" else "root")
+        )
+        self.admin_password = target.admin_password if target else self.password
 
     def __enter__(self) -> "Slot":
         start = time.perf_counter()
@@ -132,9 +221,22 @@ class Slot:
         self.socket_path.mkdir(mode=0o777)
         self.socket_path.chmod(0o777)  # only this private parent is mounted in guest
         self._write_ready_hook()
-        manifest = {"version": 1, "slotId": self.id, "attemptId": self.attempt_id, "dialect": self.dialect, "image": self.config.images[self.dialect], "expiresAt": time.time()+300, "containerId": None, "state": "creating"}
+        manifest = {"version": 1, "slotId": self.id, "attemptId": self.attempt_id, "dialect": self.dialect,
+                    "image": self.config.images.get(self.dialect, ""), "backend": self.backend,
+                    "database": self.database, "authorRole": self.author_role,
+                    "candidateRole": self.candidate_role, "expiresAt": time.time()+300,
+                    "containerId": None, "state": "creating"}
         self.manifest = manifest
         self._write_manifest()
+        if self.backend == EPHEMERAL_MODE:
+            try:
+                self._create_ephemeral()
+                self.manifest["state"] = "ready"
+                self._write_manifest()
+                return self
+            except Exception:
+                self.cleanup()
+                raise
         win_tcp = os.name == "nt"
         container_port = 5432 if self.dialect == "postgresql" else 3306
         common = _base_create_args(self.config, self.dialect, self.id, self._socket_mount(), self._initdb_mount())
@@ -175,6 +277,93 @@ class Slot:
             self.cleanup()
             raise
 
+    # ------------------------------------------------------------------ ephemeral
+    def _admin_connection(self, database: str | None = None):
+        """Trusted admin connection to the shared sandbox container (never the learner)."""
+        if self.dialect == "postgresql":
+            import psycopg
+            return psycopg.connect(
+                host=self.host, port=self.port, dbname=database or "postgres",
+                user=self.admin_user, password=self.admin_password,
+                autocommit=True, connect_timeout=5,
+            )
+        import pymysql
+        return pymysql.connect(
+            host=self.host, port=self.port, user=self.admin_user, password=self.admin_password,
+            database=database, charset="utf8mb4", autocommit=True, connect_timeout=5,
+        )
+
+    def _create_ephemeral(self) -> None:
+        """Create the per-attempt database. Roles are created by driver.provision."""
+        if not re.fullmatch(r"codenavi_[a-f0-9]{32}", self.database):
+            raise JudgeError("INVALID_SLOT_DATABASE")
+        with self._admin_connection() as admin:
+            if self.dialect == "postgresql":
+                from psycopg import sql
+                admin.execute(
+                    sql.SQL("CREATE DATABASE {} OWNER {}").format(
+                        sql.Identifier(self.database), sql.Identifier(self.admin_user),
+                    ),
+                )
+                admin.execute(
+                    sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(self.database)),
+                )
+                admin.execute(
+                    sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
+                        sql.Identifier(self.database), sql.Identifier(self.admin_user),
+                    ),
+                )
+            else:
+                admin.cursor().execute(
+                    f"CREATE DATABASE `{self.database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin"
+                )
+
+    def _drop_ephemeral(self) -> None:
+        with self._admin_connection() as admin:
+            if self.dialect == "postgresql":
+                from psycopg import sql
+                admin.execute(
+                    sql.SQL(
+                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                        "WHERE datname = %s AND pid <> pg_backend_pid()"
+                    ),
+                    (self.database,),
+                )
+                admin.execute(
+                    sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(self.database)),
+                )
+                for role in (self.author_role, self.candidate_role):
+                    admin.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
+                    admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
+            else:
+                with admin.cursor() as cursor:
+                    cursor.execute(f"DROP DATABASE IF EXISTS `{self.database}`")
+                    for role in (self.author_role, self.candidate_role):
+                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
+                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'localhost'")
+
+    def _terminate_ephemeral(self) -> None:
+        try:
+            with self._admin_connection() as admin:
+                if self.dialect == "postgresql":
+                    admin.execute(
+                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                        "WHERE datname = %s AND usename = ANY(%s) AND pid <> pg_backend_pid()",
+                        (self.database, [self.author_role, self.candidate_role]),
+                    )
+                else:
+                    with admin.cursor() as cursor:
+                        cursor.execute(
+                            "SELECT id FROM information_schema.processlist WHERE db = %s AND user IN (%s, %s)",
+                            (self.database, self.author_role, self.candidate_role),
+                        )
+                        for (thread_id,) in cursor.fetchall():
+                            if isinstance(thread_id, int):
+                                cursor.execute(f"KILL {thread_id}")
+        except Exception:
+            raise JudgeError("SLOT_TERMINATION_FAILED") from None
+
+    # ----------------------------------------------------------------- container
     def _socket_mount(self) -> str:
         return f"type=bind,src={self.socket_path},dst=/run/codenavi"
 
@@ -194,7 +383,7 @@ class Slot:
         path.chmod(0o600)
 
     def was_oom_killed(self) -> bool:
-        if not self.container_id:
+        if self.backend == EPHEMERAL_MODE or not self.container_id:
             return False
         try:
             inspected = json.loads(_docker(self.config, ["inspect", self.container_id], timeout=5).stdout)
@@ -203,6 +392,16 @@ class Slot:
             return False
 
     def isolation_evidence(self) -> dict:
+        if self.backend == EPHEMERAL_MODE:
+            return {
+                "backend": EPHEMERAL_MODE,
+                "containerNetwork": "internal-dedicated",
+                "database": self.database,
+                "authorRole": self.author_role,
+                "candidateRole": self.candidate_role,
+                "productionIsolationEvidence": False,
+                "note": "per-attempt database + NOSUPERUSER roles inside an internal-only sandbox container",
+            }
         if not self.container_id:
             raise JudgeError("CONTAINER_ID_REQUIRED")
         inspected = json.loads(_docker(self.config, ["inspect", self.container_id], timeout=5).stdout)[0]
@@ -214,6 +413,7 @@ class Slot:
             for mount in inspected.get("Mounts", [])
         )
         return {
+            "backend": DOCKER_MODE,
             "containerNetwork": network_mode,
             "databaseTransport": transport,
             "socketMountPresent": socket_mounted,
@@ -222,7 +422,7 @@ class Slot:
 
     def usage(self) -> dict | None:
         """Read counters in the private cgroup before removing this SQL slot."""
-        if not self.container_id:
+        if self.backend == EPHEMERAL_MODE or not self.container_id:
             return None
         try:
             lines = _docker(self.config, ["exec", self.container_id, "cat",
@@ -234,10 +434,29 @@ class Slot:
             return None
 
     def terminate(self) -> None:
+        if self.backend == EPHEMERAL_MODE:
+            self._terminate_ephemeral()
+            return
         if self.container_id:
             _docker(self.config, ["kill", self.container_id], check=False, timeout=10)
 
     def cleanup(self) -> None:
+        if self.backend == EPHEMERAL_MODE:
+            try:
+                self._drop_ephemeral()
+                actual = self._database_exists()
+            except JudgeError:
+                raise
+            except Exception:
+                actual = True
+            if actual:
+                if self.path.exists():
+                    self.manifest["state"] = "quarantined"
+                    self._write_manifest()
+                raise JudgeError("SLOT_CLEANUP_FAILED")
+            if self.path.exists():
+                shutil.rmtree(self.path)
+            return
         target = self.container_id or "codenavi-sql-"+self.id
         try:
             _docker(self.config, ["rm", "--force", "--volumes", target], check=False, timeout=15)
@@ -251,6 +470,18 @@ class Slot:
             raise JudgeError("SLOT_CLEANUP_FAILED") from None
         if self.path.exists():
             shutil.rmtree(self.path)
+
+    def _database_exists(self) -> bool:
+        try:
+            with self._admin_connection() as admin:
+                if self.dialect == "postgresql":
+                    row = admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (self.database,)).fetchone()
+                    return row is not None
+                with admin.cursor() as cursor:
+                    cursor.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name = %s", (self.database,))
+                    return cursor.fetchone() is not None
+        except Exception:
+            return True
 
     def __exit__(self, *_args) -> None:
         self.cleanup()
@@ -272,6 +503,13 @@ def reap_expired(config: SlotConfig) -> dict:
             manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
             if manifest.get("slotId") != path.name or manifest.get("expiresAt", float("inf")) > time.time():
                 continue
+            if manifest.get("backend") == EPHEMERAL_MODE:
+                if _reap_ephemeral(config, manifest):
+                    shutil.rmtree(path)
+                    count += 1
+                else:
+                    quarantined += 1
+                continue
             target = manifest.get("containerId") or "codenavi-sql-"+path.name
             inspection = _docker(config, ["inspect", target], check=False, timeout=5)
             if inspection.returncode == 0:
@@ -289,3 +527,39 @@ def reap_expired(config: SlotConfig) -> dict:
         except (OSError, ValueError, KeyError, JudgeError):
             quarantined += 1
     return {"removed": count, "quarantined": quarantined}
+
+
+def _reap_ephemeral(config: SlotConfig, manifest: dict) -> bool:
+    """Drop the per-attempt database and roles recorded in the manifest."""
+    dialect = manifest.get("dialect")
+    database = manifest.get("database", "")
+    roles = [manifest.get("authorRole", ""), manifest.get("candidateRole", "")]
+    target = config.targets.get(dialect) if dialect else None
+    if target is None or not re.fullmatch(r"codenavi_[a-f0-9]{32}", database) or not target.admin_password:
+        return False
+    try:
+        if dialect == "postgresql":
+            import psycopg
+            from psycopg import sql
+            with psycopg.connect(host=target.host, port=target.port, dbname="postgres", user=target.admin_user,
+                                 password=target.admin_password, autocommit=True, connect_timeout=5) as admin:
+                admin.execute(
+                    sql.SQL("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()"),
+                    (database,),
+                )
+                admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database)))
+                for role in roles:
+                    if re.fullmatch(r"cna_[a-f0-9]{32}|cnc_[a-f0-9]{32}", role):
+                        admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
+            return True
+        import pymysql
+        with pymysql.connect(host=target.host, port=target.port, user=target.admin_user,
+                             password=target.admin_password, autocommit=True, connect_timeout=5) as admin:
+            with admin.cursor() as cursor:
+                cursor.execute(f"DROP DATABASE IF EXISTS `{database}`")
+                for role in roles:
+                    if re.fullmatch(r"cna_[a-f0-9]{32}|cnc_[a-f0-9]{32}", role):
+                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
+        return True
+    except Exception:
+        return False

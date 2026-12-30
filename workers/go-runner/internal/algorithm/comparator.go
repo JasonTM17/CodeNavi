@@ -34,6 +34,36 @@ func boundedActual(s string) string {
 	return s[:limit]
 }
 
+// boundedCustom keeps the learner-visible custom-run output bounded for the
+// public result envelope (stdout/stderr are never re-injected into scoring).
+func boundedCustom(s string) string {
+	const limit = 8192
+	if len(s) <= limit {
+		return s
+	}
+	return s[:limit]
+}
+
+// memoryExhaustionSignatures are the exact stderr markers emitted by an
+// approved runtime when a heap/allocator budget is exhausted. Anything else is
+// reported as RE so an ordinary crash can never be excused as MLE.
+var memoryExhaustionSignatures = []string{
+	"java.lang.OutOfMemoryError",
+	"std::bad_alloc",
+	"MemoryError",
+	"Cannot allocate memory",
+	"JavaScript heap out of memory",
+}
+
+func exhaustedMemory(stderr string) bool {
+	for _, sig := range memoryExhaustionSignatures {
+		if strings.Contains(stderr, sig) {
+			return true
+		}
+	}
+	return false
+}
+
 var numericTokenRE = regexp.MustCompile(`^[-+]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$`)
 
 func jsRound3(n float64) float64 {

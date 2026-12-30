@@ -23,7 +23,7 @@ _JOB_REQUIRED = frozenset({
     "generation", "leaseToken", "sequence", "mode", "purpose",
     "runtimeId", "revisionId",
 })
-_JOB_ALLOWED = _JOB_REQUIRED | {"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits"}
+_JOB_ALLOWED = _JOB_REQUIRED | {"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits", "manifestDigest"}
 
 _RESULT_REQUIRED = frozenset({
     "schemaVersion", "jobId", "recordId", "attemptId", "generation",
@@ -87,6 +87,7 @@ _RE_TOKEN = re.compile(r"^[a-zA-Z0-9_-]+$")
 _RE_REASON = re.compile(r"^[A-Z][A-Z0-9_]{0,79}$")
 _RE_TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
 _RE_DEADLINE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$")
+_RE_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _is_safe_int(value: Any, minimum: int = 0) -> bool:
@@ -147,6 +148,8 @@ def validate_sql_job_v1(job: Any) -> dict[str, Any]:
     if "traceparent" in job and (not isinstance(job["traceparent"], str) or not _RE_TRACEPARENT.fullmatch(job["traceparent"])):
         raise ConfigurationError("ERR_INVALID_FIELD")
     if "deadlineAt" in job and (not isinstance(job["deadlineAt"], str) or not _RE_DEADLINE.fullmatch(job["deadlineAt"])):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if "manifestDigest" in job and (not isinstance(job["manifestDigest"], str) or not _RE_SHA256.fullmatch(job["manifestDigest"])):
         raise ConfigurationError("ERR_INVALID_FIELD")
     if "limits" in job:
         limits = job["limits"]
@@ -442,6 +445,47 @@ class SpringWorkerClient:
         parsed = json.loads(body.decode("utf-8")) if body else {"outcome": "ACCEPTED"}
         return parsed
 
+    def fetch_task_input(self, task_id: str, attempt: int, lease_hash: str, worker_id: str | None = None) -> dict[str, Any]:
+        """Read learner source/custom input for this exact lease (ARCH-01)."""
+        if not isinstance(task_id, str) or not _RE_UUID.fullmatch(task_id):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if type(attempt) is not int or attempt < 1:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        if not isinstance(lease_hash, str) or not (32 <= len(lease_hash) <= 256) or not _RE_TOKEN.fullmatch(lease_hash):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        status, body = self._post_json(
+            f"/internal/judging/v1/tasks/{task_id}/input",
+            {
+                "workerId": worker_id or self._cfg.worker_id,
+                "attempt": attempt,
+                "leaseHash": lease_hash,
+            },
+        )
+        if status == 401:
+            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
+        if status == 409:
+            raise SpringBridgeError(_error_code_from_body(body), 409)
+        if status != 200:
+            raise SpringBridgeError(_error_code_from_body(body), status)
+        if len(body) > MAX_ENVELOPE_BYTES + 262144:
+            raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
+        try:
+            parsed = json.loads(body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ConfigurationError("ERR_INVALID_FIELD") from exc
+        if not isinstance(parsed, dict):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        source = parsed.get("sourceCode")
+        if not isinstance(source, str) or len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        custom = parsed.get("customInput")
+        if custom is not None and (not isinstance(custom, str) or len(custom.encode("utf-8")) > MAX_CUSTOM_INPUT_BYTES):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        digest = parsed.get("manifestDigest")
+        if digest is not None and (not isinstance(digest, str) or not _RE_SHA256.fullmatch(digest)):
+            raise ConfigurationError("ERR_INVALID_FIELD")
+        return parsed
+
     def run_once(self, execute_fn: Callable[[dict[str, Any]], dict[str, Any]]) -> dict[str, Any] | None:
         """Claim one SQL job-v1 envelope, execute safely, and report ResultEnvelopeV1."""
         job = self.claim_job_v1()
@@ -456,3 +500,7 @@ class SpringWorkerClient:
                 {"verdict": "SE", "reasonCode": "SQL_WORKER_UNAVAILABLE", "timingMs": {"total": 0}},
             )
         return self.report_result_v1(result_v1)
+
+
+MAX_SOURCE_BYTES = 262144
+MAX_CUSTOM_INPUT_BYTES = 65536

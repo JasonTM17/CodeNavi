@@ -23,14 +23,17 @@ const (
 	DefaultWallTimeout          = 5 * time.Second
 	DefaultCompileTimeout       = 15 * time.Second
 	DefaultMaxSourceBytes       = 262144
+	// MaxCustomInputBytes matches submission.record_payloads.custom_input
+	// CHECK (octet_length <= 65536) in V0005__submission_vertical_split_schema.sql.
+	MaxCustomInputBytes = 65536
 )
 
 var (
-	ErrUnknownRuntime      = errors.New("unknown algorithm runtime")
-	ErrUnsupportedRuntime  = errors.New("runtime is approved but not executable on this host runner")
-	ErrInvalidComparator   = errors.New("invalid comparator kind")
-	ErrInvalidJob          = errors.New("invalid algorithm job")
-	ErrMissingToolchain    = errors.New("host toolchain missing executable")
+	ErrUnknownRuntime     = errors.New("unknown algorithm runtime")
+	ErrUnsupportedRuntime = errors.New("runtime is approved but not executable on this host runner")
+	ErrInvalidComparator  = errors.New("invalid comparator kind")
+	ErrInvalidJob         = errors.New("invalid algorithm job")
+	ErrMissingToolchain   = errors.New("host toolchain missing executable")
 )
 
 // Comparison mirrors the clean judge-algorithm stdio comparator contract.
@@ -60,6 +63,22 @@ type JobSpec struct {
 	WallTimeout    time.Duration
 	CompileTimeout time.Duration
 	MaxSourceBytes int
+	// CustomRun executes exactly ONE invocation with CustomInput on stdin
+	// (`run` purpose only): no testcase comparison, no score, no leaderboard.
+	CustomRun   bool
+	CustomInput string
+}
+
+// CustomOutput is the bounded observable of a single learner-input invocation.
+// MemoryKiB is 0 when the host cannot measure peak RSS (documented, never faked).
+type CustomOutput struct {
+	Stdout              string  `json:"stdout"`
+	Stderr              string  `json:"stderr"`
+	ExitCode            int     `json:"exitCode"`
+	TimedOut            bool    `json:"timedOut"`
+	OutputLimitExceeded bool    `json:"outputLimitExceeded"`
+	TimeMs              float64 `json:"timeMs"`
+	MemoryKiB           int64   `json:"memoryKiB"`
 }
 
 type CaseResult struct {
@@ -74,29 +93,36 @@ type CaseResult struct {
 }
 
 type Result struct {
-	Verdict          string       `json:"verdict"`
-	ReasonCode       string       `json:"reasonCode"`
-	Passed           int          `json:"passed"`
-	Total            int          `json:"total"`
-	Cases            []CaseResult `json:"cases"`
-	CompileAttempted bool         `json:"compileAttempted"`
-	SyntaxChecked    bool         `json:"syntaxChecked"`
-	RunAttempted     bool         `json:"runAttempted"`
-	CleanupConfirmed bool         `json:"cleanupConfirmed"`
-	WorkspaceRemoved bool         `json:"workspaceRemoved"`
-	PYCFileCount     int          `json:"pycFileCount"`
-	ExternalSandbox  string       `json:"externalSandbox"`
-	HostCompileArgv  []string     `json:"hostCompileArgv,omitempty"`
-	HostRunArgv      []string     `json:"hostRunArgv,omitempty"`
-	CompileStderr    string       `json:"compileStderr,omitempty"`
+	Verdict          string        `json:"verdict"`
+	ReasonCode       string        `json:"reasonCode"`
+	Passed           int           `json:"passed"`
+	Total            int           `json:"total"`
+	Cases            []CaseResult  `json:"cases"`
+	CompileAttempted bool          `json:"compileAttempted"`
+	SyntaxChecked    bool          `json:"syntaxChecked"`
+	RunAttempted     bool          `json:"runAttempted"`
+	CleanupConfirmed bool          `json:"cleanupConfirmed"`
+	WorkspaceRemoved bool          `json:"workspaceRemoved"`
+	PYCFileCount     int           `json:"pycFileCount"`
+	ExternalSandbox  string        `json:"externalSandbox"`
+	HostCompileArgv  []string      `json:"hostCompileArgv,omitempty"`
+	HostRunArgv      []string      `json:"hostRunArgv,omitempty"`
+	CompileStderr    string        `json:"compileStderr,omitempty"`
+	CustomOutput     *CustomOutput `json:"customOutput,omitempty"`
 }
 
 type Toolchain struct {
 	GPP    string
 	Python string
 	Node   string
+	Javac  string
+	Java   string
 }
 
+// DetectHostToolchain resolves the approved executables. g++/python/node are
+// mandatory for the polyglot runner; javac/java are resolved when present so a
+// host without a JDK can still serve the other approved runtimes (a missing JDK
+// surfaces as SE/CAPABILITY_UNAVAILABLE only for java jobs).
 func DetectHostToolchain() (*Toolchain, error) {
 	gpp, err := exec.LookPath("g++")
 	if err != nil {
@@ -110,7 +136,8 @@ func DetectHostToolchain() (*Toolchain, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: node", ErrMissingToolchain)
 	}
-	return &Toolchain{GPP: gpp, Python: python, Node: node}, nil
+	javac, java := sandbox.ResolveJavaToolchain()
+	return &Toolchain{GPP: gpp, Python: python, Node: node, Javac: javac, Java: java}, nil
 }
 
 func lookupFirst(names ...string) (string, error) {
@@ -140,64 +167,6 @@ func NewRunner(workspaceRoot string) (*Runner, error) {
 }
 
 var reAttemptID = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
-
-func sourceFileFor(runtimeID string) (string, error) {
-	switch runtimeID {
-	case "cpp":
-		return "main.cpp", nil
-	case "python":
-		return "main.py", nil
-	case "javascript":
-		return "main.js", nil
-	case "java":
-		return "", ErrUnsupportedRuntime
-	default:
-		return "", ErrUnknownRuntime
-	}
-}
-
-func runtimeIsExecutable(runtimeID string) error {
-	if _, err := sandbox.BuildArgv(runtimeID, sandbox.PhaseRun); err != nil {
-		return fmt.Errorf("%w: %s", ErrUnknownRuntime, runtimeID)
-	}
-	if _, err := sourceFileFor(runtimeID); err != nil {
-		return err
-	}
-	return nil
-}
-
-// TranslateApprovedArgv maps fixed approved profile argv heads to real host
-// executables. Python always receives -B (and -I from the approved profile) so
-// no bytecode files are written.
-func (r *Runner) TranslateApprovedArgv(approvedArgv []string, workspace string) ([]string, error) {
-	if len(approvedArgv) == 0 {
-		return nil, errors.New("empty approved argv")
-	}
-	switch approvedArgv[0] {
-	case "python3":
-		out := make([]string, 0, len(approvedArgv)+1)
-		out = append(out, r.Toolchain.Python, "-B")
-		out = append(out, approvedArgv[1:]...)
-		return out, nil
-	case "node":
-		out := make([]string, 0, len(approvedArgv))
-		out = append(out, r.Toolchain.Node)
-		out = append(out, approvedArgv[1:]...)
-		return out, nil
-	case "g++":
-		out := make([]string, 0, len(approvedArgv))
-		out = append(out, r.Toolchain.GPP)
-		out = append(out, approvedArgv[1:]...)
-		return out, nil
-	case "./main":
-		if _, err := os.Stat(filepath.Join(workspace, "main.exe")); err == nil {
-			return []string{"./main.exe"}, nil
-		}
-		return []string{"./main"}, nil
-	default:
-		return nil, fmt.Errorf("unapproved argv head %q", approvedArgv[0])
-	}
-}
 
 func copyEnvWithPythonNoBytecode() []string {
 	allow := map[string]bool{
@@ -230,6 +199,7 @@ type phaseOutcome struct {
 	Cancelled           bool
 	ChildProcessExited  bool
 	SpawnErr            error
+	State               *os.ProcessState
 }
 
 func runPhase(parent context.Context, ws string, argv []string, stdin string, timeout time.Duration, maxOutputBytes int64) phaseOutcome {
@@ -284,17 +254,7 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 		Cancelled:           cancelled,
 		ChildProcessExited:  exited,
 		SpawnErr:            spawnErr,
-	}
-}
-
-func (r *Runner) syntaxCheckArgv(runtimeID string) []string {
-	switch runtimeID {
-	case "python":
-		return []string{r.Toolchain.Python, "-B", "-I", "-c", "import pathlib; compile(pathlib.Path('main.py').read_text(encoding='utf-8'), 'main.py', 'exec')"}
-	case "javascript":
-		return []string{r.Toolchain.Node, "--check", "main.js"}
-	default:
-		return nil
+		State:               cmd.ProcessState,
 	}
 }
 
@@ -320,7 +280,11 @@ func validateJob(job JobSpec) error {
 	default:
 		return fmt.Errorf("%w: %s", ErrInvalidComparator, job.Comparison.Kind)
 	}
-	if len(job.Testcases) == 0 {
+	if job.CustomRun {
+		if len(job.CustomInput) > MaxCustomInputBytes {
+			return fmt.Errorf("%w: customInput exceeds %d bytes", ErrInvalidJob, MaxCustomInputBytes)
+		}
+	} else if len(job.Testcases) == 0 {
 		return fmt.Errorf("%w: no testcases", ErrInvalidJob)
 	}
 	maxSource := job.MaxSourceBytes
@@ -386,7 +350,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 	defer func() {
 		// Cleanup always runs and is verified on the real filesystem.
 		out.PYCFileCount += countPYC(r.Workspaces.Root)
-		_ = os.RemoveAll(ws)
+		_ = sandbox.RemoveWorkspaceWithRetry(ws)
 		_, statErr := os.Stat(ws)
 		out.WorkspaceRemoved = os.IsNotExist(statErr)
 		leftover := 0
@@ -489,6 +453,14 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 	}
 	out.HostRunArgv = append([]string(nil), runArgv...)
 	out.RunAttempted = true
+
+	// Bounded learner-input invocation (run mode): exactly one stdin execution,
+	// observable output only, never scored and never written to a leaderboard.
+	if job.CustomRun {
+		runCustomExecution(parent, ws, hostRunArgv, job, wallTimeout, maxOutput, &out)
+		return out, nil
+	}
+
 	out.Total = len(job.Testcases)
 	out.Cases = make([]CaseResult, 0, len(job.Testcases))
 
@@ -526,8 +498,13 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			cr.Verdict = "SE"
 			cr.ReasonCode = "GOJUDGE_UNAVAILABLE"
 		case phase.ExitCode != 0:
-			cr.Verdict = "RE"
-			cr.ReasonCode = "RUNTIME_ERROR"
+			if exhaustedMemory(phase.Stderr) {
+				cr.Verdict = "MLE"
+				cr.ReasonCode = "MEMORY_LIMIT_EXCEEDED"
+			} else {
+				cr.Verdict = "RE"
+				cr.ReasonCode = "RUNTIME_ERROR"
+			}
 		default:
 			cr.Verdict, cr.ReasonCode = CompareStdout(phase.Stdout, tc.Expected, job.Comparison)
 		}

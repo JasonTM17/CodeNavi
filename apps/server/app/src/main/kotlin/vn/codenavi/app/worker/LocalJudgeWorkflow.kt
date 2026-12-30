@@ -9,6 +9,8 @@ import vn.codenavi.judging.api.ClaimedTask
 import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.JudgingApi
 import vn.codenavi.platform.domain.ConflictError
+import vn.codenavi.platform.domain.DomainError
+import vn.codenavi.platform.domain.PayloadTooLargeError
 import vn.codenavi.platform.domain.ServiceUnavailableError
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.submission.api.AcceptedSubmission
@@ -48,7 +50,7 @@ class LocalJudgeWorkflow(
     override fun enqueue(command: AdmitSubmissionCommand, accepted: AcceptedSubmission, now: Instant) {
         val capabilityKey = "${command.mode}:${command.runtimeId}"
         if (capabilityKey !in LOCAL_CAPABILITIES) throw ServiceUnavailableError("JUDGE_UNAVAILABLE")
-        if (command.customInput != null) throw ValidationError("CUSTOM_INPUT_UNSUPPORTED")
+        validateCustomInput(command)
         val revision = authoring.findRevision(command.domainId, command.pid, command.revisionId)
         if (revision == null || !MANIFEST_DIGEST.matches(revision.contentDigest)) {
             throw ConflictError("REVISION_CHANGED")
@@ -64,9 +66,22 @@ class LocalJudgeWorkflow(
                 runtimeDigest = RUNTIME_DIGEST,
                 // Code and custom input stay in submission.record_payloads for S5 erasure.
                 jobPayload = emptyMap(),
+                manifestDigest = revision.contentDigest,
                 now = now,
             ),
         )
+    }
+
+    /**
+     * LBUG-02: custom input is legal only for `run`, bounded by the same 65,536-byte
+     * UTF-8 ceiling as `submission.record_payloads.custom_input` (V0005:50-54).
+     */
+    private fun validateCustomInput(command: AdmitSubmissionCommand) {
+        val custom = command.customInput ?: return
+        if (command.purpose != "run") throw DomainError("CUSTOM_INPUT_FORBIDDEN_ON_SUBMIT", 422)
+        if (custom.toByteArray(Charsets.UTF_8).size > MAX_CUSTOM_INPUT_BYTES) {
+            throw PayloadTooLargeError("CUSTOM_INPUT_TOO_LARGE")
+        }
     }
 
     override fun cancelTask(domainId: String, recordId: UUID, generation: Int, now: Instant) {
@@ -90,6 +105,7 @@ class LocalJudgeWorkflow(
             "system_design:sysdesign_sim",
         )
         private val MANIFEST_DIGEST = Regex("^[0-9a-f]{64}$")
+        private const val MAX_CUSTOM_INPUT_BYTES = 65_536
         private const val EXECUTOR_VERSION = "go-runner-v1"
         private const val RUNTIME_DIGEST = "sha256:unattested"
     }

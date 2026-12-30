@@ -143,8 +143,11 @@ func TestTC48FixedApprovedArgv(t *testing.T) {
 		{"javascript", PhaseRun, []string{"node", "main.js"}},
 		{"cpp", PhaseCompile, []string{"g++", "-std=c++17", "-O2", "main.cpp", "-o", "main"}},
 		{"cpp", PhaseRun, []string{"./main"}},
-		{"java", PhaseCompile, []string{"javac", "Main.java"}},
-		{"java", PhaseRun, []string{"java", "-XX:+UseSerialGC", "-Xmx256m", "Main"}},
+		{"java", PhaseCompile, []string{"javac", "-encoding", "UTF-8", "Main.java"}},
+		{"java", PhaseRun, []string{
+			"java", "-XX:+UseSerialGC", "-Xmx256m", "-XX:MaxMetaspaceSize=96m",
+			"-XX:-UsePerfData", "-Dfile.encoding=UTF-8", "Main",
+		}},
 		{"c", PhaseCompile, []string{"gcc", "-std=c17", "-O2", "main.c", "-o", "main", "-lm"}},
 	}
 	for _, tc := range cases {

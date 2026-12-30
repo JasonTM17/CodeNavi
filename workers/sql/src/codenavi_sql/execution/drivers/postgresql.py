@@ -18,27 +18,33 @@ SAFE_FUNCTIONS = "abs ceil ceiling floor round sum avg min max count rank row_nu
 
 
 def _connect(slot: Slot, user: str, password: str):
-    if slot.tcp_port is None and not final_socket_ready(slot, ".s.PGSQL.5432"):
+    if slot.port is None and slot.tcp_port is None and not final_socket_ready(slot, ".s.PGSQL.5432"):
         raise psycopg.OperationalError("database initialization is still in progress")
-    target = {"host": "127.0.0.1", "port": slot.tcp_port} if slot.tcp_port is not None else {"host": str(slot.socket_path)}
-    return psycopg.connect(**target, dbname="codenavi", user=user, password=password, connect_timeout=1, autocommit=True, application_name="codenavi-sql")
+    if slot.port is not None:
+        target = {"host": slot.host, "port": int(slot.port)}
+    elif slot.tcp_port is not None:
+        target = {"host": "127.0.0.1", "port": slot.tcp_port}
+    else:
+        target = {"host": str(slot.socket_path)}
+    return psycopg.connect(**target, dbname=slot.database, user=user, password=password, connect_timeout=1, autocommit=True, application_name="codenavi-sql")
 
 
 def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event) -> dict:
     deadline = time.monotonic() + spec.limits.prepare_ms/1000
-    admin = wait_ready(lambda: _connect(slot, "codenavi_bootstrap", slot.password), slot, deadline, cancel)
+    admin = wait_ready(lambda: _connect(slot, slot.admin_user, slot.admin_password), slot, deadline, cancel)
+    author_role, candidate_role = slot.author_role, slot.candidate_role
+    role_list = f"{author_role}, {candidate_role}"
     def prepare() -> dict:
         with admin:
             version = admin.execute("SHOW server_version").fetchone()[0]
             # Fixed trusted bootstrap; author source never uses this identity.
-            admin.execute(sql.SQL("CREATE ROLE codenavi_author LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION PASSWORD {}").format(sql.Literal(slot.author_password)))
-            admin.execute(sql.SQL("CREATE ROLE codenavi_candidate LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION PASSWORD {}").format(sql.Literal(slot.candidate_password)))
-            for (database,) in admin.execute("SELECT datname FROM pg_database WHERE datallowconn").fetchall():
-                admin.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(database)))
-            admin.execute("GRANT CONNECT ON DATABASE codenavi TO codenavi_author, codenavi_candidate")
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION PASSWORD {}").format(sql.Identifier(author_role), sql.Literal(slot.author_password)))
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION PASSWORD {}").format(sql.Identifier(candidate_role), sql.Literal(slot.candidate_password)))
+            admin.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(slot.database)))
+            admin.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}, {}").format(sql.Identifier(slot.database), sql.Identifier(author_role), sql.Identifier(candidate_role)))
             admin.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC")
-            admin.execute("CREATE SCHEMA exercise AUTHORIZATION codenavi_author")
-            admin.execute("GRANT USAGE ON SCHEMA exercise TO codenavi_candidate")
+            admin.execute(sql.SQL("CREATE SCHEMA exercise AUTHORIZATION {}").format(sql.Identifier(author_role)))
+            admin.execute(sql.SQL("GRANT USAGE ON SCHEMA exercise TO {}").format(sql.Identifier(candidate_role)))
             admin.execute("REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_catalog FROM PUBLIC")
             admin.execute(
                 sql.SQL(
@@ -61,19 +67,19 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                                 OR p.oid IN (SELECT aggcombinefn FROM pg_aggregate WHERE aggcombinefn <> 0)
                               )
                         LOOP
-                            EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO codenavi_author, codenavi_candidate', sig);
+                            EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %s', sig, {});
                         END LOOP;
                     END $$;
                     """
-                ).format(sql.Literal(SAFE_FUNCTIONS))
+                ).format(sql.Literal(SAFE_FUNCTIONS), sql.Literal(role_list))
             )
-            for role in ("codenavi_author", "codenavi_candidate"):
+            for role in (author_role, candidate_role):
                 admin.execute(sql.SQL("ALTER ROLE {} SET search_path = pg_catalog, exercise").format(sql.Identifier(role)))
                 admin.execute(sql.SQL("ALTER ROLE {} SET timezone = 'UTC'").format(sql.Identifier(role)))
                 admin.execute(sql.SQL("ALTER ROLE {} SET statement_timeout = {}").format(sql.Identifier(role), sql.Literal(str(spec.limits.query_ms)+"ms")))
                 admin.execute(sql.SQL("ALTER ROLE {} SET lock_timeout = {}").format(sql.Identifier(role), sql.Literal(str(spec.limits.lock_ms)+"ms")))
                 admin.execute(sql.SQL("ALTER ROLE {} SET idle_in_transaction_session_timeout = '3000ms'").format(sql.Identifier(role)))
-            with _connect(slot, "codenavi_author", slot.author_password) as author:
+            with _connect(slot, author_role, slot.author_password) as author:
                 author.execute("SET search_path = exercise, pg_catalog")
                 seed_start = time.perf_counter()
                 for statement in dataset["schema"] + dataset["seed"]:
@@ -81,10 +87,10 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                         raise JudgeError("CANCELED")
                     author.execute(statement, prepare=True)
                 slot.seed_ms = (time.perf_counter() - seed_start) * 1000
-            admin.execute("REVOKE CREATE, TEMP ON DATABASE codenavi FROM codenavi_candidate")
-            admin.execute("ALTER ROLE codenavi_candidate SET default_transaction_read_only = on")
-            admin.execute("GRANT SELECT ON ALL TABLES IN SCHEMA exercise TO codenavi_candidate")
-            admin.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA exercise FROM PUBLIC, codenavi_candidate")
+            admin.execute(sql.SQL("REVOKE CREATE, TEMP ON DATABASE {} FROM {}").format(sql.Identifier(slot.database), sql.Identifier(candidate_role)))
+            admin.execute(sql.SQL("ALTER ROLE {} SET default_transaction_read_only = on").format(sql.Identifier(candidate_role)))
+            admin.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA exercise TO {}").format(sql.Identifier(candidate_role)))
+            admin.execute(sql.SQL("REVOKE ALL ON ALL SEQUENCES IN SCHEMA exercise FROM PUBLIC, {}").format(sql.Identifier(candidate_role)))
             return {"dialect": "postgresql", "serverVersion": version, "driverVersion": psycopg.__version__}
     try:
         return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)), timeout_code="FIXTURE_PREPARATION_TIMEOUT")
@@ -94,7 +100,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
 
 def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> Table:
     def query() -> Table:
-        with _connect(slot, "codenavi_candidate", slot.candidate_password) as connection:
+        with _connect(slot, slot.candidate_role, slot.candidate_password) as connection:
             connection.autocommit = False
             with connection.cursor() as control:
                 control.execute("SET TRANSACTION READ ONLY")

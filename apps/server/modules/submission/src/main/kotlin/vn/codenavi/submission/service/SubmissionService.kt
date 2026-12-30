@@ -65,7 +65,9 @@ class SubmissionService(
         val source = requireSource(request.source)
         val idempotencyKey = requireIdempotencyKey(request.idempotencyKey)
         val runtimeId = requireRuntime(request.runtimeId)
-        if (purpose != "run" && request.inputPresent) throw ValidationError("INPUT_ONLY_FOR_RUN")
+        // LBUG-02: custom input is a run-only capability; submit rejects it with 422
+        // (unprocessable) instead of the generic 400, so clients can distinguish it.
+        if (purpose != "run" && request.inputPresent) throw DomainError("CUSTOM_INPUT_FORBIDDEN_ON_SUBMIT", 422)
 
         val problem = problemReadPort.findPublishedByDocId(principal.domainId, problemId)
             ?: throw NotFoundError("PROBLEM_NOT_FOUND")

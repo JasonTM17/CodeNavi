@@ -227,13 +227,13 @@ func (e *nativeEngine) probe(ctx context.Context) error {
 }
 
 type problemManifest struct {
-	Mode          string                 `json:"mode"`
-	Runtimes      []string               `json:"runtimes"`
-	Limits        json.RawMessage        `json:"limits"`
-	Comparison    *algorithm.Comparison  `json:"comparison"`
-	Testcases     []algorithm.Testcase   `json:"testcases"`
+	Mode          string                      `json:"mode"`
+	Runtimes      []string                    `json:"runtimes"`
+	Limits        json.RawMessage             `json:"limits"`
+	Comparison    *algorithm.Comparison       `json:"comparison"`
+	Testcases     []algorithm.Testcase        `json:"testcases"`
 	DesignPattern *patterns.DesignPatternSpec `json:"designPattern"`
-	SystemDesign  json.RawMessage        `json:"systemDesign"`
+	SystemDesign  json.RawMessage             `json:"systemDesign"`
 }
 
 func (e *nativeEngine) loadPublishedManifest(digest string) (*problemManifest, error) {
@@ -306,7 +306,26 @@ func (e *nativeEngine) execute(ctx context.Context, task springclient.ClaimedTas
 		return empty, errors.New("invalid or mismatched job payload fields")
 	}
 	if _, hasCustom := payload["customInput"]; hasCustom && payload["customInput"] != nil {
-		return empty, errors.New("customInput is unsupported")
+		// Inline learner input is gone for good: the only path is the
+		// lease-bound /input endpoint, so no payload copy can leak into
+		// judging.tasks.job_payload.
+		return empty, errors.New("inline customInput is not accepted; use the lease-bound /input endpoint")
+	}
+	customInput := ""
+	hasCustomInput := false
+	if source == "" {
+		input, err := e.fetchTaskInput(ctx, task)
+		if err != nil {
+			return empty, err
+		}
+		source = input.SourceCode
+		if input.CustomInput != nil {
+			customInput = *input.CustomInput
+			hasCustomInput = true
+		}
+		if digest := stringField(payload, "manifestDigest"); digest == "" && input.ManifestDigest != "" {
+			payload["manifestDigest"] = input.ManifestDigest
+		}
 	}
 
 	var manifest *problemManifest
@@ -320,7 +339,7 @@ func (e *nativeEngine) execute(ctx context.Context, task springclient.ClaimedTas
 
 	switch e.mode {
 	case "stdin_stdout":
-		return e.execAlgorithm(ctx, task, revisionID, runtimeID, source, payload, manifest)
+		return e.execAlgorithm(ctx, task, revisionID, runtimeID, purpose, source, hasCustomInput, customInput, payload, manifest)
 	case "design_pattern":
 		return e.execPattern(ctx, task, revisionID, runtimeID, purpose, source, payload, manifest)
 	case "system_design":
@@ -332,9 +351,10 @@ func (e *nativeEngine) execute(ctx context.Context, task springclient.ClaimedTas
 	}
 }
 
-func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.ClaimedTask, revisionID, runtimeID, source string, payload map[string]any, manifest *problemManifest) (springclient.ResultPayload, error) {
+func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.ClaimedTask, revisionID, runtimeID, purpose, source string, hasCustomInput bool, customInput string, payload map[string]any, manifest *problemManifest) (springclient.ResultPayload, error) {
 	var cmp algorithm.Comparison
 	var testcases []algorithm.Testcase
+	customRun := purpose == "run" && hasCustomInput
 	if manifest != nil {
 		if manifest.Comparison != nil {
 			cmp = *manifest.Comparison
@@ -360,14 +380,41 @@ func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.Clai
 		jobID = "native-algo-job"
 	}
 	res, err := e.algoRunner.Run(ctx, algorithm.JobSpec{
-		JobID:      jobID,
-		RuntimeID:  runtimeID,
-		Source:     source,
-		Comparison: cmp,
-		Testcases:  testcases,
+		JobID:       jobID,
+		RuntimeID:   runtimeID,
+		Source:      source,
+		Comparison:  cmp,
+		Testcases:   testcases,
+		CustomRun:   customRun,
+		CustomInput: customInput,
 	})
 	if err != nil {
 		return springclient.ResultPayload{}, err
+	}
+	if customRun {
+		// Learner-input runs expose observables only: no score, no stars, so
+		// nothing can reach a leaderboard from an arbitrary custom execution.
+		pub := map[string]any{
+			"reasonCode": res.ReasonCode,
+			"exitCode":   0,
+			"timeMs":     float64(0),
+		}
+		if res.CustomOutput != nil {
+			pub["stdout"] = res.CustomOutput.Stdout
+			pub["stderr"] = res.CustomOutput.Stderr
+			pub["exitCode"] = res.CustomOutput.ExitCode
+			pub["timedOut"] = res.CustomOutput.TimedOut
+			pub["timeMs"] = res.CustomOutput.TimeMs
+			if res.CustomOutput.MemoryKiB > 0 {
+				pub["memoryKiB"] = res.CustomOutput.MemoryKiB
+			}
+		}
+		return springclient.ResultPayload{
+			RevisionID:    revisionID,
+			Verdict:       res.Verdict,
+			PublicResult:  pub,
+			PrivateResult: map[string]any{},
+		}, nil
 	}
 	pub := map[string]any{
 		"reasonCode": res.ReasonCode,

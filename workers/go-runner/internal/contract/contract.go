@@ -32,7 +32,7 @@ var (
 		"runtimeId", "revisionId",
 	}
 	jobAllowed = stringSet(append(append([]string{}, jobRequired...),
-		"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits")...)
+		"pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits", "manifestDigest")...)
 
 	resultRequired = []string{
 		"schemaVersion", "jobId", "recordId", "attemptId", "generation",
@@ -80,6 +80,7 @@ var (
 	reReasonCode  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,79}$`)
 	reTraceparent = regexp.MustCompile(`^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`)
 	reDeadline    = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$`)
+	reSHA256Hex   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
 func stringSet(items ...string) map[string]bool {
@@ -111,24 +112,25 @@ type LimitsV1 struct {
 
 // JobEnvelopeV1 mirrors $defs/JobEnvelopeV1.
 type JobEnvelopeV1 struct {
-	SchemaVersion string    `json:"schemaVersion"`
-	JobID         string    `json:"jobId"`
-	RecordID      string    `json:"recordId"`
-	DomainID      string    `json:"domainId"`
-	AttemptID     string    `json:"attemptId"`
-	Generation    int64     `json:"generation"`
-	LeaseToken    string    `json:"leaseToken"`
-	Sequence      int64     `json:"sequence"`
-	Mode          string    `json:"mode"`
-	Pillar        *string   `json:"pillar,omitempty"`
-	Purpose       string    `json:"purpose"`
-	RuntimeID     string    `json:"runtimeId"`
-	RevisionID    string    `json:"revisionId"`
-	ProblemID     *int64    `json:"problemId,omitempty"`
-	Priority      *int64    `json:"priority,omitempty"`
-	Traceparent   *string   `json:"traceparent,omitempty"`
-	DeadlineAt    *string   `json:"deadlineAt,omitempty"`
-	Limits        *LimitsV1 `json:"limits,omitempty"`
+	SchemaVersion  string    `json:"schemaVersion"`
+	JobID          string    `json:"jobId"`
+	RecordID       string    `json:"recordId"`
+	DomainID       string    `json:"domainId"`
+	AttemptID      string    `json:"attemptId"`
+	Generation     int64     `json:"generation"`
+	LeaseToken     string    `json:"leaseToken"`
+	Sequence       int64     `json:"sequence"`
+	Mode           string    `json:"mode"`
+	Pillar         *string   `json:"pillar,omitempty"`
+	Purpose        string    `json:"purpose"`
+	RuntimeID      string    `json:"runtimeId"`
+	RevisionID     string    `json:"revisionId"`
+	ProblemID      *int64    `json:"problemId,omitempty"`
+	Priority       *int64    `json:"priority,omitempty"`
+	Traceparent    *string   `json:"traceparent,omitempty"`
+	DeadlineAt     *string   `json:"deadlineAt,omitempty"`
+	Limits         *LimitsV1 `json:"limits,omitempty"`
+	ManifestDigest *string   `json:"manifestDigest,omitempty"`
 }
 
 // PhaseTimingsMs mirrors $defs/phaseTimingsMs.
@@ -245,6 +247,7 @@ func buildJobStruct(m map[string]json.RawMessage) *JobEnvelopeV1 {
 	}
 	j.Traceparent = optString(m, "traceparent")
 	j.DeadlineAt = optString(m, "deadlineAt")
+	j.ManifestDigest = optString(m, "manifestDigest")
 	if raw, ok := m["priority"]; ok {
 		v := rawInt64(raw)
 		j.Priority = &v

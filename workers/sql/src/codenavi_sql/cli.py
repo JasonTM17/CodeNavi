@@ -12,6 +12,7 @@ from .certification.integration import run_catalog, run_native
 from .contracts.errors import JudgeError
 from .execution.executor import execute_job
 from .execution.slots import SlotConfig, preflight, reap_expired
+from .transport.pull_worker import run_pull_worker
 from .transport.server import serve
 
 
@@ -55,9 +56,28 @@ def main() -> None:
     integration.add_argument("--report",type=Path)
     integration.add_argument("--source-commit")
     integration.add_argument("--evidence-ref")
+    pull=sub.add_parser("pull-worker",help="Pull-mode daemon: heartbeat, claim, fetch input, execute, report")
+    pull.add_argument("--spring-url",default=os.environ.get("CODENAVI_SPRING_URL",""))
+    pull.add_argument("--worker-id",default=os.environ.get("CODENAVI_WORKER_ID","sql-worker"))
+    pull.add_argument("--capability",default=os.environ.get("CODENAVI_SQL_CAPABILITY","sql-judge-v1"))
+    pull.add_argument("--slots",type=int,default=int(os.environ.get("CODENAVI_SQL_SLOTS","2")))
+    pull.add_argument("--poll-seconds",type=float)
+    pull.add_argument("--max-iterations",type=int)
     args=parser.parse_args()
-    config=SlotConfig.from_env()
     try:
+        if args.command=="pull-worker":
+            code, output = run_pull_worker(
+                args.spring_url,
+                args.worker_id,
+                args.capability,
+                args.slots,
+                os.environ.get("CODENAVI_WORKER_TOKEN",""),
+                args.poll_seconds,
+                max_iterations=args.max_iterations,
+            )
+            print(json.dumps(output,ensure_ascii=False,indent=2))
+            sys.exit(code)
+        config=SlotConfig.from_env()
         if args.command=="serve":
             serve(args.host,args.port,config,os.environ.get("CODENAVI_SQL_TOKEN",""),args.slots)
             return

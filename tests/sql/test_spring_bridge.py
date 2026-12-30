@@ -257,6 +257,67 @@ class SpringBridgeTest(unittest.TestCase):
         self.assertEqual(expired.exception.code, "LEASE_EXPIRED")
         self.assertEqual(expired.exception.http_status, 409)
 
+    def test_fetch_task_input_is_lease_bound_bounded_and_fail_closed(self):
+        def handler(path, headers, raw):
+            if headers.get(TOKEN_HEADER) != "tok-sql-v1":
+                return 401, {"error": {"code": "WORKER_AUTH_FAILED"}}
+            body = json.loads(raw.decode("utf-8"))
+            expected = f"/internal/judging/v1/tasks/{TASK_ID}/input"
+            if path != expected:
+                return 404, {"error": {"code": "TASK_NOT_FOUND"}}
+            if body["workerId"] != "sql-w1" or body["attempt"] != 1 or body["leaseHash"] != LEASE_TOKEN:
+                return 409, {"error": {"code": "STALE_LEASE"}}
+            return 200, {
+                "sourceCode": "SELECT 1",
+                "customInput": None,
+                "manifestDigest": "b" * 64,
+            }
+
+        base_url = self._start_server(handler)
+        client = self._client(base_url)
+
+        ok = client.fetch_task_input(TASK_ID, 1, LEASE_TOKEN)
+        self.assertEqual(ok["sourceCode"], "SELECT 1")
+        self.assertIsNone(ok["customInput"])
+        self.assertEqual(ok["manifestDigest"], "b" * 64)
+
+        with self.assertRaises(SpringBridgeError) as stale:
+            client.fetch_task_input(TASK_ID, 1, "b" * 64)
+        self.assertEqual(stale.exception.code, "STALE_LEASE")
+        self.assertEqual(stale.exception.http_status, 409)
+
+        with self.assertRaises(SpringBridgeError) as missing:
+            client.fetch_task_input("01950000-0000-7000-8000-0000000000ff", 1, LEASE_TOKEN)
+        self.assertEqual(missing.exception.code, "TASK_NOT_FOUND")
+
+        with self.assertRaises(SpringBridgeError) as unauth:
+            self._client(base_url, token="wrong").fetch_task_input(TASK_ID, 1, LEASE_TOKEN)
+        self.assertEqual(unauth.exception.code, "WORKER_AUTH_FAILED")
+
+        for bad in (
+            lambda: client.fetch_task_input(TASK_ID, 0, LEASE_TOKEN),
+            lambda: client.fetch_task_input(TASK_ID, 1, "short"),
+            lambda: client.fetch_task_input("not-a-uuid", 1, LEASE_TOKEN),
+        ):
+            with self.assertRaises(ConfigurationError):
+                bad()
+
+    def test_fetch_task_input_rejects_oversized_or_malformed_payloads(self):
+        cases = {
+            "customInput": {"sourceCode": "SELECT 1", "customInput": "x" * 65537},
+            "manifestDigest": {"sourceCode": "SELECT 1", "manifestDigest": "sha256:" + "b" * 64},
+            "sourceCode": {"sourceCode": "x" * (262144 + 1)},
+            "notAnObject": ["sourceCode"],
+        }
+        for name, payload in cases.items():
+            def handler(_path, _headers, _raw, body=payload):
+                return 200, body
+
+            base_url = self._start_server(handler)
+            client = self._client(base_url)
+            with self.assertRaises(ConfigurationError, msg=name):
+                client.fetch_task_input(TASK_ID, 1, LEASE_TOKEN)
+
 
 if __name__ == "__main__":
     unittest.main()

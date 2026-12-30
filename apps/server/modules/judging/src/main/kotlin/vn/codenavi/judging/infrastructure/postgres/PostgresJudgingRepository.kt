@@ -8,6 +8,7 @@ import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.api.LeaseInputOutcome
 import vn.codenavi.judging.api.LiveCapability
 import vn.codenavi.judging.api.RequeueSummary
 import vn.codenavi.judging.api.TaskStatusView
@@ -35,16 +36,17 @@ open class PostgresJudgingRepository(
         }
         val taskId = UuidV7.generate(command.now)
         val payloadJson = objectMapper.writeValueAsString(command.jobPayload)
+        val manifestDigest = command.manifestDigest?.trim()?.takeIf { SHA256_HEX.matches(it) }
         jdbc.sql(
             """
             INSERT INTO judging.tasks (
                 id, domain_id, record_id, generation, attempt, status, priority,
                 capability_key, executor_version, runtime_digest, job_payload,
-                available_at, created_at, updated_at
+                manifest_digest, available_at, created_at, updated_at
             ) VALUES (
                 :id, :domainId, :recordId, :generation, 0, 'pending', :priority,
                 :capKey, :execVer, :rtDigest, :payload::jsonb,
-                :now, :now, :now
+                :manifestDigest, :now, :now, :now
             )
             """.trimIndent(),
         )
@@ -57,6 +59,7 @@ open class PostgresJudgingRepository(
             .param("execVer", command.executorVersion)
             .param("rtDigest", command.runtimeDigest)
             .param("payload", payloadJson)
+            .param("manifestDigest", manifestDigest)
             .param("now", Timestamp.from(command.now))
             .update()
         return taskId
@@ -104,7 +107,7 @@ open class PostgresJudgingRepository(
             FROM next_task
             WHERE t.id = next_task.id
             RETURNING t.id, t.domain_id, t.record_id, t.generation, t.attempt, t.priority, t.lease_hash, t.lease_until,
-                      t.job_payload::text AS job_payload, next_task.status AS previous_status
+                      t.manifest_digest, t.job_payload::text AS job_payload, next_task.status AS previous_status
             """.trimIndent(),
         )
             .param("now", Timestamp.from(now))
@@ -298,7 +301,7 @@ open class PostgresJudgingRepository(
                 updated_at = :now
             WHERE id = :taskId
             RETURNING id, domain_id, record_id, generation, attempt, priority, lease_hash, lease_until,
-                      job_payload::text AS job_payload
+                      manifest_digest, job_payload::text AS job_payload
             """.trimIndent(),
         )
             .param("workerId", newWorkerId)
@@ -323,6 +326,7 @@ open class PostgresJudgingRepository(
         leaseHash = rs.getString("lease_hash").trim(),
         leaseUntil = rs.getTimestamp("lease_until").toInstant(),
         jobPayload = results.parsePayload(rs.getString("job_payload")),
+        manifestDigest = rs.getString("manifest_digest")?.trim()?.takeIf { SHA256_HEX.matches(it) },
     )
 
     @Transactional
@@ -389,6 +393,8 @@ open class PostgresJudgingRepository(
         }
 
         if (cancelRecord) submissionApi.cancelRecord(row.domainId, row.recordId, now, row.generation)
+        // S5: a cancelled task never keeps learner custom input at rest.
+        submissionApi.scrubCustomInput(row.domainId, row.recordId)
         return true
     }
 
@@ -464,6 +470,8 @@ open class PostgresJudgingRepository(
                 if (updated == 1) {
                     deadLettered += 1
                     finalizeExhaustedRecord(row.domainId, row.recordId, row.generation, now)
+                    // S5: dead-letter is terminal, so learner custom input is erased.
+                    submissionApi.scrubCustomInput(row.domainId, row.recordId)
                 }
             }
         }
@@ -489,6 +497,14 @@ open class PostgresJudgingRepository(
 
     override fun findTaskStatus(taskId: UUID): TaskStatusView? = results.findTaskStatus(taskId)
 
+    override fun readLeasedTaskInput(
+        taskId: UUID,
+        workerId: String,
+        attempt: Int,
+        leaseHash: String,
+        now: Instant,
+    ): LeaseInputOutcome = results.leaseTaskInput(taskId, workerId, attempt, leaseHash, now)
+
     override fun recordHeartbeat(command: WorkerHeartbeatCommand) = results.recordHeartbeat(command)
 
     override fun listLiveCapabilities(capabilityKey: String, now: java.time.Instant): List<LiveCapability> = results.listLiveCapabilities(capabilityKey, now)
@@ -497,4 +513,7 @@ open class PostgresJudgingRepository(
 
     override fun countActiveTasks(domainId: String): Int = results.countActiveTasks(domainId)
 
+    companion object {
+        private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
+    }
 }

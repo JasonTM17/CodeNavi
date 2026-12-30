@@ -514,6 +514,22 @@ open class PostgresSubmissionRepository(
 
     override fun findJudgeInputForRejudge(domainId: String, recordId: UUID, generation: Int): RejudgeSourceInput? = queries.findJudgeInputForRejudge(domainId, recordId, generation)
 
+    @Transactional
+    override fun scrubCustomInput(domainId: String, recordId: UUID): Int = jdbc.sql(
+        """
+        UPDATE submission.record_payloads p
+        SET custom_input = NULL
+        FROM submission.records r
+        WHERE p.record_id = r.id
+          AND r.domain_id = :domainId
+          AND r.id = :recordId
+          AND p.custom_input IS NOT NULL
+        """.trimIndent(),
+    )
+        .param("domainId", domainId)
+        .param("recordId", recordId)
+        .update()
+
     override fun existsById(domainId: String, recordId: UUID): Boolean = queries.existsById(domainId, recordId)
 
     override fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView> = queries.listHistory(domainId, uid, limit)

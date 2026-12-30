@@ -328,13 +328,21 @@ func TestPhase16PatternsRunnerRealRuns(t *testing.T) {
 		t.Fatalf("expected real runs for cpp, python and javascript; saw %v", seenRuntimes)
 	}
 
-	// Java is approved in the contract but NOT_RUN on this host runner.
-	_, javaErr := runner.Run(context.Background(), Job{
-		JobID: "java-not-run", RuntimeID: "java", Source: problem.ReferenceSolutions["java"], Purpose: "submit", Spec: spec, Limits: limits,
-	})
-	summary.JavaRuntimeRejected = errors.Is(javaErr, ErrUnsupportedRuntime)
-	if !summary.JavaRuntimeRejected {
-		t.Fatalf("java runtime must be reported as NOT_RUN unsupported, got %v", javaErr)
+	// Java is a fully executable runtime now (v3 LBUG-01): it must reach AC and
+	// is only skipped when the host has no JDK.
+	if runner.Toolchain.Javac == "" || runner.Toolchain.Java == "" {
+		t.Logf("host JDK missing: java pattern case stays NOT_RUN on this host")
+	} else {
+		javaRes, javaErr := runner.Run(context.Background(), Job{
+			JobID: "java-ref-v3", RuntimeID: "java", Source: problem.ReferenceSolutions["java"], Purpose: "submit", Spec: spec, Limits: limits,
+		})
+		summary.JavaRuntimeRejected = errors.Is(javaErr, ErrUnsupportedRuntime)
+		if javaErr != nil || summary.JavaRuntimeRejected || javaRes.Verdict != "AC" {
+			t.Fatalf("java runtime must execute and reach AC, got %+v err=%v", javaRes, javaErr)
+		}
+		if !javaRes.CleanupConfirmed || !javaRes.WorkspaceRemoved {
+			t.Fatalf("java runtime cleanup must be confirmed: %+v", javaRes)
+		}
 	}
 
 	// WRK-GO-02 nonce spoof-rejection checks across Python, JS, and C++.

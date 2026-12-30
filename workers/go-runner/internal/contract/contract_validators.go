@@ -119,6 +119,12 @@ func validateJobMap(m map[string]json.RawMessage, now time.Time) string {
 			return ErrDeadlineExpired
 		}
 	}
+	if raw, present := m["manifestDigest"]; present {
+		md, ok := asJSONString(raw)
+		if !ok || !reSHA256Hex.MatchString(md) {
+			return ErrInvalidField
+		}
+	}
 	if !noExtra(m, jobAllowed) {
 		return ErrInvalidField
 	}

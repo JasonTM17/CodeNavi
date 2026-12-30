@@ -18,6 +18,7 @@ import vn.codenavi.judging.api.FinalizeTaskResultCommand
 import vn.codenavi.judging.api.JobV1EnvelopeAdapter
 import vn.codenavi.judging.api.JobV1ValidationResult
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.api.LeaseInputOutcome
 import vn.codenavi.judging.api.WorkerHeartbeatCommand
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.http.ErrorBody
@@ -57,6 +58,12 @@ data class RenewRequest(
 
 data class CancelRequest(
     val taskId: UUID,
+)
+
+data class TaskInputRequest(
+    val workerId: String,
+    val attempt: Int,
+    val leaseHash: String,
 )
 
 data class ResultRequest(
@@ -176,6 +183,45 @@ class InternalJudgingWorkerController(
             }
         }
         return ResponseEntity.ok(mapOf("outcome" to "CANCELLED", "taskId" to body.taskId.toString()))
+    }
+
+    // ARCH-01: lease-bound learner input. `judging.tasks.job_payload` never carries
+    // sourceCode/customInput; a worker proves workerId+attempt+leaseHash inside the
+    // lease window and gets the transient payload with no-store caching.
+    @PostMapping("/v1/tasks/{taskId}/input")
+    fun taskInputV1(
+        request: HttpServletRequest,
+        @PathVariable taskId: String,
+        @RequestBody body: TaskInputRequest,
+    ): ResponseEntity<Any> {
+        unauthorizedIfInvalid(request)?.let { return it }
+        val parsed = try {
+            UUID.fromString(taskId)
+        } catch (_: IllegalArgumentException) {
+            return error(request, HttpStatus.BAD_REQUEST, "INVALID_TASK_ID")
+        }
+        return when (
+            val outcome = judgingApi.readLeasedTaskInput(
+                taskId = parsed,
+                workerId = body.workerId,
+                attempt = body.attempt,
+                leaseHash = body.leaseHash,
+                now = clock.instant(),
+            )
+        ) {
+            is LeaseInputOutcome.TaskNotFound -> error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
+            is LeaseInputOutcome.StaleLease -> error(request, HttpStatus.CONFLICT, "STALE_LEASE")
+            is LeaseInputOutcome.LeaseExpired -> error(request, HttpStatus.CONFLICT, "LEASE_EXPIRED")
+            is LeaseInputOutcome.Ok -> ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .body(
+                    mapOf(
+                        "sourceCode" to outcome.input.sourceCode,
+                        "customInput" to outcome.input.customInput,
+                        "manifestDigest" to outcome.input.manifestDigest,
+                    ),
+                )
+        }
     }
 
     @GetMapping("/tasks/{taskId}")

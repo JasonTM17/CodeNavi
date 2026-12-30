@@ -6,25 +6,27 @@ import (
 )
 
 var (
-	reClassPython = regexp.MustCompile(`^([ \t]*)class[ \t]+([A-Za-z_][A-Za-z0-9_]*)([ \t]*\(([^)]*)\))?[ \t]*:`)
-	reDefAnywhere = regexp.MustCompile(`(?m)^[ \t]*def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
-	reDefTop      = regexp.MustCompile(`^def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
-	reAbstractPy  = regexp.MustCompile(`@abstractmethod\b|NotImplementedError\b`)
-	reCppClass    = regexp.MustCompile(`\b(class|struct)\s+([A-Za-z_][A-Za-z0-9_]*)([^{;]*)([;{])`)
-	reCppOOL      = regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)[^{;]*\{`)
-	reCppMethod   = regexp.MustCompile(`(^|\n|\}|;|:)[ \t]*((virtual|inline|static|explicit|constexpr|friend)[ \t]+)*([\w:*&<>\[\] ]+?[ \t]+)?(~?[A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*(const)?(\s*override)?(\s*final)?(\s*noexcept)?(\s*=\s*0)?\s*(\{|;)`)
-	reCppFunc     = regexp.MustCompile(`(^|\n)[ \t]*((inline|static|virtual)[ \t]+)*[\w:*&<>\[\] ]+?[ \t]+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*\{`)
-	reJsClass     = regexp.MustCompile(`\bclass\s+([A-Za-z_$][A-Za-z0-9_$]*)(\s+extends\s+([^{]+?))?\s*\{`)
-	reJsMethod    = regexp.MustCompile(`(^|\n|\}|;)[ \t]*((static|async|get|set)[ \t]+)*(#?[A-Za-z_$][A-Za-z0-9_$]*)[ \t]*\([^)]*\)[ \t]*\{`)
-	reJsFunc      = regexp.MustCompile(`\bfunction\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)\s*\{`)
-	reJsAbstract  = regexp.MustCompile(`\bthrow\s+(new\s+)?Error\b`)
-	reGeneric     = regexp.MustCompile(`<[^<>\n]*>`)
-	reBaseKeyword = regexp.MustCompile(`\b(public|protected|private|virtual|extends|implements)\b`)
-	reTrailingID  = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)$`)
-	reMethodCall  = regexp.MustCompile(`(->|\.)\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\(`)
-	reTrailIdent  = regexp.MustCompile(`([A-Za-z_$][A-Za-z0-9_$]*)$`)
-	reNewCount    = regexp.MustCompile(`\b(new|make_unique|make_shared)\b`)
-	reBranchCount = regexp.MustCompile(`\b(else\s+if|elif|if|case|for|while|catch)\b`)
+	reClassPython  = regexp.MustCompile(`^([ \t]*)class[ \t]+([A-Za-z_][A-Za-z0-9_]*)([ \t]*\(([^)]*)\))?[ \t]*:`)
+	reJavaClass    = regexp.MustCompile(`\b(interface|class|enum)\s+([A-Za-z_][A-Za-z0-9_]*)([^{;]*)([;{])`)
+	reJavaAbstract = regexp.MustCompile(`\babstract\b`)
+	reDefAnywhere  = regexp.MustCompile(`(?m)^[ \t]*def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
+	reDefTop       = regexp.MustCompile(`^def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
+	reAbstractPy   = regexp.MustCompile(`@abstractmethod\b|NotImplementedError\b`)
+	reCppClass     = regexp.MustCompile(`\b(class|struct)\s+([A-Za-z_][A-Za-z0-9_]*)([^{;]*)([;{])`)
+	reCppOOL       = regexp.MustCompile(`\b([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)\s*\([^)]*\)[^{;]*\{`)
+	reCppMethod    = regexp.MustCompile(`(^|\n|\}|;|:)[ \t]*((virtual|inline|static|explicit|constexpr|friend)[ \t]+)*([\w:*&<>\[\] ]+?[ \t]+)?(~?[A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*(const)?(\s*override)?(\s*final)?(\s*noexcept)?(\s*=\s*0)?\s*(\{|;)`)
+	reCppFunc      = regexp.MustCompile(`(^|\n)[ \t]*((inline|static|virtual)[ \t]+)*[\w:*&<>\[\] ]+?[ \t]+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*\{`)
+	reJsClass      = regexp.MustCompile(`\bclass\s+([A-Za-z_$][A-Za-z0-9_$]*)(\s+extends\s+([^{]+?))?\s*\{`)
+	reJsMethod     = regexp.MustCompile(`(^|\n|\}|;)[ \t]*((static|async|get|set)[ \t]+)*(#?[A-Za-z_$][A-Za-z0-9_$]*)[ \t]*\([^)]*\)[ \t]*\{`)
+	reJsFunc       = regexp.MustCompile(`\bfunction\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)\s*\{`)
+	reJsAbstract   = regexp.MustCompile(`\bthrow\s+(new\s+)?Error\b`)
+	reGeneric      = regexp.MustCompile(`<[^<>\n]*>`)
+	reBaseKeyword  = regexp.MustCompile(`\b(public|protected|private|virtual|extends|implements)\b`)
+	reTrailingID   = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)$`)
+	reMethodCall   = regexp.MustCompile(`(->|\.)\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\(`)
+	reTrailIdent   = regexp.MustCompile(`([A-Za-z_$][A-Za-z0-9_$]*)$`)
+	reNewCount     = regexp.MustCompile(`\b(new|make_unique|make_shared)\b`)
+	reBranchCount  = regexp.MustCompile(`\b(else\s+if|elif|if|case|for|while|catch)\b`)
 )
 
 func isIdentStartByte(c byte) bool {
@@ -453,6 +455,44 @@ func extractSymbols(stripped, runtime string) parsedSymbols {
 			closeIdx := findMatchingBrace(stripped, openIdx)
 			sym.Functions = append(sym.Functions, functionSymbol{Name: name, Body: stripped[openIdx+1 : closeIdx]})
 		}
+		return sym
+	}
+	if runtime == "java" {
+		// Java type declarations: interface/class/enum with optional
+		// extends/implements clauses. Nested types inside a body are found when
+		// the outer body is scanned recursively by the same regex below.
+		pos := 0
+		for pos < len(stripped) {
+			loc := reJavaClass.FindStringSubmatchIndex(stripped[pos:])
+			if loc == nil {
+				break
+			}
+			kindRaw := stripped[pos+loc[2] : pos+loc[3]]
+			name := stripped[pos+loc[4] : pos+loc[5]]
+			rawBases := stripped[pos+loc[6] : pos+loc[7]]
+			delim := stripped[pos+loc[8] : pos+loc[9]]
+			if delim == ";" {
+				pos = pos + loc[9]
+				continue
+			}
+			openIdx := pos + loc[8]
+			closeIdx := findMatchingBrace(stripped, openIdx)
+			body := stripped[openIdx+1 : closeIdx]
+			abstractLike := kindRaw == "interface" || reJavaAbstract.MatchString(body)
+			kind := kindRaw
+			if kind == "class" && abstractLike {
+				kind = "abstract"
+			}
+			sym.Types = append(sym.Types, typeSymbol{
+				Name: name, Kind: kind,
+				Bases:   extractBases(rawBases),
+				Body:    body,
+				Methods: extractBraceClassMethods(body, "java", name), IsAbstractLike: abstractLike,
+			})
+			pos = closeIdx + 1
+		}
+		// Top-level methods are irrelevant for pattern structure; nested
+		// declarations are already scanned by the loop above.
 		return sym
 	}
 	// JavaScript

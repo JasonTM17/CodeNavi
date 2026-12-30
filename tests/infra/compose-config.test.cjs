@@ -57,18 +57,69 @@ test('polyglot profile isolates redis-cache and mongo-projection behind --profil
 
 test('optional judge dependencies and healthchecks cover spring-server and both judge workers', () => {
     const spring = serviceBlock('spring-server');
-    assert.match(spring, /sandbox:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
     assert.match(spring, /sql-worker:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
     assert.match(spring, /healthcheck:/);
-
-    const sandbox = serviceBlock('sandbox');
-    assert.match(sandbox, /profiles:\s*\[judge\]/);
-    assert.match(sandbox, /healthcheck:[\s\S]*\/sandbox\/healthcheck\.mjs/);
+    assert.doesNotMatch(spring, /sandbox:/, 'the privileged sandbox service is retired');
 
     const sql = serviceBlock('sql-worker');
     assert.match(sql, /profiles:\s*\[judge\]/);
-    assert.match(sql, /healthcheck:[\s\S]*127\.0\.0\.1:8110\/healthz/);
-    assert.match(sql, /Authorization':'Bearer '\+token/);
+    assert.match(sql, /healthcheck:[\s\S]*\/tmp\/sql-worker-alive/);
+    assert.doesNotMatch(sql, /127\.0\.0\.1:8110\/healthz/, 'the pull worker never listens on 8110');
+});
+
+test('compose judge profile is least privilege: no privileged service, no docker socket, no GID 0 fallback', () => {
+    assert.doesNotMatch(compose, /privileged:\s*true/);
+    assert.doesNotMatch(compose, /\/var\/run\/docker\.sock/);
+    assert.doesNotMatch(compose, /CODENAVI_DOCKER_GID:-0/);
+    assert.doesNotMatch(compose, /DOCKER_CLI_IMAGE/);
+    assert.doesNotMatch(compose, /^\s*group_add:/m);
+    assert.doesNotMatch(compose, /--port, '8110'|--port=8110|:8110/);
+    assert.equal([...compose.matchAll(/docker\.sock/g)].length, 0);
+});
+
+test('SQL judging runs as a pull worker against internal-only ephemeral schema containers', () => {
+    const sql = serviceBlock('sql-worker');
+    assert.match(sql, /command:\s*\[pull-worker\]/, 'the default command must be pull-worker');
+    assert.match(sql, /CODENAVI_SQL_SANDBOX_MODE:\s*ephemeral/);
+    assert.match(sql, /CODENAVI_PG_SANDBOX_HOST:\s*sql-sandbox-pg/);
+    assert.match(sql, /CODENAVI_MYSQL_SANDBOX_HOST:\s*sql-sandbox-mysql/);
+    assert.match(sql, /CODENAVI_SPRING_URL:\s*\$\{CODENAVI_SPRING_URL:-http:\/\/spring-server:8080\}/);
+    assert.match(sql, /CODENAVI_WORKER_TOKEN:/);
+    assert.match(sql, /CODENAVI_SQL_CONTENT_ROOT:\s*\/app\/content\/problems/);
+    assert.match(sql, /depends_on:[\s\S]*sql-sandbox-pg:\s*\{condition:\s*service_healthy\}/);
+    assert.match(sql, /networks:\s*\[[^\]]*\bsqlsandbox\b/);
+    assert.match(sql, /read_only:\s*true/);
+    assert.match(sql, /cap_drop:\s*\[ALL\]/);
+    assert.doesNotMatch(sql, /secrets:\s*\[sql_token\]|sql-entrypoint/);
+    assert.ok(sql.includes('${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}:${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}'));
+    assert.ok(sql.includes('../../content/problems:/app/content/problems:ro'));
+
+    const pg = serviceBlock('sql-sandbox-pg');
+    assert.match(pg, /postgres:17-bookworm@sha256:/);
+    assert.match(pg, /networks:\s*\[sqlsandbox\]/);
+    assert.match(pg, /read_only:\s*true/);
+    assert.match(pg, /cap_drop:\s*\[ALL\]/);
+    assert.match(pg, /healthcheck:[\s\S]*pg_isready/);
+    assert.doesNotMatch(pg, /ports:/);
+
+    const mysql = serviceBlock('sql-sandbox-mysql');
+    assert.match(mysql, /mysql:8\.4@sha256:/);
+    assert.match(mysql, /networks:\s*\[sqlsandbox\]/);
+    assert.match(mysql, /healthcheck:/);
+    assert.doesNotMatch(mysql, /ports:/);
+
+    assert.match(compose, /sqlsandbox:\s*\{internal:\s*true\}/);
+
+    const dockerfile = readFileSync('workers/sql/Dockerfile', 'utf8');
+    assert.doesNotMatch(dockerfile, /DOCKER_CLI_IMAGE|COPY --from=docker_cli/, 'no Docker CLI in the worker image');
+    assert.doesNotMatch(dockerfile, /EXPOSE 8110/, 'no published worker port');
+    assert.match(dockerfile, /^CMD \["pull-worker"\]$/m);
+    assert.match(dockerfile, /apt-get install -y --no-install-recommends git/);
+    assert.match(dockerfile, /mkdir -p \/var\/lib\/codenavi-sql\/slots && chown -R 1000:1000 \/var\/lib\/codenavi-sql/);
+    const cli = readFileSync('workers/sql/src/codenavi_sql/cli.py', 'utf8');
+    assert.match(cli, /\["git", "rev-parse", "HEAD"\]/);
+    assert.match(cli, /\["git", "status", "--porcelain=v1", "--untracked-files=all"\]/);
+    assert.match(cli, /pull-worker/);
 });
 
 test('go-runner judge profile keeps containment posture, bridge wiring and the LLM default OFF', () => {

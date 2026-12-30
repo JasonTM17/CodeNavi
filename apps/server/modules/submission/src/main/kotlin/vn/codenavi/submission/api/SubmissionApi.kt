@@ -185,6 +185,12 @@ interface SubmissionApi {
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, expectedGeneration: Int, now: Instant): Int? =
         prepareRejudge(domainId, recordId, newRevisionId, now)
     fun existsById(domainId: String, recordId: UUID): Boolean
+    /**
+     * S5 erasure of the transient learner input: atomically NULLs
+     * `submission.record_payloads.custom_input` for exactly one record. Returns
+     * the number of rows scrubbed (0 when the column is already NULL or absent).
+     */
+    fun scrubCustomInput(domainId: String, recordId: UUID): Int = 0
     fun listHistory(domainId: String, uid: Long, limit: Int): List<SubmissionSummaryView>
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView?
     fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? = null

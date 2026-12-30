@@ -3,6 +3,7 @@
 package sandbox
 
 import (
+	"os"
 	"os/exec"
 	"time"
 )
@@ -20,4 +21,10 @@ func ConfigureProcessGroup(cmd *exec.Cmd, _ *ResourceLimits) {
 		}
 		return cmd.Process.Kill()
 	}
+}
+
+// PeakMemoryKiB has no portable Windows rusage field; it returns 0 so callers
+// report "unmeasured" instead of a fabricated number.
+func PeakMemoryKiB(_ *os.ProcessState) int64 {
+	return 0
 }

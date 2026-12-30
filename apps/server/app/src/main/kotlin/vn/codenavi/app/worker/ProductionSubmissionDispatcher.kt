@@ -6,6 +6,8 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.JobV1EnvelopeAdapter
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.platform.domain.DomainError
+import vn.codenavi.platform.domain.PayloadTooLargeError
 import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.AdmitSubmissionCommand
 import vn.codenavi.submission.api.SubmissionDispatch
@@ -33,12 +35,20 @@ class ProductionSubmissionDispatcher(
             command.purpose == "rejudge" -> 50
             else -> 5
         }
+        val canonicalPurpose = if (command.purpose == "run") "run" else "submit"
+        // LBUG-02: custom input is run-only; submit fails closed with 422.
+        val customInput = command.customInput
+        if (customInput != null) {
+            if (canonicalPurpose != "run") throw DomainError("CUSTOM_INPUT_FORBIDDEN_ON_SUBMIT", 422)
+            if (customInput.toByteArray(Charsets.UTF_8).size > MAX_CUSTOM_INPUT_BYTES) {
+                throw PayloadTooLargeError("CUSTOM_INPUT_TOO_LARGE")
+            }
+        }
         val liveCapability = judgingApi.listLiveCapabilities(capabilityKey, now).firstOrNull()
         val executorVersion = liveCapability?.executorVersion ?: defaultExecutorVersion(command.mode)
         val runtimeDigest = liveCapability?.runtimeDigest ?: UNATTESTED_DIGEST
 
         val canonicalPillar = JobV1EnvelopeAdapter.MODE_PILLAR[command.mode] ?: command.pillar
-        val canonicalPurpose = if (command.purpose == "run") "run" else "submit"
         val payload = linkedMapOf<String, Any?>(
             "mode" to command.mode,
             "pillar" to canonicalPillar,
@@ -51,6 +61,14 @@ class ProductionSubmissionDispatcher(
         }
         extractLimits(command)?.let { payload["limits"] = it }
 
+        // ARCH-01: the envelope carries the approved content pointer only. Source
+        // code and custom input stay in submission.record_payloads and are served
+        // by the lease-bound /input endpoint, never by job_payload.
+        val manifestDigest = authoring.findRevision(command.domainId, command.pid, command.revisionId)
+            ?.contentDigest
+            ?.trim()
+            ?.takeIf { SHA256_HEX.matches(it) }
+
         judgingApi.enqueueTask(
             EnqueueTaskCommand(
                 domainId = accepted.domainId,
@@ -60,8 +78,8 @@ class ProductionSubmissionDispatcher(
                 capabilityKey = capabilityKey,
                 executorVersion = executorVersion,
                 runtimeDigest = runtimeDigest,
-                // Learner sourceCode & customInput remain exclusively in submission.record_payloads for S5 erasure.
                 jobPayload = payload,
+                manifestDigest = manifestDigest,
                 now = now,
             ),
         )
@@ -104,6 +122,8 @@ class ProductionSubmissionDispatcher(
     companion object {
         private const val UNATTESTED_DIGEST = "sha256:unattested"
         private const val DEFAULT_NOFILE = 64L
+        private const val MAX_CUSTOM_INPUT_BYTES = 65_536
         private val TRACEPARENT_RE = Regex("^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
+        private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
     }
 }

@@ -46,8 +46,8 @@ var approvedProfiles = map[string]RuntimeProfile{
 	},
 	"java": {
 		RuntimeID:   "java",
-		CompileBase: []string{"javac"},
-		RunBase:     []string{"java", "-XX:+UseSerialGC", "-Xmx256m"},
+		CompileBase: []string{"javac", "-encoding", "UTF-8"},
+		RunBase:     []string{"java", "-XX:+UseSerialGC", "-Xmx256m", "-XX:MaxMetaspaceSize=96m", "-XX:-UsePerfData", "-Dfile.encoding=UTF-8"},
 		SourceFile:  "Main.java",
 		BinaryName:  "Main",
 		HasCompile:  true,
@@ -94,4 +94,31 @@ func BuildArgv(runtimeID string, phase Phase) ([]string, error) {
 	default:
 		return nil, ErrUnsupportedPhase
 	}
+}
+
+// JavaRunFlags returns a copy of the approved `java` interpreter flags (RunBase
+// without the binary name) so every runner shares one flag source of truth.
+func JavaRunFlags() []string {
+	base := approvedProfiles["java"].RunBase
+	if len(base) <= 1 {
+		return nil
+	}
+	return append([]string(nil), base[1:]...)
+}
+
+// ApprovedArgvHeads returns the exact executable heads BuildArgv can emit. Any
+// host translation layer must reject a head that is not in this closed set.
+func ApprovedArgvHeads() []string {
+	heads := make([]string, 0, len(approvedProfiles))
+	for _, p := range approvedProfiles {
+		if len(p.CompileBase) > 0 {
+			heads = append(heads, p.CompileBase[0])
+		}
+		if len(p.RunBase) > 0 {
+			heads = append(heads, p.RunBase[0])
+		} else if p.BinaryName != "" {
+			heads = append(heads, "./"+p.BinaryName)
+		}
+	}
+	return heads
 }

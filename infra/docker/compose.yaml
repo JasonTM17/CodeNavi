@@ -52,7 +52,6 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
       redis-cache: {condition: service_healthy, required: false}
-      sandbox: {condition: service_healthy, required: false}
       sql-worker: {condition: service_healthy, required: false}
     networks: [frontend, database, cache, control]
     read_only: true
@@ -189,21 +188,87 @@ services:
       retries: 15
     restart: unless-stopped
 
-  sandbox:
+  # Internal-only database sandboxes for ARCH-02 ephemeral-schema SQL judging.
+  # They are never published, never privileged, and never mounted into the host
+  # Docker socket; each attempt gets its own database + NOSUPERUSER roles.
+  sql-sandbox-pg:
     profiles: [judge]
-    build:
-      context: ../..
-      dockerfile: infra/docker/sandbox/Dockerfile.sandbox
-      args:
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530}
-    privileged: true
-    cgroup: private
-    mem_limit: 2g
+    image: ${CODENAVI_SQL_SANDBOX_PG_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
+    environment:
+      POSTGRES_USER: ${CODENAVI_SANDBOX_PG_USER:-codenavi_sandbox_admin}
+      POSTGRES_PASSWORD: ${CODENAVI_SANDBOX_PG_PASSWORD:-}
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: --data-checksums --auth-host=scram-sha-256 --no-sync
+    command:
+      - postgres
+      - -c
+      - max_connections=64
+      - -c
+      - statement_timeout=5000ms
+      - -c
+      - lock_timeout=2000ms
+      - -c
+      - idle_in_transaction_session_timeout=10s
+      - -c
+      - temp_file_limit=65536
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+    networks: [sqlsandbox]
+    read_only: true
+    tmpfs:
+      - /var/lib/postgresql/data:rw,noexec,nosuid,size=1073741824
+      - /var/run/postgresql:rw,noexec,nosuid,size=1048576
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     pids_limit: 256
-    stop_grace_period: 20s
-    networks: [control]
+    mem_limit: 1g
     healthcheck:
-      test: [CMD, /usr/bin/node, /sandbox/healthcheck.mjs]
+      test: [CMD, pg_isready, -d, postgres]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  sql-sandbox-mysql:
+    profiles: [judge]
+    image: ${CODENAVI_SQL_SANDBOX_MYSQL_IMAGE:-mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CODENAVI_SANDBOX_MYSQL_PASSWORD:-}
+      MYSQL_DATABASE: sandbox
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+    command:
+      - mysqld
+      - --mysqlx=0
+      - --skip-log-bin
+      - --local-infile=0
+      - --secure-file-priv=NULL
+      - --max-connections=64
+      - --max-allowed-packet=16M
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_bin
+      - --default-time-zone=+00:00
+      - --log-error-verbosity=1
+    networks: [sqlsandbox]
+    read_only: true
+    tmpfs:
+      - /var/lib/mysql:rw,noexec,nosuid,size=1073741824
+      - /var/run/mysqld:rw,noexec,nosuid,size=1048576
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD-SHELL, "mysql --user=root --password=$$MYSQL_ROOT_PASSWORD --execute='SELECT 1' >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -212,25 +277,37 @@ services:
   sql-worker:
     profiles: [judge]
     user: "${CODENAVI_UID:-1000}:${CODENAVI_GID:-1000}"
-    group_add: ["${CODENAVI_DOCKER_GID:-0}"]
     build:
       context: ../..
       dockerfile: workers/sql/Dockerfile
       args:
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64}
-        DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:-docker:cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25}
     environment:
-      CODENAVI_POSTGRES_IMAGE: ${CODENAVI_POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
-      CODENAVI_MYSQL_IMAGE: ${CODENAVI_MYSQL_IMAGE:-mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00}
+      CODENAVI_SPRING_URL: ${CODENAVI_SPRING_URL:-http://spring-server:8080}
+      CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
+      CODENAVI_WORKER_ID: ${CODENAVI_SQL_WORKER_ID:-sql-worker-1}
+      CODENAVI_SQL_CAPABILITY: ${CODENAVI_SQL_CAPABILITY:-sql_query:postgresql}
+      CODENAVI_SQL_SLOTS: ${CODENAVI_SQL_SLOTS:-2}
+      CODENAVI_SQL_SANDBOX_MODE: ephemeral
+      CODENAVI_PG_SANDBOX_HOST: sql-sandbox-pg
+      CODENAVI_PG_SANDBOX_PORT: "5432"
+      CODENAVI_PG_SANDBOX_USER: ${CODENAVI_SANDBOX_PG_USER:-codenavi_sandbox_admin}
+      CODENAVI_PG_SANDBOX_PASSWORD: ${CODENAVI_SANDBOX_PG_PASSWORD:-}
+      CODENAVI_MYSQL_SANDBOX_HOST: sql-sandbox-mysql
+      CODENAVI_MYSQL_SANDBOX_PORT: "3306"
+      CODENAVI_MYSQL_SANDBOX_USER: root
+      CODENAVI_MYSQL_SANDBOX_PASSWORD: ${CODENAVI_SANDBOX_MYSQL_PASSWORD:-}
+      CODENAVI_SQL_CONTENT_ROOT: /app/content/problems
+      CODENAVI_SQL_HEALTH_FILE: /tmp/sql-worker-alive
       CODENAVI_SQL_SLOT_ROOT: ${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}
-    secrets: [sql_token]
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}:${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}
-      - ./sql/sql-entrypoint.py:/app/sql-entrypoint.py:ro
-    entrypoint: [python, /app/sql-entrypoint.py]
-    command: [serve, --host, 0.0.0.0, --port, '8110', --slots, '2']
-    networks: [control]
+      - ../../content/problems:/app/content/problems:ro
+    depends_on:
+      sql-sandbox-pg: {condition: service_healthy}
+      sql-sandbox-mysql: {condition: service_healthy}
+    command: [pull-worker]
+    networks: [control, sqlsandbox]
     read_only: true
     tmpfs:
       - /tmp:size=128m
@@ -240,9 +317,9 @@ services:
     mem_limit: 1g
     stop_grace_period: 150s
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request; token=open('/run/secrets/sql_token').read().strip(); req=urllib.request.Request('http://127.0.0.1:8110/healthz', headers={'Authorization':'Bearer '+token}); urllib.request.urlopen(req, timeout=4)"]
+      test: [CMD, python, -c, "import os,sys,time; sys.exit(0 if time.time()-os.stat('/tmp/sql-worker-alive').st_mtime < 120 else 1)"]
       interval: 30s
-      timeout: 8s
+      timeout: 5s
       start_period: 30s
       retries: 6
     restart: unless-stopped
@@ -331,6 +408,7 @@ networks:
   database: {internal: true}
   cache: {internal: true}
   control: {internal: true}
+  sqlsandbox: {internal: true}
   projection:
 
 volumes:

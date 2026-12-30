@@ -520,6 +520,32 @@ func buildHarness(runtime, source string, spec DesignPatternSpec, purpose, nonce
 		plan.Files["cn_trace.h"] = cppTraceHeader
 		plan.Files["cn_trace.cpp"] = cppTraceSource
 		plan.Files["driver.cpp"] = driver
+	case "java":
+		block := ""
+		cDecl := ""
+		cMethod := ""
+		if includeC {
+			cDecl = rawC.Decl
+			cMethod = replace(javaPhaseCMethod,
+				"__PHASE_C_BODY__", rawC.Body,
+				"__COUNT_C__", itoa(counts[2]),
+			)
+			block = replace(javaPhaseCBlock, "__COUNT_C__", itoa(counts[2]))
+		}
+		driver := replace(javaDriverTemplate,
+			"__PHASE_A_DECL__", rawA.Decl,
+			"__PHASE_B_DECL__", rawB.Decl,
+			"__PHASE_C_DECL__", cDecl,
+			"__PHASE_C_METHOD__", cMethod,
+			"__PHASE_A_BODY__", rawA.Body,
+			"__PHASE_B_BODY__", rawB.Body,
+			"__COUNT_A__", itoa(counts[0]),
+			"__COUNT_B__", itoa(counts[1]),
+			"__PHASE_C_BLOCK__", block,
+			"__DONE_EMIT__", javaDoneEmitDefault,
+		)
+		plan.Files["Submission.java"] = source
+		plan.Files["Driver.java"] = driver
 	default:
 		return harnessPlan{}, fmt.Errorf("%w: %s", ErrUnknownRuntime, runtime)
 	}

@@ -18,10 +18,15 @@ TYPES = {FIELD_TYPE.TINY: "integer", FIELD_TYPE.SHORT: "integer", FIELD_TYPE.LON
 
 
 def _connect(slot: Slot, user: str, password: str):
-    if slot.tcp_port is None and not final_socket_ready(slot, "mysql.sock"):
+    if slot.port is None and slot.tcp_port is None and not final_socket_ready(slot, "mysql.sock"):
         raise pymysql.err.OperationalError(2003, "database initialization is still in progress")
-    target = {"host": "127.0.0.1", "port": slot.tcp_port} if slot.tcp_port is not None else {"unix_socket": str(slot.socket_path / "mysql.sock")}
-    connection = pymysql.connect(**target, user=user, password=password, database="codenavi", charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1, read_timeout=5, write_timeout=5, local_infile=False, client_flag=0)
+    if slot.port is not None:
+        target = {"host": slot.host, "port": int(slot.port)}
+    elif slot.tcp_port is not None:
+        target = {"host": "127.0.0.1", "port": slot.tcp_port}
+    else:
+        target = {"unix_socket": str(slot.socket_path / "mysql.sock")}
+    connection = pymysql.connect(**target, user=user, password=password, database=slot.database, charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1, read_timeout=5, write_timeout=5, local_infile=False, client_flag=0)
     if connection.client_flag & (CLIENT.MULTI_STATEMENTS | CLIENT.LOCAL_FILES):
         connection.close()
         raise JudgeError("UNSAFE_DRIVER_FLAGS")
@@ -30,18 +35,20 @@ def _connect(slot: Slot, user: str, password: str):
 
 def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event) -> dict:
     deadline = time.monotonic() + spec.limits.prepare_ms/1000
-    admin = wait_ready(lambda: _connect(slot, "root", slot.password), slot, deadline, cancel)
+    admin = wait_ready(lambda: _connect(slot, slot.admin_user, slot.admin_password), slot, deadline, cancel)
+    author_role, candidate_role = slot.author_role, slot.candidate_role
     def prepare() -> dict:
-        user_host = "%" if slot.tcp_port is not None else "localhost"
-        param_host = "%%" if slot.tcp_port is not None else "localhost"
+        foreign = slot.port is not None or slot.tcp_port is not None
+        user_host = "%" if foreign else "localhost"
+        param_host = "%%" if foreign else "localhost"
         with admin:
             with admin.cursor() as cursor:
                 cursor.execute("SELECT VERSION()")
                 server_version = cursor.fetchone()[0]
-                cursor.execute(f"CREATE USER 'codenavi_author'@'{param_host}' IDENTIFIED BY %s", (slot.author_password,))
-                cursor.execute(f"CREATE USER 'codenavi_candidate'@'{param_host}' IDENTIFIED BY %s", (slot.candidate_password,))
-                cursor.execute(f"GRANT CREATE, INSERT, SELECT, REFERENCES ON codenavi.* TO 'codenavi_author'@'{user_host}'")
-            with _connect(slot, "codenavi_author", slot.author_password) as author:
+                cursor.execute(f"CREATE USER '{author_role}'@'{param_host}' IDENTIFIED BY %s", (slot.author_password,))
+                cursor.execute(f"CREATE USER '{candidate_role}'@'{param_host}' IDENTIFIED BY %s", (slot.candidate_password,))
+                cursor.execute(f"GRANT CREATE, INSERT, SELECT, REFERENCES ON `{slot.database}`.* TO '{author_role}'@'{user_host}'")
+            with _connect(slot, author_role, slot.author_password) as author:
                 with author.cursor() as cursor:
                     cursor.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                     cursor.execute("SET SESSION innodb_lock_wait_timeout = 1")
@@ -52,7 +59,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                         cursor.execute(statement)
                     slot.seed_ms = (time.perf_counter() - seed_start) * 1000
             with admin.cursor() as cursor:
-                cursor.execute(f"GRANT SELECT ON codenavi.* TO 'codenavi_candidate'@'{user_host}'")
+                cursor.execute(f"GRANT SELECT ON `{slot.database}`.* TO '{candidate_role}'@'{user_host}'")
             return {"dialect": "mysql", "serverVersion": server_version, "driverVersion": version("PyMySQL")}
     try:
         return guarded(prepare, slot, cancel, max(1, int((deadline-time.monotonic())*1000)), timeout_code="FIXTURE_PREPARATION_TIMEOUT")
@@ -62,7 +69,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
 
 def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> Table:
     def query() -> Table:
-        connection = _connect(slot, "codenavi_candidate", slot.candidate_password)
+        connection = _connect(slot, slot.candidate_role, slot.candidate_password)
         try:
             with connection.cursor() as control:
                 control.execute("SET SESSION time_zone = '+00:00'")

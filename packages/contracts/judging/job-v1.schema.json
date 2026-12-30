@@ -97,6 +97,11 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
       "description": "Optional absolute execution deadline in ISO-8601 UTC `YYYY-MM-DDTHH:mm:ss.sssZ` format (Phase 22 section 3.8). Expiry relative to now is checked behaviorally before execution."
     },
+    "manifestDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Optional approved content manifest SHA-256 (64 lowercase hex) the worker must load for this attempt. Added by v3 ARCH-01: it is the ONLY content pointer on the envelope — learner `sourceCode` and `customInput` never appear here and are fetched separately over the lease-bound POST /internal/judging/v1/tasks/{taskId}/input endpoint."
+    },
     "positiveSafeInt": {
       "type": "integer",
       "minimum": 1,
@@ -222,7 +227,8 @@
         "priority": { "$ref": "#/$defs/priority" },
         "traceparent": { "$ref": "#/$defs/traceparent" },
         "deadlineAt": { "$ref": "#/$defs/deadlineAt" },
-        "limits": { "$ref": "#/$defs/limits" }
+        "limits": { "$ref": "#/$defs/limits" },
+        "manifestDigest": { "$ref": "#/$defs/manifestDigest" }
       },
       "allOf": [
         {

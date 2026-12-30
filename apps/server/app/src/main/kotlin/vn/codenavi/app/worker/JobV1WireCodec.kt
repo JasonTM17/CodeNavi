@@ -21,7 +21,7 @@ object JobV1WireCodec {
         "generation", "leaseToken", "sequence", "mode", "purpose",
         "runtimeId", "revisionId",
     )
-    private val JOB_ALLOWED = (JOB_REQUIRED + listOf("pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits")).toSet()
+    private val JOB_ALLOWED = (JOB_REQUIRED + listOf("pillar", "problemId", "priority", "traceparent", "deadlineAt", "limits", "manifestDigest")).toSet()
 
     private val RESULT_REQUIRED = listOf(
         "schemaVersion", "jobId", "recordId", "attemptId", "generation",
@@ -61,6 +61,7 @@ object JobV1WireCodec {
         job.priority?.let { node.put("priority", it) }
         job.traceparent?.let { node.put("traceparent", it) }
         job.deadlineAt?.let { node.put("deadlineAt", it) }
+        job.manifestDigest?.let { node.put("manifestDigest", it) }
         job.limits?.let { l ->
             val lim = mapper.createObjectNode()
             lim.put("cpuQuotaMs", l.cpuQuotaMs)
@@ -148,6 +149,8 @@ object JobV1WireCodec {
                 is JobV1ValidationResult.Err -> return lRes
             }
         } else null
+        val manifestDigest = optText(root, "manifestDigest")
+            ?: if (root.has("manifestDigest")) return JobV1ValidationResult.Err(JobV1EnvelopeAdapter.ERR_INVALID_FIELD, "manifestDigest") else null
 
         return JobV1EnvelopeAdapter.validateJob(
             JobEnvelopeV1(
@@ -169,6 +172,7 @@ object JobV1WireCodec {
                 traceparent = traceparent,
                 deadlineAt = deadlineAt,
                 limits = limits,
+                manifestDigest = manifestDigest,
             ),
         )
     }

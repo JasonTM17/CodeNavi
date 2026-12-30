@@ -40,6 +40,7 @@ data class JobEnvelopeV1(
     val traceparent: String? = null,
     val deadlineAt: String? = null,
     val limits: LimitsV1? = null,
+    val manifestDigest: String? = null,
 )
 
 data class PhaseTimingsV1(
@@ -133,6 +134,7 @@ object JobV1EnvelopeAdapter {
     private val RE_REASON_CODE = Regex("^[A-Z][A-Z0-9_]{0,79}$")
     private val RE_TRACEPARENT = Regex("^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
     private val RE_DEADLINE = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$")
+    private val RE_SHA256_HEX = Regex("^[0-9a-f]{64}$")
     private val RE_SPRING_ATTEMPT_ID = Regex("^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-a([1-9][0-9]*)$")
 
     private val DEADLINE_FMT: DateTimeFormatter =
@@ -206,6 +208,8 @@ object JobV1EnvelopeAdapter {
             traceparent = traceparent,
             deadlineAt = formatDeadline(task.leaseUntil),
             limits = limits,
+            manifestDigest = (payload["manifestDigest"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: task.manifestDigest,
         )
         return validateJob(envelope)
     }
@@ -291,6 +295,9 @@ object JobV1EnvelopeAdapter {
         }
         if (job.deadlineAt != null && !RE_DEADLINE.matches(job.deadlineAt)) {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "deadlineAt")
+        }
+        if (job.manifestDigest != null && !RE_SHA256_HEX.matches(job.manifestDigest)) {
+            return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "manifestDigest")
         }
         job.limits?.let { l ->
             if (l.cpuQuotaMs !in 1L..MAX_SAFE_INT || l.wallMs !in 1L..MAX_SAFE_INT ||

@@ -41,10 +41,10 @@ const (
 )
 
 var (
-	ErrInvalidJob       = errors.New("invalid design_pattern job specification")
+	ErrInvalidJob         = errors.New("invalid design_pattern job specification")
 	ErrUnsupportedRuntime = errors.New("pattern runtime is approved but NOT_RUN on this host runner")
-	ErrUnknownRuntime   = errors.New("unknown pattern runtime")
-	ErrMissingToolchain = errors.New("host toolchain missing executable")
+	ErrUnknownRuntime     = errors.New("unknown pattern runtime")
+	ErrMissingToolchain   = errors.New("host toolchain missing executable")
 )
 
 type Limits struct {
@@ -92,6 +92,8 @@ type toolchain struct {
 	GPP    string
 	Python string
 	Node   string
+	Javac  string
+	Java   string
 }
 
 func detectToolchain() (*toolchain, error) {
@@ -107,7 +109,8 @@ func detectToolchain() (*toolchain, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: node", ErrMissingToolchain)
 	}
-	return &toolchain{GPP: gpp, Python: python, Node: node}, nil
+	javac, java := sandbox.ResolveJavaToolchain()
+	return &toolchain{GPP: gpp, Python: python, Node: node, Javac: javac, Java: java}, nil
 }
 
 func lookupFirst(names ...string) (string, error) {
@@ -250,9 +253,7 @@ func validateJob(job Job) error {
 		return fmt.Errorf("%w: version", ErrInvalidJob)
 	}
 	switch job.RuntimeID {
-	case "python", "javascript", "cpp":
-	case "java":
-		return fmt.Errorf("%w: java", ErrUnsupportedRuntime)
+	case "python", "javascript", "cpp", "java":
 	default:
 		return fmt.Errorf("%w: %s", ErrUnknownRuntime, job.RuntimeID)
 	}
@@ -374,7 +375,7 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 	}
 	defer func() {
 		out.PYCFileCount += countPyc(r.Workspaces.Root)
-		_ = os.RemoveAll(ws)
+		_ = sandbox.RemoveWorkspaceWithRetry(ws)
 		_, statErr := os.Stat(ws)
 		out.WorkspaceRemoved = os.IsNotExist(statErr)
 		leftover := 0
@@ -417,6 +418,17 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 		comp = runPhase(parent, ws, compileArgv, "", compileTimeout, maxOutput)
 	case "javascript":
 		compileArgv := []string{r.Toolchain.Node, "--check", "submission.cjs"}
+		comp = runPhase(parent, ws, compileArgv, "", compileTimeout, maxOutput)
+	case "java":
+		if r.Toolchain.Javac == "" {
+			out.Verdict = "SE"
+			out.ReasonCode = "CAPABILITY_UNAVAILABLE"
+			out.Passed = 0
+			out.Total = totalWithPhases
+			out.Phases = skippedPhases(job.Spec, purpose, "SKIPPED_COMPILE_ERROR")
+			return out, nil
+		}
+		compileArgv := []string{r.Toolchain.Javac, "-encoding", "UTF-8", "Submission.java", "Driver.java"}
 		comp = runPhase(parent, ws, compileArgv, "", compileTimeout, maxOutput)
 	}
 	switch {
@@ -468,6 +480,17 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 		runArgv = []string{r.Toolchain.Python, "-B", "-I", "driver.py"}
 	case "javascript":
 		runArgv = []string{r.Toolchain.Node, "driver.cjs"}
+	case "java":
+		if r.Toolchain.Java == "" {
+			out.Verdict = "SE"
+			out.ReasonCode = "CAPABILITY_UNAVAILABLE"
+			out.Passed = totalChecks
+			out.Total = totalWithPhases
+			out.Phases = map[string]PhasePreview{}
+			return out, nil
+		}
+		runArgv = append([]string{r.Toolchain.Java}, sandbox.JavaRunFlags()...)
+		runArgv = append(runArgv, "Driver")
 	}
 	run := runPhaseWithTrace(parent, ws, runArgv, plan.Nonce, wallTimeout, maxOutput)
 	switch {

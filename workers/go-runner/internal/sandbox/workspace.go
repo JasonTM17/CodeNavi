@@ -9,9 +9,12 @@ package sandbox
 
 import (
 	"errors"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // ExternalSandboxScope documents what is not proven by host-only tests.
@@ -69,4 +72,61 @@ func SafeWorkspaceDir(root, id string) (string, error) {
 		return "", ErrUnsafeAttemptID
 	}
 	return dir, nil
+}
+
+// ResolveJavaToolchain locates the JDK's own javac/java. It prefers JAVA_HOME
+// because Windows "javapath" shims are launcher stubs that spawn the real JVM as
+// a child: killing the stub would leave an orphan JVM holding workspace files.
+// It falls back to PATH lookup and returns "" when no JDK exists, so non-Java
+// capabilities still serve.
+func ResolveJavaToolchain() (javac, java string) {
+	if home := strings.TrimSpace(os.Getenv("JAVA_HOME")); home != "" {
+		javacPath := firstExistingFile([]string{
+			filepath.Join(home, "bin", "javac"),
+			filepath.Join(home, "bin", "javac.exe"),
+		})
+		javaPath := firstExistingFile([]string{
+			filepath.Join(home, "bin", "java"),
+			filepath.Join(home, "bin", "java.exe"),
+		})
+		if javacPath != "" && javaPath != "" {
+			return javacPath, javaPath
+		}
+	}
+	javacPath, _ := exec.LookPath("javac")
+	javaPath, _ := exec.LookPath("java")
+	return javacPath, javaPath
+}
+
+func firstExistingFile(paths []string) string {
+	for _, p := range paths {
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
+// RemoveWorkspaceWithRetry deletes a per-attempt workspace and retries a small,
+// bounded number of times because a just-killed child process (JVM/CLR-style
+// runtimes keep file handles open while the OS reaps the process group) can
+// still pin the directory for a few dozen milliseconds. It never reports a
+// successful removal that did not happen: the caller still re-stats the path.
+func RemoveWorkspaceWithRetry(dir string) error {
+	const attempts = 6
+	var lastErr error
+	for i := 0; i < attempts; i++ {
+		removeErr := os.RemoveAll(dir)
+		_, statErr := os.Stat(dir)
+		if removeErr == nil && os.IsNotExist(statErr) {
+			return nil
+		}
+		if removeErr != nil {
+			lastErr = removeErr
+		} else {
+			lastErr = statErr
+		}
+		time.Sleep(time.Duration(50*(i+1)) * time.Millisecond)
+	}
+	return lastErr
 }

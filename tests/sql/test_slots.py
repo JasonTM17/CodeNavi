@@ -112,7 +112,7 @@ class SocketReadyTests(unittest.TestCase):
 
     def test_drivers_wait_for_final_socket_before_transport(self):
         with tempfile.TemporaryDirectory() as tmp:
-            slot = SimpleNamespace(socket_path=Path(tmp), tcp_port=None)
+            slot = SimpleNamespace(socket_path=Path(tmp), tcp_port=None, port=None)
             with patch.object(mysql.pymysql, "connect", side_effect=AssertionError("transport called too early")):
                 with self.assertRaises(mysql.pymysql.err.OperationalError):
                     mysql._connect(slot, "user", "password")

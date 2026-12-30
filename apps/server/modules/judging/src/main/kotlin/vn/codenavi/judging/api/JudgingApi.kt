@@ -14,6 +14,8 @@ data class EnqueueTaskCommand(
     val runtimeDigest: String,
     val jobPayload: Map<String, Any?>,
     val now: Instant,
+    /** Approved content manifest SHA-256 (64 lowercase hex) or null when unknown. */
+    val manifestDigest: String? = null,
 )
 
 data class ClaimedTask(
@@ -26,6 +28,29 @@ data class ClaimedTask(
     val leaseHash: String,
     val leaseUntil: Instant,
     val jobPayload: Map<String, Any?> = emptyMap(),
+    val manifestDigest: String? = null,
+)
+
+/**
+ * Outcome of a lease-proof input read. `source` / `customInput` are returned only
+ * for [Ok]; every other variant is an explicit fail-closed rejection.
+ */
+sealed interface LeaseInputOutcome {
+    data class Ok(val input: LeasedTaskInput) : LeaseInputOutcome
+    data object TaskNotFound : LeaseInputOutcome
+    data object StaleLease : LeaseInputOutcome
+    data object LeaseExpired : LeaseInputOutcome
+}
+
+/** Transient worker-only payload served inside a valid lease window. */
+data class LeasedTaskInput(
+    val taskId: UUID,
+    val recordId: UUID,
+    val generation: Int,
+    val leaseUntil: Instant,
+    val sourceCode: String,
+    val customInput: String?,
+    val manifestDigest: String?,
 )
 
 data class FinalizeTaskResultCommand(
@@ -110,6 +135,18 @@ interface JudgingApi {
     /** Fence a dispatched task while the calling submission transaction cancels the record. */
     fun cancelDispatchedTask(domainId: String, recordId: UUID, generation: Int, now: Instant)
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome
+    /**
+     * Lease-authenticated read of learner payload for this exact attempt. Returns
+     * [LeaseInputOutcome.Ok] only when status = 'leased', the worker/attempt/lease
+     * hash all match and `lease_until > now`.
+     */
+    fun readLeasedTaskInput(
+        taskId: UUID,
+        workerId: String,
+        attempt: Int,
+        leaseHash: String,
+        now: Instant,
+    ): LeaseInputOutcome = LeaseInputOutcome.TaskNotFound
     fun findTaskStatus(taskId: UUID): TaskStatusView?
     fun requeueExpiredTasks(now: Instant): RequeueSummary
     fun recordHeartbeat(command: WorkerHeartbeatCommand)

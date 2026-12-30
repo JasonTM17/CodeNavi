@@ -44,6 +44,45 @@ def invoke_cli(git_outputs, run_native):
     return raised.exception.code, json.loads(stdout.getvalue()), events
 
 
+class CliPullWorkerTests(unittest.TestCase):
+    def test_pull_worker_subcommand_passes_configuration_and_exits_with_its_code(self):
+        calls = []
+
+        def fake_run(spring_url, worker_id, capability, slots, token, poll_seconds, max_iterations):
+            calls.append((spring_url, worker_id, capability, slots, token, poll_seconds, max_iterations))
+            return 0, {"status": "stopped", "claims": 0, "executed": 0}
+
+        argv = [
+            "codenavi_sql.cli",
+            "pull-worker",
+            "--spring-url",
+            "http://spring-server:8080",
+            "--worker-id",
+            "sql-worker-1",
+            "--capability",
+            "sql_query:postgresql",
+            "--slots",
+            "2",
+            "--poll-seconds",
+            "0.5",
+            "--max-iterations",
+            "3",
+        ]
+        stdout = io.StringIO()
+        with patch.object(sys, "argv", argv), patch.dict(
+            "os.environ", {"CODENAVI_WORKER_TOKEN": "worker-token-for-cli-test"}, clear=False
+        ), patch.object(cli, "run_pull_worker", side_effect=fake_run), redirect_stdout(stdout):
+            with unittest.TestCase().assertRaises(SystemExit) as raised:
+                cli.main()
+
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(
+            calls,
+            [("http://spring-server:8080", "sql-worker-1", "sql_query:postgresql", 2, "worker-token-for-cli-test", 0.5, 3)],
+        )
+        self.assertEqual(json.loads(stdout.getvalue())["status"], "stopped")
+
+
 class CliSourceProvenanceTests(unittest.TestCase):
     def test_source_tree_is_checked_before_and_after_execution(self):
         code, output, events = invoke_cli(

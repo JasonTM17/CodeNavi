@@ -6,10 +6,13 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
+import vn.codenavi.judging.api.LeaseInputOutcome
+import vn.codenavi.judging.api.LeasedTaskInput
 import vn.codenavi.judging.api.LiveCapability
 import vn.codenavi.judging.api.TaskStatusView
 import vn.codenavi.judging.api.WorkerHeartbeatCommand
 import vn.codenavi.platform.domain.CanonicalJson
+import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
 import java.math.BigDecimal
@@ -33,6 +36,7 @@ internal class PostgresJudgingResultAndWorkerSupport(
         private const val GCM_IV_BYTES = 12
         private const val GCM_TAG_BITS = 128
         private val EMAIL_RANDOM = java.security.SecureRandom()
+        private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
     }
 
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome {
@@ -182,7 +186,68 @@ internal class PostgresJudgingResultAndWorkerSupport(
             .update()
 
         check(closed == 1) { "Expected one active judging attempt" }
+        // S5: a terminal task never keeps learner custom input at rest. `submit`
+        // rows never carry custom_input, so this is a no-op for them.
+        if (finalized) {
+            submissionApi.scrubCustomInput(taskRow.domainId, taskRow.recordId)
+        }
         return if (finalized) FinalizeOutcome.ACCEPTED else FinalizeOutcome.STALE_REJECTED
+    }
+
+    fun leaseTaskInput(
+        taskId: UUID,
+        workerId: String,
+        attempt: Int,
+        leaseHash: String,
+        now: Instant,
+    ): LeaseInputOutcome {
+        if (workerId.isBlank() || attempt < 1 || leaseHash.isBlank()) return LeaseInputOutcome.StaleLease
+        val row = jdbc.sql(
+            """
+            SELECT domain_id, record_id, generation, status, attempt, lease_owner, lease_hash, lease_until, manifest_digest
+            FROM judging.tasks
+            WHERE id = :taskId
+            """.trimIndent(),
+        )
+            .param("taskId", taskId)
+            .query { rs, _ ->
+                LeaseRow(
+                    domainId = rs.getString("domain_id"),
+                    recordId = rs.getObject("record_id", UUID::class.java),
+                    generation = rs.getInt("generation"),
+                    status = rs.getString("status"),
+                    attempt = rs.getInt("attempt"),
+                    leaseOwner = rs.getString("lease_owner")?.trim(),
+                    leaseHash = rs.getString("lease_hash")?.trim(),
+                    leaseUntil = rs.getTimestamp("lease_until")?.toInstant(),
+                    manifestDigest = rs.getString("manifest_digest")?.trim()?.takeIf { SHA256_HEX.matches(it) },
+                )
+            }
+            .optional()
+            .orElse(null) ?: return LeaseInputOutcome.TaskNotFound
+
+        if (row.status != "leased" || row.attempt != attempt ||
+            row.leaseHash == null || !CryptoDigest.constantTimeEquals(row.leaseHash, leaseHash) ||
+            row.leaseOwner == null || !CryptoDigest.constantTimeEquals(row.leaseOwner, workerId)
+        ) {
+            return LeaseInputOutcome.StaleLease
+        }
+        val leaseUntil = row.leaseUntil ?: return LeaseInputOutcome.LeaseExpired
+        if (!leaseUntil.isAfter(now)) return LeaseInputOutcome.LeaseExpired
+
+        val payload = submissionApi.findJudgeInput(row.domainId, row.recordId, row.generation)
+            ?: return LeaseInputOutcome.StaleLease
+        return LeaseInputOutcome.Ok(
+            LeasedTaskInput(
+                taskId = taskId,
+                recordId = row.recordId,
+                generation = row.generation,
+                leaseUntil = leaseUntil,
+                sourceCode = payload.source,
+                customInput = payload.customInput,
+                manifestDigest = row.manifestDigest,
+            ),
+        )
     }
 
     fun findTaskStatus(taskId: UUID): TaskStatusView? {
@@ -342,6 +407,18 @@ internal class PostgresJudgingResultAndWorkerSupport(
         val status: String,
         val leaseHash: String?,
         val leaseUntil: java.time.Instant?,
+    )
+
+    private data class LeaseRow(
+        val domainId: String,
+        val recordId: UUID,
+        val generation: Int,
+        val status: String,
+        val attempt: Int,
+        val leaseOwner: String?,
+        val leaseHash: String?,
+        val leaseUntil: Instant?,
+        val manifestDigest: String?,
     )
 
     internal fun mapLiveCapability(rs: java.sql.ResultSet): LiveCapability = LiveCapability(

@@ -3,6 +3,7 @@
 package sandbox
 
 import (
+	"os"
 	"os/exec"
 	"syscall"
 	"time"
@@ -23,4 +24,17 @@ func ConfigureProcessGroup(cmd *exec.Cmd, _ *ResourceLimits) {
 		}
 		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
+}
+
+// PeakMemoryKiB reports the child's peak resident set size when the OS exposes
+// it (Linux rusage.Maxrss is KiB). It never invents a value: 0 means unmeasured.
+func PeakMemoryKiB(state *os.ProcessState) int64 {
+	if state == nil {
+		return 0
+	}
+	usage, ok := state.SysUsage().(*syscall.Rusage)
+	if !ok || usage == nil || usage.Maxrss <= 0 {
+		return 0
+	}
+	return int64(usage.Maxrss)
 }
