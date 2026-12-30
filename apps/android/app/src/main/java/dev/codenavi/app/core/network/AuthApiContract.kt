@@ -39,7 +39,7 @@ interface SessionTokenBinding {
     fun bindSessionTokenProvider(provider: suspend () -> String?)
 }
 
-/** In-memory auth/bookmark state used by FakeApiClient without adding socket-backed code. */
+/** In-memory auth/bookmark state used by the JVM test client in `src/test` without adding socket-backed code. */
 interface AuthGateway {
     suspend fun register(username: String, password: String, displayName: String?): AuthSession
 
@@ -52,8 +52,8 @@ interface AuthGateway {
 
 /**
  * Extended production auth/bookmark surface. `ApiClient` inherits these methods so every
- * production caller can inject either `OkHttpApiClient` or `FakeApiClient`. FakeApiClient
- * supplies the in-memory [AuthGatewayState] through the default authGateway hook; the
+ * production caller can inject either `OkHttpApiClient` or an in-memory client from `src/test`.
+ * That client supplies the in-memory [AuthGatewayState] through the default authGateway hook; the
  * production transport overrides each method with real HTTP calls.
  */
 interface AuthApiClient {

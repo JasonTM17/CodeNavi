@@ -1,6 +1,5 @@
 package dev.codenavi.app.feature.learning
 
-import java.io.File
 import kotlin.math.ceil
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -190,114 +189,31 @@ data class GameServerProjection(
     val positionLevelId: String?,
 )
 
-/** Fake authoritative game server with replay-safe derived projection (distinct IDs, no double reward). */
-class FakeGameServer(private val catalog: CampaignCatalog) {
-    private val completionsById: LinkedHashMap<String, CompletionRecord> = linkedMapOf()
-    private var version: Long = 1L
-    private var lastPositionLevelId: String = catalog.targetLevelFor(GameSubject.ALGORITHM).levelId
+/**
+ * Game server boundary for the four-game lobby: completion and hint writes plus the derived
+ * map/profile/weekly projections the client caches. [FourGameEntryClient] depends only on this
+ * interface, so the canonical HTTP adapter (Phase 6 ARCH-07) and the in-memory test implementation
+ * are interchangeable without touching client behavior.
+ */
+interface GameServer {
+    fun submitCompletion(record: CompletionRecord)
 
-    fun submitCompletion(record: CompletionRecord) {
-        val beforeSignature = projectionSignature()
-        val prior = completionsById[record.completionId]
-        if (prior == null) {
-            completionsById[record.completionId] = record
-            lastPositionLevelId = record.levelId
-        }
-        if (projectionSignature() != beforeSignature) version += 1L
-    }
+    fun recordHintOpened(levelId: String, tier: String)
 
-    fun recordHintOpened(levelId: String, tier: String) {
-        val beforeSignature = projectionSignature()
-        val key = "hint:$levelId:$tier"
-        val existing = completionsById[key]
-        if (existing == null) {
-            completionsById[key] = CompletionRecord(
-                completionId = key,
-                levelId = levelId,
-                stars = 0,
-                hintTiers = listOf(tier),
-                rewardId = "hint-only-$levelId-$tier",
-            )
-        }
-        if (projectionSignature() != beforeSignature) version += 1L
-    }
+    fun projection(): GameServerProjection
 
-    private fun nonHintRecords(): List<CompletionRecord> = completionsById.values.filter { !it.completionId.startsWith("hint:") }
+    fun getMap(): Map<String, Any>
 
-    private fun projectionSignature(): String {
-        val levels = nonHintRecords().map { it.levelId }.distinct().sorted()
-        val hints = completionsById.values.filter { it.completionId.startsWith("hint:") }
-            .map { "${it.levelId}:${it.hintTiers.sorted().joinToString(",")}" }.sorted()
-        val stars = nonHintRecords().groupBy { it.levelId }.mapValues { (_, list) -> list.maxOf { it.stars } }.toSortedMap()
-        return "$version|$levels|$hints|$stars"
-    }
+    fun getProfile(): Map<String, Any?>
 
-    fun projection(): GameServerProjection {
-        val completions = nonHintRecords()
-        val completedLevels = completions.map { it.levelId }.distinct()
-        val bestStars = completions.groupBy { it.levelId }
-            .mapValues { (_, list) -> list.maxOf { catalog.effectiveStars(it.stars, it.hintTiers) } }
-        val hintsByLevel = mutableMapOf<String, MutableList<String>>()
-        for (rec in completionsById.values) {
-            for (tier in rec.hintTiers) {
-                val list = hintsByLevel.getOrPut(rec.levelId) { mutableListOf() }
-                if (tier !in list) list.add(tier)
-            }
-        }
-        val rewardIds = completions.map { it.rewardId }.toSet()
-        val totalStars = bestStars.values.sum()
-        val badges = completedLevels.sorted().map { "badge-clear-$it" }
-        return GameServerProjection(
-            version = version,
-            completedLevelIds = completedLevels,
-            completionIds = completions.map { it.completionId }.toSet(),
-            rewardIds = rewardIds,
-            bestStarsByLevel = bestStars,
-            hintTiersByLevel = hintsByLevel.mapValues { it.value.toList() },
-            badges = badges,
-            rankProgressStars = totalStars,
-            positionLevelId = lastPositionLevelId,
-        )
-    }
-
-    /** Endpoint-equivalent projections for lobby map, profile and weekly sync. */
-    fun getMap(): Map<String, Any> = mapOf(
-        "levels" to catalog.levels.map { level ->
-            mapOf(
-                "levelId" to level.levelId,
-                "pillar" to level.pillar,
-                "worldId" to level.worldId,
-                "worldUnlocked" to catalog.isWorldUnlocked(
-                    level.worldId,
-                    projection().bestStarsByLevel,
-                    projection().hintTiersByLevel,
-                    catalog.initialWorldUnlocks(),
-                ),
-            )
-        },
-    )
-
-    fun getProfile(): Map<String, Any?> {
-        val p = projection()
-        return mapOf(
-            "badges" to p.badges,
-            "rankProgress" to mapOf("stars" to p.rankProgressStars, "rankId" to "bronze"),
-            "position" to mapOf("levelId" to p.positionLevelId),
-            "totalStars" to p.rankProgressStars,
-        )
-    }
-
-    fun getWeekly(): Map<String, Any> = mapOf(
-        "totalStarsEarned" to projection().rankProgressStars,
-        "entries" to emptyList<Map<String, Any>>(),
-    )
+    fun getWeekly(): Map<String, Any>
 }
 
-/** Client-side model (used for both Android and simulated web clients sharing FakeGameServer). */
+/** Client-side model (used for both Android and simulated web clients sharing one [GameServer]). */
 class FourGameEntryClient(
     val platformName: String,
     private val catalog: CampaignCatalog,
-    private val server: FakeGameServer,
+    private val server: GameServer,
     initialCachedProjection: GameServerProjection? = null,
 ) {
     var online: Boolean = true
@@ -573,25 +489,4 @@ class FourGameEntryClient(
 
 object FourGameEntryModel {
     val singleEntryName: String = "Game"
-
-    fun findRepoFile(relativePath: String): File? {
-        val starts = mutableListOf<File>()
-        starts.add(File(System.getProperty("user.dir") ?: ".").absoluteFile)
-        try {
-            val codeSource = FourGameEntryModel::class.java.protectionDomain?.codeSource?.location
-            if (codeSource != null) starts.add(File(codeSource.toURI()).absoluteFile)
-        } catch (_: Exception) {
-            // Fall back to user.dir candidates below.
-        }
-        for (start in starts) {
-            var dir: File? = if (start.isFile) start.parentFile else start
-            repeat(14) {
-                val current = dir ?: return@repeat
-                val candidate = File(current, relativePath)
-                if (candidate.isFile) return candidate
-                dir = current.parentFile
-            }
-        }
-        return null
-    }
 }

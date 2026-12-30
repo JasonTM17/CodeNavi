@@ -95,3 +95,48 @@ dependencies {
     // Canonical Learning/Tutor HTTP transport tests (plan Phase 5 Step A).
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
+
+// PROF-03 / V3-P6-T01: production sources must never carry test doubles or host-file-system probes.
+// The scan is deterministic and independent from compilation: it reads every Kotlin/Java source file
+// under src/main and fails on a `Fake*` declaration, the `core.testing` package, `findRepoFile`, or a
+// `user.dir` host-path probe. Test scaffolding belongs in src/test only.
+val mainSourcePurityRules: List<Pair<Regex, String>> = listOf(
+    Regex("""\b(class|object|interface|typealias)\s+Fake\w*""") to "Fake* test-double declaration",
+    Regex("""\bcore\.testing\b""") to "core.testing test package",
+    Regex("""\bfindRepoFile\b""") to "findRepoFile host-repository walker",
+    Regex("""\buser\.dir\b""") to "System.getProperty(\"user.dir\") host-path probe",
+)
+
+val mainSourcePurityScan = fileTree("src/main") { include("**/*.kt", "**/*.java") }
+
+tasks.register("verifyMainSourcePurity") {
+    group = "verification"
+    description = "Fails when app/src/main carries Fake* test doubles, core.testing, findRepoFile or user.dir probes (PROF-03)."
+    inputs.files(mainSourcePurityScan).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("mainSources")
+    outputs.upToDateWhen { false }
+    doLast {
+        val violations = mutableListOf<String>()
+        mainSourcePurityScan.files.sortedBy { it.path }.forEach { source ->
+            val relative = source.relativeTo(projectDir).invariantSeparatorsPath
+            source.readLines().forEachIndexed { index, line ->
+                mainSourcePurityRules.forEach { (pattern, reason) ->
+                    if (pattern.containsMatchIn(line)) {
+                        violations += "$relative:${index + 1}: $reason -> ${line.trim()}"
+                    }
+                }
+            }
+        }
+        if (violations.isNotEmpty()) {
+            throw GradleException(
+                buildString {
+                    append("verifyMainSourcePurity FAILED: ${violations.size} violation(s) in app/src/main\n")
+                    violations.forEach { append("  ").append(it).append('\n') }
+                },
+            )
+        }
+        logger.lifecycle(
+            "verifyMainSourcePurity PASS: ${mainSourcePurityScan.files.size} src/main sources carry " +
+                "no Fake*/core.testing/findRepoFile/user.dir",
+        )
+    }
+}

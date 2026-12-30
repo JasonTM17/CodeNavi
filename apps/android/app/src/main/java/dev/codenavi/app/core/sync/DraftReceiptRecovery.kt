@@ -14,149 +14,49 @@ data class SubmitEnvelope(
     val payloadFingerprint: String,
 )
 
-sealed interface FakeTransportResponse {
+/** Server response to one draft-envelope submit: committed, connection lost, or idempotency 409. */
+sealed interface TransportResponse {
     data class Ok(
         val receipt: DraftSubmissionReceipt,
         val replayedSameOperation: Boolean = false,
         val dedupedByFingerprint: Boolean = false,
-    ) : FakeTransportResponse
+    ) : TransportResponse
 
-    data object NetworkFailure : FakeTransportResponse
+    data object NetworkFailure : TransportResponse
 
     data class HttpConflict(
         val statusCode: Int = 409,
         val code: String,
         val existingReceipt: DraftSubmissionReceipt,
-    ) : FakeTransportResponse
+    ) : TransportResponse
 }
 
-sealed interface FakeLookupOutcome {
-    data class Found(val receipt: DraftSubmissionReceipt) : FakeLookupOutcome
-    data object NotFound : FakeLookupOutcome
-    data object Offline : FakeLookupOutcome
+/** Receipt lookup result by operation id or payload fingerprint: found, absent, or offline. */
+sealed interface LookupOutcome {
+    data class Found(val receipt: DraftSubmissionReceipt) : LookupOutcome
+    data object NotFound : LookupOutcome
+    data object Offline : LookupOutcome
 }
 
 /**
- * Independent fake submission server: owns its own receipt table, job table and quota counters.
- * Survives client close/reopen; never charged twice for same operation or same payload fingerprint;
- * rejects same operationId with different payload fingerprint using HTTP 409 conflict semantics.
+ * Draft receipt transport boundary. [DraftReceiptSyncManager] depends only on this interface: it
+ * submits write-ahead-persisted envelopes, looks receipts up before every send, and reads [offline]
+ * plus [postSubmitCalls] so reconnect summaries never POST code.
  */
-open class FakeReceiptServer {
-    var offline: Boolean = false
-    var dropNextResponseAfterCommit: Boolean = false
-    var failNextLookupOffline: Boolean = false
+interface ReceiptTransport {
+    /** `true` while the server is unreachable; receipt lookup then reports [LookupOutcome.Offline]. */
+    val offline: Boolean
 
-    var postSubmitCalls: Int = 0
-        private set
-    var lookupByOperationCalls: Int = 0
-        private set
-    var lookupByFingerprintCalls: Int = 0
-        private set
-    var quotaConsumed: Int = 0
-        private set
-    var jobsCreated: Int = 0
-        private set
-    var serverClockMs: Long = 10_000L
+    /** Submit attempts issued so far; reconnect reconciliation reports only the delta. */
+    val postSubmitCalls: Int
 
-    val eventLog = mutableListOf<String>()
-    private val receiptsByAccountAndOp = linkedMapOf<String, DraftSubmissionReceipt>()
-    private val receiptsByAccountAndFingerprint = linkedMapOf<String, DraftSubmissionReceipt>()
-    private val orderedReceipts = mutableListOf<DraftSubmissionReceipt>()
+    fun submit(envelope: SubmitEnvelope): TransportResponse
 
-    val totalReceiptCountOnServer: Int get() = orderedReceipts.size
-    fun receiptsOnServerForAccount(accountId: String): List<DraftSubmissionReceipt> =
-        orderedReceipts.filter { it.accountId == accountId }
+    fun lookupByOperationId(accountId: String, operationId: String): LookupOutcome
 
-    open fun submit(envelope: SubmitEnvelope): FakeTransportResponse {
-        postSubmitCalls += 1
-        eventLog.add("POST_SUBMIT:${envelope.operationId}")
-        if (offline) {
-            eventLog.add("DROP_BEFORE_SERVER:${envelope.operationId}")
-            return FakeTransportResponse.NetworkFailure
-        }
-
-        val opKey = "${envelope.accountId}|${envelope.operationId}"
-        val fpKey = "${envelope.accountId}|${envelope.payloadFingerprint}"
-        val existingByOp = receiptsByAccountAndOp[opKey]
-        if (existingByOp != null && existingByOp.payloadFingerprint != envelope.payloadFingerprint) {
-            eventLog.add("HTTP_409_CONFLICT:${envelope.operationId}")
-            return FakeTransportResponse.HttpConflict(
-                statusCode = 409,
-                code = "OPERATION_PAYLOAD_MISMATCH",
-                existingReceipt = existingByOp,
-            )
-        }
-
-        var replayedSameOp = false
-        var dedupedByFingerprint = false
-        val receipt: DraftSubmissionReceipt = when {
-            existingByOp != null -> {
-                replayedSameOp = true
-                existingByOp
-            }
-            receiptsByAccountAndFingerprint[fpKey] != null -> {
-                dedupedByFingerprint = true
-                val found = receiptsByAccountAndFingerprint.getValue(fpKey)
-                receiptsByAccountAndOp[opKey] = found // alias lookup for this opId to the existing receipt
-                found
-            }
-            else -> {
-                jobsCreated += 1
-                quotaConsumed += 1
-                val created = DraftSubmissionReceipt(
-                    receiptId = "R-${orderedReceipts.size + 1}",
-                    operationId = envelope.operationId,
-                    idempotencyKey = envelope.idempotencyKey,
-                    accountId = envelope.accountId,
-                    key = envelope.key,
-                    localVersion = envelope.localVersion,
-                    baseVersion = envelope.baseVersion,
-                    codeSnapshot = String(envelope.codeSnapshot.toByteArray(StandardCharsets.UTF_8), StandardCharsets.UTF_8),
-                    payloadFingerprint = envelope.payloadFingerprint,
-                    serverRecordId = "record-${jobsCreated}",
-                    issuedAtServerMs = ++serverClockMs,
-                )
-                orderedReceipts.add(created)
-                receiptsByAccountAndOp[opKey] = created
-                receiptsByAccountAndFingerprint[fpKey] = created
-                created
-            }
-        }
-
-        if (dropNextResponseAfterCommit) {
-            dropNextResponseAfterCommit = false
-            offline = true // connection cut immediately after commit
-            eventLog.add("DROP_RESPONSE_AFTER_COMMIT:${envelope.operationId}")
-            return FakeTransportResponse.NetworkFailure
-        }
-        return FakeTransportResponse.Ok(
-            receipt = receipt,
-            replayedSameOperation = replayedSameOp,
-            dedupedByFingerprint = dedupedByFingerprint,
-        )
-    }
-
-    open fun lookupByOperationId(accountId: String, operationId: String): FakeLookupOutcome {
-        lookupByOperationCalls += 1
-        eventLog.add("LOOKUP_OP:$accountId:$operationId")
-        if (offline || failNextLookupOffline) {
-            failNextLookupOffline = false
-            return FakeLookupOutcome.Offline
-        }
-        val found = receiptsByAccountAndOp["$accountId|$operationId"]
-            ?.takeIf { it.accountId == accountId } ?: return FakeLookupOutcome.NotFound
-        return FakeLookupOutcome.Found(found)
-    }
-
-    open fun lookupByFingerprint(accountId: String, fingerprint: String): FakeLookupOutcome {
-        lookupByFingerprintCalls += 1
-        eventLog.add("LOOKUP_FP:$accountId:$fingerprint")
-        if (offline) return FakeLookupOutcome.Offline
-        val found = receiptsByAccountAndFingerprint["$accountId|$fingerprint"]
-            ?.takeIf { it.accountId == accountId } ?: return FakeLookupOutcome.NotFound
-        return FakeLookupOutcome.Found(found)
-    }
+    fun lookupByFingerprint(accountId: String, fingerprint: String): LookupOutcome
 }
+
 
 sealed interface DraftSendResult {
     data class Confirmed(
@@ -198,7 +98,7 @@ sealed interface RemoteDraftApplyResult {
 class DraftReceiptSyncManager(
     val accountId: String,
     private val store: DraftSyncStore,
-    val transport: FakeReceiptServer,
+    val transport: ReceiptTransport,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val sharedJournal: MutableList<String>? = null,
 ) {
@@ -299,30 +199,30 @@ class DraftReceiptSyncManager(
         // 1) Lookup pending operation ID before sending.
         log("LOOKUP_BEFORE_SEND_OP:${pending.operationId}")
         when (val byOp = transport.lookupByOperationId(pending.accountId, pending.operationId)) {
-            is FakeLookupOutcome.Found -> {
+            is LookupOutcome.Found -> {
                 log("LOOKUP_HIT_OP:${pending.operationId}:${byOp.receipt.receiptId}")
                 return acceptReceipt(inFlight, byOp.receipt, recoveredByLookup = true)
             }
-            FakeLookupOutcome.Offline -> {
+            LookupOutcome.Offline -> {
                 store.putPending(pending.copy(status = PendingOpStatus.SEND_INTENT_PERSISTED))
                 log("LOOKUP_OFFLINE:${pending.operationId}")
                 return DraftSendResult.PendingOffline(inFlight)
             }
-            FakeLookupOutcome.NotFound -> Unit
+            LookupOutcome.NotFound -> Unit
         }
 
         // 2) Lookup by payload fingerprint: same content already has a server receipt -> reuse, 0 new job/quota.
         log("LOOKUP_BEFORE_SEND_FP:${pending.payloadFingerprint}")
         when (val byFp = transport.lookupByFingerprint(pending.accountId, pending.payloadFingerprint)) {
-            is FakeLookupOutcome.Found -> {
+            is LookupOutcome.Found -> {
                 log("LOOKUP_HIT_FP:${pending.operationId}:${byFp.receipt.receiptId}")
                 return acceptReceipt(inFlight, byFp.receipt, recoveredByLookup = true)
             }
-            FakeLookupOutcome.Offline -> {
+            LookupOutcome.Offline -> {
                 store.putPending(pending.copy(status = PendingOpStatus.SEND_INTENT_PERSISTED))
                 return DraftSendResult.PendingOffline(inFlight)
             }
-            FakeLookupOutcome.NotFound -> Unit
+            LookupOutcome.NotFound -> Unit
         }
 
         val envelope = SubmitEnvelope(
@@ -336,7 +236,7 @@ class DraftReceiptSyncManager(
             payloadFingerprint = inFlight.payloadFingerprint,
         )
         return when (val response = transport.submit(envelope)) {
-            is FakeTransportResponse.Ok -> {
+            is TransportResponse.Ok -> {
                 if (!response.replayedSameOperation && !response.dedupedByFingerprint) {
                     log("SEND_POST_CREATED_RECEIPT:${response.receipt.receiptId}")
                 }
@@ -346,12 +246,12 @@ class DraftReceiptSyncManager(
                     recoveredByLookup = response.replayedSameOperation || response.dedupedByFingerprint,
                 )
             }
-            FakeTransportResponse.NetworkFailure -> {
+            TransportResponse.NetworkFailure -> {
                 store.putPending(inFlight.copy(status = PendingOpStatus.IN_FLIGHT_UNKNOWN))
                 log("RESPONSE_UNKNOWN_IN_FLIGHT:${inFlight.operationId}")
                 DraftSendResult.PendingUnknown(inFlight)
             }
-            is FakeTransportResponse.HttpConflict -> {
+            is TransportResponse.HttpConflict -> {
                 log("SERVER_REJECT_409:${inFlight.operationId}:${response.code}")
                 store.putReceipt(response.existingReceipt) // original receipt preserved idempotently
                 store.putPending(inFlight.copy(status = PendingOpStatus.RESOLVED_RECEIPT))
@@ -406,11 +306,11 @@ class DraftReceiptSyncManager(
         for (pending in unresolved) {
             log("RECONNECT_LOOKUP_ONLY:${pending.operationId}")
             when (val outcome = transport.lookupByOperationId(accountId, pending.operationId)) {
-                is FakeLookupOutcome.Found -> {
+                is LookupOutcome.Found -> {
                     acceptReceipt(pending, outcome.receipt, recoveredByLookup = true)
                     recovered += 1
                 }
-                FakeLookupOutcome.NotFound, FakeLookupOutcome.Offline -> Unit
+                LookupOutcome.NotFound, LookupOutcome.Offline -> Unit
             }
         }
         val postsDuring = transport.postSubmitCalls - postsBefore

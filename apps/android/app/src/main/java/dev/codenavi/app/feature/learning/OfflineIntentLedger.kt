@@ -101,17 +101,7 @@ class InMemoryDiskIntentStore(private val backing: InMemoryDiskBacking) : Intent
     }
 }
 
-enum class TransportFailureMode {
-    NONE,
-    FAIL_BEFORE_SEND,
-    FAIL_AFTER_RECEIVE,
-    FAIL_AFTER_FINALIZE,
-}
 
-data class FakeServerReceipt(
-    val receipt: StoredReceipt,
-    val attemptCountCharged: Int,
-)
 
 sealed class TransportSendResult {
     data class Success(val receipt: StoredReceipt) : TransportSendResult()
@@ -128,78 +118,25 @@ sealed class ReceiptLookupResult {
 }
 
 /**
- * Independent fake server: owns its own receipt table and quota charge counters. Client process
- * kills never touch this state. Same idempotencyKey returns original receipt with 0 extra charge.
+ * Submit transport boundary for the offline intent ledger: send once per idempotency key, look the
+ * receipt up before any retry, read the server clock for deadlines, and expose submit permission plus
+ * connectivity so the ledger can queue instead of sending.
  */
-class FakeSubmitTransport {
-    var offline: Boolean = false
-    var failureMode: TransportFailureMode = TransportFailureMode.NONE
-    var submitPermissionGranted: Boolean = true
-    var serverNowMs: Long = 1_000_000L
+interface IntentSubmitTransport {
+    val offline: Boolean
 
-    val serverReceipts: MutableMap<String, StoredReceipt> = linkedMapOf()
-    val attemptCountChargedByKey: MutableMap<String, Int> = linkedMapOf()
-    val serverEventLog: MutableList<String> = mutableListOf()
-
-    var totalAttemptCharged: Int = 0
-        private set
+    val submitPermissionGranted: Boolean
 
     fun submit(
         idempotencyKey: String,
         codeSnapshot: String,
         finalize: Boolean,
         deadlineServerMs: Long?,
-    ): TransportSendResult {
-        if (offline || failureMode == TransportFailureMode.FAIL_BEFORE_SEND) {
-            serverEventLog.add("transport_drop_before_server:$idempotencyKey")
-            return TransportSendResult.NetworkFailure
-        }
-        if (!submitPermissionGranted) return TransportSendResult.PermissionDenied
+    ): TransportSendResult
 
-        serverEventLog.add("server_receive:$idempotencyKey")
-        val existing = serverReceipts[idempotencyKey]
-        val receipt: StoredReceipt
-        if (existing != null) {
-            receipt = existing
-        } else {
-            if (deadlineServerMs != null && serverNowMs >= deadlineServerMs) {
-                serverEventLog.add("server_reject_closed:$idempotencyKey")
-                return TransportSendResult.Rejected("CONTEST_CLOSED")
-            }
-            receipt = StoredReceipt(
-                receiptId = "rcpt-$idempotencyKey",
-                idempotencyKey = idempotencyKey,
-                codeSnapshot = codeSnapshot,
-                finalized = finalize || failureMode == TransportFailureMode.FAIL_AFTER_FINALIZE,
-                issuedAtServerMs = serverNowMs,
-            )
-            serverReceipts[idempotencyKey] = receipt
-            attemptCountChargedByKey[idempotencyKey] = (attemptCountChargedByKey[idempotencyKey] ?: 0) + 1
-            totalAttemptCharged += 1
-        }
+    fun lookupReceipt(idempotencyKey: String): ReceiptLookupResult
 
-        if (failureMode == TransportFailureMode.FAIL_AFTER_RECEIVE ||
-            failureMode == TransportFailureMode.FAIL_AFTER_FINALIZE
-        ) {
-            serverEventLog.add("transport_drop_response:$idempotencyKey")
-            return TransportSendResult.NetworkFailure
-        }
-        return TransportSendResult.Success(receipt)
-    }
-
-    fun lookupReceipt(idempotencyKey: String): ReceiptLookupResult {
-        serverEventLog.add("server_lookup:$idempotencyKey")
-        if (offline) return ReceiptLookupResult.Offline
-        if (!submitPermissionGranted) return ReceiptLookupResult.Forbidden
-        val found = serverReceipts[idempotencyKey] ?: return ReceiptLookupResult.NotFound
-        return ReceiptLookupResult.Found(found)
-    }
-
-    fun queryServerNowMs(): Long? {
-        if (offline) return null
-        serverEventLog.add("server_clock_query")
-        return serverNowMs
-    }
+    fun queryServerNowMs(): Long?
 }
 
 sealed class SubmitOutcome {
@@ -221,7 +158,7 @@ data class ReconcileSummary(
 
 class OfflineIntentLedger(
     private val store: IntentStore,
-    private val transport: FakeSubmitTransport,
+    private val transport: IntentSubmitTransport,
     private val clock: LearningClock,
     private val localOnlyMode: Boolean = true,
     val eventLog: MutableList<String> = mutableListOf(),

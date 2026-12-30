@@ -1,5 +1,6 @@
 package dev.codenavi.app.feature.learning
 
+import dev.codenavi.app.support.RepoFileLocator
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -24,7 +25,7 @@ object LearningTestEvidence {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun loadEvidenceSpec(): JsonObject {
-        val file = FourGameEntryModel.findRepoFile("infra/release/android-learning-78-81-evidence.json")
+        val file = RepoFileLocator.findRepoFile("infra/release/android-learning-78-81-evidence.json")
         assertNotNull("infra/release/android-learning-78-81-evidence.json must exist on clean HEAD tree", file)
         return json.parseToJsonElement(file!!.readText(Charsets.UTF_8)).jsonObject
     }

@@ -1,5 +1,6 @@
 package dev.codenavi.app.feature.learning
 
+import dev.codenavi.app.support.RepoFileLocator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -8,7 +9,7 @@ import org.junit.Test
 
 class FourGameEntryModelTest {
     private fun loadCatalog(): CampaignCatalog {
-        val file = FourGameEntryModel.findRepoFile("content/game/campaign.json")
+        val file = RepoFileLocator.findRepoFile("content/game/campaign.json")
         assertNotNull("content/game/campaign.json must exist on clean HEAD tree (never skip)", file)
         return CampaignCatalog.parse(file!!.readText(Charsets.UTF_8))
     }
@@ -16,7 +17,7 @@ class FourGameEntryModelTest {
     @Test
     fun singleGameLobbyHasFourEqualCardsRealIdsAndWebUnlockRules() {
         val catalog = loadCatalog()
-        val server = FakeGameServer(catalog)
+        val server = InMemoryGameServer(catalog)
         val client = FourGameEntryClient("android", catalog, server)
         val cards = client.lobbyCards
         assertEquals(FourGameEntryModel.singleEntryName, "Game")
@@ -67,7 +68,7 @@ class FourGameEntryModelTest {
     @Test
     fun fourMappingsMatchDragCommandsWithUndoAndNonEmptyAccessibilityDescriptions() {
         val catalog = loadCatalog()
-        val server = FakeGameServer(catalog)
+        val server = InMemoryGameServer(catalog)
 
         fun freshClient(subject: GameSubject): FourGameEntryClient =
             FourGameEntryClient("android", catalog, server).apply { switchSubject(subject) }
@@ -152,7 +153,7 @@ class FourGameEntryModelTest {
     @Test
     fun tc80FourLevelIdConsistentTransitionsZeroDoubleProgressOrRewardAndDraftsKept() {
         val catalog = loadCatalog()
-        val server = FakeGameServer(catalog)
+        val server = InMemoryGameServer(catalog)
         val initialProjection = server.projection()
 
         val android = FourGameEntryClient("android", catalog, server, initialProjection)

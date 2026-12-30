@@ -32,7 +32,7 @@ class OfflineIntentLedgerTest {
         run {
             val backing = InMemoryDiskBacking()
             val store = InMemoryDiskIntentStore(backing)
-            val transport = FakeSubmitTransport().apply {
+            val transport = InMemorySubmitTransport().apply {
                 this.serverNowMs = 1_000_000L
                 failureMode = TransportFailureMode.FAIL_BEFORE_SEND
             }
@@ -91,7 +91,7 @@ class OfflineIntentLedgerTest {
             sharedEventLog.clear()
             val backing = InMemoryDiskBacking()
             val store = InMemoryDiskIntentStore(backing)
-            val transport = FakeSubmitTransport().apply {
+            val transport = InMemorySubmitTransport().apply {
                 this.serverNowMs = 1_000_000L
                 failureMode = TransportFailureMode.FAIL_AFTER_RECEIVE
             }
@@ -133,7 +133,7 @@ class OfflineIntentLedgerTest {
             sharedEventLog.clear()
             val backing = InMemoryDiskBacking()
             val store = InMemoryDiskIntentStore(backing)
-            val transport = FakeSubmitTransport().apply {
+            val transport = InMemorySubmitTransport().apply {
                 this.serverNowMs = 1_000_000L
                 failureMode = TransportFailureMode.FAIL_AFTER_FINALIZE
             }
@@ -181,7 +181,7 @@ class OfflineIntentLedgerTest {
         val endAt = 5_000_000L
         val backing = InMemoryDiskBacking()
         val store = InMemoryDiskIntentStore(backing)
-        val transport = FakeSubmitTransport().apply { serverNowMs = endAt - 30_000L }
+        val transport = InMemorySubmitTransport().apply { serverNowMs = endAt - 30_000L }
         val log = mutableListOf<String>()
         val ledger = OfflineIntentLedger(store, transport, clock, eventLog = log)
 
@@ -229,7 +229,7 @@ class OfflineIntentLedgerTest {
     @Test
     fun receiptConflictIsRejectedWithoutSilentOverwriteAndPermissionAndLocalDraftRulesHold() {
         val clock = MutableTestClock()
-        val transport = FakeSubmitTransport().apply { serverNowMs = 10_000L }
+        val transport = InMemorySubmitTransport().apply { serverNowMs = 10_000L }
         val backing = InMemoryDiskBacking()
         val store = InMemoryDiskIntentStore(backing)
         val ledger = OfflineIntentLedger(store, transport, clock)
@@ -267,8 +267,8 @@ class OfflineIntentLedgerTest {
         // Local-only draft mode: two device stores keep independent drafts and reject remote write.
         val storeDevice1 = InMemoryDiskIntentStore(InMemoryDiskBacking())
         val storeDevice2 = InMemoryDiskIntentStore(InMemoryDiskBacking())
-        val l1 = OfflineIntentLedger(storeDevice1, FakeSubmitTransport(), clock, localOnlyMode = true)
-        val l2 = OfflineIntentLedger(storeDevice2, FakeSubmitTransport(), clock, localOnlyMode = true)
+        val l1 = OfflineIntentLedger(storeDevice1, InMemorySubmitTransport(), clock, localOnlyMode = true)
+        val l2 = OfflineIntentLedger(storeDevice2, InMemorySubmitTransport(), clock, localOnlyMode = true)
         l1.saveLocalDraft("b1", "nhap may 1")
         l2.saveLocalDraft("b1", "nhap may 2")
         assertFalse(l1.applyRemoteDraftWrite("b1", "ghi tu xa de"))

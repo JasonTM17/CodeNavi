@@ -1,5 +1,6 @@
 package dev.codenavi.app.feature.learning
 
+import dev.codenavi.app.support.RepoFileLocator
 import java.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -151,23 +152,23 @@ class ContestSessionClockTest {
         assertEquals(closeAt, table[0].publicScoreboardCutoffAtMs)
 
         // Verify cited web/domain source files exist on clean HEAD and carry the exact labels/rules.
-        val webTimeFile = FourGameEntryModel.findRepoFile("apps/web/src/features/contests/contest-time.mjs")
+        val webTimeFile = RepoFileLocator.findRepoFile("apps/web/src/features/contests/contest-time.mjs")
         assertNotNull(webTimeFile)
         val webTimeText = webTimeFile!!.readText(Charsets.UTF_8)
         assertTrue(webTimeText.contains("running: () => t('Đang diễn ra', 'Running')"))
         assertTrue(webTimeText.contains("ended: () => t('Đã kết thúc', 'Ended')"))
 
-        val webViewFile = FourGameEntryModel.findRepoFile("apps/web/src/features/contests/contest-view.mjs")
+        val webViewFile = RepoFileLocator.findRepoFile("apps/web/src/features/contests/contest-view.mjs")
         assertNotNull(webViewFile)
         val webText = webViewFile!!.readText(Charsets.UTF_8)
         assertTrue(webText.contains("Bảng điểm công khai đang đóng tại"))
 
-        val serverTimeFile = FourGameEntryModel.findRepoFile("apps/web/src/domain/server-time.mjs")
+        val serverTimeFile = RepoFileLocator.findRepoFile("apps/web/src/domain/server-time.mjs")
         assertNotNull(serverTimeFile)
         assertTrue(serverTimeFile!!.readText(Charsets.UTF_8).contains("expired ? 'Đã kết thúc' :"))
 
         // OVL2-02: cross-stack golden vectors are the single source of truth for contest boundaries.
-        val goldenVectorsFile = FourGameEntryModel.findRepoFile("packages/contracts/domain/golden-vectors-v1.json")
+        val goldenVectorsFile = RepoFileLocator.findRepoFile("packages/contracts/domain/golden-vectors-v1.json")
         assertNotNull("packages/contracts/domain/golden-vectors-v1.json must exist on clean HEAD tree", goldenVectorsFile)
         val goldenVectors = Json.parseToJsonElement(goldenVectorsFile!!.readText(Charsets.UTF_8)).jsonObject
         val windowCases = goldenVectors.getValue("contest").jsonObject.getValue("windowCases").jsonArray

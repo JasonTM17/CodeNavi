@@ -25,7 +25,7 @@ class DraftReceiptRecoveryModelTest {
 
     private fun newManager(
         store: DraftSyncStore,
-        transport: FakeReceiptServer,
+        transport: InMemoryReceiptTransport,
         accountId: String = "user-A",
         journal: MutableList<String>? = null,
     ) = DraftReceiptSyncManager(accountId, store, transport, clock = { 1_700_000_000_000L }, sharedJournal = journal)
@@ -33,7 +33,7 @@ class DraftReceiptRecoveryModelTest {
     @Test
     fun tc12ClientReceivedR1ThenConnectionCutBeforeAckFlowCompletesCleanly() {
         val file = tempStoreFile("recv-cut")
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val journal = mutableListOf<String>()
         val store1 = FileBackedDraftSyncStore(file)
         val m1 = newManager(store1, transport, journal = journal)
@@ -99,7 +99,7 @@ class DraftReceiptRecoveryModelTest {
     @Test
     fun tc12ServerCommittedButResponseLostThenReconnectRecoversR1OnceAndNeverAutoSubmitsV2() {
         val file = tempStoreFile("lost-resp")
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val journal = mutableListOf<String>()
         val store1 = FileBackedDraftSyncStore(file)
         val m1 = newManager(store1, transport, journal = journal)
@@ -182,7 +182,7 @@ class DraftReceiptRecoveryModelTest {
 
     @Test
     fun lookupBeforeSendDeduplicatesOpAndFingerprintAnd409PreservesOriginal() {
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val store = InMemoryDraftSyncStore()
         val m = newManager(store, transport)
         m.localSave(55, "rev-55", "python", v1Code, baseVersion = "b1")
@@ -222,7 +222,7 @@ class DraftReceiptRecoveryModelTest {
                 codeSnapshot = v1Code,
                 payloadFingerprint = draftPayloadFingerprint(key, v1Code),
             ),
-        ) as FakeTransportResponse.Ok
+        ) as TransportResponse.Ok
         assertTrue(directDuplicatePost.dedupedByFingerprint)
         assertEquals("R-1", directDuplicatePost.receipt.receiptId)
         assertEquals(1, transport.jobsCreated)
@@ -243,8 +243,8 @@ class DraftReceiptRecoveryModelTest {
                 payloadFingerprint = draftPayloadFingerprint(key, otherCode),
             ),
         )
-        assertTrue(conflictResponse is FakeTransportResponse.HttpConflict)
-        val conflict = conflictResponse as FakeTransportResponse.HttpConflict
+        assertTrue(conflictResponse is TransportResponse.HttpConflict)
+        val conflict = conflictResponse as TransportResponse.HttpConflict
         assertEquals(409, conflict.statusCode)
         assertEquals("OPERATION_PAYLOAD_MISMATCH", conflict.code)
         assertEquals(v1Code, conflict.existingReceipt.codeSnapshot)
@@ -254,9 +254,9 @@ class DraftReceiptRecoveryModelTest {
 
         // Force lookup race (lookup misses, concurrent writer committed same opId with different content before POST)
         // to exercise manager's HttpConflict branch end-to-end.
-        val raceServer = object : FakeReceiptServer() {
-            override fun lookupByOperationId(accountId: String, operationId: String): FakeLookupOutcome = FakeLookupOutcome.NotFound
-            override fun lookupByFingerprint(accountId: String, fingerprint: String): FakeLookupOutcome = FakeLookupOutcome.NotFound
+        val raceServer = object : InMemoryReceiptTransport() {
+            override fun lookupByOperationId(accountId: String, operationId: String): LookupOutcome = LookupOutcome.NotFound
+            override fun lookupByFingerprint(accountId: String, fingerprint: String): LookupOutcome = LookupOutcome.NotFound
         }
         // Seed original op O-race on raceServer with original content.
         val origEnv = SubmitEnvelope(
@@ -269,7 +269,7 @@ class DraftReceiptRecoveryModelTest {
             codeSnapshot = v1Code,
             payloadFingerprint = draftPayloadFingerprint(key, v1Code),
         )
-        val seeded = raceServer.submit(origEnv) as FakeTransportResponse.Ok
+        val seeded = raceServer.submit(origEnv) as TransportResponse.Ok
         assertEquals(1, raceServer.quotaConsumed)
         val raceStore = InMemoryDraftSyncStore()
         raceStore.putPending(
@@ -305,7 +305,7 @@ class DraftReceiptRecoveryModelTest {
 
     @Test
     fun offlineLocalSaveMakesZeroNetworkCallsAndNetworkReconnectNeverAutoSubmits() {
-        val transport = FakeReceiptServer().apply { offline = true }
+        val transport = InMemoryReceiptTransport().apply { offline = true }
         val store = InMemoryDraftSyncStore()
         val m = newManager(store, transport)
 
@@ -336,7 +336,7 @@ class DraftReceiptRecoveryModelTest {
     @Test
     fun baseVersionMismatchConflictKeepsBothLocalAndServerIndependentlyWithoutAutoMerge() {
         val file = tempStoreFile("conflict")
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val store1 = FileBackedDraftSyncStore(file)
         val m1 = newManager(store1, transport)
         m1.localSave(88, "rev-88", "java", "class LocalV1 {}\n", baseVersion = "base-1")
@@ -376,7 +376,7 @@ class DraftReceiptRecoveryModelTest {
     @Test
     fun accountSwitchIsolatesDraftsPendingOpsAndReceipts() {
         val file = tempStoreFile("accounts")
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val storeA = FileBackedDraftSyncStore(file)
         val mA = newManager(storeA, transport, accountId = "user-A")
         mA.localSave(9, "rev-9", "python", "secret draft of A", baseVersion = "b9")
@@ -391,7 +391,7 @@ class DraftReceiptRecoveryModelTest {
         assertNull(storeB.getDraft(DraftSyncKey("user-B", 9, "rev-9", "python")))
 
         // Server lookup for A's opId under B's account scope returns NotFound.
-        assertEquals(FakeLookupOutcome.NotFound, transport.lookupByOperationId("user-B", aSubmit.receipt.operationId))
+        assertEquals(LookupOutcome.NotFound, transport.lookupByOperationId("user-B", aSubmit.receipt.operationId))
         assertEquals(DraftSendResult.PendingNotFound, mB.sendPendingExplicit("user-A", aSubmit.receipt.operationId, userInitiated = true))
 
         mB.localSave(9, "rev-9", "python", "draft của B", baseVersion = "b9")

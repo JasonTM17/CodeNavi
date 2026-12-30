@@ -31,7 +31,7 @@ class DraftReceiptRoomRecoveryTest {
         val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "cn12-room-${UUID.randomUUID().toString().take(8)}")
             .apply { mkdirs() }
         val dbFile = java.io.File(tempDir, "tc12.db")
-        val transport = FakeReceiptServer()
+        val transport = InMemoryReceiptTransport()
         val journal = mutableListOf<String>()
 
         try {

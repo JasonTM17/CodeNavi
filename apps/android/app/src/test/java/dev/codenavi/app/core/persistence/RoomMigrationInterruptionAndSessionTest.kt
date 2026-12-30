@@ -23,7 +23,7 @@ import dev.codenavi.app.core.session.WorkCanceller
 import dev.codenavi.app.core.sync.DraftRecoveryDatabase
 import dev.codenavi.app.core.sync.DraftReceiptSyncManager
 import dev.codenavi.app.core.sync.DraftSendResult
-import dev.codenavi.app.core.sync.FakeReceiptServer
+import dev.codenavi.app.core.sync.InMemoryReceiptTransport
 import dev.codenavi.app.core.sync.RoomDraftRecoveryStore
 import java.io.File
 import java.net.URLClassLoader
@@ -565,7 +565,7 @@ class RoomMigrationInterruptionAndSessionTest {
             sessionManager.login("user-A", tokens = TokenBundle("tok-A-1", "rt-A-1"))
             val genA = sessionManager.currentGeneration
             val store = RoomDraftRecoveryStore(db)
-            val managerA = DraftReceiptSyncManager("user-A", store, FakeReceiptServer().apply { offline = true })
+            val managerA = DraftReceiptSyncManager("user-A", store, InMemoryReceiptTransport().apply { offline = true })
             managerA.localSave(77, "rev-77", "python", "draft offline của A", baseVersion = "b77")
             assertEquals(1, managerA.draftsForCurrentAccount().size)
 
@@ -578,7 +578,7 @@ class RoomMigrationInterruptionAndSessionTest {
             assertTrue(cacheCleaner.accounts.contains("user-A"))
 
             sessionManager.login("user-B", tokens = TokenBundle("tok-B-1", "rt-B-1"))
-            val transportB = FakeReceiptServer().apply { offline = true }
+            val transportB = InMemoryReceiptTransport().apply { offline = true }
             val managerB = DraftReceiptSyncManager("user-B", store, transportB)
             assertEquals(0, managerB.draftsForCurrentAccount().size)
             assertEquals(0, managerB.receiptsForCurrentAccount().size)

@@ -8,7 +8,10 @@ import androidx.work.WorkManager
 import dev.codenavi.app.core.database.ALL_MIGRATIONS
 import dev.codenavi.app.core.database.CodeNaviDatabase
 import dev.codenavi.app.core.network.ApiClient
+import dev.codenavi.app.core.network.CanonicalHttpTransport
+import dev.codenavi.app.core.network.InMemoryCookieJar
 import dev.codenavi.app.core.network.OkHttpApiClient
+import dev.codenavi.app.core.network.OkHttpLearningAndTutorClient
 import dev.codenavi.app.core.preferences.UserPreferencesRepository
 import dev.codenavi.app.core.preferences.userPreferencesDataStore
 import dev.codenavi.app.core.session.CacheCleaner
@@ -31,6 +34,12 @@ import kotlinx.coroutines.SupervisorJob
 /**
  * Manual dependency injection container (Hilt deferred: NOT_IMPLEMENTED for foundation wave to keep
  * KSP/Built-in Kotlin surface minimal and avoid DI graph coupling in tests).
+ *
+ * One [CanonicalHttpTransport] backs every canonical `codenavi/api/v1` client so the Bearer token,
+ * the in-memory cookie jar, the double-submit `X-CodeNavi-CSRF` header and the same-origin `Origin`
+ * header are identical on catalog/problem/session/auth ([apiClient]) and learning-draft,
+ * learning-preferences, tutor-consent and tutor-ask ([learningAndTutorClient]) calls. Logout clears
+ * that single transport, so no surface keeps a stale cookie or CSRF token (ADR 0017).
  */
 class AppContainer(application: Application) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -49,7 +58,16 @@ class AppContainer(application: Application) {
 
     val tokenStore: TokenStore = KeystoreTokenStore(application)
 
-    val apiClient: ApiClient = OkHttpApiClient(baseUrl = BuildConfigApiBaseUrl.value)
+    /** Single HTTP transport for the whole canonical API surface (cookie jar, CSRF, Bearer). */
+    val httpTransport: CanonicalHttpTransport = CanonicalHttpTransport(
+        baseUrl = BuildConfigApiBaseUrl.value,
+        cookieJar = InMemoryCookieJar(),
+    )
+
+    val apiClient: ApiClient = OkHttpApiClient(httpTransport)
+
+    /** Learning drafts/preferences and tutor consent/ask routes, sharing [httpTransport]. */
+    val learningAndTutorClient: OkHttpLearningAndTutorClient = OkHttpLearningAndTutorClient(httpTransport)
 
     val sessionManager: SessionManager = SessionManager(
         apiClient = apiClient,
@@ -108,6 +126,15 @@ class AppContainer(application: Application) {
         problemTitle = problemTitle,
         problemStatement = problemStatement,
     )
+
+    /**
+     * Resolves the active Bearer token from the session token store for every client on the shared
+     * transport, so learning/tutor calls authenticate exactly like catalog/auth calls (`LBUG-08`
+     * token binding) without callers threading a token by hand.
+     */
+    init {
+        httpTransport.bindSessionTokenProvider { sessionManager.tokenStoreAccessTokenForCheck() }
+    }
 }
 
 private object BuildConfigApiBaseUrl {
