@@ -286,6 +286,39 @@ class TutorService(
         )
     }
 
+    fun getConsent(principal: Principal, problemId: Int? = null): TutorConsentResponse {
+        if (problemId != null && problemId <= 0) throw ValidationError("INVALID_PROBLEM_ID")
+        val stored = if (problemId != null) {
+            tutorApi.findLearnerContext(principal.domainId, principal.uid, problemId)
+        } else {
+            tutorApi.findLatestLearnerContext(principal.domainId, principal.uid)
+        }
+        if (stored == null) {
+            return TutorConsentResponse(
+                domainId = principal.domainId,
+                problemId = problemId ?: 0,
+                consentState = "denied",
+                granted = false,
+                policyVersion = TutorContextPolicy.POLICY_VERSION,
+                updatedAt = null,
+                erasureInProgress = false,
+                hasDraftQuestion = false,
+                hasCodeSelectionOptIn = false,
+            )
+        }
+        return TutorConsentResponse(
+            domainId = stored.domainId,
+            problemId = stored.problemId,
+            consentState = stored.consentState,
+            granted = stored.consentState == "granted",
+            policyVersion = TutorContextPolicy.POLICY_VERSION,
+            updatedAt = stored.updatedAt.toString(),
+            erasureInProgress = false,
+            hasDraftQuestion = stored.hasDraftQuestion,
+            hasCodeSelectionOptIn = stored.hasCodeSelectionOptIn,
+        )
+    }
+
     fun upsertConsent(principal: Principal, body: TutorConsentUpsertRequest): TutorConsentResponse {
         if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
         val problemId = body.problemId ?: throw ValidationError("INVALID_PROBLEM_ID")
@@ -309,6 +342,10 @@ class TutorService(
             domainId = stored.domainId,
             problemId = stored.problemId,
             consentState = stored.consentState,
+            granted = stored.consentState == "granted",
+            policyVersion = TutorContextPolicy.POLICY_VERSION,
+            updatedAt = stored.updatedAt.toString(),
+            erasureInProgress = false,
             hasDraftQuestion = stored.hasDraftQuestion,
             hasCodeSelectionOptIn = stored.hasCodeSelectionOptIn,
         )

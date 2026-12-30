@@ -47,6 +47,7 @@ codenavi:
   content-seed-on-startup: ${CODENAVI_CONTENT_SEED_ON_STARTUP:false}
   session-secret: ${CODENAVI_SESSION_SECRET:}
   worker-token: ${CODENAVI_WORKER_TOKEN:}
+  metrics-token: ${CODENAVI_METRICS_TOKEN:}
   secure-cookies: ${CODENAVI_SECURE_COOKIES:true}
   attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
   datasource:

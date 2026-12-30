@@ -37,6 +37,7 @@ class SecurityConfig {
         @Value("\${codenavi.rate-limit.max-requests:120}") rateLimitMaxRequests: Int,
         @Value("\${codenavi.rate-limit.auth-max-requests:60}") rateLimitAuthMaxRequests: Int,
         @Value("\${codenavi.rate-limit.window-seconds:60}") rateLimitWindowSeconds: Long,
+        @Value("\${codenavi.metrics-token:}") metricsToken: String = "",
     ): SecurityFilterChain {
         val active = environment.activeProfiles.map { it.lowercase() }.toSet()
         val hasProdLike = active.any { it in PROD_LIKE_PROFILES }
@@ -51,7 +52,7 @@ class SecurityConfig {
             .addFilterBefore(RequestIdFilter(), UsernamePasswordAuthenticationFilter::class.java)
             .addFilterAfter(AntiAiSecurityHeadersFilter(), RequestIdFilter::class.java)
             .addFilterAfter(
-                SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus),
+                SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus, metricsToken),
                 AntiAiSecurityHeadersFilter::class.java,
             )
             .addFilterAfter(
@@ -80,6 +81,7 @@ class SessionAndCsrfFilter(
     private val clock: Clock,
     private val mapper: ObjectMapper,
     private val allowPublicPrometheus: Boolean = false,
+    private val metricsToken: String = "",
 ) : OncePerRequestFilter() {
 
     private val urlPathHelper = UrlPathHelper()
@@ -94,6 +96,12 @@ class SessionAndCsrfFilter(
         val hasBearer = !authHeader.isNullOrBlank() && authHeader.startsWith("Bearer ", ignoreCase = true)
         if (hasBearer) {
             val token = authHeader.substring(7).trim()
+            if (isMetricsPath(appPath) && metricsToken.isNotBlank() &&
+                CryptoDigest.constantTimeEquals(token, metricsToken)
+            ) {
+                filterChain.doFilter(request, response)
+                return
+            }
             val principal = identityApi.findValidBearerPrincipal(token, EXPECTED_AUDIENCE, clock.instant())
             if (principal == null) {
                 val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
@@ -104,7 +112,7 @@ class SessionAndCsrfFilter(
                 return
             }
             request.setAttribute("codenavi.principal", principal)
-            if (!allowPublicPrometheus && isPrometheusPath(appPath) && !principal.isStaff()) {
+            if (!allowPublicPrometheus && isMetricsPath(appPath) && !principal.isStaff()) {
                 writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "PERMISSION_DENIED")
                 return
             }
@@ -122,7 +130,7 @@ class SessionAndCsrfFilter(
             request.setAttribute("codenavi.principal", cookiePrincipal)
         }
 
-        if (!allowPublicPrometheus && isPrometheusPath(appPath) && (cookiePrincipal == null || !cookiePrincipal.isStaff())) {
+        if (!allowPublicPrometheus && isMetricsPath(appPath) && (cookiePrincipal == null || !cookiePrincipal.isStaff())) {
             val status = if (cookiePrincipal == null) HttpServletResponse.SC_UNAUTHORIZED else HttpServletResponse.SC_FORBIDDEN
             val code = if (cookiePrincipal == null) "AUTHENTICATION_REQUIRED" else "PERMISSION_DENIED"
             writeJsonError(request, response, status, code)
@@ -155,8 +163,9 @@ class SessionAndCsrfFilter(
         return raw.replace(Regex("/+"), "/")
     }
 
-    private fun isPrometheusPath(path: String): Boolean =
-        path == "/actuator/prometheus" || path.startsWith("/actuator/prometheus/")
+    private fun isMetricsPath(path: String): Boolean =
+        path == "/actuator/prometheus" || path.startsWith("/actuator/prometheus/") ||
+            path == "/codenavi/api/v1/system/metrics" || path == "/system/metrics" || path == "/metrics"
 
     private fun writeJsonError(
         request: HttpServletRequest,

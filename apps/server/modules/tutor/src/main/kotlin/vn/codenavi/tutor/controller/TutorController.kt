@@ -1,10 +1,12 @@
 package vn.codenavi.tutor.controller
 
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
@@ -50,6 +52,18 @@ class TutorController(
     ): TutorPolicyEvaluateResponse {
         val principal = request.getAttribute(PRINCIPAL_ATTRIBUTE) as? Principal
         return tutorService.evaluatePolicy(principal, body)
+    }
+
+    @GetMapping("/privacy/consent")
+    fun getConsent(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        @RequestParam(required = false) problemId: Int?,
+    ): TutorConsentResponse {
+        response.setHeader("Cache-Control", "no-store")
+        val principal = request.getAttribute(PRINCIPAL_ATTRIBUTE) as? Principal
+            ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
+        return tutorService.getConsent(principal, problemId)
     }
 
     @PostMapping("/privacy/consent")
