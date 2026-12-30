@@ -189,14 +189,16 @@ const WEB_CORE_LAYOUT = {
     ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
     http: ['api.mjs', 'catalog-cache.mjs', 'draft-sync-client.mjs'],
     interactions: ['command-search.mjs', 'palette-commands.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
+    router: ['navigation.mjs', 'scroll-restoration.mjs'],
 };
 
 const WEB_CORE_LAYER_DEPENDENCIES = {
     state: ['state'],
     i18n: ['state', 'i18n'],
     ui: ['state', 'i18n', 'ui'],
-    http: ['state', 'i18n', 'ui', 'http'],
+    http: ['state', 'i18n', 'ui', 'http', 'router'],
     interactions: ['state', 'i18n', 'ui', 'http', 'interactions'],
+    router: ['router'],
 };
 
 const WEB_CORE_ALLOWED_EXTERNAL = {
@@ -276,7 +278,7 @@ const SQL_WORKER_LAYOUT = {
     grading: ['__init__.py', 'comparator.py'],
     execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'readonly_dialect_provisioner.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
-    transport: ['__init__.py', 'attempt_guard.py', 'server.py', 'spring_bridge.py'],
+    transport: ['__init__.py', 'attempt_guard.py', 'pull_worker.py', 'server.py', 'spring_bridge.py'],
     certification: ['__init__.py', 'integration.py'],
 };
 
@@ -341,7 +343,7 @@ const INFRA_SCRIPT_GROUPS = {
     ],
     local: ['compose.sh', 'polyglot-projection-sync.mjs', 'prepare-local.mjs', 'spring-ide-browser.mjs', 'spring-ide-canvas.mjs', 'spring-ide-faults.mjs',
         'spring-judge-engine.mjs', 'spring-judge-smoke.mjs', 'spring-result-ack.mjs', 'spring-runtime-load.mjs',
-        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs'],
+        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-fault-worker.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 

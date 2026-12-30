@@ -59,13 +59,13 @@ function stripComments(source) {
     return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }
 
-test('TC-24.01 all 4 new ADRs and README index exist; README links all 19 ADRs without adr/ prefix and every relative link resolves', () => {
+test('TC-24.01 all 4 new ADRs and README index exist; README links all 20 ADRs without adr/ prefix and every relative link resolves', () => {
     assert.ok(existsSync(README_PATH), 'docs/adr/README.md must exist');
     const readmeText = readFileSync(README_PATH, 'utf8');
     assert.ok(readmeText.length > 3000);
 
     const adrFiles = readdirSync(ADR_DIR).filter((f) => /^00\d\d-.*\.md$/.test(f)).sort();
-    assert.equal(adrFiles.length, 19, `Expected exactly 19 numbered ADR files 0001-0019 in docs/adr/, found ${adrFiles.length}`);
+    assert.equal(adrFiles.length, 20, `Expected exactly 20 numbered ADR files 0001-0020 in docs/adr/, found ${adrFiles.length}`);
     for (const filename of adrFiles) {
         assert.ok(readmeText.includes(`](${filename})`), `docs/adr/README.md must link (${filename}) with no adr/ prefix`);
         assert.ok(!readmeText.includes(`](adr/${filename})`), `README links must not use adr/ prefix: ${filename}`);
