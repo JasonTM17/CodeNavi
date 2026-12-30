@@ -574,16 +574,37 @@ func TestWorkerLoopEnforcesSlotCapReportsHeartbeatsHandlesStaleAndDrains(t *test
 	done := make(chan error, 1)
 	go func() { done <- loop.Run(ctx) }()
 
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(15 * time.Second)
+	drained := false
 	for time.Now().Before(deadline) {
 		fake.mu.Lock()
 		remaining := len(fake.queue)
 		resCount := len(fake.results)
+		hbCount := len(fake.heartbeats)
 		fake.mu.Unlock()
-		if remaining == 0 && completed.Load() == 5 && resCount == 4 && loop.StaleRejections() == 1 {
+		if remaining == 0 && completed.Load() == 5 && resCount == 4 &&
+			loop.StaleRejections() == 1 && loop.FreeSlots() == 2 &&
+			hbCount >= 4 && fake.renewCount.Load() >= 1 {
+			drained = true
 			break
 		}
 		time.Sleep(15 * time.Millisecond)
+	}
+	if !drained {
+		// Fail fast with the observed counters instead of racing cancel() against
+		// an undrained loop (BUG-01B: -race under parallel CPU load needs headroom,
+		// but a real leak must still fail deterministically).
+		fake.mu.Lock()
+		remaining := len(fake.queue)
+		resCount := len(fake.results)
+		hbCount := len(fake.heartbeats)
+		fake.mu.Unlock()
+		cancel()
+		<-done
+		t.Fatalf(
+			"worker loop did not drain within 15s: remaining=%d completed=%d results=%d stale=%d free=%d heartbeats=%d renews=%d",
+			remaining, completed.Load(), resCount, loop.StaleRejections(), loop.FreeSlots(), hbCount, fake.renewCount.Load(),
+		)
 	}
 	cancel()
 	if err := <-done; err != nil {

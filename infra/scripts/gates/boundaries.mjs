@@ -33,8 +33,8 @@ function toPosix(p) {
     return p.split(sep).join('/');
 }
 
-function normalizeRepoPath(abs) {
-    return toPosix(relative(root, abs)).replace(/^\.\//, '');
+function normalizeRepoPath(abs, rootDir = root) {
+    return toPosix(relative(rootDir, abs)).replace(/^\.\//, '');
 }
 
 // Strip the extension TypeScript/bundlers would resolve to a module.
@@ -42,11 +42,11 @@ function stripExt(p) {
     return p.replace(/\.(ts|tsx|mts|cts|js|mjs|cjs|json)$/, '');
 }
 
-function resolveSpecifier(fromFile, spec) {
+function resolveSpecifier(fromFile, spec, rootDir = root) {
     const alias = WORKSPACE_ALIAS.exec(spec);
     if (alias) return `packages/${alias[1]}/index`;
     if (!spec.startsWith('.')) return null;
-    return stripExt(normalizeRepoPath(resolve(dirname(fromFile), spec)));
+    return stripExt(normalizeRepoPath(resolve(dirname(fromFile), spec), rootDir));
 }
 
 function specifiers(source) {
@@ -61,19 +61,28 @@ function specifiers(source) {
 const SRC = 'apps/api/src';
 
 // A layer is a directory family whose members share one dependency contract.
+// `scope: 'api'` marks the frozen legacy monolith (apps/api/src); every such
+// rule is only evaluated while that source tree exists, so Phase 6 can delete
+// apps/api/ without rewriting this gate. Web/packages/workers/content rules are
+// scope 'workspace' and stay mandatory in both modes.
 const LAYERS = [
-    { name: 'domain', test: (p) => p.startsWith(`${SRC}/domain/`) },
-    { name: 'packages', test: (p) => p.startsWith('packages/') },
-    { name: 'platform', test: (p) => p.startsWith(`${SRC}/platform/`) },
-    { name: 'executors', test: (p) => p.startsWith(`${SRC}/executors/`) },
-    { name: 'transport', test: (p) => p.startsWith(`${SRC}/transport/`) },
-    { name: 'bootstrap', test: (p) => p.startsWith(`${SRC}/bootstrap/`) },
-    { name: 'application', test: (p) => p.startsWith(`${SRC}/application/`) },
-    { name: 'contexts', test: (p) => p.startsWith(`${SRC}/contexts/`) },
-    { name: 'api-edge', test: (p) => p === `${SRC}/app.ts` || p === `${SRC}/main.ts` || p === `${SRC}/worker.ts` },
-    { name: 'web', test: (p) => p.startsWith('apps/web/') },
-    { name: 'workers', test: (p) => p.startsWith('workers/') },
+    { name: 'domain', scope: 'api', test: (p) => p.startsWith(`${SRC}/domain/`) },
+    { name: 'packages', scope: 'workspace', test: (p) => p.startsWith('packages/') },
+    { name: 'platform', scope: 'api', test: (p) => p.startsWith(`${SRC}/platform/`) },
+    { name: 'executors', scope: 'api', test: (p) => p.startsWith(`${SRC}/executors/`) },
+    { name: 'transport', scope: 'api', test: (p) => p.startsWith(`${SRC}/transport/`) },
+    { name: 'bootstrap', scope: 'api', test: (p) => p.startsWith(`${SRC}/bootstrap/`) },
+    { name: 'application', scope: 'api', test: (p) => p.startsWith(`${SRC}/application/`) },
+    { name: 'contexts', scope: 'api', test: (p) => p.startsWith(`${SRC}/contexts/`) },
+    { name: 'api-edge', scope: 'api', test: (p) => p === `${SRC}/app.ts` || p === `${SRC}/main.ts` || p === `${SRC}/worker.ts` },
+    { name: 'web', scope: 'workspace', test: (p) => p.startsWith('apps/web/') },
+    { name: 'workers', scope: 'workspace', test: (p) => p.startsWith('workers/') },
 ];
+
+/** True only while the frozen Node monolith still exists on disk (Phase 6 removes it). */
+export function apiSourcePresent(rootDir = root) {
+    return existsSync(resolve(rootDir, SRC));
+}
 
 function layerOf(p) {
     return LAYERS.find((layer) => layer.test(p))?.name ?? null;
@@ -263,6 +272,34 @@ const RULES = [
 // reported as stale, so this list can only shrink. The practice Pattern renderer
 // now lives in shared components, so the inventory is intentionally empty.
 const EXCEPTIONS = [];
+
+/**
+ * Rules that only mean something while the frozen apps/api/src monolith exists.
+ * Phase 6 deletes it, so the gate drops exactly these checks and keeps the
+ * workspace rules (web, packages, workers, content) mandatory in both modes.
+ */
+const API_RULE_IDS = new Set([
+    'domain-pure',
+    'platform-leaf',
+    'context-no-siblings',
+    'context-no-composition',
+    'context-dto-pure',
+    'context-controller-no-persistence',
+    'context-service-no-edge',
+    'context-repository-no-use-case',
+    'transport-via-http',
+    'executor-no-facade',
+    'executor-track-isolated',
+    'transport-no-context',
+    'worker-headless',
+    'bootstrap-no-transport',
+    'web-http-only',
+]);
+
+/** Rules the gate enforces for the current tree state. */
+export function activeRules(apiPresent) {
+    return apiPresent ? RULES : RULES.filter((rule) => !API_RULE_IDS.has(rule.id));
+}
 
 function exceptionFor(from, to, ruleId) {
     return EXCEPTIONS.find((ex) => ex.from === from && ex.rule === ruleId && (to === ex.to || to.startsWith(`${ex.to}/`)));
@@ -568,6 +605,11 @@ export function reachabilitySentence({ modules, tracked }) {
 }
 
 export function apiFreezeFindings({ modules, rootDir = root }) {
+    if (!apiSourcePresent(rootDir)) {
+        // Phase 6 sunset: the frozen monolith is gone, so there is nothing left
+        // to freeze or cap; the workspace rules above remain the contract.
+        return { failures: [], skipped: true };
+    }
     const failures = [];
     const marker = resolve(rootDir, 'apps/api/DEPRECATED_LEGACY.md');
     if (!existsSync(marker)) {
@@ -596,18 +638,25 @@ export function apiFreezeFindings({ modules, rootDir = root }) {
     return { failures };
 }
 
-export function checkBoundaries() {
+export function checkBoundaries({ rootDir = root } = {}) {
     const failures = [];
     const used = new Set();
     const importsFrom = new Map();
     const moduleIds = new Map();
     const opens = new Map();
+    const apiPresent = apiSourcePresent(rootDir);
+    const rules = activeRules(apiPresent);
     const trackedOrphans = new Set(ORPHANS.map((o) => o.module));
+    const skipped = [];
     let edges = 0;
     let files = 0;
 
-    for (const file of [...walk(resolve(root, 'apps')), ...walk(resolve(root, 'packages')), ...walk(resolve(root, 'workers'))]) {
-        const from = normalizeRepoPath(file);
+    for (const file of [
+        ...walk(resolve(rootDir, 'apps')),
+        ...walk(resolve(rootDir, 'packages')),
+        ...walk(resolve(rootDir, 'workers')),
+    ]) {
+        const from = toPosix(relative(rootDir, file)).replace(/^\.\//, '');
         const source = readFileSync(file, 'utf8');
         files++;
         const fromId = stripExt(from);
@@ -615,11 +664,11 @@ export function checkBoundaries() {
         const outgoing = importsFrom.get(fromId) ?? [];
         importsFrom.set(fromId, outgoing);
         for (const { spec, index } of specifiers(source)) {
-            const to = resolveSpecifier(file, spec);
+            const to = resolveSpecifier(file, spec, rootDir);
             if (!to) continue;
             edges++;
             outgoing.push(to);
-            for (const rule of RULES) {
+            for (const rule of rules) {
                 if (!rule.check(from, to)) continue;
                 const exemption = exceptionFor(from, to, rule.id);
                 if (exemption) {
@@ -640,25 +689,38 @@ export function checkBoundaries() {
         }
     }
 
-    for (const exemption of EXCEPTIONS) {
-        if (!used.has(exemption)) {
-            failures.push(`${exemption.from} -> ${exemption.to} [stale-exception] the ${exemption.rule} edge this waived no longer exists; delete the exemption`);
+    if (apiPresent) {
+        for (const exemption of EXCEPTIONS) {
+            if (!used.has(exemption)) {
+                failures.push(`${exemption.from} -> ${exemption.to} [stale-exception] the ${exemption.rule} edge this waived no longer exists; delete the exemption`);
+            }
         }
     }
 
     const cycles = cycleFindings(importsFrom);
     failures.push(...cycles.failures);
-    const reach = reachabilityFindings({ importsFrom, moduleIds });
+    const reach = apiPresent
+        ? reachabilityFindings({ importsFrom, moduleIds })
+        : { failures: [], found: [], modules: 0, tracked: 0 };
+    if (!apiPresent) skipped.push('reachability');
     failures.push(...reach.failures);
-    const ownership = dataOwnershipFindings({ opens });
+    const ownership = apiPresent ? dataOwnershipFindings({ opens }) : { failures: [], collections: DATA_OWNERSHIP.length };
+    if (!apiPresent) skipped.push('data-ownership');
     failures.push(...ownership.failures);
-    const inventoryDoc = ownershipDocFindings({
-        markdown: readFileSync(resolve(root, INVENTORY_DOC), 'utf8'),
-    });
+    const inventoryPath = resolve(rootDir, INVENTORY_DOC);
+    const inventoryDoc = existsSync(inventoryPath)
+        ? ownershipDocFindings({ markdown: readFileSync(inventoryPath, 'utf8') })
+        : { failures: [], documented: 0 };
+    if (!existsSync(inventoryPath)) skipped.push('inventory-doc');
     failures.push(...inventoryDoc.failures);
-    const ruleDoc = ruleDocFindings({ markdown: readFileSync(resolve(root, RULE_DOC), 'utf8') });
+    const ruleDocPath = resolve(rootDir, RULE_DOC);
+    const ruleDoc = existsSync(ruleDocPath)
+        ? ruleDocFindings({ markdown: readFileSync(ruleDocPath, 'utf8') })
+        : { failures: [], documented: 0 };
+    if (!existsSync(ruleDocPath)) skipped.push('rule-doc');
     failures.push(...ruleDoc.failures);
-    const apiFreeze = apiFreezeFindings({ modules: reach.modules });
+    const apiFreeze = apiFreezeFindings({ modules: reach.modules, rootDir });
+    if (apiFreeze.skipped) skipped.push('api-freeze');
     failures.push(...apiFreeze.failures);
 
     return {
@@ -673,17 +735,27 @@ export function checkBoundaries() {
         owned: ownership.collections,
         docRows: inventoryDoc.documented,
         ruleRows: ruleDoc.documented,
+        apiSource: apiPresent,
+        activeRules: rules.length,
+        skipped,
     };
 }
 
 if (resolve(process.argv[1] ?? '') === resolve(import.meta.filename)) {
-    const { failures, edges, files, exempted, cycles, modules, tracked, collections, owned, docRows, ruleRows } = checkBoundaries();
+    const { failures, edges, files, exempted, cycles, modules, tracked, collections, owned, docRows, ruleRows, apiSource, activeRules: activeRuleCount, skipped } =
+        checkBoundaries();
     if (failures.length) {
         console.error(`Boundary gate FAILED: ${failures.length} violation(s).\n${failures.join('\n')}`);
         process.exit(1);
     }
     const waiver = exempted ? `, ${exempted} documented exemption(s)` : '';
     console.log(`Boundary gate passed: ${edges} internal import edges across ${files} source files honour ADR 0009${waiver}.`);
+    if (!apiSource) {
+        console.log(
+            `API-source sunset mode: apps/api/src is absent, so ${activeRuleCount}/${RULES.length} rules ran ` +
+                `(skipped: ${skipped.join(', ')}); web, packages, workers and content boundaries stay mandatory.`,
+        );
+    }
     console.log(`Import-cycle gate passed: ${cycles} dependency cycles across ${files} source modules.`);
     console.log(reachabilitySentence({ modules, tracked }));
     console.log(
