@@ -67,12 +67,12 @@ export function normalizeWindowsEnv(envIn = process.env) {
         if (existingKey && existingKey !== k) delete out[existingKey];
         out[k] = v;
     }
-    // On Windows Node's process.env key is `Path`; collapse to a single `Path`.
+    // On Windows Node's process.env key is `Path`; collapse to a single platform-appropriate key.
     const pathKeys = Object.keys(out).filter((k) => k.toLowerCase() === 'path');
     if (pathKeys.length > 1) {
-        const preferred = pathKeys.includes('Path') ? out.Path : out[pathKeys[0]];
+        const preferred = pathKeys.includes('Path') ? out.Path : (pathKeys.includes('PATH') ? out.PATH : out[pathKeys[0]]);
         for (const k of pathKeys) delete out[k];
-        out.Path = preferred;
+        out[process.platform === 'win32' ? 'Path' : 'PATH'] = preferred;
     }
     delete out.NODE_TEST_CONTEXT;
     return out;

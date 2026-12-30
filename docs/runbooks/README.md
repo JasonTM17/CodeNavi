@@ -2,7 +2,7 @@
 
 Thư mục này tập trung các quy trình vận hành & ứng cứu sự cố (SSOT), tách khỏi tài liệu thiết kế và báo cáo kế hoạch lịch sử.
 
-- **Kế hoạch triển khai đang hoạt động:** `plans/261229-2204-codenavi-anti-overlap-ultra-master/plan.md`
+- **Kế hoạch triển khai đang hoạt động:** `plans/261230-0832-codenavi-v1-post-freeze-ultra/plan.md`
 - **Tài liệu triển khai hiện hành:** [`../deployment.md`](../deployment.md) · [`../backup-restore.md`](../backup-restore.md)
 
 ## Danh mục Runbooks (hoàn thiện tại Phase 14)

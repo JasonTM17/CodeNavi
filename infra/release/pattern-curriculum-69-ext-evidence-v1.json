@@ -1502,34 +1502,34 @@
     "nativeLevelViewPatternDraftAudit": {
       "anyPatternDraftSetWritesLocalStorageOrDraftHelper": false,
       "draftStorageKeyUsages": [],
-      "file": "apps/web/src/features/game/level-view.mjs",
+      "file": "apps/web/src/features/game/level-arena-pattern.mjs",
       "findingId": "FINDING-P69-PATTERN-DRAFT-NOT-LOCALSTORAGE",
-      "noteVi": "level-view.mjs lưu bản nháp pattern trong Map in-memory patternDrafts theo từng runtime để đổi runtime trong cùng phiên mount; không gọi writeGameDraft/localStorage cho code pattern (chỉ topology System Design và code Algorithm/SQL ghi localStorage). Vì vậy reload trang làm mất bản nháp pattern trên view sản xuất — ca resume trên DOM bên dưới được chứng minh trên focused DOM harness với module curriculum-exploration.mjs, không gán cho production level-view.",
+      "noteVi": "level-arena-pattern.mjs (tách từ level-view.mjs) lưu bản nháp pattern qua patternDrafts được truyền vào từ levelDrafts.patternDrafts theo từng runtime; không gọi trực tiếp writeGameDraft/localStorage trong arena editor. Ca resume trên DOM bên dưới vẫn được chứng minh trên focused DOM harness với module curriculum-exploration.mjs, không gán cho production level-view.",
       "patternDraftSetCallCount": 5,
       "patternDraftSetCalls": [
         {
-          "line": 716,
-          "text": "patternDrafts.set(runtime, patternEditor.value);",
+          "line": 56,
+          "text": "patternDrafts.set(getRuntime(), patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 719,
-          "text": "patternDrafts.set(runtime, patternEditor.value);",
+          "line": 59,
+          "text": "patternDrafts.set(next, patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 744,
-          "text": "patternDrafts.set(runtime, starterFor(runtime));",
+          "line": 77,
+          "text": "patternDrafts.set(cur, starterFor(cur));",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 751,
-          "text": "patternDrafts.set(runtime, patternEditor.value);",
+          "line": 81,
+          "text": "if (patternRuntimes.length) patternDrafts.set(getRuntime(), patternEditor.value);",
           "writesLocalStorageOrDraftHelper": false
         },
         {
-          "line": 764,
-          "text": "if (patternRuntimes.length) patternDrafts.set(runtime, patternEditor.value);",
+          "line": 92,
+          "text": "onInput: () => { if (patternRuntimes.length) patternDrafts.set(getRuntime(), patternEditor.value); },",
           "writesLocalStorageOrDraftHelper": false
         }
       ],
@@ -1538,11 +1538,11 @@
         "patternEditor.addEventListener('keydown', (event) => {",
         "if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;",
         "event.preventDefault();",
-        "if (event.shiftKey) submit('submit');",
-        "else submit('run');",
+        "onSubmit(event.shiftKey ? 'submit' : 'run');",
         "});",
-        "patternEditorGutter = attachCodeEditorGutter({",
-        "textarea: patternEditor,"
+        "const patternEditorGutter = attachCodeEditorGutter({",
+        "textarea: patternEditor,",
+        "runtimeId: () => getRuntime(),"
       ],
       "supportsCtrlEnterRunAndCtrlShiftEnterSubmitInProductionEditor": true
     },

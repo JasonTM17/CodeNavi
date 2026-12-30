@@ -265,7 +265,7 @@ test('Go contract-codec binary matches JS job-v1 reference codec across manifest
     assert.equal(c.customOutcomes['custom-legacy-priority-minus20.json'].accepted, false);
 });
 
-test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 82 non-Docker unit tests (0 skip)', async () => {
+test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 83 non-Docker unit tests (0 skip)', async () => {
     const py = await getPy();
     assert.equal(py.exitCode, 0);
     assert.equal(py.contractVersion, 1);
@@ -326,7 +326,7 @@ test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/com
     assert.equal(h.capacityFullyReleased, true);
     assert.equal(h.activeMapEmpty, true);
 
-    assert.equal(py.unitTests.testsRun, 82);
+    assert.equal(py.unitTests.testsRun, 83);
     assert.equal(py.unitTests.failures, 0, JSON.stringify(py.unitTests.failureIds));
     assert.equal(py.unitTests.errors, 0, JSON.stringify(py.unitTests.errorIds));
     assert.equal(py.unitTests.skipped, 0);

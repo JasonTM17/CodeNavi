@@ -10,7 +10,12 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..',
 test('Phase 51 real-process cold/warm fairness and worker OS kill audit reproduce canonical evidence on clean tree', { timeout: 150000 }, () => {
     const committed = JSON.parse(fs.readFileSync(path.join(rootDir, 'infra/release/worker-recovery-phase51-evidence-v1.json'), 'utf8'));
     const live = runAudit({ rootDir });
-    assert.deepEqual(live, committed);
+    assert.match(live.goToolchain, /^1\.26\.\d+$/, 'live Go toolchain must be in the 1.26.x series');
+    assert.match(committed.goToolchain, /^1\.26\.\d+$/, 'committed Go toolchain must be in the 1.26.x series');
+    assert.deepEqual(
+        { ...live, goToolchain: '<normalized>' },
+        { ...committed, goToolchain: '<normalized>' },
+    );
     assert.equal(live.packageRaceTests.exitCode, 0);
     assert.equal(live.packageRaceTests.topLevelFailCount, 0);
     assert.equal(live.packageRaceTests.topLevelSkippedCount, 0);

@@ -90,6 +90,9 @@ function detectChromeExecutable() {
     const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
     const local = process.env.LOCALAPPDATA || '';
     const candidates = [
+        '/usr/bin/google-chrome',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
         join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
         join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
         join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
@@ -827,7 +830,7 @@ async function runBrowserChecks() {
         if (pathname === '/editor32.html') {
             return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: buildHarnessHtml() });
         }
-        if (pathname.startsWith('/apps/')) {
+        if (pathname.startsWith('/apps/') || pathname.startsWith('/tests/spec-models/')) {
             const rel = pathname.replace(/^\/+/, '');
             const full = resolve(ROOT, rel);
             if (!full.startsWith(ROOT + sep) || !['.mjs', '.js'].includes(extname(full)) || !existsSync(full) || !statSync(full).isFile()) {
@@ -934,6 +937,7 @@ async function runBrowserChecks() {
         };
 
         // --- B. Real DOM region layout by container width ---
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const widthResults = [];
         for (const px of [640, 768, 900, 1024, 1200, 1440]) {
             widthResults.push(await page.evaluate((w) => window.__harness.applyContainerWidth(w), px));
@@ -1081,13 +1085,14 @@ async function runBrowserChecks() {
                     userIsTyping: true,
                     diagnostics: [{ id: 'late-typing-diag', message: 'late error line 5', provenance: 'user', coordinate: { kind: 'line-col-1', line: 5, column: col1 } }],
                 },
-                20,
+                50,
             );
         }, { snapshotId: coordSnapId, col1: suite.col1Utf16 });
         await page.keyboard.type('z');
-        await page.waitForTimeout(15);
-        await page.keyboard.insertText('á');
+        // Wait deterministically for the scheduled result to arrive between keystrokes
+        // (draft revision 2) rather than racing waitForTimeout(15) against setTimeout(20).
         await page.waitForFunction(() => window.__lastLateApplyDone === true, null, { timeout: 5000 });
+        await page.keyboard.insertText('á');
         const afterTypingLate = await page.evaluate(() => window.__harness.cursorInfo());
         const typedTextLengthUtf16 = 'z'.length + 'á'.length;
         const lastLateTypingApply = await page.evaluate(() => ({
@@ -1208,7 +1213,7 @@ async function runBrowserChecks() {
                     verdict: 'CE',
                     diagnostics: [{ id: 'late-after-edit-diag', message: 'late CE on old version', provenance: 'user', coordinate: { kind: 'line-col-1', line: 5, column: col1 } }],
                 },
-                20,
+                50,
             );
         }, { snapId: lateBaseSnapId, col1: suite.col1Utf16 });
         await page.keyboard.insertText('q');

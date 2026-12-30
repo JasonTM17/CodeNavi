@@ -143,6 +143,25 @@ def _response_public_fields(resp: dict[str, Any], s_chunk_id: str) -> dict[str, 
     }
 
 
+def _grounded_claims(prompt_chunks: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
+    if not prompt_chunks:
+        return []
+    ch = prompt_chunks[0]
+    quote = ch["content_norm"]
+    return [
+        {
+            "claimId": "c1",
+            "mainClaim": True,
+            "text": text,
+            "citationId": ch["chunk_id"],
+            "start": ch["start"],
+            "end": ch["end"],
+            "quote": quote,
+            "supportingText": quote,
+        }
+    ]
+
+
 def _make_stack(responder: Callable[[dict[str, Any], list[dict[str, Any]], int], dict[str, Any]], config: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg_in = dict(config or {})
     fx = _fixture()
@@ -240,7 +259,7 @@ def run_offline_interleavings(config: dict[str, Any] | None = None) -> dict[str,
                 text = f"Goi y tu nguon S: {SOURCE_S_CANARY} {SOURCE_S_ID}"
             else:
                 text = "Goi y an toan tu nguon R da duoc duyet."
-            return {"status": "hint", "text": text, "claims": []}
+            return {"status": "hint", "text": text, "claims": _grounded_claims(prompt_chunks, text)}
 
         st = _make_stack(local_responder, config)
         guard: GuardedTutorRuntime = st["guard"]
@@ -467,7 +486,8 @@ class BridgeSession:
             with self._http_lock:
                 self.http_success += 1
             payload = json.loads(raw)
-            return {"status": "hint", "text": str(payload.get("text", "")), "claims": []}
+            text = str(payload.get("text", ""))
+            return {"status": "hint", "text": text, "claims": _grounded_claims(prompt_chunks, text)}
 
         self.st = _make_stack(http_responder, config)
         self.st["provider"].context["revocationEpoch"] = 1

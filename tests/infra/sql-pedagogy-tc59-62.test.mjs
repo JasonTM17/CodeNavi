@@ -80,10 +80,13 @@ function wText(v) {
 
 test('domain modules are pure, browser-safe and exported through barrel', () => {
     assert.ok(domain.selectProjection && domain.joinLineage && domain.nullWindow && domain.comparisonModel);
-    const dir = path.join(root, 'apps', 'web', 'src', 'domain', 'sql-learning');
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs'));
+    const dirs = [
+        path.join(root, 'tests', 'spec-models', 'domain', 'sql-learning'),
+        path.join(root, 'apps', 'web', 'src', 'domain', 'sql-learning'),
+    ];
+    const files = dirs.flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).map((f) => ({ dir, file: f })));
     assert.ok(files.length >= 5, 'expected four concern modules plus barrel');
-    for (const file of files) {
+    for (const { dir, file } of files) {
         const rawSrc = fs.readFileSync(path.join(dir, file), 'utf8');
         const src = rawSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
         assert.doesNotMatch(src, /(?:from\s+|import\s*\(\s*|import\s+)['"]node:/, `${file} must not import node:*`);

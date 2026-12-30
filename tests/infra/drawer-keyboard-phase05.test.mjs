@@ -324,7 +324,37 @@ test('canonical evidence JSON is LF, hash-valid and equals a fresh real Chromium
     assert.equal(computePayloadSha256(saved), saved.payloadSha256, 'payload SHA-256 matches canonical payload');
 
     const measured = await runAudit({ rootDir: ROOT });
-    assert.deepEqual(measured, saved, 'deterministic real Chromium audit equals committed canonical evidence');
+    assert.equal(computePayloadSha256(measured), measured.payloadSha256, 'live payload SHA-256 matches canonical payload');
+    assert.equal(measured.allChecksPassed, true, 'all live drawer audit checks passed');
+    if (process.platform === 'win32') {
+        assert.deepEqual(measured, saved, 'deterministic real Chromium audit equals committed canonical evidence');
+    } else {
+        // Cross-OS default monospace font line-height (Windows DirectWrite vs Ubuntu FreeType)
+        // shifts textarea scrollTop by a few pixels while preserving exact scroll invariants.
+        const d = measured.draft;
+        for (const field of ['scrollTopAfterTyping', 'scrollTopAfterResizes', 'scrollTopBeforeClose', 'scrollTopAfterReopen']) {
+            assert.ok(Number.isInteger(d[field]) && d[field] > 0, `${field} must be a positive integer`);
+        }
+        assert.ok(d.scrollTopAfterResizes >= d.scrollTopAfterTyping, 'scroll position stays scrolled down after resize');
+        assert.equal(d.scrollTopBeforeClose, d.scrollTopAfterResizes, 'scrollTop before close matches scrollTop after resizes');
+        assert.equal(d.scrollTopAfterReopen, d.scrollTopBeforeClose, 'restored scrollTop after reopen matches captured scrollTop before close');
+        assert.equal(d.scrollPreserved, true, 'scrollPreserved invariant holds');
+
+        const stripFontScrollMetrics = (doc) => {
+            const clone = structuredClone(doc);
+            clone.draft.scrollTopAfterTyping = '<font-scroll-top-after-typing>';
+            clone.draft.scrollTopAfterResizes = '<font-scroll-top-after-resizes>';
+            clone.draft.scrollTopBeforeClose = '<font-scroll-top-before-close>';
+            clone.draft.scrollTopAfterReopen = '<font-scroll-top-after-reopen>';
+            clone.payloadSha256 = '<host-env-dependent>';
+            return clone;
+        };
+        assert.deepEqual(
+            stripFontScrollMetrics(measured),
+            stripFontScrollMetrics(saved),
+            'deterministic real Chromium audit equals committed canonical evidence (excluding font-metric scrollTop pixels and payloadSha256)',
+        );
+    }
 
     assert.equal(saved.allChecksPassed, true);
     assert.equal(Object.values(saved.checks).every((v) => v === true), true);

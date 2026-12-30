@@ -28,7 +28,7 @@ import {
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const readAbs = (p) => readFileSync(join(REPO_ROOT, p), 'utf8');
 
-const DOMAIN_DIR_REL = 'apps/web/src/domain/pattern-scenarios';
+const DOMAIN_DIR_REL = 'tests/spec-models/domain/pattern-scenarios';
 const OWN_NEW_FILES = [
     'tests/spec-models/domain/pattern-scenarios/snapshot-utils.mjs',
     'tests/spec-models/domain/pattern-scenarios/structure-decisions.mjs',

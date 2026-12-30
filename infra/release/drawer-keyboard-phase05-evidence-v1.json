@@ -370,7 +370,7 @@
     "ok": true
   },
   "pageErrors": [],
-  "payloadSha256": "f237b557ef61c5dfe36f969f0061c2e5def2a2e549f5ccfe0ad6e4bbfaf349cb",
+  "payloadSha256": "379ab7c678c5be539c48c355949ad029fd1ec7c9948f28bb0b5c05ca3d298711",
   "phase": 5,
   "resize": {
     "cancelMidDragRestoredWidth": true,

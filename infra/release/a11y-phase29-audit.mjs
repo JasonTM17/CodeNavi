@@ -823,6 +823,10 @@ async function attachVirtualRoutes(context, rootDir) {
         if (pathname === '/workbench-probe.html') return route.fulfill({ status: 200, contentType: MIME['.html'], body: workbenchProbeHtml() });
         if (pathname === '/harness.css') return route.fulfill({ status: 200, contentType: MIME['.css'], body: CSS_TEXT });
         if (pathname === '/harness-client.mjs') return route.fulfill({ status: 200, contentType: MIME['.mjs'], body: harnessClientJs() });
+        if (pathname === '/src/domain/accessibility/focus-keymap-model.mjs') {
+            const file = resolve(rootDir, ...MODEL_REL.split('/'));
+            return route.fulfill({ status: 200, contentType: MIME['.mjs'], body: readFileSync(file) });
+        }
         if (pathname.startsWith('/src/')) {
             const rel = pathname.slice('/src/'.length);
             const file = resolve(webSrcRoot, rel);

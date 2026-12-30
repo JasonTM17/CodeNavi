@@ -31,16 +31,16 @@
           "submitRect": {
             "bottom": 538.77,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 502.77,
-            "width": 63.95
+            "width": 65.02
           },
           "tableClientWidth": 272,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": true,
-          "tableScrollWidth": 5449,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 1,
           "visiblePaneCount": 1
         },
@@ -202,16 +202,16 @@
           "submitRect": {
             "bottom": 510.63,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 474.63,
-            "width": 63.95
+            "width": 65.02
           },
           "tableClientWidth": 342,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": true,
-          "tableScrollWidth": 5449,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 1,
           "visiblePaneCount": 1
         },
@@ -370,18 +370,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 339.69,
-            "right": 403.64,
-            "top": 427.8,
-            "width": 63.95
+            "left": 341.39,
+            "right": 406.41,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 205,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -527,18 +527,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 532.59,
-            "right": 596.55,
-            "top": 427.8,
-            "width": 63.95
+            "left": 534.3,
+            "right": 599.31,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 398,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -669,18 +669,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 711.31,
-            "right": 775.27,
-            "top": 427.8,
-            "width": 63.95
+            "left": 713.02,
+            "right": 778.03,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 577,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -805,16 +805,16 @@
           "submitRect": {
             "bottom": 538.77,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 502.77,
-            "width": 63.95
+            "width": 65.02
           },
           "tableClientWidth": 272,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": true,
-          "tableScrollWidth": 5449,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 1,
           "visiblePaneCount": 1
         },
@@ -976,16 +976,16 @@
           "submitRect": {
             "bottom": 510.63,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 474.63,
-            "width": 63.95
+            "width": 65.02
           },
           "tableClientWidth": 342,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": true,
-          "tableScrollWidth": 5449,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 1,
           "visiblePaneCount": 1
         },
@@ -1144,18 +1144,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 339.69,
-            "right": 403.64,
-            "top": 427.8,
-            "width": 63.95
+            "left": 341.39,
+            "right": 406.41,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 205,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -1301,18 +1301,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 532.59,
-            "right": 596.55,
-            "top": 427.8,
-            "width": 63.95
+            "left": 534.3,
+            "right": 599.31,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 398,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -1443,18 +1443,18 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 463.8,
+            "bottom": 464.8,
             "height": 36,
-            "left": 711.31,
-            "right": 775.27,
-            "top": 427.8,
-            "width": 63.95
+            "left": 713.02,
+            "right": 778.03,
+            "top": 428.8,
+            "width": 65.02
           },
           "tableClientWidth": 577,
           "tableLocalScroll": true,
           "tableOverflowX": "auto",
           "tableScrollMeasuredInStatementTab": false,
-          "tableScrollWidth": 5609,
+          "tableScrollWidth": 5470,
           "topRowColumnCount": 3,
           "visiblePaneCount": 3
         },
@@ -2124,8 +2124,8 @@
     "allMatchModel": true,
     "allModesCovered": true,
     "minContentMeasurement": {
-      "actionBarMinWidthPx": 159.23,
-      "actionClusterSingleRowPx": 141.23,
+      "actionBarMinWidthPx": 162,
+      "actionClusterSingleRowPx": 144,
       "editorCode28ChPx": 217.53,
       "editorToolbarMinContentPx": 134,
       "paneMinWidths": {
@@ -2334,7 +2334,7 @@
       }
     ]
   },
-  "payloadSha256": "211b60de9545bc7e0d248530e1d7f864fa1bf6ccff5c982519001419bf44506c",
+  "payloadSha256": "ce864898454625fab30a951d806de9bea4ef8c337ed59238ecc42675c211b6b9",
   "phase": 30,
   "problems": [
     {
@@ -2384,14 +2384,14 @@
     "finalScroll": {
       "editorScrollLeft": 36,
       "editorScrollTop": 120,
-      "statementScrollTop": 138
+      "statementScrollTop": 114
     },
     "initialActivePane": "statement",
     "initialDraftByteLength": 2409,
     "initialScroll": {
       "editorScrollLeft": 36,
       "editorScrollTop": 120,
-      "statementScrollTop": 138
+      "statementScrollTop": 114
     },
     "noDuplicatedEditorDomNodes": true,
     "pass": true,
@@ -2406,7 +2406,7 @@
         "label": "container-three-columns",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2419,7 +2419,7 @@
         "label": "container-two-columns",
         "layoutMode": "two-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 2,
         "visiblePaneCount": 3
@@ -2432,7 +2432,7 @@
         "label": "viewport-tabs-390x844",
         "layoutMode": "tabs",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 1,
         "visiblePaneCount": 1
@@ -2445,7 +2445,7 @@
         "label": "rotated-landscape-844x390",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2458,7 +2458,7 @@
         "label": "rotated-back-portrait-390x844",
         "layoutMode": "tabs",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 1,
         "visiblePaneCount": 1
@@ -2471,7 +2471,7 @@
         "label": "returned-three-columns-1440",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 138,
+        "stmtScrollTopNow": 114,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2513,25 +2513,16 @@
     "origin": "http://r30-audit.local",
     "routePattern": "context.route(**/*) virtual origin — 0 HTTP listening sockets",
     "servedFiles": [
-      "tests/spec-models/domain/ui-layout/responsive-pane-model.mjs",
-      "apps/web/src/styles/design-system/components/auth.css",
-      "apps/web/src/styles/design-system/components/catalog.css",
-      "apps/web/src/styles/design-system/components/command-palette.css",
-      "apps/web/src/styles/design-system/components/feedback.css",
-      "apps/web/src/styles/design-system/components/onboarding.css",
-      "apps/web/src/styles/design-system/components/overlays.css",
-      "apps/web/src/styles/design-system/components/shell.css",
-      "apps/web/src/styles/design-system/components/shortcuts.css",
-      "apps/web/src/styles/design-system/components/workspace.css",
-      "apps/web/src/styles/design-system/responsive/layout.css",
-      "apps/web/src/styles/design-system/responsive/overlays.css",
+      "apps/web/src/styles/design-system/components/catalog-workspace.css",
+      "apps/web/src/styles/design-system/components/shell-auth.css",
       "apps/web/src/styles/design-system/tokens/base.css",
       "apps/web/src/styles/design-system/tokens/primitives.css",
       "apps/web/src/styles/design-system/tokens/skins.css",
       "apps/web/src/styles/design-system/tokens/themes.css",
       "apps/web/src/styles/layout.css",
       "apps/web/src/styles/tokens.css",
-      "infra/release/responsive-phase30-audit.mjs#harness-controller"
+      "infra/release/responsive-phase30-audit.mjs#harness-controller",
+      "tests/spec-models/domain/ui-layout/responsive-pane-model.mjs"
     ]
   },
   "viewportSweep": {
@@ -2577,7 +2568,7 @@
       "monotonicNonDecreasingAsWidthShrinks": true,
       "wrapProbeAllBudgetsWithinLimit": true
     },
-    "minExcludedInsideInternalScrollCount": 78,
+    "minExcludedInsideInternalScrollCount": 73,
     "rows": [
       {
         "activePane": "editor",
@@ -2589,7 +2580,7 @@
         "codePreScrollsHorizontally": true,
         "codeScrollWidth": 2641,
         "codeScrollsHorizontally": true,
-        "excludedInsideInternalScrollCount": 78,
+        "excludedInsideInternalScrollCount": 73,
         "gridTemplateColumns": "609.031px 761.281px 517.688px",
         "layoutMode": "three-columns",
         "lineBoxCount": 11,
@@ -2628,19 +2619,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 463.8,
+          "bottom": 464.8,
           "height": 36,
-          "left": 711.31,
-          "right": 775.27,
-          "top": 427.8,
-          "width": 63.95
+          "left": 713.02,
+          "right": 778.03,
+          "top": 428.8,
+          "width": 65.02
         },
         "tableClientWidth": 577,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 602.03,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 1080,
         "viewportWidth": 1920,
@@ -2716,19 +2707,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 463.8,
+          "bottom": 464.8,
           "height": 36,
-          "left": 532.59,
-          "right": 596.55,
-          "top": 427.8,
-          "width": 63.95
+          "left": 534.3,
+          "right": 599.31,
+          "top": 428.8,
+          "width": 65.02
         },
         "tableClientWidth": 398,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 423.31,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 900,
         "viewportWidth": 1366,
@@ -2804,19 +2795,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 453.39,
+          "bottom": 454.39,
           "height": 36,
-          "left": 504.86,
-          "right": 568.81,
-          "top": 417.39,
-          "width": 63.95
+          "left": 506.56,
+          "right": 571.58,
+          "top": 418.39,
+          "width": 65.02
         },
         "tableClientWidth": 371,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 395.58,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 860,
         "viewportWidth": 1280,
@@ -2892,19 +2883,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 420.27,
+          "bottom": 421.27,
           "height": 36,
-          "left": 422.28,
-          "right": 486.23,
-          "top": 384.27,
-          "width": 63.95
+          "left": 423.98,
+          "right": 489,
+          "top": 385.27,
+          "width": 65.02
         },
         "tableClientWidth": 288,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 313,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 768,
         "viewportWidth": 1024,
@@ -2980,19 +2971,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 402.98,
+          "bottom": 403.98,
           "height": 36,
-          "left": 382.28,
-          "right": 446.23,
-          "top": 366.98,
-          "width": 63.95
+          "left": 383.98,
+          "right": 449,
+          "top": 367.98,
+          "width": 65.02
         },
         "tableClientWidth": 248,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 273,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 720,
         "viewportWidth": 900,
@@ -3068,19 +3059,19 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 463.8,
+          "bottom": 464.8,
           "height": 36,
-          "left": 339.69,
-          "right": 403.64,
-          "top": 427.8,
-          "width": 63.95
+          "left": 341.39,
+          "right": 406.41,
+          "top": 428.8,
+          "width": 65.02
         },
         "tableClientWidth": 205,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 230.41,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5609,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 1024,
         "viewportWidth": 768,
@@ -3158,17 +3149,17 @@
         "submitRect": {
           "bottom": 476.8,
           "height": 36,
-          "left": 298.41,
-          "right": 362.36,
+          "left": 300.11,
+          "right": 365.13,
           "top": 440.8,
-          "width": 63.95
+          "width": 65.02
         },
         "tableClientWidth": 164,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 189.13,
         "tableScrollMeasuredInStatementTab": false,
-        "tableScrollWidth": 5449,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 3,
         "viewportHeight": 900,
         "viewportWidth": 640,
@@ -3246,17 +3237,17 @@
         "submitRect": {
           "bottom": 510.63,
           "height": 36,
-          "left": 94.28,
-          "right": 158.23,
+          "left": 95.98,
+          "right": 161,
           "top": 474.63,
-          "width": 63.95
+          "width": 65.02
         },
         "tableClientWidth": 342,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 367,
         "tableScrollMeasuredInStatementTab": true,
-        "tableScrollWidth": 5449,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 1,
         "viewportHeight": 844,
         "viewportWidth": 390,
@@ -3334,17 +3325,17 @@
         "submitRect": {
           "bottom": 487.59,
           "height": 36,
-          "left": 94.28,
-          "right": 158.23,
+          "left": 95.98,
+          "right": 161,
           "top": 451.59,
-          "width": 63.95
+          "width": 65.02
         },
         "tableClientWidth": 312,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 337,
         "tableScrollMeasuredInStatementTab": true,
-        "tableScrollWidth": 5449,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 1,
         "viewportHeight": 780,
         "viewportWidth": 360,
@@ -3422,17 +3413,17 @@
         "submitRect": {
           "bottom": 465.33,
           "height": 36,
-          "left": 94.28,
-          "right": 158.23,
+          "left": 95.98,
+          "right": 161,
           "top": 429.33,
-          "width": 63.95
+          "width": 65.02
         },
         "tableClientWidth": 272,
         "tableLocalScroll": true,
         "tableOverflowX": "auto",
         "tableRectRight": 297,
         "tableScrollMeasuredInStatementTab": true,
-        "tableScrollWidth": 5449,
+        "tableScrollWidth": 5470,
         "topRowColumnCount": 1,
         "viewportHeight": 640,
         "viewportWidth": 320,
@@ -3492,10 +3483,10 @@
           "submitRect": {
             "bottom": 365.19,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 329.19,
-            "width": 63.95
+            "width": 65.02
           },
           "visualViewport": {
             "height": 440,
@@ -3511,10 +3502,10 @@
           "submitRect": {
             "bottom": 365.19,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 329.19,
-            "width": 63.95
+            "width": 65.02
           }
         },
         "baselineWithoutResponsiveController": {
@@ -3559,10 +3550,10 @@
           "submitRect": {
             "bottom": 361.59,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 325.59,
-            "width": 63.95
+            "width": 65.02
           },
           "visualViewport": {
             "height": 430,
@@ -3578,10 +3569,10 @@
           "submitRect": {
             "bottom": 361.59,
             "height": 36,
-            "left": 94.28,
-            "right": 158.23,
+            "left": 95.98,
+            "right": 161,
             "top": 325.59,
-            "width": 63.95
+            "width": 65.02
           }
         },
         "baselineWithoutResponsiveController": {
@@ -3619,23 +3610,23 @@
           "keyboardCoveredActionCount": 0,
           "noPageHorizontalOverflow": true,
           "pass": true,
-          "scrollY": 96,
+          "scrollY": 97,
           "submitAboveKeyboard": true,
           "submitBottomAtMostKeyboardTop": true,
           "submitHorizontallyInViewport": true,
           "submitRect": {
             "bottom": 197.8,
             "height": 36,
-            "left": 364.2,
-            "right": 428.16,
+            "left": 365.91,
+            "right": 430.92,
             "top": 161.8,
-            "width": 63.95
+            "width": 65.02
           },
           "visualViewport": {
             "height": 390,
             "offsetLeft": 0,
             "offsetTop": 0,
-            "pageTop": 96,
+            "pageTop": 97,
             "scale": 1,
             "width": 844
           }
@@ -3643,12 +3634,12 @@
         "afterBeforeReveal": {
           "scrollY": 0,
           "submitRect": {
-            "bottom": 293.8,
+            "bottom": 294.8,
             "height": 36,
-            "left": 364.2,
-            "right": 428.16,
-            "top": 257.8,
-            "width": 63.95
+            "left": 365.91,
+            "right": 430.92,
+            "top": 258.8,
+            "width": 65.02
           }
         },
         "baselineWithoutResponsiveController": {
@@ -3748,12 +3739,12 @@
         "scrollWidth": 1280,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 906.78,
+          "bottom": 908.78,
           "height": 72,
-          "left": 596.81,
-          "right": 724.72,
-          "top": 834.78,
-          "width": 127.91
+          "left": 600.22,
+          "right": 730.23,
+          "top": 836.78,
+          "width": 130.02
         },
         "visualViewport": {
           "height": 860,
@@ -3776,12 +3767,12 @@
         "scrollWidth": 768,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 1041.97,
+          "bottom": 1049.97,
           "height": 72,
           "left": 277.09,
-          "right": 405,
-          "top": 969.97,
-          "width": 127.91
+          "right": 407.11,
+          "top": 977.97,
+          "width": 130.02
         },
         "visualViewport": {
           "height": 860,
@@ -3806,10 +3797,10 @@
         "submitRect": {
           "bottom": 1107.86,
           "height": 72,
-          "left": 188.56,
-          "right": 316.47,
+          "left": 191.97,
+          "right": 321.98,
           "top": 1035.86,
-          "width": 127.91
+          "width": 130.02
         },
         "visualViewport": {
           "height": 860,
@@ -3835,9 +3826,9 @@
           "bottom": 1322.94,
           "height": 72,
           "left": 34,
-          "right": 286,
+          "right": 164.02,
           "top": 1250.94,
-          "width": 252
+          "width": 130.02
         },
         "visualViewport": {
           "height": 860,
@@ -3860,12 +3851,12 @@
         "scrollWidth": 1280,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 453.39,
+          "bottom": 454.39,
           "height": 36,
-          "left": 504.86,
-          "right": 568.81,
-          "top": 417.39,
-          "width": 63.95
+          "left": 506.56,
+          "right": 571.58,
+          "top": 418.39,
+          "width": 65.02
         },
         "visualViewport": {
           "height": 860,
@@ -3888,12 +3879,12 @@
         "scrollWidth": 768,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 453.39,
+          "bottom": 454.39,
           "height": 36,
-          "left": 339.69,
-          "right": 403.64,
-          "top": 417.39,
-          "width": 63.95
+          "left": 341.39,
+          "right": 406.41,
+          "top": 418.39,
+          "width": 65.02
         },
         "visualViewport": {
           "height": 860,
@@ -3918,10 +3909,10 @@
         "submitRect": {
           "bottom": 516.39,
           "height": 36,
-          "left": 94.28,
-          "right": 158.23,
+          "left": 95.98,
+          "right": 161,
           "top": 480.39,
-          "width": 63.95
+          "width": 65.02
         },
         "visualViewport": {
           "height": 860,
@@ -3946,10 +3937,10 @@
         "submitRect": {
           "bottom": 544.53,
           "height": 36,
-          "left": 94.28,
-          "right": 158.23,
+          "left": 95.98,
+          "right": 161,
           "top": 508.53,
-          "width": 63.95
+          "width": 65.02
         },
         "visualViewport": {
           "height": 860,

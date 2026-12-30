@@ -634,7 +634,8 @@ func RunOSProcessDrill(tempRoot, workerBinPath string) (*Phase51Report, error) {
 	e.trackMu.Unlock()
 	exited, running := 0, 0
 	for _, p := range procs {
-		if p.cmd.ProcessState != nil && p.cmd.ProcessState.Exited() {
+		ps := p.cmd.ProcessState
+		if ps != nil && (ps.Exited() || (ps.ExitCode() == -1 && !ps.Success())) {
 			exited++
 		} else {
 			running++

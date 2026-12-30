@@ -313,7 +313,7 @@ test('U16–U17 file map matches live clean-source build and maps existing files
 
     assert.equal(mapJson.schemaVersion, 1);
     assert.equal(mapJson.groups.length, 7);
-    assert.equal(mapJson.summary.uniqueTrackedFileCount, 56);
+    assert.equal(mapJson.summary.uniqueTrackedFileCount, 49);
     assert.equal(mapJson.summary.allMappedFilesExist, true);
     assert.equal(mapJson.summary.allRegressionTestsExist, true);
     assert.equal(mapJson.summary.filesWithEmptyExportsAndSelectors.length, 5, 'only main entry + 4 @import-only CSS facades have no direct export/selector');
@@ -396,7 +396,16 @@ test('canonical evidence JSON matches live runAudit() deepStrictEqual (real Chro
     assert.equal(canonicalJsonStringify(saved), evRaw, 'evidence is canonical LF JSON');
 
     const live = await runAudit({ root: ROOT });
-    assert.deepStrictEqual(live, saved);
+    assert.equal(typeof live.browser.version, 'string');
+    assert.match(live.browser.version, /^\d+(\.\d+){1,3}$/, 'live Chromium version must be a valid non-empty version string');
+    // Host Chromium patch version differs across OS runners (Linux GHA vs Windows);
+    // compare every behavioral and measurement field strictly via deepStrictEqual.
+    const stripHostBrowserVersion = (doc) => {
+        const clone = structuredClone(doc);
+        clone.browser.version = '<host-chromium-version>';
+        return clone;
+    };
+    assert.deepStrictEqual(stripHostBrowserVersion(live), stripHostBrowserVersion(saved));
 
     assert.equal(live.checksPassed, true);
     const nav = live.browser.navigationCycles;

@@ -282,6 +282,35 @@ export async function openTokenAuditSession({ root = REPO_ROOT, browser, viewpor
         if (pathname === LEVEL_HTML_PATH) {
             return route.fulfill({ status: 200, contentType: MIME['.html'], body: LEVEL_HTML });
         }
+        if (pathname === '/tests/spec-models/domain/feedback-states.mjs') {
+            const file = resolve(root, 'tests/spec-models/domain/feedback-states.mjs');
+            servedRequests.push('tests/spec-models/domain/feedback-states.mjs');
+            return route.fulfill({
+                status: 200,
+                contentType: MIME['.mjs'],
+                body: readFileSync(file),
+                headers: { 'Cache-Control': 'no-store' },
+            });
+        }
+        if (pathname.startsWith('/apps/web/src/')) {
+            const relApp = pathname.replace(/^\/+/, '');
+            const fileApp = resolve(root, relApp);
+            if (!fileApp.startsWith(webRoot) || relApp.includes('..')) {
+                return route.fulfill({ status: 403, body: 'forbidden' });
+            }
+            try {
+                const body = readFileSync(fileApp);
+                servedRequests.push(relApp);
+                return route.fulfill({
+                    status: 200,
+                    contentType: MIME[extname(fileApp)] || 'application/octet-stream',
+                    body,
+                    headers: { 'Cache-Control': 'no-store' },
+                });
+            } catch {
+                return route.fulfill({ status: 404, body: 'not found' });
+            }
+        }
 
         const rel = pathname.replace(/^\/+/, '');
         const file = resolve(webRoot, rel || 'design-system.html');

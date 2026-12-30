@@ -32,11 +32,46 @@ function byName(cases) {
     return map;
 }
 
+function normalizePlatformEvidence(actualEvidence, expectedEvidence) {
+    const actual = structuredClone(actualEvidence);
+    const expected = structuredClone(expectedEvidence);
+    const expectedByName = byName(expected.algorithm.cases);
+    for (const c of actual.algorithm.cases) {
+        const exp = expectedByName.get(c.name);
+        if (!exp) continue;
+        assert.equal(c.caseExitCodes.length, exp.caseExitCodes.length, `${c.name} caseExitCodes length mismatch`);
+        c.caseExitCodes = c.caseExitCodes.map((code, idx) => {
+            const isKilled = Boolean(c.caseTimedOut?.[idx] || c.caseOutputLimitExceeded?.[idx]);
+            if (isKilled) {
+                assert.notEqual(code, 0, `${c.name}[${idx}] killed case must exit nonzero`);
+                assert.ok(
+                    code === -1 || code === 1,
+                    `${c.name}[${idx}] killed case exit code must be -1 (Unix SIGKILL) or 1 (Windows TerminateProcess), got ${code}`,
+                );
+                return exp.caseExitCodes[idx];
+            }
+            if (exp.caseExitCodes[idx] === 0) {
+                assert.equal(code, 0, `${c.name}[${idx}] normal case must exit 0`);
+            }
+            return code;
+        });
+        c.actualBoundedSample = c.actualBoundedSample.map((s) => s.replace(/\r\n/g, '\n'));
+        exp.actualBoundedSample = exp.actualBoundedSample.map((s) => s.replace(/\r\n/g, '\n'));
+    }
+    return { actual, expected };
+}
+
 test('Phase 16 item 1: canonical evidence matches live clean-tree audit and Go counts are zero fail/skip/race', { timeout: 118000 }, () => {
     const committedText = fs.readFileSync(evidencePath, 'utf8').replace(/\r\n/g, '\n');
     const committed = JSON.parse(committedText);
-    assert.deepStrictEqual(liveEvidence, committed);
-    assert.equal(canonicalJson(liveEvidence), committedText, 'canonical evidence matches live audit byte-for-byte');
+    if (process.platform === 'win32') {
+        assert.deepStrictEqual(liveEvidence, committed);
+        assert.equal(canonicalJson(liveEvidence), committedText, 'canonical evidence matches live audit byte-for-byte');
+    } else {
+        const { actual, expected } = normalizePlatformEvidence(liveEvidence, committed);
+        assert.deepStrictEqual(actual, expected);
+        assert.equal(canonicalJson(actual), canonicalJson(expected), 'canonical evidence matches live audit byte-for-byte after OS line-ending/kill-code normalization');
+    }
     assert.equal(committedText.endsWith('\n'), true, 'canonical evidence ends with LF');
     assert.equal(committedText.includes('\r'), false, 'canonical evidence has no CRLF');
 
