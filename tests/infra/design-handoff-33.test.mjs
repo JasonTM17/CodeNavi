@@ -396,7 +396,16 @@ test('canonical evidence JSON matches live runAudit() deepStrictEqual (real Chro
     assert.equal(canonicalJsonStringify(saved), evRaw, 'evidence is canonical LF JSON');
 
     const live = await runAudit({ root: ROOT });
-    assert.deepStrictEqual(live, saved);
+    assert.equal(typeof live.browser.version, 'string');
+    assert.match(live.browser.version, /^\d+(\.\d+){1,3}$/, 'live Chromium version must be a valid non-empty version string');
+    // Host Chromium patch version differs across OS runners (Linux GHA vs Windows);
+    // compare every behavioral and measurement field strictly via deepStrictEqual.
+    const stripHostBrowserVersion = (doc) => {
+        const clone = structuredClone(doc);
+        clone.browser.version = '<host-chromium-version>';
+        return clone;
+    };
+    assert.deepStrictEqual(stripHostBrowserVersion(live), stripHostBrowserVersion(saved));
 
     assert.equal(live.checksPassed, true);
     const nav = live.browser.navigationCycles;

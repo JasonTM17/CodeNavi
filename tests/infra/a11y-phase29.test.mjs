@@ -264,6 +264,7 @@ test('canonical evidence JSON is LF canonical, hash-valid and matches fresh real
     assert.equal(computePayloadSha256(saved), saved.payloadSha256, 'payload SHA-256 matches canonical payload');
 
     const measured = await runAudit({ rootDir: ROOT });
+    assert.equal(computePayloadSha256(measured), measured.payloadSha256, 'live payload SHA-256 matches canonical payload');
 
     // Host-environment metadata (exact Chromium patch version, whether Edge/Firefox
     // are installed on the host) legitimately differs between Windows and Ubuntu CI.
@@ -284,6 +285,7 @@ test('canonical evidence JSON is LF canonical, hash-valid and matches fresh real
                 ? { browser: 'Firefox', status: '<host-firefox-status>' }
                 : entry
         ));
+        clone.payloadSha256 = '<host-env-dependent>';
         return clone;
     };
     assert.deepEqual(

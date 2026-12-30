@@ -1085,13 +1085,14 @@ async function runBrowserChecks() {
                     userIsTyping: true,
                     diagnostics: [{ id: 'late-typing-diag', message: 'late error line 5', provenance: 'user', coordinate: { kind: 'line-col-1', line: 5, column: col1 } }],
                 },
-                20,
+                50,
             );
         }, { snapshotId: coordSnapId, col1: suite.col1Utf16 });
         await page.keyboard.type('z');
-        await page.waitForTimeout(15);
-        await page.keyboard.insertText('á');
+        // Wait deterministically for the scheduled result to arrive between keystrokes
+        // (draft revision 2) rather than racing waitForTimeout(15) against setTimeout(20).
         await page.waitForFunction(() => window.__lastLateApplyDone === true, null, { timeout: 5000 });
+        await page.keyboard.insertText('á');
         const afterTypingLate = await page.evaluate(() => window.__harness.cursorInfo());
         const typedTextLengthUtf16 = 'z'.length + 'á'.length;
         const lastLateTypingApply = await page.evaluate(() => ({
@@ -1212,7 +1213,7 @@ async function runBrowserChecks() {
                     verdict: 'CE',
                     diagnostics: [{ id: 'late-after-edit-diag', message: 'late CE on old version', provenance: 'user', coordinate: { kind: 'line-col-1', line: 5, column: col1 } }],
                 },
-                20,
+                50,
             );
         }, { snapId: lateBaseSnapId, col1: suite.col1Utf16 });
         await page.keyboard.insertText('q');
