@@ -21,6 +21,8 @@
         {
           "compileArgv": [
             "javac",
+            "-encoding",
+            "UTF-8",
             "Main.java"
           ],
           "hasCompile": true,
@@ -29,6 +31,9 @@
             "java",
             "-XX:+UseSerialGC",
             "-Xmx256m",
+            "-XX:MaxMetaspaceSize=96m",
+            "-XX:-UsePerfData",
+            "-Dfile.encoding=UTF-8",
             "Main"
           ],
           "runtimeId": "java"

@@ -97,10 +97,12 @@ test('Phase 16 item 1: canonical evidence matches live clean-tree audit and Go c
         'codenavi.dev/workers/go-runner/internal/sysdesign',
     ]);
     assert.deepStrictEqual(gt.packageFailedNamesSorted, []);
-    assert.equal(gt.passActions, 4);
+    // 9 top-level passes + 4 t.Run subtest passes (structured_test.go codec /
+    // property-checker / class_sequence / verdict-classification).
+    assert.equal(gt.passActions, 13);
     assert.equal(gt.failActions, 0);
     assert.equal(gt.skipActions, 0);
-    assert.equal(gt.topLevelTestsPassedCount, 4);
+    assert.equal(gt.topLevelTestsPassedCount, 9);
     assert.equal(gt.topLevelTestsFailedCount, 0);
     assert.equal(gt.topLevelTestsSkippedCount, 0);
     assert.deepStrictEqual(gt.topLevelTestNamesSorted, EXPECTED_TOP_LEVEL_TESTS);
@@ -188,12 +190,14 @@ test('Algorithm Go runner executes real cpp/python/javascript runs, comparators 
     assert.deepStrictEqual(ole.caseOutputLimitExceeded, [true]);
 });
 
-test('Design Patterns Go runner is Go-native for structure/harness/verdict and executes real cpp/python/javascript phases', () => {
+test('Design Patterns Go runner is Go-native for structure/harness/verdict, runs real cpp/python/javascript cases and accepts java as the fourth executable runtime', () => {
     const pat = liveEvidence.patterns;
     assert.equal(pat.externalSandbox, 'NOT_RUN_EXTERNAL_SANDBOX');
     assert.equal(pat.problemSlug, '01-factory-method-logistics');
     assert.equal(pat.patternId, 'factory-method-logistics');
     assert.equal(pat.structuralRulesCount, 4);
+    // The summary enumerates the seven case-driven runs only; the java reference
+    // run is exercised outside that case list by the Go test itself.
     assert.deepStrictEqual(pat.supportedRuntimesSorted, ['cpp', 'javascript', 'python']);
     assert.deepStrictEqual(pat.executedRuntimesSorted, ['cpp', 'javascript', 'python']);
     assert.deepStrictEqual(pat.goNativeParts, [
@@ -207,7 +211,14 @@ test('Design Patterns Go runner is Go-native for structure/harness/verdict and e
     assert.equal(pat.allCleanupConfirmed, true);
     assert.equal(pat.allWorkspacesRemoved, true);
     assert.equal(pat.pycFileCount, 0);
-    assert.equal(pat.javaRuntimeRejected, true);
+    // Java as the fourth runtime (V3-P1-T03): the flag is only true when the
+    // runner rejected java with ErrUnsupportedRuntime. The Go test fatals unless
+    // java reaches AC and cleans up, so false is a positive execution claim; the
+    // zero-skip pin additionally proves the algorithm java suite (which self-
+    // skips without a JDK) did not skip on this host.
+    assert.equal(pat.javaRuntimeRejected, false);
+    assert.equal(liveEvidence.goTest.skipActions, 0);
+    assert.equal(liveEvidence.goTest.topLevelTestsSkippedCount, 0);
 
     const cases = byName(pat.cases);
     for (const name of ['python_reference_ac', 'javascript_reference_ac', 'cpp_reference_ac']) {

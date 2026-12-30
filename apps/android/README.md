@@ -60,7 +60,7 @@ Splitting these packages into physical Gradle subprojects is mechanical once fea
 | `core/preferences` | DataStore dependency declared; settings screen slice not built | Dependency ready, feature **NOT_IMPLEMENTED** |
 | `core/session` | `core/session/` (`TokenStore.kt`, `SessionManager.kt`) | Implemented (Keystore AES/GCM, SingleFlight refresh) |
 | `core/designsystem` | `core/designsystem/` (`ThemeTokens.kt`, `CatalogLayoutPolicy.kt`) | Light/dark tokens + layout policy; Soft/Sketch Web-only per ADR 0017 |
-| `core/testing` | `core/testing/FakeApiClient.kt` (main), `src/test/.../testing/` | Deterministic in-memory fake HTTP + gates (zero sockets) |
+| `core/testing` | `core/testing/FakeApiClient.kt` (src/test), `src/test/.../testing/` | Deterministic in-memory fake HTTP + gates (zero sockets) |
 | `data/catalog` | `data/catalog/CatalogRepository.kt` | Implemented (Room-backed Flow, 8 states, stale-drop guard) |
 | `data/learning`, `data/submission`, `data/game` | — | **NOT_IMPLEMENTED** (Phase 12/13 scope) |
 | `feature/home` | `feature/home/HomeViewModel.kt` | Partial (ViewModel only) |

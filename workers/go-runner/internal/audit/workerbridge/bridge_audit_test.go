@@ -76,7 +76,7 @@ func TestPhase16BridgeAuditApprovedConfigLeaseReportCleanup(t *testing.T) {
 	assertEqual(t, len(a.ApprovedArgvProfiles), 4, "argv profile count")
 	wantProfiles := []BridgeArgvProfile{
 		{RuntimeID: "cpp", Profile: "cpp", HasCompile: true, CompileArgv: []string{"g++", "-std=c++17", "-O2", "main.cpp", "-o", "main"}, RunArgv: []string{"./main"}},
-		{RuntimeID: "java", Profile: "java", HasCompile: true, CompileArgv: []string{"javac", "Main.java"}, RunArgv: []string{"java", "-XX:+UseSerialGC", "-Xmx256m", "Main"}},
+		{RuntimeID: "java", Profile: "java", HasCompile: true, CompileArgv: []string{"javac", "-encoding", "UTF-8", "Main.java"}, RunArgv: []string{"java", "-XX:+UseSerialGC", "-Xmx256m", "-XX:MaxMetaspaceSize=96m", "-XX:-UsePerfData", "-Dfile.encoding=UTF-8", "Main"}},
 		{RuntimeID: "javascript", Profile: "javascript", HasCompile: false, CompileArgv: []string{}, RunArgv: []string{"node", "main.js"}},
 		{RuntimeID: "python", Profile: "python", HasCompile: false, CompileArgv: []string{}, RunArgv: []string{"python3", "-I", "main.py"}},
 	}

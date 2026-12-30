@@ -29,11 +29,23 @@ export const ITEM_TEXT = 'Dựng Go runner cho Algorithm, Patterns và simulator
 
 export const GO_VET_ARGS = ['vet', './internal/algorithm/...', './internal/patterns/...', './internal/sysdesign/...'];
 export const GO_TEST_ARGS = ['test', '-race', '-count=1', '-json', './internal/algorithm/...', './internal/patterns/...', './internal/sysdesign/...'];
+/**
+ * Every top-level test that must pass inside the three audited packages, so the
+ * canonical evidence fingerprints the whole surface instead of only the four
+ * Phase 16 / Phase 52 entry points. The Java runtime tests (V3-P1-T03, Java as
+ * the fourth approved language runtime) skip themselves when the host has no
+ * JDK, which is why the evidence also pins zero skipped tests.
+ */
 export const EXPECTED_TOP_LEVEL_TESTS = [
+    'TestJavaPatternRuntimeRealRuns',
+    'TestJavaRunFlagsAreSharedAndImmutable',
+    'TestJavaRuntimeRealRunsAndMemoryVerdict',
     'TestPhase16AlgorithmRunnerRealRuns',
     'TestPhase16PatternsRunnerRealRuns',
     'TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives',
     'TestPhase52SysdesignAllPublishedProblemsParity',
+    'TestTranslateApprovedArgvAllowlist',
+    'TestTypedHarness',
 ].sort();
 
 export const BOUNDARIES = {

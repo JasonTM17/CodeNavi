@@ -41,7 +41,8 @@ export const FILES = {
     migrations: 'apps/android/app/src/main/java/dev/codenavi/app/core/database/Migrations.kt',
     daos: 'apps/android/app/src/main/java/dev/codenavi/app/core/database/Daos.kt',
     database: 'apps/android/app/src/main/java/dev/codenavi/app/core/database/CodeNaviDatabase.kt',
-    fakeApiClient: 'apps/android/app/src/main/java/dev/codenavi/app/core/testing/FakeApiClient.kt',
+    // FakeApiClient is test-only support code and lives in the unit-test source set.
+    fakeApiClient: 'apps/android/app/src/test/java/dev/codenavi/app/core/testing/FakeApiClient.kt',
     apiClient: 'apps/android/app/src/main/java/dev/codenavi/app/core/network/ApiClient.kt',
     appContainer: 'apps/android/app/src/main/java/dev/codenavi/app/AppContainer.kt',
     mainActivity: 'apps/android/app/src/main/java/dev/codenavi/app/MainActivity.kt',

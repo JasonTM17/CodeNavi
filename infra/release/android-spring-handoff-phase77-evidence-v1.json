@@ -803,6 +803,8 @@
       "inMemoryCookieJarPresent": true,
       "inMemoryTokenStorePresent": true,
       "okHttpApiClientClearSessionOnLogout": true,
+      "okHttpApiClientCookieJarOwner": "apps/android/app/src/main/java/dev/codenavi/app/core/network/CanonicalHttpTransport.kt",
+      "okHttpApiClientCsrfHeaderOwner": "apps/android/app/src/main/java/dev/codenavi/app/core/network/CanonicalHttpTransport.kt",
       "okHttpApiClientHasCookieJar": true,
       "okHttpApiClientMethodCount": 8,
       "okHttpApiClientMethods": [
@@ -816,6 +818,7 @@
         "setBookmark"
       ],
       "okHttpApiClientNativeAuthHeaderCount": 2,
+      "okHttpApiClientOriginHeaderOwner": "apps/android/app/src/main/java/dev/codenavi/app/core/network/CanonicalHttpTransport.kt",
       "okHttpApiClientRequestUrlCount": 8,
       "okHttpApiClientSendsCsrfHeader": true,
       "okHttpApiClientSendsOriginHeader": true,
@@ -1013,6 +1016,8 @@
       "loginIssuesBearerOnNativeHeader": true,
       "loginSupportsBodyAudienceHint": true,
       "registerIssuesBearerOnNativeHeader": true,
+      "sessionCanonicalRouteCount": 1,
+      "sessionLegacyAliasCount": 0,
       "sessionResponsePublicKeys": [
         "authenticated",
         "domainId",
@@ -1022,9 +1027,10 @@
         "user",
         "username"
       ],
-      "sessionRouteHasAlias": true
+      "sessionRouteHasAlias": false
     },
     "wireCodec": {
+      "facadeDelegatesToImplementation": true,
       "problemPageRequiredKeys": [
         "items",
         "total",

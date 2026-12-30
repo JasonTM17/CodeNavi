@@ -71,7 +71,7 @@ test('Phase 16 item 4: job -> approved config -> lease-bound run -> result repor
     assert.equal(a.builderUsesSandboxBuildArgv, true);
     assert.deepStrictEqual(a.approvedArgvProfiles, [
         { runtimeId: 'cpp', profile: 'cpp', hasCompile: true, compileArgv: ['g++', '-std=c++17', '-O2', 'main.cpp', '-o', 'main'], runArgv: ['./main'] },
-        { runtimeId: 'java', profile: 'java', hasCompile: true, compileArgv: ['javac', 'Main.java'], runArgv: ['java', '-XX:+UseSerialGC', '-Xmx256m', 'Main'] },
+        { runtimeId: 'java', profile: 'java', hasCompile: true, compileArgv: ['javac', '-encoding', 'UTF-8', 'Main.java'], runArgv: ['java', '-XX:+UseSerialGC', '-Xmx256m', '-XX:MaxMetaspaceSize=96m', '-XX:-UsePerfData', '-Dfile.encoding=UTF-8', 'Main'] },
         { runtimeId: 'javascript', profile: 'javascript', hasCompile: false, compileArgv: [], runArgv: ['node', 'main.js'] },
         { runtimeId: 'python', profile: 'python', hasCompile: false, compileArgv: [], runArgv: ['python3', '-I', 'main.py'] },
     ]);

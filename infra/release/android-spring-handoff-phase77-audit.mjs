@@ -46,6 +46,15 @@ export const ANDROID_TEST_REL =
     'apps/android/app/src/test/java/dev/codenavi/app/core/network/AndroidSpringLiveCompatibilityTest.kt';
 export const ANDROID_OFFLINE_COMPAT_TEST_REL =
     'apps/android/app/src/test/java/dev/codenavi/app/core/network/SpringCompatDualContractTest.kt';
+// The public WireCodec facade keeps the frozen mobile-v1 signatures and delegates
+// catalog/session validation to this implementation object; ordered requirement
+// lists must be read here, not from the facade.
+export const WIRE_CODEC_IMPL_REL =
+    'apps/android/app/src/main/java/dev/codenavi/app/core/network/CatalogAndSessionWireCodec.kt';
+// OkHttpApiClient delegates cookies, CSRF and the same-origin Origin header to the
+// shared canonical transport, which is the file that really implements them.
+export const CANONICAL_TRANSPORT_REL =
+    'apps/android/app/src/main/java/dev/codenavi/app/core/network/CanonicalHttpTransport.kt';
 export const FOCUSED_TEST_CLASSES = Object.freeze([
     EXPECTED_ANDROID_TEST_CLASS,
     EXPECTED_OFFLINE_COMPAT_TEST_CLASS,
@@ -295,7 +304,10 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const cookieJar = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/InMemoryCookieJar.kt');
     const sessionManagerText = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/SessionManager.kt');
     const tokenStore = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/TokenStore.kt');
-    const fakeApi = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/testing/FakeApiClient.kt');
+    // FakeApiClient is test-only support code and lives in the unit-test source set.
+    const fakeApi = readText(rootDir, 'apps/android/app/src/test/java/dev/codenavi/app/core/testing/FakeApiClient.kt');
+    const wireCodecImpl = readText(rootDir, WIRE_CODEC_IMPL_REL);
+    const transport = readText(rootDir, CANONICAL_TRANSPORT_REL);
     const deepLinkTest = readText(
         rootDir,
         'apps/android/app/src/test/java/dev/codenavi/app/feature/catalog/DeepLinkAccessAndSingleFlightTest.kt',
@@ -327,16 +339,27 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const navCounts = navMarkerMatch ? navMarkerMatch[1].split(',').map(Number) : [];
     const scenarioCount = (deepLinkTest.match(/--- Scenario/g) || []).length;
 
-    const wireSessionBlock = extractBlock(wireCodec, /fun\s+decodeSessionElement\b/);
-    const wireProblemBlock = extractBlock(wireCodec, /fun\s+decodeProblemSummary\b/);
-    const wirePageBlock = extractBlock(wireCodec, /fun\s+decodeCatalogPage\b/);
+    const wireSessionBlock = extractBlock(wireCodecImpl, /fun\s+decodeSessionElement\b/);
+    const wireProblemBlock = extractBlock(wireCodecImpl, /fun\s+decodeProblemSummary\(element:\s*JsonElement\)/);
+    const wirePageBlock = extractBlock(wireCodecImpl, /fun\s+decodeCatalogPage\(text:\s*String\)/);
     const parseRequired = (block) => {
         const m = /checkRequiredInOrder\(obj,\s*listOf\(([^)]*)\)\)/.exec(block);
         return m ? parseQuotedList(m[1]) : [];
     };
-    const sessionRequiredKeys = parseRequired(wireSessionBlock);
-    const problemSummaryRequiredKeys = parseRequired(wireProblemBlock);
-    const problemPageRequiredKeys = parseRequired(wirePageBlock);
+    // Fail closed: an unlocated requirement list must never degrade to [] and
+    // silently "prove" that the strict codec checks nothing.
+    const requireKeys = (block, label) => {
+        const keys = parseRequired(block);
+        if (keys.length === 0) {
+            throw new Error(`WireCodec required-key list not located in ${WIRE_CODEC_IMPL_REL} for ${label}`);
+        }
+        return keys;
+    };
+    const sessionRequiredKeys = requireKeys(wireSessionBlock, 'decodeSessionElement');
+    const problemSummaryRequiredKeys = requireKeys(wireProblemBlock, 'decodeProblemSummary');
+    const problemPageRequiredKeys = requireKeys(wirePageBlock, 'decodeCatalogPage');
+    const wireFacadeDelegates = ['decodeSessionElement', 'decodeProblemSummary', 'decodeCatalogPage']
+        .every((name) => new RegExp(`CatalogAndSessionWireCodec\\.${name}\\(`).test(wireCodec));
 
     const springCompatFunctions = EXPECTED_SPRING_COMPAT_FUNCTIONS.filter((name) =>
         new RegExp(`\\bfun\\s+${name}\\s*\\(`).test(springCompat),
@@ -375,13 +398,31 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     };
 
     const bookmarkMapMatch = /mapOf\("problemId"\s+to\s+problemId,\s*"bookmarked"\s+to\s+state\)/.exec(catalogController);
-    const sessionRouteAlias = /@GetMapping\("\/codenavi\/api\/v1\/auth\/session",\s*"\/codenavi\/api\/v1\/session"\)/.test(authController);
+    // The ten legacy v1 route aliases were retired on purpose (526821e65); the
+    // canonical GET is the only session read route that must keep existing.
+    const sessionCanonicalRouteCount =
+        (authController.match(/@GetMapping\("\/codenavi\/api\/v1\/auth\/session"\)/g) || []).length;
+    const sessionLegacyAliasCount =
+        (authController.match(/@GetMapping\("\/codenavi\/api\/v1\/auth\/session",\s*"\/codenavi\/api\/v1\/session"\)/g) || []).length;
+    const sessionRouteHasAlias = sessionLegacyAliasCount > 0;
     const loginNativeHeader = /isNativeHeader\(request\)/.test(loginSection);
     const registerNativeHeader = /isNativeHeader\(request\)/.test(registerSection);
     const loginBodyAudience = /dto\.nativeHint/.test(loginSection) && /audience/.test(authDtos) && /codenavi-api/.test(authDtos);
 
     const okHttpSpringCompatCallCount = (okHttp.match(/SpringCompatCodec\./g) || []).length;
     const okHttpNativeAuthHeaderCount = (okHttp.match(/"X-CodeNavi-Client",\s*"native"/g) || []).length;
+
+    // Cookie jar / CSRF / Origin are implemented by the shared canonical transport
+    // and threaded through OkHttpApiClient's secondary constructor.
+    const transportOwnsCookieJar =
+        /cookieJar:\s*CookieJar\s*=\s*InMemoryCookieJar\(\)/.test(transport) &&
+        /\.cookieJar\(cookieJar\)/.test(transport) &&
+        /class\s+InMemoryCookieJar\s*:\s*CookieJar/.test(cookieJar);
+    const okHttpThreadsCookieJar =
+        /cookieJar:\s*CookieJar\s*=\s*InMemoryCookieJar\(\)/.test(okHttp) &&
+        /CanonicalHttpTransport\(baseUrl,\s*client,\s*cookieJar\)/.test(okHttp);
+    const transportSendsOriginHeader = /builder\.header\("Origin",\s*origin\)/.test(transport);
+    const transportSendsCsrfHeader = /builder\.header\("X-CodeNavi-CSRF",\s*[A-Za-z_]+\)/.test(transport);
 
     return {
         androidClient: {
@@ -394,9 +435,13 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
             apiClientHasBookmarkMethod: apiClientMethods.includes('setBookmark'),
             okHttpApiClientMethods: okHttpMethods,
             okHttpApiClientMethodCount: okHttpMethods.length,
-            okHttpApiClientHasCookieJar: /cookieJar\s*\(/.test(okHttp) && /class\s+InMemoryCookieJar\s*:\s*CookieJar/.test(cookieJar),
-            okHttpApiClientSendsCsrfHeader: /X-CodeNavi-CSRF/.test(okHttp),
-            okHttpApiClientSendsOriginHeader: /header\("Origin"/.test(okHttp),
+            okHttpApiClientHasCookieJar: transportOwnsCookieJar && okHttpThreadsCookieJar,
+            okHttpApiClientCookieJarOwner:
+                transportOwnsCookieJar && okHttpThreadsCookieJar ? CANONICAL_TRANSPORT_REL : null,
+            okHttpApiClientSendsCsrfHeader: transportSendsCsrfHeader,
+            okHttpApiClientCsrfHeaderOwner: transportSendsCsrfHeader ? CANONICAL_TRANSPORT_REL : null,
+            okHttpApiClientSendsOriginHeader: transportSendsOriginHeader,
+            okHttpApiClientOriginHeaderOwner: transportSendsOriginHeader ? CANONICAL_TRANSPORT_REL : null,
             okHttpApiClientUsesSpringCompatCodec: okHttpSpringCompatCallCount > 0,
             okHttpApiClientSpringCompatCallCount: okHttpSpringCompatCallCount,
             okHttpApiClientUsesSessionTokenBinding: /SessionTokenBinding/.test(okHttp) && /resolveBearer/.test(okHttp),
@@ -425,6 +470,7 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
             sessionRequiredKeys,
             problemSummaryRequiredKeys,
             problemPageRequiredKeys,
+            facadeDelegatesToImplementation: wireFacadeDelegates,
         },
         springCompatCodec: {
             functions: springCompatFunctions,
@@ -447,7 +493,9 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
         springSource: {
             authControllerPostMappings,
             authControllerGetMappings,
-            sessionRouteHasAlias: sessionRouteAlias,
+            sessionRouteHasAlias,
+            sessionCanonicalRouteCount,
+            sessionLegacyAliasCount,
             registerIssuesBearerOnNativeHeader: registerNativeHeader,
             loginIssuesBearerOnNativeHeader: loginNativeHeader,
             loginSupportsBodyAudienceHint: loginBodyAudience,
@@ -806,8 +854,11 @@ export function computeInvariants(evidence) {
             sameArray(android.okHttpApiClientMethods, [...EXPECTED_API_CLIENT_METHODS]) &&
             android.okHttpApiClientMethodCount === EXPECTED_API_CLIENT_METHODS.length &&
             android.okHttpApiClientHasCookieJar === true &&
+            android.okHttpApiClientCookieJarOwner === CANONICAL_TRANSPORT_REL &&
             android.okHttpApiClientSendsCsrfHeader === true &&
+            android.okHttpApiClientCsrfHeaderOwner === CANONICAL_TRANSPORT_REL &&
             android.okHttpApiClientSendsOriginHeader === true &&
+            android.okHttpApiClientOriginHeaderOwner === CANONICAL_TRANSPORT_REL &&
             android.okHttpApiClientUsesSpringCompatCodec === true &&
             android.okHttpApiClientSpringCompatCallCount === 7 &&
             android.okHttpApiClientUsesSessionTokenBinding === true &&
@@ -837,6 +888,7 @@ export function computeInvariants(evidence) {
             fakeSuite?.failures === 0 && fakeSuite?.errors === 0 && fakeSuite?.skipped === 0 &&
             fakeCases.length === EXPECTED_FAKE_TARGET_TEST_COUNT && fakeCases.every((tc) => tc.status === 'PASS'),
         wireCodecStrictRequirementsUnchanged:
+            wire.facadeDelegatesToImplementation === true &&
             sameArray(wire.sessionRequiredKeys, [...EXPECTED_SESSION_REQUIRED_KEYS]) &&
             sameArray(wire.problemSummaryRequiredKeys, [...EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS]) &&
             sameArray(wire.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]) &&
@@ -882,7 +934,13 @@ export function computeInvariants(evidence) {
         springContractSourceRecorded:
             spring.authControllerPostMappings === 3 &&
             spring.authControllerGetMappings === 1 &&
-            spring.sessionRouteHasAlias === true &&
+            // Contract re-baseline: the legacy "/api/v1/session" alias was retired
+            // (526821e65), so the audit now pins its absence together with the
+            // canonical GET /auth/session mapping. It fails if either the alias
+            // comes back or the canonical route is silently dropped.
+            spring.sessionRouteHasAlias === false &&
+            spring.sessionLegacyAliasCount === 0 &&
+            spring.sessionCanonicalRouteCount === 1 &&
             spring.loginIssuesBearerOnNativeHeader === true &&
             spring.registerIssuesBearerOnNativeHeader === true &&
             spring.loginSupportsBodyAudienceHint === true &&

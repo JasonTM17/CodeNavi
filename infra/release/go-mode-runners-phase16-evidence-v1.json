@@ -591,10 +591,15 @@
   "goTest": {
     "dataRaceDetected": false,
     "expectedTopLevelTestNamesSorted": [
+      "TestJavaPatternRuntimeRealRuns",
+      "TestJavaRunFlagsAreSharedAndImmutable",
+      "TestJavaRuntimeRealRunsAndMemoryVerdict",
       "TestPhase16AlgorithmRunnerRealRuns",
       "TestPhase16PatternsRunnerRealRuns",
       "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives",
-      "TestPhase52SysdesignAllPublishedProblemsParity"
+      "TestPhase52SysdesignAllPublishedProblemsParity",
+      "TestTranslateApprovedArgvAllowlist",
+      "TestTypedHarness"
     ],
     "expectedTopLevelTestsPresent": true,
     "failActions": 0,
@@ -624,7 +629,7 @@
       "codenavi.dev/workers/go-runner/internal/patterns",
       "codenavi.dev/workers/go-runner/internal/sysdesign"
     ],
-    "passActions": 4,
+    "passActions": 13,
     "raceDetectorEnabled": true,
     "skipActions": 0,
     "summaryOutputsCollected": 3,
@@ -632,13 +637,18 @@
     "topLevelFailedNamesSorted": [],
     "topLevelSkippedNamesSorted": [],
     "topLevelTestNamesSorted": [
+      "TestJavaPatternRuntimeRealRuns",
+      "TestJavaRunFlagsAreSharedAndImmutable",
+      "TestJavaRuntimeRealRunsAndMemoryVerdict",
       "TestPhase16AlgorithmRunnerRealRuns",
       "TestPhase16PatternsRunnerRealRuns",
       "TestPhase16SysdesignSimulatorCleanScenarioParityAndNegatives",
-      "TestPhase52SysdesignAllPublishedProblemsParity"
+      "TestPhase52SysdesignAllPublishedProblemsParity",
+      "TestTranslateApprovedArgvAllowlist",
+      "TestTypedHarness"
     ],
     "topLevelTestsFailedCount": 0,
-    "topLevelTestsPassedCount": 4,
+    "topLevelTestsPassedCount": 9,
     "topLevelTestsSkippedCount": 0
   },
   "itemText": "Dựng Go runner cho Algorithm, Patterns và simulator System Design.",
@@ -1136,7 +1146,7 @@
       "nonce-protocol-parser-phase-verdict",
       "verdict-phase-count-and-workspace-cleanup"
     ],
-    "javaRuntimeRejected": true,
+    "javaRuntimeRejected": false,
     "patternId": "factory-method-logistics",
     "problemSlug": "01-factory-method-logistics",
     "pycFileCount": 0,

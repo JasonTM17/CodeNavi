@@ -393,7 +393,7 @@
       "database": "apps/android/app/src/main/java/dev/codenavi/app/core/database/CodeNaviDatabase.kt",
       "draftRecoveryTest": "apps/android/app/src/test/java/dev/codenavi/app/feature/workspace/DraftRecoveryAndRotationTest.kt",
       "entities": "apps/android/app/src/main/java/dev/codenavi/app/core/database/Entities.kt",
-      "fakeApiClient": "apps/android/app/src/main/java/dev/codenavi/app/core/testing/FakeApiClient.kt",
+      "fakeApiClient": "apps/android/app/src/test/java/dev/codenavi/app/core/testing/FakeApiClient.kt",
       "localeParityTest": "apps/android/app/src/test/java/dev/codenavi/app/testing/AndroidStringsLocaleParityTest.kt",
       "mainActivity": "apps/android/app/src/main/java/dev/codenavi/app/MainActivity.kt",
       "migrations": "apps/android/app/src/main/java/dev/codenavi/app/core/database/Migrations.kt",

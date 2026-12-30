@@ -150,9 +150,10 @@
       "id": "JUDGE-001",
       "killSwitch": {
         "kind": "RUNTIME_LIVE_PROBE",
-        "mechanism": "Judge profile is opt-in and uncertified runtimes are not advertised; admission fails closed with 503 CAPABILITY_UNAVAILABLE and zero writes.",
+        "mechanism": "Judge runtimes are opt-in (go-runner and sql-worker carry the judge compose profile) with zero privileged services, zero docker.sock mounts and a deny-by-default seccomp allowlist on go-runner; uncertified runtimes are not advertised and admission fails closed with 503 CAPABILITY_UNAVAILABLE and zero writes.",
         "probeIds": [
-          "judgeProfileOptIn",
+          "judgeProfileLeastPrivilegeOptIn",
+          "judgeSeccompAllowlistPresent",
           "webNoDockerSocketNoPrivileged",
           "defaultRosterOmitsUncertifiedRuntimes",
           "noCapabilityAdmissionDenied",
@@ -161,7 +162,7 @@
         "verified": true
       },
       "kind": "RUNTIME_LIVE_PROBE",
-      "limitation": "Kill switch blocks new uncertified execution; it does not certify Linux namespace/cgroup/seccomp isolation.",
+      "limitation": "Seccomp allowlist, no-socket and no-privileged layout are verified statically from compose and the allowlist file; runtime enforcement plus Linux namespace/cgroup certification remain NOT_RUN.",
       "owner": "judge"
     },
     {
@@ -169,9 +170,10 @@
       "id": "SQL-001",
       "killSwitch": {
         "kind": "RUNTIME_LIVE_PROBE",
-        "mechanism": "SQL executors are absent without a valid native certificate and token; SQL judge profile is opt-in; without capability admission fails closed.",
+        "mechanism": "SQL executors are absent without a valid native certificate and token; SQL judge profile is opt-in and its ephemeral schema sandboxes are internal-only with cap_drop ALL, read_only and noexec tmpfs; without capability admission fails closed.",
         "probeIds": [
-          "judgeProfileOptIn",
+          "judgeProfileLeastPrivilegeOptIn",
+          "sqlSandboxInternalOnly",
           "sqlCertificateRejected",
           "sqlAbsentWithoutCertificate",
           "noCapabilityAdmissionDenied"
@@ -179,7 +181,7 @@
         "verified": true
       },
       "kind": "RUNTIME_LIVE_PROBE",
-      "limitation": "Blocks admission without certificate evidence; does not prove Unix-socket/no-network/slot cleanup on Linux.",
+      "limitation": "Internal-only network, no published ports and noexec tmpfs are static compose config; runtime no-network/slot cleanup on Linux remains NOT_RUN.",
       "owner": "judge"
     },
     {
@@ -348,11 +350,13 @@
     "S4": {
       "checks": {
         "defaultRosterOmitsUncertifiedRuntimes": true,
-        "judgeProfileOptIn": true,
+        "judgeProfileLeastPrivilegeOptIn": true,
+        "judgeSeccompAllowlistPresent": true,
         "noCapabilityAdmissionDenied": true,
         "noRosterReadyStrictFailsClosed": true,
         "sqlAbsentWithoutCertificate": true,
         "sqlCertificateRejected": true,
+        "sqlSandboxInternalOnly": true,
         "webNoDockerSocketNoPrivileged": true
       },
       "notRun": [
@@ -652,7 +656,8 @@
     "hiddenProblemHiddenFromLearner": true,
     "hiddenTestcaseNotPublic": true,
     "imageDigestsPinned": true,
-    "judgeProfileOptIn": true,
+    "judgeProfileLeastPrivilegeOptIn": true,
+    "judgeSeccompAllowlistPresent": true,
     "loopbackAndInternalNetworks": true,
     "metricsFailsClosed": true,
     "noCapabilityAdmissionDenied": true,
@@ -672,6 +677,7 @@
     "sessionRotationObserved": true,
     "sqlAbsentWithoutCertificate": true,
     "sqlCertificateRejected": true,
+    "sqlSandboxInternalOnly": true,
     "threatModelDocBoundariesPresent": true,
     "threatModelDocSecretNamesPresent": true,
     "webNoDockerSocketNoPrivileged": true
@@ -846,38 +852,71 @@
       "writePermissionPresent": false
     },
     "compose": {
+      "blockCount": 12,
       "controlNetworkInternal": true,
       "databaseNetworkInternal": true,
-      "dockerSocketServices": [
-        "sql-worker"
-      ],
+      "dockerSocketServices": [],
       "gatewayCapDropAll": true,
       "gatewayLoopbackBind": true,
       "gatewayReadOnly": true,
-      "judgeProfileOptIn": true,
+      "goRunnerCapDropAll": true,
+      "goRunnerCgroupPrivate": true,
+      "goRunnerHasJudgeProfile": true,
+      "goRunnerNoNewPrivileges": true,
+      "goRunnerReadOnly": true,
+      "goRunnerSeccompAllowlistReferenced": true,
+      "judgeProfileLeastPrivilegeOptIn": true,
+      "judgeSeccompAllowlistPresent": true,
+      "legacySandboxPresent": false,
       "loopbackAndInternalNetworks": true,
-      "privilegedServices": [
-        "sandbox"
-      ],
-      "sandboxHasJudgeProfile": true,
-      "sandboxHostCgroup": false,
-      "sandboxMountsHostCgroup": false,
-      "sandboxPrivileged": true,
+      "privilegedServices": [],
+      "seccompAllowlist": {
+        "allowedSyscallCount": 136,
+        "deniedSyscallCount": 52,
+        "issues": [],
+        "syscallRuleCount": 6,
+        "valid": true
+      },
       "serviceNames": [
         "gateway",
+        "go-runner",
         "mongo-projection",
         "pgbouncer",
         "postgres",
         "postgres-primary",
         "postgres-replica",
         "redis-cache",
-        "sandbox",
         "spring-server",
+        "sql-sandbox-mysql",
+        "sql-sandbox-pg",
         "sql-worker"
       ],
-      "sqlWorkerGroupAdd": true,
+      "sqlSandboxInternalOnly": true,
+      "sqlSandboxMysql": {
+        "capDropAll": true,
+        "internalNetworkOnly": true,
+        "noNewPrivileges": true,
+        "notPublished": true,
+        "readOnly": true,
+        "tmpfsEntryCount": 2,
+        "tmpfsNoexec": true
+      },
+      "sqlSandboxNetworkInternal": true,
+      "sqlSandboxPg": {
+        "capDropAll": true,
+        "internalNetworkOnly": true,
+        "noNewPrivileges": true,
+        "notPublished": true,
+        "readOnly": true,
+        "tmpfsEntryCount": 2,
+        "tmpfsNoexec": true
+      },
       "sqlWorkerHasJudgeProfile": true,
-      "sqlWorkerMountsDockerSocket": true,
+      "sqlWorkerSandboxNetwork": true,
+      "structureCheck": {
+        "issues": [],
+        "ok": true
+      },
       "webCapDropAll": true,
       "webNoNewPrivileges": true,
       "webNoPrivilegedNoDockerSocket": true,
@@ -885,7 +924,7 @@
     },
     "imageLock": {
       "allDigestPinned": true,
-      "imageCount": 9
+      "imageCount": 10
     },
     "nodeLock": {
       "allResolvedHaveIntegrity": true,

@@ -42,6 +42,7 @@ import {
     EXPECTED_SESSION_MISSING_KEYS,
     EXPECTED_SESSION_REQUIRED_KEYS,
     EXPECTED_SPRING_COMPAT_FUNCTIONS,
+    CANONICAL_TRANSPORT_REL,
     canonicalJson,
     evaluateEvidenceInvariants,
     runAudit,
@@ -145,8 +146,11 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.equal(androidClient.apiClientHasBookmarkMethod, true);
     assert.deepStrictEqual(androidClient.okHttpApiClientMethods, [...EXPECTED_API_CLIENT_METHODS]);
     assert.equal(androidClient.okHttpApiClientHasCookieJar, true);
+    assert.equal(androidClient.okHttpApiClientCookieJarOwner, CANONICAL_TRANSPORT_REL);
     assert.equal(androidClient.okHttpApiClientSendsCsrfHeader, true);
+    assert.equal(androidClient.okHttpApiClientCsrfHeaderOwner, CANONICAL_TRANSPORT_REL);
     assert.equal(androidClient.okHttpApiClientSendsOriginHeader, true);
+    assert.equal(androidClient.okHttpApiClientOriginHeaderOwner, CANONICAL_TRANSPORT_REL);
     assert.equal(androidClient.okHttpApiClientUsesSpringCompatCodec, true);
     assert.equal(androidClient.okHttpApiClientSpringCompatCallCount, 7);
     assert.equal(androidClient.okHttpApiClientUsesSessionTokenBinding, true);
@@ -181,6 +185,7 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.equal(offlineCompatTestSource.checksStrictWireCodecStillRejectsSpringShapes, true);
 
     // Strict mobile-v1 WireCodec requirements stay untouched; Spring raw shapes still differ statically.
+    assert.equal(wireCodec.facadeDelegatesToImplementation, true);
     assert.deepStrictEqual(wireCodec.sessionRequiredKeys, [...EXPECTED_SESSION_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemSummaryRequiredKeys, [...EXPECTED_PROBLEM_SUMMARY_REQUIRED_KEYS]);
     assert.deepStrictEqual(wireCodec.problemPageRequiredKeys, [...EXPECTED_PROBLEM_PAGE_REQUIRED_KEYS]);
@@ -195,6 +200,12 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
 
     assert.equal(springSource.authControllerPostMappings, 3);
     assert.equal(springSource.authControllerGetMappings, 1);
+    // Contract re-baseline: legacy "/api/v1/session" alias retired in 526821e65.
+    // The canonical GET /auth/session must exist exactly once, and the alias must
+    // stay gone, so a silent drop or an alias revival both fail here.
+    assert.equal(springSource.sessionRouteHasAlias, false);
+    assert.equal(springSource.sessionLegacyAliasCount, 0);
+    assert.equal(springSource.sessionCanonicalRouteCount, 1);
     assert.equal(springSource.loginIssuesBearerOnNativeHeader, true);
     assert.equal(springSource.registerIssuesBearerOnNativeHeader, true);
     assert.equal(springSource.loginSupportsBodyAudienceHint, true);

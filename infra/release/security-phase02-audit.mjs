@@ -385,7 +385,7 @@ async function measure(store, fn) {
     return { res, delta: diffCounts(before, after) };
 }
 
-function parseComposeServices(text) {
+export function parseComposeServices(text) {
     const lines = String(text).split(/\r?\n/);
     const start = lines.findIndex((line) => /^services:\s*$/.test(line));
     const blocks = {};
@@ -408,48 +408,213 @@ function parseComposeServices(text) {
     return blocks;
 }
 
-function readSourceAudit(rootDir) {
-    const read = (rel) => (existsSync(resolve(rootDir, rel)) ? readFileSync(resolve(rootDir, rel), 'utf8') : '');
-    const composeText = read('infra/docker/compose.yaml');
+export const COMPOSE_SECCOMP_ALLOWLIST_REL = 'infra/docker/sandbox/seccomp-go-runner.json';
+export const COMPOSE_REQUIRED_SERVICES = Object.freeze([
+    'gateway',
+    'spring-server',
+    'postgres',
+    'sql-worker',
+    'go-runner',
+    'sql-sandbox-pg',
+    'sql-sandbox-mysql',
+]);
+export const SECCOMP_FORBIDDEN_ALLOWED_SYSCALLS = Object.freeze([
+    'mount',
+    'ptrace',
+    'unshare',
+    'setns',
+    'bpf',
+    'init_module',
+    'reboot',
+]);
+
+function tmpfsEntries(blockText) {
+    const match = /^\s+tmpfs:\s*\n((?:\s+-\s+[^\n]*\n?)*)/m.exec(blockText);
+    if (!match) return [];
+    return match[1]
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => line.replace(/^-\s*/, ''));
+}
+
+export function evaluateSeccompAllowlist(profile) {
+    const issues = [];
+    const syscalls = Array.isArray(profile?.syscalls) ? profile.syscalls : [];
+    const allowed = new Set();
+    const denied = new Set();
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+        issues.push('seccomp-profile-missing');
+    } else {
+        if (profile.defaultAction !== 'SCMP_ACT_ERRNO') issues.push('seccomp-default-action-not-errno');
+        if (!Array.isArray(profile.architectures) || profile.architectures.length === 0) issues.push('seccomp-architectures-missing');
+        if (syscalls.length === 0) issues.push('seccomp-syscall-rules-missing');
+        for (const rule of syscalls) {
+            const names = Array.isArray(rule?.names) ? rule.names : [];
+            if (rule?.action === 'SCMP_ACT_ALLOW') names.forEach((name) => allowed.add(name));
+            if (rule?.action === 'SCMP_ACT_ERRNO') names.forEach((name) => denied.add(name));
+        }
+        if (allowed.size === 0) issues.push('seccomp-allowlist-empty');
+        if (denied.size === 0) issues.push('seccomp-explicit-deny-list-missing');
+        for (const syscall of SECCOMP_FORBIDDEN_ALLOWED_SYSCALLS) {
+            if (allowed.has(syscall)) issues.push(`seccomp-forbidden-syscall-allowed:${syscall}`);
+        }
+    }
+    return {
+        valid: issues.length === 0,
+        issues,
+        syscallRuleCount: syscalls.length,
+        allowedSyscallCount: allowed.size,
+        deniedSyscallCount: denied.size,
+    };
+}
+
+export function evaluateComposeTopology(composeText, options = {}) {
     const blocks = parseComposeServices(composeText);
-    const sandbox = blocks['sandbox'] || '';
-    const sqlWorker = blocks['sql-worker'] || '';
-    const web = blocks['spring-server'] || blocks['web'] || '';
-    const gateway = blocks['gateway'] || '';
+    const block = (name) => (typeof blocks[name] === 'string' ? blocks[name] : '');
+    const serviceNames = Object.keys(blocks).sort();
+    const seccomp = evaluateSeccompAllowlist(options.seccompProfile ?? null);
+    const structureIssues = [];
+
+    // False-negative guards: an empty, truncated or renamed compose must never pass.
+    if (serviceNames.length === 0) structureIssues.push('compose-services-not-parsed');
+    for (const name of COMPOSE_REQUIRED_SERVICES) {
+        if (!Object.prototype.hasOwnProperty.call(blocks, name)) structureIssues.push(`compose-service-missing:${name}`);
+        else if (block(name).trim().length === 0) structureIssues.push(`compose-service-empty:${name}`);
+    }
+
+    const legacySandboxPresent = Object.prototype.hasOwnProperty.call(blocks, 'sandbox');
     const privilegedServices = Object.entries(blocks)
-        .filter(([, block]) => /^\s+privileged:\s*true\s*$/m.test(block))
+        .filter(([, text]) => /\bprivileged:\s*(?:true|"true"|'true')\b/m.test(text))
         .map(([name]) => name)
         .sort();
     const dockerSocketServices = Object.entries(blocks)
-        .filter(([, block]) => /\/var\/run\/docker\.sock/.test(block))
+        .filter(([, text]) => /docker\.sock/.test(text))
         .map(([name]) => name)
         .sort();
+
+    const goRunner = block('go-runner');
+    const sqlWorker = block('sql-worker');
+    const pg = block('sql-sandbox-pg');
+    const mysql = block('sql-sandbox-mysql');
+    const web = block('spring-server') || block('web');
+    const gateway = block('gateway');
+
+    const sandboxFacts = (text) => {
+        const tmpfs = tmpfsEntries(text);
+        return {
+            capDropAll: /^\s+cap_drop:\s*\[ALL\]\s*$/m.test(text),
+            readOnly: /^\s+read_only:\s*true\s*$/m.test(text),
+            noNewPrivileges: /no-new-privileges:true/.test(text),
+            tmpfsEntryCount: tmpfs.length,
+            tmpfsNoexec: tmpfs.length > 0 && tmpfs.every((entry) => entry.includes('noexec')),
+            notPublished: !/^\s+ports:/m.test(text),
+            internalNetworkOnly: /^\s+networks:\s*\[sqlsandbox\]\s*$/m.test(text),
+        };
+    };
+    const sqlSandboxPg = sandboxFacts(pg);
+    const sqlSandboxMysql = sandboxFacts(mysql);
+    const sqlSandboxCompliant = (facts) => facts.capDropAll
+        && facts.readOnly
+        && facts.noNewPrivileges
+        && facts.tmpfsNoexec
+        && facts.notPublished
+        && facts.internalNetworkOnly;
+    const sqlSandboxNetworkInternal = /^\s*sqlsandbox:\s*\{internal:\s*true\}\s*$/m.test(String(composeText));
+    const sqlWorkerHasJudgeProfile = /^\s+profiles:\s*\[judge\]\s*$/m.test(sqlWorker);
+    const sqlWorkerSandboxNetwork = /^\s+networks:\s*\[[^\]]*\bsqlsandbox\b[^\]]*\]\s*$/m.test(sqlWorker);
+    const goRunnerHasJudgeProfile = /^\s+profiles:\s*\[judge\]\s*$/m.test(goRunner);
+    const goRunnerSeccompAllowlistReferenced = /seccomp:\.\/sandbox\/seccomp-go-runner\.json/.test(goRunner);
+    const goRunnerReadOnly = /^\s+read_only:\s*true\s*$/m.test(goRunner);
+    const goRunnerCapDropAll = /^\s+cap_drop:\s*\[ALL\]\s*$/m.test(goRunner);
+    const goRunnerNoNewPrivileges = /no-new-privileges:true/.test(goRunner);
+    const goRunnerCgroupPrivate = /^\s+cgroup:\s*private\s*$/m.test(goRunner);
+    const sqlSandboxInternalOnly = sqlSandboxCompliant(sqlSandboxPg)
+        && sqlSandboxCompliant(sqlSandboxMysql)
+        && sqlSandboxNetworkInternal
+        && sqlWorkerSandboxNetwork;
+    const judgeSeccompAllowlistPresent = seccomp.valid && goRunnerSeccompAllowlistReferenced;
+
+    const requiredControls = {
+        goRunnerHasJudgeProfile,
+        goRunnerSeccompAllowlistReferenced,
+        goRunnerReadOnly,
+        goRunnerCapDropAll,
+        goRunnerNoNewPrivileges,
+        goRunnerCgroupPrivate,
+        sqlWorkerHasJudgeProfile,
+        sqlWorkerSandboxNetwork,
+        sqlSandboxNetworkInternal,
+        sqlSandboxPgCapDropAll: sqlSandboxPg.capDropAll,
+        sqlSandboxPgReadOnly: sqlSandboxPg.readOnly,
+        sqlSandboxPgTmpfsNoexec: sqlSandboxPg.tmpfsNoexec,
+        sqlSandboxPgNotPublished: sqlSandboxPg.notPublished,
+        sqlSandboxPgInternalNetworkOnly: sqlSandboxPg.internalNetworkOnly,
+        sqlSandboxMysqlCapDropAll: sqlSandboxMysql.capDropAll,
+        sqlSandboxMysqlReadOnly: sqlSandboxMysql.readOnly,
+        sqlSandboxMysqlTmpfsNoexec: sqlSandboxMysql.tmpfsNoexec,
+        sqlSandboxMysqlNotPublished: sqlSandboxMysql.notPublished,
+        sqlSandboxMysqlInternalNetworkOnly: sqlSandboxMysql.internalNetworkOnly,
+        seccompAllowlistValid: seccomp.valid,
+    };
+    for (const [flag, located] of Object.entries(requiredControls)) {
+        if (located !== true) structureIssues.push(`compose-control-not-located:${flag}`);
+    }
+
     const compose = {
-        serviceNames: Object.keys(blocks).sort(),
-        sandboxHasJudgeProfile: /^\s+profiles:\s*\[judge\]\s*$/m.test(sandbox),
-        sandboxPrivileged: /^\s+privileged:\s*true\s*$/m.test(sandbox),
-        sandboxHostCgroup: /^\s+cgroup:\s*host\s*$/m.test(sandbox),
-        sandboxMountsHostCgroup: /\/sys\/fs\/cgroup/.test(sandbox),
-        sqlWorkerHasJudgeProfile: /^\s+profiles:\s*\[judge\]\s*$/m.test(sqlWorker),
-        sqlWorkerMountsDockerSocket: /\/var\/run\/docker\.sock/.test(sqlWorker),
-        sqlWorkerGroupAdd: /^\s+group_add:/m.test(sqlWorker),
+        serviceNames,
+        blockCount: serviceNames.length,
+        legacySandboxPresent,
+        privilegedServices,
+        dockerSocketServices,
+        goRunnerHasJudgeProfile,
+        goRunnerSeccompAllowlistReferenced,
+        goRunnerReadOnly,
+        goRunnerCapDropAll,
+        goRunnerNoNewPrivileges,
+        goRunnerCgroupPrivate,
+        sqlWorkerHasJudgeProfile,
+        sqlWorkerSandboxNetwork,
+        sqlSandboxNetworkInternal,
+        sqlSandboxPg,
+        sqlSandboxMysql,
+        sqlSandboxInternalOnly,
+        judgeSeccompAllowlistPresent,
+        seccompAllowlist: {
+            valid: seccomp.valid,
+            syscallRuleCount: seccomp.syscallRuleCount,
+            allowedSyscallCount: seccomp.allowedSyscallCount,
+            deniedSyscallCount: seccomp.deniedSyscallCount,
+            issues: seccomp.issues,
+        },
+        structureCheck: {
+            ok: structureIssues.length === 0,
+            issues: structureIssues,
+        },
         webReadOnly: /^\s+read_only:\s*true\s*$/m.test(web),
         webCapDropAll: /^\s+cap_drop:\s*\[ALL\]\s*$/m.test(web),
         webNoNewPrivileges: /no-new-privileges:true/.test(web),
         gatewayLoopbackBind: /127\.0\.0\.1:\$\{CODENAVI_HTTP_PORT/.test(gateway),
         gatewayReadOnly: /^\s+read_only:\s*true\s*$/m.test(gateway),
         gatewayCapDropAll: /^\s+cap_drop:\s*\[ALL\]\s*$/m.test(gateway),
-        privilegedServices,
-        dockerSocketServices,
-        databaseNetworkInternal: /database:\s*\{internal:\s*true\}/.test(composeText),
-        controlNetworkInternal: /control:\s*\{internal:\s*true\}/.test(composeText),
+        databaseNetworkInternal: /database:\s*\{internal:\s*true\}/.test(String(composeText)),
+        controlNetworkInternal: /control:\s*\{internal:\s*true\}/.test(String(composeText)),
     };
-    compose.judgeProfileOptIn = compose.sandboxHasJudgeProfile
-        && compose.sqlWorkerHasJudgeProfile
-        && compose.privilegedServices.length === 1
-        && compose.privilegedServices[0] === 'sandbox'
-        && compose.dockerSocketServices.length === 1
-        && compose.dockerSocketServices[0] === 'sql-worker';
+    compose.judgeProfileLeastPrivilegeOptIn = structureIssues.length === 0
+        && legacySandboxPresent === false
+        && privilegedServices.length === 0
+        && dockerSocketServices.length === 0
+        && goRunnerHasJudgeProfile
+        && goRunnerSeccompAllowlistReferenced
+        && goRunnerReadOnly
+        && goRunnerCapDropAll
+        && goRunnerNoNewPrivileges
+        && goRunnerCgroupPrivate
+        && sqlWorkerHasJudgeProfile
+        && sqlWorkerSandboxNetwork
+        && sqlSandboxNetworkInternal
+        && sqlSandboxInternalOnly
+        && seccomp.valid;
     compose.webNoPrivilegedNoDockerSocket = !/privileged:\s*true/.test(web)
         && !/docker\.sock/.test(web)
         && compose.webReadOnly
@@ -460,6 +625,22 @@ function readSourceAudit(rootDir) {
         && compose.gatewayCapDropAll
         && compose.databaseNetworkInternal
         && compose.controlNetworkInternal;
+    return compose;
+}
+
+function readSourceAudit(rootDir) {
+    const read = (rel) => (existsSync(resolve(rootDir, rel)) ? readFileSync(resolve(rootDir, rel), 'utf8') : '');
+    const composeText = read('infra/docker/compose.yaml');
+    let seccompProfile = null;
+    const seccompText = read(COMPOSE_SECCOMP_ALLOWLIST_REL);
+    if (seccompText.trim().length > 0) {
+        try {
+            seccompProfile = JSON.parse(seccompText);
+        } catch {
+            seccompProfile = null;
+        }
+    }
+    const compose = evaluateComposeTopology(composeText, { seccompProfile });
 
     const ciText = read('.github/workflows/ci.yml');
     const usesRefs = [...ciText.matchAll(/^\s*-?\s*uses:\s*(\S+)\s*$/gm)].map((match) => match[1]);
@@ -569,17 +750,17 @@ function exceptionRegister(probes) {
             'JUDGE-001',
             'judge',
             'RUNTIME_LIVE_PROBE',
-            'Judge profile is opt-in and uncertified runtimes are not advertised; admission fails closed with 503 CAPABILITY_UNAVAILABLE and zero writes.',
-            ['judgeProfileOptIn', 'webNoDockerSocketNoPrivileged', 'defaultRosterOmitsUncertifiedRuntimes', 'noCapabilityAdmissionDenied', 'noRosterReadyStrictFailsClosed'],
-            'Kill switch blocks new uncertified execution; it does not certify Linux namespace/cgroup/seccomp isolation.',
+            'Judge runtimes are opt-in (go-runner and sql-worker carry the judge compose profile) with zero privileged services, zero docker.sock mounts and a deny-by-default seccomp allowlist on go-runner; uncertified runtimes are not advertised and admission fails closed with 503 CAPABILITY_UNAVAILABLE and zero writes.',
+            ['judgeProfileLeastPrivilegeOptIn', 'judgeSeccompAllowlistPresent', 'webNoDockerSocketNoPrivileged', 'defaultRosterOmitsUncertifiedRuntimes', 'noCapabilityAdmissionDenied', 'noRosterReadyStrictFailsClosed'],
+            'Seccomp allowlist, no-socket and no-privileged layout are verified statically from compose and the allowlist file; runtime enforcement plus Linux namespace/cgroup certification remain NOT_RUN.',
         ),
         entry(
             'SQL-001',
             'judge',
             'RUNTIME_LIVE_PROBE',
-            'SQL executors are absent without a valid native certificate and token; SQL judge profile is opt-in; without capability admission fails closed.',
-            ['judgeProfileOptIn', 'sqlCertificateRejected', 'sqlAbsentWithoutCertificate', 'noCapabilityAdmissionDenied'],
-            'Blocks admission without certificate evidence; does not prove Unix-socket/no-network/slot cleanup on Linux.',
+            'SQL executors are absent without a valid native certificate and token; SQL judge profile is opt-in and its ephemeral schema sandboxes are internal-only with cap_drop ALL, read_only and noexec tmpfs; without capability admission fails closed.',
+            ['judgeProfileLeastPrivilegeOptIn', 'sqlSandboxInternalOnly', 'sqlCertificateRejected', 'sqlAbsentWithoutCertificate', 'noCapabilityAdmissionDenied'],
+            'Internal-only network, no published ports and noexec tmpfs are static compose config; runtime no-network/slot cleanup on Linux remains NOT_RUN.',
         ),
         entry(
             'JUDGE-003',
@@ -758,7 +939,9 @@ export function evaluateSecurityEvidence(evidence) {
             hiddenTestcaseNotPublic: probes.hiddenTestcaseNotPublic === true,
         },
         S4: {
-            judgeProfileOptIn: probes.judgeProfileOptIn === true,
+            judgeProfileLeastPrivilegeOptIn: probes.judgeProfileLeastPrivilegeOptIn === true,
+            judgeSeccompAllowlistPresent: probes.judgeSeccompAllowlistPresent === true,
+            sqlSandboxInternalOnly: probes.sqlSandboxInternalOnly === true,
             webNoDockerSocketNoPrivileged: probes.webNoDockerSocketNoPrivileged === true,
             defaultRosterOmitsUncertifiedRuntimes: probes.defaultRosterOmitsUncertifiedRuntimes === true,
             noCapabilityAdmissionDenied: probes.noCapabilityAdmissionDenied === true,
@@ -1755,7 +1938,9 @@ async function runAuditInner(rootDir) {
     controls.rateLimiter = { limit: 1, secondCallErrorCode: rateLimitErrorCode };
 
     // ---- Source/config derived probes ----
-    probes.judgeProfileOptIn = sourceAudit.compose.judgeProfileOptIn;
+    probes.judgeProfileLeastPrivilegeOptIn = sourceAudit.compose.judgeProfileLeastPrivilegeOptIn;
+    probes.judgeSeccompAllowlistPresent = sourceAudit.compose.judgeSeccompAllowlistPresent;
+    probes.sqlSandboxInternalOnly = sourceAudit.compose.sqlSandboxInternalOnly;
     probes.webNoDockerSocketNoPrivileged = sourceAudit.compose.webNoPrivilegedNoDockerSocket;
     probes.loopbackAndInternalNetworks = sourceAudit.compose.loopbackAndInternalNetworks;
     probes.ciLeastPrivilegeNoSecrets = sourceAudit.ci.leastPrivilegeNoSecrets;

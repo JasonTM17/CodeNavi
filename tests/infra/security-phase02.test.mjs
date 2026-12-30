@@ -16,6 +16,8 @@ import { ROLE_PERMISSIONS } from '../../apps/api/src/domain/constants.ts';
 import {
     AUDIT_DATE,
     BOUNDARIES_NOT_CLAIMED,
+    COMPOSE_REQUIRED_SERVICES,
+    COMPOSE_SECCOMP_ALLOWLIST_REL,
     EVIDENCE_REL,
     EXCEPTION_EXPIRY,
     NOT_RUN_BOUNDARIES,
@@ -25,6 +27,7 @@ import {
     SECRET_CATALOG_NAMES,
     THREAT_MODEL_BOUNDARIES,
     canonicalJson,
+    evaluateComposeTopology,
     evaluateSecurityEvidence,
     runAudit,
 } from '../../infra/release/security-phase02-audit.mjs';
@@ -234,11 +237,43 @@ test('S1-S6 checks expose offline passes, documented exception and honest partia
     assert.equal(committed.controls.csp.styleSrcHasGoogleFonts, true);
     assert.equal(committed.controls.csp.fontSrcHasGoogleFonts, true);
 
-    // Source/config derived evidence.
-    assert.equal(committed.sourceAudit.compose.judgeProfileOptIn, true);
-    assert.equal(committed.sourceAudit.compose.webNoPrivilegedNoDockerSocket, true);
-    assert.deepStrictEqual(committed.sourceAudit.compose.privilegedServices, ['sandbox']);
-    assert.deepStrictEqual(committed.sourceAudit.compose.dockerSocketServices, ['sql-worker']);
+    // Source/config derived evidence: the retired privileged sandbox must stay gone and the
+    // shipped judge topology must carry the controls the probe now verifies.
+    const compose = committed.sourceAudit.compose;
+    assert.equal(compose.judgeProfileLeastPrivilegeOptIn, true);
+    assert.equal(compose.webNoPrivilegedNoDockerSocket, true);
+    assert.deepStrictEqual(compose.privilegedServices, []);
+    assert.deepStrictEqual(compose.dockerSocketServices, []);
+    assert.equal(compose.legacySandboxPresent, false);
+    assert.equal(compose.blockCount, compose.serviceNames.length);
+    assert.equal(compose.structureCheck.ok, true);
+    assert.deepStrictEqual(compose.structureCheck.issues, []);
+    for (const service of COMPOSE_REQUIRED_SERVICES) {
+        assert.ok(compose.serviceNames.includes(service), `compose evidence missing ${service}`);
+    }
+    assert.equal(compose.goRunnerHasJudgeProfile, true);
+    assert.equal(compose.goRunnerSeccompAllowlistReferenced, true);
+    assert.equal(compose.goRunnerReadOnly, true);
+    assert.equal(compose.goRunnerCapDropAll, true);
+    assert.equal(compose.goRunnerNoNewPrivileges, true);
+    assert.equal(compose.goRunnerCgroupPrivate, true);
+    assert.equal(compose.sqlWorkerHasJudgeProfile, true);
+    assert.equal(compose.sqlWorkerSandboxNetwork, true);
+    assert.equal(compose.sqlSandboxNetworkInternal, true);
+    assert.equal(compose.sqlSandboxInternalOnly, true);
+    assert.equal(compose.judgeSeccompAllowlistPresent, true);
+    assert.equal(compose.seccompAllowlist.valid, true);
+    assert.deepStrictEqual(compose.seccompAllowlist.issues, []);
+    assert.ok(compose.seccompAllowlist.syscallRuleCount >= 4, 'allowlist keeps explicit allow/deny rules');
+    for (const sandbox of [compose.sqlSandboxPg, compose.sqlSandboxMysql]) {
+        assert.equal(sandbox.capDropAll, true);
+        assert.equal(sandbox.readOnly, true);
+        assert.equal(sandbox.noNewPrivileges, true);
+        assert.equal(sandbox.tmpfsNoexec, true);
+        assert.equal(sandbox.notPublished, true);
+        assert.equal(sandbox.internalNetworkOnly, true);
+        assert.ok(sandbox.tmpfsEntryCount > 0);
+    }
     assert.equal(committed.sourceAudit.ci.leastPrivilegeNoSecrets, true);
     assert.equal(committed.sourceAudit.ci.secretReferenceCount, 0);
     assert.equal(committed.sourceAudit.ci.unpinnedUsesReferenceCount, 0);
@@ -247,6 +282,7 @@ test('S1-S6 checks expose offline passes, documented exception and honest partia
     assert.equal(committed.sourceAudit.pythonLock.ciInstallUsesRequireHashes, true);
     assert.equal(committed.sourceAudit.pythonLock.allPinsHaveSha256Hash, true);
     assert.equal(committed.sourceAudit.imageLock.allDigestPinned, true);
+    assert.equal(committed.sourceAudit.imageLock.imageCount, 10);
 
     assert.equal(committed.threatModel.boundaries.length, 4);
     assert.deepStrictEqual(committed.threatModel.boundaries.map((item) => item.id), THREAT_MODEL_BOUNDARIES.map((item) => item.id));
@@ -370,6 +406,58 @@ test('tampered permission, revocation, exception and group evidence is rejected'
     const brokenSupply = structuredClone(base);
     brokenSupply.probeResults.nodeLockIntegrityComplete = false;
     assert.equal(evaluateSecurityEvidence(brokenSupply).groups.S5.status, 'FAIL');
+});
+
+test('compose topology probe fails closed on privileged, docker socket, legacy sandbox, missing controls and empty input', () => {
+    const composeText = fs.readFileSync(path.join(rootDir, 'infra', 'docker', 'compose.yaml'), 'utf8').replace(/\r\n/g, '\n');
+    const seccompProfile = JSON.parse(fs.readFileSync(path.join(rootDir, ...COMPOSE_SECCOMP_ALLOWLIST_REL.split('/')), 'utf8'));
+
+    const baseline = evaluateComposeTopology(composeText, { seccompProfile });
+    assert.equal(baseline.judgeProfileLeastPrivilegeOptIn, true, 'shipped compose satisfies the re-baselined probe');
+    assert.equal(baseline.structureCheck.ok, true);
+    assert.deepStrictEqual(baseline.structureCheck.issues, []);
+
+    const withPrivileged = composeText.replace('  go-runner:\n', '  go-runner:\n    privileged: true\n');
+    const privilegedVerdict = evaluateComposeTopology(withPrivileged, { seccompProfile });
+    assert.deepStrictEqual(privilegedVerdict.privilegedServices, ['go-runner']);
+    assert.equal(privilegedVerdict.judgeProfileLeastPrivilegeOptIn, false);
+
+    const withDockerSocket = composeText.replace('  go-runner:\n', '  go-runner:\n    volumes: [/var/run/docker.sock:/var/run/docker.sock]\n');
+    const socketVerdict = evaluateComposeTopology(withDockerSocket, { seccompProfile });
+    assert.deepStrictEqual(socketVerdict.dockerSocketServices, ['go-runner']);
+    assert.equal(socketVerdict.judgeProfileLeastPrivilegeOptIn, false);
+
+    const retiredSandboxBack = composeText.replace('  gateway:\n', '  sandbox:\n    profiles: [judge]\n\n  gateway:\n');
+    const sandboxVerdict = evaluateComposeTopology(retiredSandboxBack, { seccompProfile });
+    assert.equal(sandboxVerdict.legacySandboxPresent, true);
+    assert.equal(sandboxVerdict.judgeProfileLeastPrivilegeOptIn, false);
+
+    const withoutGoRunnerHardening = composeText.replace('    cgroup: private\n    read_only: true\n', '    cgroup: private\n');
+    const hardeningVerdict = evaluateComposeTopology(withoutGoRunnerHardening, { seccompProfile });
+    assert.equal(hardeningVerdict.goRunnerReadOnly, false);
+    assert.equal(hardeningVerdict.judgeProfileLeastPrivilegeOptIn, false);
+    assert.ok(hardeningVerdict.structureCheck.issues.includes('compose-control-not-located:goRunnerReadOnly'));
+
+    const truncated = evaluateComposeTopology('services:\n  gateway:\n    image: x\n', { seccompProfile });
+    assert.equal(truncated.judgeProfileLeastPrivilegeOptIn, false);
+    assert.ok(truncated.structureCheck.issues.includes('compose-service-missing:go-runner'));
+    assert.ok(truncated.structureCheck.issues.includes('compose-service-missing:sql-sandbox-pg'));
+
+    const empty = evaluateComposeTopology('', { seccompProfile });
+    assert.equal(empty.judgeProfileLeastPrivilegeOptIn, false);
+    assert.ok(empty.structureCheck.issues.includes('compose-services-not-parsed'));
+
+    const withoutSeccomp = evaluateComposeTopology(composeText, { seccompProfile: null });
+    assert.equal(withoutSeccomp.judgeSeccompAllowlistPresent, false);
+    assert.equal(withoutSeccomp.judgeProfileLeastPrivilegeOptIn, false);
+    assert.ok(withoutSeccomp.structureCheck.issues.includes('compose-control-not-located:seccompAllowlistValid'));
+
+    const permissiveSeccomp = structuredClone(seccompProfile);
+    permissiveSeccomp.defaultAction = 'SCMP_ACT_ALLOW';
+    const permissiveVerdict = evaluateComposeTopology(composeText, { seccompProfile: permissiveSeccomp });
+    assert.equal(permissiveVerdict.judgeSeccompAllowlistPresent, false);
+    assert.equal(permissiveVerdict.judgeProfileLeastPrivilegeOptIn, false);
+    assert.ok(permissiveVerdict.seccompAllowlist.issues.includes('seccomp-default-action-not-errno'));
 });
 
 test('docs/security-phase02.md stays in sync with canonical evidence ids and boundaries', () => {
