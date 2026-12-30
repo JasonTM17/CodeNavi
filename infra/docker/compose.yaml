@@ -341,11 +341,13 @@ services:
       CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
       CODENAVI_WORKER_ID: ${CODENAVI_WORKER_ID:-go-runner-1}
       CODENAVI_CAPABILITY: ${CODENAVI_CAPABILITY:-stdin_stdout:javascript}
-      CODENAVI_CONTENT_ROOT: /app/content
+      CODENAVI_CONTENT_ROOT: /app/content/problems
       CODENAVI_WORKSPACE_ROOT: /tmp/ws
       CODENAVI_HOST_MEMORY_BYTES: ${CODENAVI_HOST_MEMORY_BYTES:-1717986918}
       CODENAVI_TASK_MEMORY_BYTES: ${CODENAVI_TASK_MEMORY_BYTES:-268435456}
       CODENAVI_TASK_DEADLINE: ${CODENAVI_TASK_DEADLINE:-20s}
+    volumes:
+      - ../../content/problems:/app/content/problems:ro
     depends_on:
       spring-server: {condition: service_healthy, required: false}
     networks: [control]
@@ -361,7 +363,7 @@ services:
     mem_limit: 2g
     stop_grace_period: 30s
     healthcheck:
-      test: [CMD, test, -x, /usr/local/bin/go-runner]
+      test: [CMD-SHELL, "test -x /usr/local/bin/go-runner && test -f /app/content/problems/algorithms/catalog.json"]
       interval: 30s
       timeout: 5s
       start_period: 10s

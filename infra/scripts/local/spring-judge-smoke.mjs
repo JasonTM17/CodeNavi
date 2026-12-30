@@ -6,13 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-
-const cases = [
-    [1, 'stdin_stdout', 'javascript', 'algorithms/01-warehouse-totals/problem.json'],
-    [33, 'sql_query', 'postgresql', 'sql/01-paid-orders/manifest.json'],
-    [65, 'design_pattern', 'javascript', 'design-patterns/01-factory-method-logistics/problem.json'],
-    [80, 'system_design', 'sysdesign_sim', 'system-design/01-viral-blog-launch/problem.json'],
-];
+import { readPracticeFixtures } from './spring-web-browser.mjs';
 
 const spring = new URL(process.env.CODENAVI_SPRING_URL);
 assert.equal(spring.protocol, 'http:');
@@ -69,11 +63,8 @@ async function settle(child, intent, source, problemId, mode, runtimeId, verdict
     console.log(JSON.stringify({ mode, runtimeId, intent, verdict, readBack: 'PASS', replay: 'PASS' }));
 }
 
-for (const [problemId, mode, runtimeId, relativeManifest] of cases) {
-    const manifest = JSON.parse(await readFile(new URL(relativeManifest, root), 'utf8'));
-    assert.equal(manifest.mode, mode);
-    const reference = manifest.referenceSolutions[runtimeId];
-    const mutant = manifest.mutantSolutions[runtimeId][0];
+const fixtures = await readPracticeFixtures(root);
+for (const { problemId, mode, runtimeId, reference, mutant } of fixtures) {
     assert.equal(typeof reference, 'string');
     assert.equal(typeof mutant, 'string');
     const child = spawn(worker, [

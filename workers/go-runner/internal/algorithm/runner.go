@@ -74,6 +74,7 @@ type JobSpec struct {
 type CustomOutput struct {
 	Stdout              string  `json:"stdout"`
 	Stderr              string  `json:"stderr"`
+	Result              string  `json:"result,omitempty"`
 	ExitCode            int     `json:"exitCode"`
 	TimedOut            bool    `json:"timedOut"`
 	OutputLimitExceeded bool    `json:"outputLimitExceeded"`

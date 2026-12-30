@@ -65,12 +65,12 @@ func newInputServer(t *testing.T, respond func(inputRequest) (int, any), seen *[
 
 func newV3Engine(t *testing.T, baseURL string) *nativeEngine {
 	t.Helper()
-	t.Setenv("CODENAVI_SPRING_URL", baseURL)
-	t.Setenv("CODENAVI_WORKER_TOKEN", v3Token)
-	t.Setenv("CODENAVI_WORKER_ID", v3Worker)
 	eng, err := newNativeEngine("stdin_stdout:python", t.TempDir(), "")
 	if err != nil {
 		t.Fatalf("newNativeEngine: %v", err)
+	}
+	if err := eng.setSpringControl(baseURL, v3Token, v3Worker); err != nil {
+		t.Fatalf("setSpringControl: %v", err)
 	}
 	return eng
 }
@@ -126,7 +126,9 @@ func TestFetchTaskInputFailsClosedOnStaleLeaseAndBadToken(t *testing.T) {
 		t.Fatalf("expired lease must fail closed, got %v", err)
 	}
 
-	t.Setenv("CODENAVI_WORKER_TOKEN", "wrong-token")
+	if err := eng.setSpringControl(server.URL, "wrong-token", v3Worker); err != nil {
+		t.Fatalf("setSpringControl: %v", err)
+	}
 	_, err = eng.execute(context.Background(), claimed(1, v3Lease, map[string]any{
 		"mode": "stdin_stdout", "runtimeId": "python", "purpose": "submit", "revisionId": "rev-v3",
 	}))
@@ -153,7 +155,9 @@ func TestInlineCustomInputIsRejectedAndBoundedCustomRunExecutesOnce(t *testing.T
 			"manifestDigest": "",
 		}
 	}, nil)
-	t.Setenv("CODENAVI_SPRING_URL", server.URL)
+	if err := eng.setSpringControl(server.URL, v3Token, v3Worker); err != nil {
+		t.Fatalf("setSpringControl: %v", err)
+	}
 
 	res, err := eng.execute(context.Background(), claimed(1, v3Lease, map[string]any{
 		"mode": "stdin_stdout", "runtimeId": "python", "purpose": "run", "revisionId": "rev-v3",

@@ -279,9 +279,10 @@ def map_sql_result_to_result_v1(job: dict[str, Any], sql_result: dict[str, Any])
 class SpringBridgeError(JudgeError):
     """Typed HTTP error returned by Spring Boot's /internal/judging/* bridge."""
 
-    def __init__(self, code: str, http_status: int) -> None:
+    def __init__(self, code: str, http_status: int, *, retryable: bool | None = None) -> None:
         super().__init__(code, "SE")
         self.http_status = http_status
+        self.retryable = (http_status in (429, 503)) if retryable is None else bool(retryable)
 
 
 @dataclass(frozen=True)
@@ -312,15 +313,46 @@ class SpringWorkerConfig:
             raise ValueError("total_slots must be positive")
 
 
-def _error_code_from_body(raw: bytes) -> str:
+def _error_code_from_body(raw: bytes, default: str = "SPRING_BRIDGE_ERROR") -> str:
     try:
         parsed = json.loads(raw.decode("utf-8"))
         err = parsed.get("error") if isinstance(parsed, dict) else None
         if isinstance(err, dict) and isinstance(err.get("code"), str):
             return err["code"]
+        if isinstance(err, str) and err:
+            return err
     except (UnicodeDecodeError, ValueError):
         pass
-    return "SPRING_BRIDGE_ERROR"
+    return default
+
+
+def _raise_for_status(status: int, body: bytes) -> None:
+    if status == 401:
+        raise SpringBridgeError("WORKER_AUTH_FAILED", 401, retryable=False)
+    if status == 429:
+        raise SpringBridgeError(_error_code_from_body(body, "WORKER_CAPACITY_EXCEEDED"), 429, retryable=True)
+    if status == 503:
+        raise SpringBridgeError(_error_code_from_body(body, "SQL_WORKER_UNAVAILABLE"), 503, retryable=True)
+    if status == 409:
+        raise SpringBridgeError(_error_code_from_body(body, "ATTEMPT_CONFLICT"), 409, retryable=False)
+    if status == 400:
+        raise SpringBridgeError(_error_code_from_body(body, "BAD_REQUEST"), 400, retryable=False)
+    if status != 200:
+        raise SpringBridgeError(_error_code_from_body(body), status, retryable=500 <= status <= 599)
+
+
+def _decode_json_object(body: bytes) -> dict[str, Any]:
+    if not body or not body.strip():
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    if len(body) > MAX_ENVELOPE_BYTES:
+        raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
+    try:
+        parsed = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise ConfigurationError("ERR_INVALID_FIELD") from exc
+    if not isinstance(parsed, dict):
+        raise ConfigurationError("ERR_INVALID_FIELD")
+    return parsed
 
 
 def decode_attempt_id(attempt_id: str) -> tuple[str, int] | None:
@@ -375,11 +407,8 @@ class SpringWorkerClient:
                 "ttlSeconds": self._cfg.heartbeat_ttl_seconds,
             },
         )
-        if status == 401:
-            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
-        if status != 200:
-            raise SpringBridgeError(_error_code_from_body(body), status)
-        return json.loads(body.decode("utf-8"))
+        _raise_for_status(status, body)
+        return _decode_json_object(body)
 
     def claim_job_v1(self) -> dict[str, Any] | None:
         status, body = self._post_json(
@@ -395,16 +424,8 @@ class SpringWorkerClient:
         )
         if status == 204:
             return None
-        if status == 401:
-            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
-        if status != 200:
-            raise SpringBridgeError(_error_code_from_body(body), status)
-        if len(body) > MAX_ENVELOPE_BYTES:
-            raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
-        try:
-            job = json.loads(body.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ConfigurationError("ERR_INVALID_FIELD") from exc
+        _raise_for_status(status, body)
+        job = _decode_json_object(body)
         return validate_sql_job_v1(job)
 
     def renew_lease(self, task_id: str, attempt: int, lease_hash: str, extend_seconds: int = 30) -> dict[str, Any]:
@@ -425,25 +446,14 @@ class SpringWorkerClient:
                 "extendSeconds": extend_seconds,
             },
         )
-        if status == 401:
-            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
-        if status == 409:
-            raise SpringBridgeError(_error_code_from_body(body), 409)
-        if status != 200:
-            raise SpringBridgeError(_error_code_from_body(body), status)
-        return json.loads(body.decode("utf-8"))
+        _raise_for_status(status, body)
+        return _decode_json_object(body)
 
     def report_result_v1(self, result_v1: dict[str, Any]) -> dict[str, Any]:
         validated = validate_result_v1(result_v1)
         status, body = self._post_json("/internal/judging/v1/result", validated)
-        if status == 401:
-            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
-        if status == 409:
-            raise SpringBridgeError(_error_code_from_body(body), 409)
-        if status != 200:
-            raise SpringBridgeError(_error_code_from_body(body), status)
-        parsed = json.loads(body.decode("utf-8")) if body else {"outcome": "ACCEPTED"}
-        return parsed
+        _raise_for_status(status, body)
+        return _decode_json_object(body)
 
     def fetch_task_input(self, task_id: str, attempt: int, lease_hash: str, worker_id: str | None = None) -> dict[str, Any]:
         """Read learner source/custom input for this exact lease (ARCH-01)."""
@@ -461,12 +471,7 @@ class SpringWorkerClient:
                 "leaseHash": lease_hash,
             },
         )
-        if status == 401:
-            raise SpringBridgeError("WORKER_AUTH_FAILED", 401)
-        if status == 409:
-            raise SpringBridgeError(_error_code_from_body(body), 409)
-        if status != 200:
-            raise SpringBridgeError(_error_code_from_body(body), status)
+        _raise_for_status(status, body)
         if len(body) > MAX_ENVELOPE_BYTES + 262144:
             raise ConfigurationError("ERR_PAYLOAD_TOO_LARGE")
         try:

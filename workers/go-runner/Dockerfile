@@ -34,12 +34,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 runner \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin runner \
-    && mkdir -p /app/content /tmp/ws \
+    && mkdir -p /app/content/problems /tmp/ws \
     && chown -R 10001:10001 /tmp/ws /app
 COPY --from=builder --chown=10001:10001 /out/go-runner /usr/local/bin/go-runner
-ENV CODENAVI_CONTENT_ROOT=/app/content \
+ENV CODENAVI_CONTENT_ROOT=/app/content/problems \
     CODENAVI_WORKSPACE_ROOT=/tmp/ws
 WORKDIR /app
 USER 10001:10001
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["test", "-x", "/usr/local/bin/go-runner"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["sh", "-c", "test -x /usr/local/bin/go-runner && test -f /app/content/problems/algorithms/catalog.json"]
 ENTRYPOINT ["/usr/local/bin/go-runner"]

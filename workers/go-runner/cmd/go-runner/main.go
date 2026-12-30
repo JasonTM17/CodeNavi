@@ -16,8 +16,8 @@ import (
 	"codenavi.dev/workers/go-runner/internal/springclient"
 )
 
-func envInt64(name string, def int64) int64 {
-	raw := strings.TrimSpace(os.Getenv(name))
+func envInt64From(getenv func(string) string, name string, def int64) int64 {
+	raw := strings.TrimSpace(getenv(name))
 	if raw == "" {
 		return def
 	}
@@ -28,8 +28,8 @@ func envInt64(name string, def int64) int64 {
 	return v
 }
 
-func envDuration(name string, def time.Duration) time.Duration {
-	raw := strings.TrimSpace(os.Getenv(name))
+func envDurationFrom(getenv func(string) string, name string, def time.Duration) time.Duration {
+	raw := strings.TrimSpace(getenv(name))
 	if raw == "" {
 		return def
 	}
@@ -40,68 +40,128 @@ func envDuration(name string, def time.Duration) time.Duration {
 	return v
 }
 
-func main() {
-	springURL := flag.String("spring-url", os.Getenv("CODENAVI_SPRING_URL"), "Spring Boot base URL")
-	token := flag.String("token", os.Getenv("CODENAVI_WORKER_TOKEN"), "Service auth token for X-CodeNavi-Worker-Token")
-	workerID := flag.String("worker-id", os.Getenv("CODENAVI_WORKER_ID"), "Unique worker identifier")
-	capability := flag.String("capability", os.Getenv("CODENAVI_CAPABILITY"), "Capability key (e.g. stdin_stdout:cpp)")
-	contentRoot := flag.String("content-root", os.Getenv("CODENAVI_CONTENT_ROOT"), "Path to content/problems directory")
-	workspaceRoot := flag.String("workspace-root", os.Getenv("CODENAVI_WORKSPACE_ROOT"), "Path to sandbox attempt workspaces")
-	legacyEnginePath := flag.String("local-engine", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
-	legacyNodePath := flag.String("node", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
-	execVer := flag.String("executor-version", "go-runner-v1", "Executor version tag")
-	rtDigest := flag.String("runtime-digest", "sha256:unattested", "Runtime image digest")
-	profDigest := flag.String("profile-digest", "sha256:unattested", "Sandbox profile digest")
-	slots := flag.Int("slots", 1, "Local concurrent slot limit")
-	leaseTTL := flag.Int64("lease-ttl-seconds", 30, "Local lease duration for each claim (2–120 seconds)")
-	hostMemory := flag.Int64("host-memory-bytes", envInt64("CODENAVI_HOST_MEMORY_BYTES", 0), "Host-wide task RAM budget in bytes (0 uses bounded default)")
-	taskMemory := flag.Int64("task-memory-bytes", envInt64("CODENAVI_TASK_MEMORY_BYTES", 0), "Per-task RAM reservation in bytes (0 uses bounded default)")
-	runBudget := flag.Int64("run-budget-weight", envInt64("CODENAVI_RUN_BUDGET_WEIGHT", 0), "Weighted run-budget capacity (0 uses slots)")
-	taskWeight := flag.Int64("task-weight", envInt64("CODENAVI_TASK_WEIGHT", 0), "Weighted run-budget weight per task (0 uses 1)")
-	taskDeadline := flag.Duration("task-deadline", envDuration("CODENAVI_TASK_DEADLINE", 0), "Per-task execution deadline (0 uses bounded default)")
-	cleanupTimeout := flag.Duration("cleanup-timeout", envDuration("CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses native engine default 15s)")
-	flag.Parse()
+type workerCLIConfig struct {
+	SpringURL        string
+	Token            string
+	WorkerID         string
+	Capability       string
+	ContentRoot      string
+	WorkspaceRoot    string
+	LegacyEnginePath string
+	LegacyNodePath   string
+	ExecutorVersion  string
+	RuntimeDigest    string
+	ProfileDigest    string
+	Slots            int
+	LeaseTTLSeconds  int64
+	HostMemoryBytes  int64
+	TaskMemoryBytes  int64
+	RunBudget        int64
+	TaskWeight       int64
+	TaskDeadline     time.Duration
+	CleanupTimeout   time.Duration
+}
 
-	if *legacyEnginePath != "" || *legacyNodePath != "" {
-		fmt.Fprintln(os.Stderr, "warning: -local-engine and -node flags are deprecated and ignored; go-runner runs natively in Go")
+func parseWorkerCLI(args []string, getenv func(string) string) (workerCLIConfig, error) {
+	if getenv == nil {
+		getenv = func(string) string { return "" }
 	}
-	if *leaseTTL < 2 || *leaseTTL > 120 {
-		fmt.Fprintln(os.Stderr, "local lease duration must be between 2 and 120 seconds")
-		os.Exit(2)
+	fs := flag.NewFlagSet("go-runner", flag.ContinueOnError)
+	var cfg workerCLIConfig
+	fs.StringVar(&cfg.SpringURL, "spring-url", getenv("CODENAVI_SPRING_URL"), "Spring Boot base URL")
+	fs.StringVar(&cfg.Token, "token", getenv("CODENAVI_WORKER_TOKEN"), "Service auth token for X-CodeNavi-Worker-Token")
+	fs.StringVar(&cfg.WorkerID, "worker-id", getenv("CODENAVI_WORKER_ID"), "Unique worker identifier")
+	fs.StringVar(&cfg.Capability, "capability", getenv("CODENAVI_CAPABILITY"), "Capability key (e.g. stdin_stdout:cpp)")
+	fs.StringVar(&cfg.ContentRoot, "content-root", getenv("CODENAVI_CONTENT_ROOT"), "Path to content/problems directory")
+	fs.StringVar(&cfg.WorkspaceRoot, "workspace-root", getenv("CODENAVI_WORKSPACE_ROOT"), "Path to sandbox attempt workspaces")
+	fs.StringVar(&cfg.LegacyEnginePath, "local-engine", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
+	fs.StringVar(&cfg.LegacyNodePath, "node", "", "Deprecated (ignored): go-runner executes natively in Go without Node")
+	fs.StringVar(&cfg.ExecutorVersion, "executor-version", "go-runner-v1", "Executor version tag")
+	fs.StringVar(&cfg.RuntimeDigest, "runtime-digest", "sha256:unattested", "Runtime image digest")
+	fs.StringVar(&cfg.ProfileDigest, "profile-digest", "sha256:unattested", "Sandbox profile digest")
+	fs.IntVar(&cfg.Slots, "slots", 1, "Local concurrent slot limit")
+	fs.Int64Var(&cfg.LeaseTTLSeconds, "lease-ttl-seconds", 30, "Local lease duration for each claim (2–120 seconds)")
+	fs.Int64Var(&cfg.HostMemoryBytes, "host-memory-bytes", envInt64From(getenv, "CODENAVI_HOST_MEMORY_BYTES", 0), "Host-wide task RAM budget in bytes (0 uses bounded default)")
+	fs.Int64Var(&cfg.TaskMemoryBytes, "task-memory-bytes", envInt64From(getenv, "CODENAVI_TASK_MEMORY_BYTES", 0), "Per-task RAM reservation in bytes (0 uses bounded default)")
+	fs.Int64Var(&cfg.RunBudget, "run-budget-weight", envInt64From(getenv, "CODENAVI_RUN_BUDGET_WEIGHT", 0), "Weighted run-budget capacity (0 uses slots)")
+	fs.Int64Var(&cfg.TaskWeight, "task-weight", envInt64From(getenv, "CODENAVI_TASK_WEIGHT", 0), "Weighted run-budget weight per task (0 uses 1)")
+	fs.DurationVar(&cfg.TaskDeadline, "task-deadline", envDurationFrom(getenv, "CODENAVI_TASK_DEADLINE", 0), "Per-task execution deadline (0 uses bounded default)")
+	fs.DurationVar(&cfg.CleanupTimeout, "cleanup-timeout", envDurationFrom(getenv, "CODENAVI_CLEANUP_TIMEOUT", 0), "Cleanup confirmation grace before quarantine (0 uses native engine default 15s)")
+	if err := fs.Parse(args); err != nil {
+		return cfg, err
 	}
+	cfg.SpringURL = strings.TrimSpace(cfg.SpringURL)
+	cfg.Token = strings.TrimSpace(cfg.Token)
+	cfg.WorkerID = strings.TrimSpace(cfg.WorkerID)
+	cfg.Capability = strings.TrimSpace(cfg.Capability)
+	cfg.ContentRoot = strings.TrimSpace(cfg.ContentRoot)
+	cfg.WorkspaceRoot = strings.TrimSpace(cfg.WorkspaceRoot)
 
-	if _, err := allowedServiceURL(*springURL); err != nil {
-		fmt.Fprintf(os.Stderr, "invalid -spring-url: %v\n", err)
-		os.Exit(2)
+	if cfg.LeaseTTLSeconds < 2 || cfg.LeaseTTLSeconds > 120 {
+		return cfg, fmt.Errorf("local lease duration must be between 2 and 120 seconds")
 	}
-	engine, err := newNativeEngine(*capability, *workspaceRoot, *contentRoot)
+	if _, err := allowedServiceURL(cfg.SpringURL); err != nil {
+		return cfg, fmt.Errorf("invalid -spring-url: %w", err)
+	}
+	if cfg.Token == "" {
+		return cfg, fmt.Errorf("worker token is required (-token or CODENAVI_WORKER_TOKEN)")
+	}
+	if cfg.WorkerID == "" {
+		return cfg, fmt.Errorf("worker identity is required (-worker-id or CODENAVI_WORKER_ID)")
+	}
+	if cfg.Capability == "" {
+		return cfg, fmt.Errorf("capability is required (-capability or CODENAVI_CAPABILITY)")
+	}
+	return cfg, nil
+}
+
+func newWorkerRuntime(cfg workerCLIConfig) (*nativeEngine, *springclient.Client, error) {
+	engine, err := newNativeEngine(cfg.Capability, cfg.WorkspaceRoot, cfg.ContentRoot)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		return nil, nil, err
 	}
-
-	resolvedCleanupTimeout := resolveLocalCleanupTimeout(*cleanupTimeout)
+	if err := engine.setSpringControl(cfg.SpringURL, cfg.Token, cfg.WorkerID); err != nil {
+		return nil, nil, err
+	}
+	resolvedCleanupTimeout := resolveLocalCleanupTimeout(cfg.CleanupTimeout)
 	client, err := springclient.NewClient(springclient.Config{
-		BaseURL:                *springURL,
-		Token:                  *token,
-		WorkerID:               *workerID,
-		CapabilityKey:          *capability,
-		ExecutorVersion:        *execVer,
-		RuntimeDigest:          *rtDigest,
-		ProfileDigest:          *profDigest,
-		TotalSlots:             *slots,
-		LeaseTTLSeconds:        *leaseTTL,
+		BaseURL:                cfg.SpringURL,
+		Token:                  cfg.Token,
+		WorkerID:               cfg.WorkerID,
+		CapabilityKey:          cfg.Capability,
+		ExecutorVersion:        cfg.ExecutorVersion,
+		RuntimeDigest:          cfg.RuntimeDigest,
+		ProfileDigest:          cfg.ProfileDigest,
+		TotalSlots:             cfg.Slots,
+		LeaseTTLSeconds:        cfg.LeaseTTLSeconds,
 		PollInterval:           200 * time.Millisecond,
-		HostMemoryLimitBytes:   *hostMemory,
-		TaskMemoryBytes:        *taskMemory,
-		RunBudget:              *runBudget,
-		TaskRunWeight:          *taskWeight,
-		TaskDeadline:           *taskDeadline,
+		HostMemoryLimitBytes:   cfg.HostMemoryBytes,
+		TaskMemoryBytes:        cfg.TaskMemoryBytes,
+		RunBudget:              cfg.RunBudget,
+		TaskRunWeight:          cfg.TaskWeight,
+		TaskDeadline:           cfg.TaskDeadline,
 		CleanupTimeout:         resolvedCleanupTimeout,
 		ReportInfraSEOnTimeout: true,
 	})
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "go-runner config error: %v\n", err)
+		return nil, nil, fmt.Errorf("go-runner config error: %w", err)
+	}
+	return engine, client, nil
+}
+
+func main() {
+	cfg, err := parseWorkerCLI(os.Args[1:], os.Getenv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	if cfg.LegacyEnginePath != "" || cfg.LegacyNodePath != "" {
+		fmt.Fprintln(os.Stderr, "warning: -local-engine and -node flags are deprecated and ignored; go-runner runs natively in Go")
+	}
+
+	engine, client, err := newWorkerRuntime(cfg)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
 

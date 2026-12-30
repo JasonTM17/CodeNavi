@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 
 	"codenavi.dev/workers/go-runner/internal/algorithm"
@@ -33,21 +32,23 @@ type fetchedTaskInput struct {
 }
 
 // fetchTaskInput proves the current lease to Spring and receives the learner
-// source / custom input for this exact attempt. Every failure is fail-closed:
-// an expired, stale, or foreign lease never yields learner data.
+// source / custom input for this exact attempt. It strictly uses the control
+// identity resolved once at startup (never re-reading process env). Every
+// failure is fail-closed: an expired, stale, or foreign lease never yields
+// learner data.
 func (e *nativeEngine) fetchTaskInput(ctx context.Context, task springclient.ClaimedTask) (*fetchedTaskInput, error) {
-	base, err := allowedServiceURL(os.Getenv("CODENAVI_SPRING_URL"))
-	if err != nil {
-		return nil, fmt.Errorf("task input endpoint: %w", err)
+	if e.springBaseURL == nil {
+		return nil, errors.New("task input endpoint: Spring control URL is not configured")
 	}
-	token := strings.TrimSpace(os.Getenv("CODENAVI_WORKER_TOKEN"))
+	token := strings.TrimSpace(e.workerToken)
 	if token == "" {
-		return nil, errors.New("CODENAVI_WORKER_TOKEN is required to fetch task input")
+		return nil, errors.New("worker token is not configured to fetch task input")
 	}
-	workerID := strings.TrimSpace(os.Getenv("CODENAVI_WORKER_ID"))
+	workerID := strings.TrimSpace(e.workerID)
 	if workerID == "" {
-		return nil, errors.New("CODENAVI_WORKER_ID is required to fetch task input")
+		return nil, errors.New("worker identity is not configured to fetch task input")
 	}
+	base := e.springBaseURL
 	taskID := strings.TrimSpace(task.TaskID)
 	if taskID == "" || task.Attempt < 1 || !reSHA256Hex.MatchString(task.LeaseHash) {
 		return nil, errors.New("invalid lease proof for task input")

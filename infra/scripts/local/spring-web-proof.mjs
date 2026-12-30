@@ -5,18 +5,19 @@ import { lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, isAbsolute, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { runBrowserSmoke, withPracticeBrowser, readPracticeFixtures, createBrowserAttempt, verifyBrowserAttempt } from './spring-web-browser.mjs';
+import { assertStaleAttemptRejected, createBarrier, runProtocolFaultWorker } from './spring-fault-worker.mjs';
 
 const spring = process.env.CODENAVI_SPRING_URL;
 const worker = process.env.CN_LOCAL_GO_RUNNER;
 assert.ok(process.env.CODENAVI_WORKER_TOKEN && worker && isAbsolute(worker));
-const actualEngine = fileURLToPath(new URL('./spring-judge-engine.mjs', import.meta.url));
 
-async function startWorker(mode, runtimeId, { engine = actualEngine, name = 'web-' + mode, ttl = 30, deadline, springUrl = spring } = {}) {
+async function startWorker(mode, runtimeId, { name = 'web-' + mode, ttl = 30, deadline, springUrl = spring } = {}) {
     const child = spawn(worker, [
-        '-node', process.execPath, '-local-engine', engine, '-worker-id', name,
+        '-worker-id', name,
         '-spring-url', springUrl,
+        '-token', process.env.CODENAVI_WORKER_TOKEN,
         '-capability', mode + ':' + runtimeId, '-lease-ttl-seconds', String(ttl),
         ...(deadline ? ['-task-deadline', deadline] : []),
     ], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
@@ -95,55 +96,78 @@ async function removeTempDir(dir, parent, prefix) {
 }
 
 async function recoverLease(page) {
-    const temp = await realpath(tmpdir());
-    const checkout = await realpath(fileURLToPath(new URL('../../..', import.meta.url)));
-    const rel = relative(checkout, temp);
-    // The proof may be run from an isolated checkout within the OS temp root.
-    assert.ok(rel.startsWith('..') || isAbsolute(rel), 'proof markers require a temp root outside the checkout');
-    const prefix = 'cn-web-lease-';
-    const dir = await mkdtemp(join(temp, prefix));
+    const fixture = (await readPracticeFixtures()).find(({ mode }) => mode === 'system_design');
+    assert.ok(fixture);
+    const capabilityKey = fixture.mode + ':' + fixture.runtimeId;
+    const token = process.env.CODENAVI_WORKER_TOKEN;
+
+    const firstClaimed = createBarrier('attempt-1-claimed');
+    const firstAbort = new AbortController();
+    const firstWorker = runProtocolFaultWorker({
+        springUrl: spring,
+        token,
+        workerId: 'web-lease-held',
+        capabilityKey,
+        leaseTtlSeconds: 5,
+        stall: true,
+        claimedBarrier: firstClaimed,
+        abortController: firstAbort,
+    });
+
+    let original;
+    let recordId;
     try {
-        assert.equal(await realpath(dir), dir);
-        const held = await markerEngine(dir, 'held', true);
-        const resumed = await markerEngine(dir, 'resumed', false);
-        const fixture = (await readPracticeFixtures()).find(({ mode }) => mode === 'system_design');
-        assert.ok(fixture);
-        const stopFirst = await startWorker(fixture.mode, fixture.runtimeId, { engine: held.script, name: 'web-lease-held', ttl: 5 });
-        let original;
-        let recordId;
-        try {
-            recordId = await createBrowserAttempt(page, fixture, 'submit', fixture.reference);
-            original = await waitForClaim(held.marker, 15_000);
-            assert.equal(original.recordId, recordId);
-        } finally {
-            await stopFirst();
-        }
-        const stopSecond = await startWorker(fixture.mode, fixture.runtimeId, {
-            engine: resumed.script, name: 'web-lease-replacement',
-        });
-        try {
-            const changed = await waitForClaim(resumed.marker, 20_000);
-            assert.equal(changed.taskId, original.taskId);
-            assert.equal(changed.recordId, original.recordId);
-            assert.equal(changed.generation, original.generation);
-            assert.equal(changed.attempt, original.attempt + 1);
-            assert.ok(changed.leaseHash !== original.leaseHash, 'replacement must have a fresh lease');
-            const stale = await fetch(new URL('/internal/judging/result', spring), {
-                method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-                headers: { 'content-type': 'application/json', 'X-CodeNavi-Worker-Token': process.env.CODENAVI_WORKER_TOKEN },
-                body: JSON.stringify({ taskId: original.taskId, attempt: original.attempt, leaseHash: original.leaseHash,
-                    revisionId: original.revisionId, verdict: 'WA', publicResult: {}, privateResult: {} }),
-            });
-            assert.equal(stale.status, 409);
-            assert.equal((await stale.json()).error?.code, 'STALE_REJECTED');
-            await verifyBrowserAttempt(page, recordId, 'AC');
-            console.log(JSON.stringify({ stoppedWorker: 'PASS', attempts: [original.attempt, changed.attempt],
-                sameRecord: true, staleResult: 409, finalVerdict: 'AC', browserReload: 'PASS' }));
-        } finally {
-            await stopSecond();
-        }
+        recordId = await createBrowserAttempt(page, fixture, 'submit', fixture.reference);
+        original = await firstClaimed.wait(15_000);
+        assert.equal(original.recordId, recordId);
+        assert.equal(original.attempt, 1);
     } finally {
-        await removeTempDir(dir, temp, prefix);
+        firstAbort.abort();
+        await firstWorker.catch(() => {});
+    }
+
+    const secondClaimed = createBarrier('attempt-2-claimed');
+    const releaseSecond = createBarrier('attempt-2-release');
+    const secondDone = createBarrier('attempt-2-completed');
+    const secondAbort = new AbortController();
+    const secondWorker = runProtocolFaultWorker({
+        springUrl: spring,
+        token,
+        workerId: 'web-lease-replacement',
+        capabilityKey,
+        leaseTtlSeconds: 30,
+        stall: false,
+        verdict: 'AC',
+        claimedBarrier: secondClaimed,
+        releaseBarrier: releaseSecond,
+        completedBarrier: secondDone,
+        abortController: secondAbort,
+    });
+    try {
+        const changed = await secondClaimed.wait(20_000);
+        assert.equal(changed.taskId, original.taskId);
+        assert.equal(changed.recordId, original.recordId);
+        assert.equal(changed.generation, original.generation);
+        assert.equal(changed.attempt, original.attempt + 1);
+        assert.ok(changed.leaseHash !== original.leaseHash, 'replacement must have a fresh lease');
+
+        releaseSecond.signal(true);
+        const completed = await secondDone.wait(15_000);
+        assert.equal(completed.status, 200);
+
+        await assertStaleAttemptRejected({ springUrl: spring, token, claim: original, verdict: 'WA' });
+        await verifyBrowserAttempt(page, recordId, 'AC');
+        console.log(JSON.stringify({
+            stoppedWorker: 'PASS',
+            attempts: [original.attempt, changed.attempt],
+            sameRecord: true,
+            staleResult: 409,
+            finalVerdict: 'AC',
+            browserReload: 'PASS',
+        }));
+    } finally {
+        secondAbort.abort();
+        await secondWorker.catch(() => {});
     }
 }
 

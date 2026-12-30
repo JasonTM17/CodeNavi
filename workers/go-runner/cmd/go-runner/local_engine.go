@@ -3,12 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -106,29 +103,34 @@ type nativeEngine struct {
 	runtimeID     string
 	workspaceRoot string
 	contentRoot   string
+	springBaseURL *url.URL
+	workerToken   string
+	workerID      string
 	algoRunner    *algorithm.Runner
 	patRunner     *patterns.Runner
 	httpClient    *http.Client
 }
 
-func defaultContentRoot() string {
-	if env := strings.TrimSpace(os.Getenv("CODENAVI_CONTENT_ROOT")); env != "" {
-		return env
+// setSpringControl binds the single resolved Spring URL, service token, and
+// worker identity from startup configuration so task-input fetches never
+// re-read mutable process environment variables.
+func (e *nativeEngine) setSpringControl(springURL, token, workerID string) error {
+	base, err := allowedServiceURL(springURL)
+	if err != nil {
+		return fmt.Errorf("task input endpoint: %w", err)
 	}
-	candidates := []string{
-		filepath.Join("content", "problems"),
-		filepath.Join("..", "..", "content", "problems"),
-		"/app/content/problems",
+	trimmedToken := strings.TrimSpace(token)
+	if trimmedToken == "" {
+		return errors.New("worker token is required to fetch task input")
 	}
-	for _, c := range candidates {
-		if info, err := os.Stat(c); err == nil && info.IsDir() {
-			if abs, aerr := filepath.Abs(c); aerr == nil {
-				return abs
-			}
-			return c
-		}
+	trimmedWorkerID := strings.TrimSpace(workerID)
+	if trimmedWorkerID == "" {
+		return errors.New("worker identity is required to fetch task input")
 	}
-	return ""
+	e.springBaseURL = base
+	e.workerToken = trimmedToken
+	e.workerID = trimmedWorkerID
+	return nil
 }
 
 func newNativeEngine(capability, workspaceRoot, contentRoot string) (*nativeEngine, error) {
@@ -156,13 +158,23 @@ func newNativeEngine(capability, workspaceRoot, contentRoot string) (*nativeEngi
 		},
 	}
 	switch eng.mode {
-	case "stdin_stdout":
+	case "stdin_stdout", "function", "class_sequence":
+		switch eng.runtimeID {
+		case "cpp", "python", "java", "javascript":
+		default:
+			return nil, fmt.Errorf("unsupported %s runtime %q", eng.mode, eng.runtimeID)
+		}
 		r, err := algorithm.NewRunner(filepath.Join(workspaceRoot, "algorithm"))
 		if err != nil {
 			return nil, err
 		}
 		eng.algoRunner = r
 	case "design_pattern":
+		switch eng.runtimeID {
+		case "cpp", "python", "java", "javascript":
+		default:
+			return nil, fmt.Errorf("unsupported design_pattern runtime %q", eng.runtimeID)
+		}
 		r, err := patterns.NewRunner(filepath.Join(workspaceRoot, "patterns"))
 		if err != nil {
 			return nil, err
@@ -173,9 +185,7 @@ func newNativeEngine(capability, workspaceRoot, contentRoot string) (*nativeEngi
 			return nil, fmt.Errorf("unsupported system_design runtime %q", eng.runtimeID)
 		}
 	case "sql_query":
-		if eng.runtimeID != "postgresql" && eng.runtimeID != "mysql" {
-			return nil, fmt.Errorf("unsupported sql_query runtime %q", eng.runtimeID)
-		}
+		return nil, fmt.Errorf("capability %q is retired from go-runner; sql_query is owned exclusively by workers/sql pull-worker", capability)
 	default:
 		return nil, fmt.Errorf("unsupported capability mode %q", eng.mode)
 	}
@@ -184,99 +194,26 @@ func newNativeEngine(capability, workspaceRoot, contentRoot string) (*nativeEngi
 
 func (e *nativeEngine) probe(ctx context.Context) error {
 	switch e.mode {
-	case "stdin_stdout":
+	case "stdin_stdout", "function", "class_sequence":
 		if e.algoRunner == nil {
 			return errors.New("algorithm runner not initialized")
 		}
-		return nil
+		if e.runtimeID == "java" && (e.algoRunner.Toolchain.Javac == "" || e.algoRunner.Toolchain.Java == "") {
+			return errors.New("java runtime requested but javac/java toolchain is unavailable")
+		}
+		return e.verifyContentRootReady()
 	case "design_pattern":
 		if e.patRunner == nil {
 			return errors.New("patterns runner not initialized")
 		}
-		return nil
+		return e.verifyContentRootReady()
 	case "system_design":
-		return nil
+		return e.verifyContentRootReady()
 	case "sql_query":
-		sqlURL, err := allowedServiceURL(os.Getenv("CODENAVI_SQL_URL"))
-		if err != nil {
-			return fmt.Errorf("SQL worker probe URL invalid: %w", err)
-		}
-		token := strings.TrimSpace(os.Getenv("CODENAVI_SQL_TOKEN"))
-		if token == "" {
-			return errors.New("CODENAVI_SQL_TOKEN is required for sql_query capability")
-		}
-		pctx, cancel := context.WithTimeout(ctx, 12*time.Second)
-		defer cancel()
-		req, err := http.NewRequestWithContext(pctx, http.MethodGet, strings.TrimRight(sqlURL.String(), "/")+"/healthz", nil)
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Authorization", "Bearer "+token)
-		resp, err := e.httpClient.Do(req)
-		if err != nil {
-			return err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("SQL worker /healthz returned HTTP %d", resp.StatusCode)
-		}
-		return nil
+		return errors.New("sql_query is owned exclusively by workers/sql pull-worker")
 	default:
 		return fmt.Errorf("unsupported capability %q", e.capability)
 	}
-}
-
-type problemManifest struct {
-	Mode          string                      `json:"mode"`
-	Runtimes      []string                    `json:"runtimes"`
-	Limits        json.RawMessage             `json:"limits"`
-	Comparison    *algorithm.Comparison       `json:"comparison"`
-	Testcases     []algorithm.Testcase        `json:"testcases"`
-	DesignPattern *patterns.DesignPatternSpec `json:"designPattern"`
-	SystemDesign  json.RawMessage             `json:"systemDesign"`
-}
-
-func (e *nativeEngine) loadPublishedManifest(digest string) (*problemManifest, error) {
-	if !reSHA256Hex.MatchString(digest) {
-		return nil, errors.New("missing or invalid manifestDigest")
-	}
-	if e.contentRoot == "" {
-		return nil, errors.New("content root not configured for manifestDigest lookup")
-	}
-	var track, fileName string
-	switch e.mode {
-	case "stdin_stdout":
-		track, fileName = "algorithms", "problem.json"
-	case "design_pattern":
-		track, fileName = "design-patterns", "problem.json"
-	case "system_design":
-		track, fileName = "system-design", "problem.json"
-	default:
-		return nil, fmt.Errorf("manifest lookup unsupported for mode %q", e.mode)
-	}
-	trackDir := filepath.Join(e.contentRoot, track)
-	entries, err := os.ReadDir(trackDir)
-	if err != nil {
-		return nil, err
-	}
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		raw, err := os.ReadFile(filepath.Join(trackDir, entry.Name(), fileName))
-		if err != nil {
-			continue
-		}
-		sum := sha256.Sum256(raw)
-		if hex.EncodeToString(sum[:]) == digest {
-			var m problemManifest
-			if err := json.Unmarshal(raw, &m); err != nil {
-				return nil, err
-			}
-			return &m, nil
-		}
-	}
-	return nil, errors.New("published manifest digest not found in content root")
 }
 
 func stringField(m map[string]any, keys ...string) string {
@@ -338,56 +275,126 @@ func (e *nativeEngine) execute(ctx context.Context, task springclient.ClaimedTas
 	}
 
 	switch e.mode {
-	case "stdin_stdout":
+	case "stdin_stdout", "function", "class_sequence":
 		return e.execAlgorithm(ctx, task, revisionID, runtimeID, purpose, source, hasCustomInput, customInput, payload, manifest)
 	case "design_pattern":
 		return e.execPattern(ctx, task, revisionID, runtimeID, purpose, source, payload, manifest)
 	case "system_design":
 		return e.execSysDesign(revisionID, purpose, source, payload, manifest)
 	case "sql_query":
-		return e.execSQL(ctx, task, revisionID, runtimeID, purpose, source)
+		return empty, errors.New("sql_query execution is owned exclusively by workers/sql pull-worker")
 	default:
 		return empty, fmt.Errorf("unsupported mode %q", e.mode)
 	}
 }
 
 func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.ClaimedTask, revisionID, runtimeID, purpose, source string, hasCustomInput bool, customInput string, payload map[string]any, manifest *problemManifest) (springclient.ResultPayload, error) {
-	var cmp algorithm.Comparison
-	var testcases []algorithm.Testcase
 	customRun := purpose == "run" && hasCustomInput
-	if manifest != nil {
-		if manifest.Comparison != nil {
-			cmp = *manifest.Comparison
-		} else {
-			cmp = algorithm.Comparison{Kind: "tokens"}
-		}
-		testcases = manifest.Testcases
-	} else {
-		if rawCmp, ok := payload["comparison"]; ok {
-			b, _ := json.Marshal(rawCmp)
-			_ = json.Unmarshal(b, &cmp)
-		}
-		if cmp.Kind == "" {
-			cmp.Kind = "tokens"
-		}
-		if rawTC, ok := payload["testcases"]; ok {
-			b, _ := json.Marshal(rawTC)
-			_ = json.Unmarshal(b, &testcases)
-		}
-	}
 	jobID := fmt.Sprintf("task-%s-%d", task.TaskID, task.Attempt)
 	if jobID == "task--0" {
 		jobID = "native-algo-job"
 	}
-	res, err := e.algoRunner.Run(ctx, algorithm.JobSpec{
-		JobID:       jobID,
-		RuntimeID:   runtimeID,
-		Source:      source,
-		Comparison:  cmp,
-		Testcases:   testcases,
-		CustomRun:   customRun,
-		CustomInput: customInput,
-	})
+
+	var res algorithm.Result
+	var err error
+	if e.mode == "function" || e.mode == "class_sequence" {
+		var spec *algorithm.AlgorithmSpec
+		var allCases []algorithm.StructuredTestcase
+		if manifest != nil {
+			spec = manifest.AlgorithmSpec
+			allCases = manifest.StructuredTestcases
+		} else {
+			if rawAlg, ok := payload["algorithm"]; ok {
+				b, _ := json.Marshal(rawAlg)
+				s, serr := algorithm.ValidateAlgorithmSpec(b)
+				if serr != nil {
+					return springclient.ResultPayload{}, serr
+				}
+				spec = s
+			}
+			if rawTC, ok := payload["testcases"]; ok {
+				b, _ := json.Marshal(rawTC)
+				if uerr := json.Unmarshal(b, &allCases); uerr != nil {
+					return springclient.ResultPayload{}, uerr
+				}
+			}
+		}
+		if spec == nil {
+			return springclient.ResultPayload{}, fmt.Errorf("missing algorithm contract for %s", e.mode)
+		}
+		var selected []algorithm.StructuredTestcase
+		if !customRun {
+			selected, err = selectStructuredTestcases(purpose, allCases)
+			if err != nil {
+				return springclient.ResultPayload{}, err
+			}
+		}
+		res, err = e.algoRunner.RunStructured(ctx, algorithm.StructuredJobSpec{
+			JobID:       jobID,
+			RuntimeID:   runtimeID,
+			Source:      source,
+			Spec:        *spec,
+			Testcases:   selected,
+			CustomRun:   customRun,
+			CustomInput: customInput,
+		})
+	} else {
+		var cmp algorithm.Comparison
+		var allCases []algorithm.Testcase
+		if manifest != nil {
+			if manifest.Comparison != nil {
+				cmp = *manifest.Comparison
+			}
+			allCases = manifest.StdioTestcases
+		} else {
+			if rawAlg, ok := payload["algorithm"]; ok {
+				b, _ := json.Marshal(rawAlg)
+				if spec, serr := algorithm.ValidateAlgorithmSpec(b); serr == nil {
+					cmp = algorithm.Comparison{
+						Kind:       spec.Comparison.Kind,
+						Absolute:   spec.Comparison.Absolute,
+						Relative:   spec.Comparison.Relative,
+						SignedZero: spec.Comparison.SignedZero,
+					}
+				}
+			}
+			if cmp.Kind == "" {
+				if rawCmp, ok := payload["comparison"]; ok {
+					b, _ := json.Marshal(rawCmp)
+					_ = json.Unmarshal(b, &cmp)
+				}
+			}
+			if rawTC, ok := payload["testcases"]; ok {
+				b, _ := json.Marshal(rawTC)
+				if uerr := json.Unmarshal(b, &allCases); uerr != nil {
+					return springclient.ResultPayload{}, uerr
+				}
+			}
+		}
+		if cmp.Kind == "" {
+			if customRun {
+				cmp.Kind = "tokens"
+			} else {
+				return springclient.ResultPayload{}, errors.New("stdin_stdout job missing required comparison configuration")
+			}
+		}
+		var selected []algorithm.Testcase
+		if !customRun {
+			selected, err = selectStdioTestcases(purpose, allCases)
+			if err != nil {
+				return springclient.ResultPayload{}, err
+			}
+		}
+		res, err = e.algoRunner.Run(ctx, algorithm.JobSpec{
+			JobID:       jobID,
+			RuntimeID:   runtimeID,
+			Source:      source,
+			Comparison:  cmp,
+			Testcases:   selected,
+			CustomRun:   customRun,
+			CustomInput: customInput,
+		})
+	}
 	if err != nil {
 		return springclient.ResultPayload{}, err
 	}
@@ -402,6 +409,9 @@ func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.Clai
 		if res.CustomOutput != nil {
 			pub["stdout"] = res.CustomOutput.Stdout
 			pub["stderr"] = res.CustomOutput.Stderr
+			if res.CustomOutput.Result != "" {
+				pub["result"] = res.CustomOutput.Result
+			}
 			pub["exitCode"] = res.CustomOutput.ExitCode
 			pub["timedOut"] = res.CustomOutput.TimedOut
 			pub["timeMs"] = res.CustomOutput.TimeMs
@@ -501,55 +511,5 @@ func (e *nativeEngine) execSysDesign(revisionID, purpose, source string, payload
 		stars := res.Stars
 		out.Stars = &stars
 	}
-	return out, nil
-}
-
-func (e *nativeEngine) execSQL(ctx context.Context, task springclient.ClaimedTask, revisionID, runtimeID, purpose, source string) (springclient.ResultPayload, error) {
-	sqlURL, err := allowedServiceURL(os.Getenv("CODENAVI_SQL_URL"))
-	if err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	token := strings.TrimSpace(os.Getenv("CODENAVI_SQL_TOKEN"))
-	if token == "" {
-		return springclient.ResultPayload{}, errors.New("CODENAVI_SQL_TOKEN missing")
-	}
-	bodyBytes, err := json.Marshal(map[string]any{
-		"taskId":     task.TaskID,
-		"attempt":    task.Attempt,
-		"generation": task.Generation,
-		"dialect":    runtimeID,
-		"purpose":    purpose,
-		"source":     source,
-		"revisionId": revisionID,
-	})
-	if err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(sqlURL.String(), "/")+"/v1/execute", bytes.NewReader(bodyBytes))
-	if err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := e.httpClient.Do(req)
-	if err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxLocalResultBytes+1))
-	if err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	if len(raw) > maxLocalResultBytes {
-		return springclient.ResultPayload{}, errors.New("SQL worker result exceeded max size")
-	}
-	var out springclient.ResultPayload
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return springclient.ResultPayload{}, err
-	}
-	out.RevisionID = revisionID
-	out.TaskID = ""
-	out.Attempt = 0
-	out.LeaseHash = ""
 	return out, nil
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -8,11 +8,17 @@ const problemDirectory = fileURLToPath(new URL('../../../content/problems/', imp
 const apiPrefix = '/codenavi/api/v1';
 const historyPath = apiPrefix + '/submissions';
 const judgeTimeout = 160_000;
+const pillarByTrack = {
+    algorithms: 'algorithm',
+    sql: 'sql',
+    'design-patterns': 'patterns',
+    'system-design': 'sysdesign',
+};
 export const practiceCases = [
     [1, 'stdin_stdout', 'javascript', 'algorithms/01-warehouse-totals/problem.json'],
-    [33, 'sql_query', 'postgresql', 'sql/01-paid-orders/manifest.json'],
-    [65, 'design_pattern', 'javascript', 'design-patterns/01-factory-method-logistics/problem.json'],
-    [80, 'system_design', 'sysdesign_sim', 'system-design/01-viral-blog-launch/problem.json'],
+    [21, 'sql_query', 'postgresql', 'sql/01-paid-orders/manifest.json'],
+    [53, 'design_pattern', 'javascript', 'design-patterns/01-factory-method-logistics/problem.json'],
+    [41, 'system_design', 'sysdesign_sim', 'system-design/01-viral-blog-launch/problem.json'],
 ];
 const submitPaths = {
     run: new Set([apiPrefix + '/runs', apiPrefix + '/submissions/runs']),
@@ -48,21 +54,95 @@ function assertNoWorkerData(value) {
     }
 }
 
-export async function readPracticeFixtures(root = problemDirectory, includeMysql = false) {
+export async function resolvePracticeCaseFromCatalog(directory, [expectedProblemId, mode, runtimeId, relativePath]) {
+    const normalized = String(relativePath).replace(/\\/g, '/');
+    const [track, entrySlug] = normalized.split('/');
+    assert.ok(track && entrySlug, `invalid fixture relativePath: ${relativePath}`);
+    const pillar = pillarByTrack[track];
+    assert.ok(pillar, `unknown problem track ${track}`);
+
+    const catalogRaw = await readFile(join(directory, track, 'catalog.json'), 'utf8');
+    const catalog = JSON.parse(catalogRaw);
+    const entries = Array.isArray(catalog) ? catalog : catalog?.problems;
+    assert.ok(Array.isArray(entries), `catalog.json missing problems array for ${track}`);
+    const catalogEntry = entries.find((item) => (item.slug || item.id) === entrySlug);
+    assert.ok(catalogEntry, `catalog.json for ${track} does not contain slug ${entrySlug}`);
+    const catalogProblemId = Number(catalogEntry.problemId);
+    assert.ok(Number.isInteger(catalogProblemId) && catalogProblemId > 0, `invalid catalog problemId for ${entrySlug}`);
+    if (expectedProblemId != null) {
+        assert.equal(
+            catalogProblemId,
+            expectedProblemId,
+            `fixture problemId mismatch for ${track}/${entrySlug}: expected ${expectedProblemId}, catalog has ${catalogProblemId}`,
+        );
+    }
+    if (catalogEntry.mode) {
+        assert.equal(catalogEntry.mode, mode, `catalog mode mismatch for ${entrySlug}`);
+    }
+
+    const rawBytes = await readFile(join(directory, relativePath));
+    const manifestDigest = createHash('sha256').update(rawBytes).digest('hex');
+    const manifest = JSON.parse(rawBytes.toString('utf8'));
+    const runtimes = Array.isArray(manifest.runtimes) ? manifest.runtimes : [];
+    const reference = manifest.referenceSolutions?.[runtimeId];
+    const mutant = manifest.mutantSolutions?.[runtimeId]?.[0];
+    assert.ok(manifest.mode === mode && runtimes.includes(runtimeId) && typeof reference === 'string' && typeof mutant === 'string',
+        `missing approved browser fixtures for ${mode}:${runtimeId}`);
+    return {
+        problemId: catalogProblemId,
+        slug: `${pillar}-${entrySlug}`,
+        entrySlug,
+        track,
+        mode,
+        runtimeId,
+        runtimes,
+        manifestDigest,
+        relativePath: normalized,
+        reference,
+        mutant,
+    };
+}
+
+export function assertCatalogFixtureMatch(fixture, remoteProblem, { expectedRevisionId } = {}) {
+    assert.ok(remoteProblem && typeof remoteProblem === 'object', 'remote problem payload is required');
+    const remoteId = Number(remoteProblem.problemId ?? remoteProblem.docId ?? remoteProblem.id);
+    assert.equal(remoteId, fixture.problemId, `remote problemId mismatch for ${fixture.slug}: got ${remoteId}, expected ${fixture.problemId}`);
+    if (remoteProblem.slug) {
+        assert.equal(remoteProblem.slug, fixture.slug, `remote slug mismatch for problem ${fixture.problemId}: got ${remoteProblem.slug}, expected ${fixture.slug}`);
+    }
+    if (remoteProblem.mode) {
+        assert.equal(remoteProblem.mode, fixture.mode, `remote mode mismatch for ${fixture.slug}: got ${remoteProblem.mode}, expected ${fixture.mode}`);
+    }
+    const remoteRevision = remoteProblem.revisionId ?? remoteProblem.activeRevisionId ?? null;
+    if (expectedRevisionId) {
+        assert.equal(remoteRevision, expectedRevisionId, `stale or mismatched revisionId for ${fixture.slug}: got ${remoteRevision}, expected ${expectedRevisionId}`);
+    }
+    const remoteDigest = remoteProblem.manifestDigest ?? remoteProblem.contentDigest ?? null;
+    if (remoteDigest && fixture.manifestDigest) {
+        assert.equal(remoteDigest, fixture.manifestDigest, `manifest digest mismatch for ${fixture.slug}`);
+    }
+    return { problemId: remoteId, slug: remoteProblem.slug || fixture.slug, revisionId: remoteRevision };
+}
+
+export async function readPracticeFixtures(root = problemDirectory, includeMysql = false, casesOverride = null) {
     const directory = root instanceof URL ? fileURLToPath(root) : root;
-    const cases = [...practiceCases];
+    const cases = Array.isArray(casesOverride) ? [...casesOverride] : [...practiceCases];
     if (includeMysql) {
-        const [id, mode, , path] = cases.find(([, mode]) => mode === 'sql_query');
+        const sqlCase = cases.find(([, mode]) => mode === 'sql_query');
+        assert.ok(sqlCase, 'missing sql_query practice case');
+        const [id, mode, , path] = sqlCase;
         cases.push([id, mode, 'mysql', path]);
     }
-    return Promise.all(cases.map(async ([problemId, mode, runtimeId, relativePath]) => {
-        const manifest = JSON.parse(await readFile(join(directory, relativePath), 'utf8'));
-        const reference = manifest.referenceSolutions?.[runtimeId];
-        const mutant = manifest.mutantSolutions?.[runtimeId]?.[0];
-        assert.ok(manifest.mode === mode && typeof reference === 'string' && typeof mutant === 'string',
-            `missing approved browser fixtures for ${mode}`);
-        return { problemId, mode, runtimeId, reference, mutant };
-    }));
+    const resolved = await Promise.all(cases.map((spec) => resolvePracticeCaseFromCatalog(directory, spec)));
+    const seen = new Map();
+    for (const item of resolved) {
+        const prev = seen.get(item.problemId);
+        if (prev && prev.slug !== item.slug) {
+            throw new Error(`conflicting fixture problemId ${item.problemId} between ${prev.slug} and ${item.slug}`);
+        }
+        seen.set(item.problemId, item);
+    }
+    return resolved;
 }
 
 export async function withPracticeBrowser({
@@ -115,6 +195,9 @@ export async function withPracticeBrowser({
 export async function createBrowserAttempt(page, fixture, intent, source) {
     assert.ok(Object.hasOwn(submitPaths, intent), 'invalid browser action');
     const origin = localOrigin(page.url());
+    const catalogRes = await page.request.get(origin + apiPrefix + '/problems/' + fixture.problemId);
+    assert.equal(catalogRes.status(), 200, `Spring catalog check failed for ${fixture.slug || fixture.problemId}`);
+    assertCatalogFixtureMatch(fixture, await catalogRes.json(), { expectedRevisionId: fixture.revisionId });
     await page.goto(origin + '/codenavi/problems/' + fixture.problemId, { waitUntil: 'domcontentloaded' });
     if (fixture.mode === 'system_design') {
         const { fillCanvas } = await import('./spring-ide-canvas.mjs');
