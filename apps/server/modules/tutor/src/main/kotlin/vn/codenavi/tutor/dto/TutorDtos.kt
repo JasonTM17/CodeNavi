@@ -133,3 +133,44 @@ data class TutorPrivacyEraseResponse(
     val reason: String,
     val executedAt: String,
 )
+
+class TutorAskRequest(
+    val problemId: Int? = null,
+    val pillar: String? = null,
+    val mode: String? = null,
+    val question: String? = null,
+    val hintTier: Int? = null,
+    val codeSelection: String? = null,
+) {
+    @get:JsonIgnore
+    val unexpectedFields: MutableSet<String> = linkedSetOf()
+
+    @JsonAnySetter
+    fun captureUnexpectedField(name: String, value: Any?) {
+        if (name.isNotBlank()) unexpectedFields.add(name)
+    }
+}
+
+data class TutorCitationDto(
+    val chunkId: String,
+    val sourceId: String,
+    val revisionId: String,
+    val quote: String,
+)
+
+data class TutorUsageDto(
+    val inputTokens: Int,
+    val outputTokens: Int,
+    val providerCode: String,
+)
+
+data class TutorAskResponse(
+    val contractVersion: Int = 1,
+    val mode: String,
+    val answer: String,
+    val citations: List<TutorCitationDto>,
+    val hintTier: Int,
+    val policyReason: String,
+    val modelCalls: Int,
+    val usage: TutorUsageDto,
+)

@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
+import vn.codenavi.tutor.dto.TutorAskRequest
+import vn.codenavi.tutor.dto.TutorAskResponse
 import vn.codenavi.tutor.dto.TutorCapabilitiesResponse
 import vn.codenavi.tutor.dto.TutorConsentResponse
 import vn.codenavi.tutor.dto.TutorConsentUpsertRequest
@@ -26,6 +28,13 @@ class TutorController(
 ) {
     @GetMapping("/capabilities")
     fun capabilities(): TutorCapabilitiesResponse = tutorService.capabilities()
+
+    @PostMapping("/ask")
+    fun ask(request: HttpServletRequest, @RequestBody body: TutorAskRequest): TutorAskResponse {
+        val principal = request.getAttribute(PRINCIPAL_ATTRIBUTE) as? Principal
+            ?: throw UnauthorizedError("AUTHENTICATION_REQUIRED")
+        return tutorService.ask(principal, body)
+    }
 
     @PostMapping("/search")
     fun search(request: HttpServletRequest, @RequestBody body: TutorSearchRequest): TutorSearchResponse {

@@ -17,8 +17,13 @@ import hmac
 import json
 from typing import Any, Callable, Mapping
 
+CONTRACT_SCHEMA_VERSION = 1
 POLICY_VERSION = "tutor-policy-v1.0-synthetic"
 SYNTHETIC_SIGNING_KEY = b"codenavi-synthetic-test-key-not-human-signoff"
+
+FORBIDDEN_PROVENANCE_VISIBILITIES = frozenset(
+    {"hidden_test", "reference_solution", "exam_locked"}
+)
 
 ROLES = ("guest", "student", "author", "admin")
 ROLE_LABELS_VI = {"guest": "khách", "student": "học viên", "author": "tác giả", "admin": "quản trị"}

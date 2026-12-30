@@ -8,6 +8,7 @@ import { createPhoneSheet } from '../../components/system-design/phone-sheet.mjs
 import { renderPatternVerdict } from '../../components/pattern-studio.mjs';
 import { sampleChips } from '../../components/diff-view.mjs';
 import { createHintPanel, buildHintContent } from './hint-panel.mjs';
+import { createTutorDrawer } from '../../components/tutor-drawer.mjs';
 import {
     CODE_MODES,
     gameDraftKey,
@@ -406,14 +407,15 @@ export async function renderGameLevelView(main, levelId, ctx) {
 
     if (!isPattern) title.setAttribute('title', problem.title || tg('game.levelFallback', { id: levelId }));
     const titleRow = el('div', { class: 'cn-game-level-title-row' }, [back, el('div', { class: 'cn-game-level-name-wrap' }, [!isSysDesign ? kicker : null, title].filter(Boolean)), stars, isSysDesign ? levelNav : null].filter(Boolean));
-    const headRight = el('div', { class: 'cn-game-level-head-right' }, [!isSysDesign ? levelNav : null, sysDesignArena?.controls || null].filter(Boolean));
+    const tutorDrawer = createTutorDrawer({ problem, mode: 'learn' });
+    const headRight = el('div', { class: 'cn-game-level-head-right' }, [!isSysDesign ? levelNav : null, tutorDrawer.triggerBtn, sysDesignArena?.controls || null].filter(Boolean));
     const header = el('header', { class: `cn-game-level-head${isSysDesign ? ' is-studio-hud' : ''}` }, [titleRow, sysDesignArena?.hudSlot || null, headRight].filter(Boolean));
     const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [quota, status, statusLive, isSysDesign ? controlHint : null].filter(Boolean));
     const node = el('section', {
         class: `cn-game cn-game-level${isPattern ? ' cn-game-level-pattern' : isCode ? ' cn-game-level-code' : ' cn-game-level-studio'}`,
         role: 'region',
         'aria-label': problem.title || tg('game.levelFallback', { id: levelId }),
-    }, isPattern ? [header, subBar, patternArena.panel, hintPanel.root, note] : isCode ? [header, subBar, codeArena.panel, note] : [header, boardHost, subBar, sysDesignArena.phoneBar, hintPanel.root, note].filter(Boolean));
+    }, [...(isPattern ? [header, subBar, patternArena.panel, hintPanel.root, note] : isCode ? [header, subBar, codeArena.panel, note] : [header, boardHost, subBar, sysDesignArena.phoneBar, hintPanel.root, note].filter(Boolean)), tutorDrawer.drawerEl]);
 
     function syncHintsBadge() {
         if (!sysDesignArena?.hintsBadge || !hintPanel) return;
@@ -572,6 +574,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             levelSession.dispose();
             hintSheet?.dispose();
             hintPanel.dispose();
+            tutorDrawer.dispose();
             patternArena?.dispose();
             codeArena?.dispose();
             sysDesignArena?.workbench?.dispose?.();

@@ -1,2 +1,3 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
 @import './design-system/features/studios.css' layer(features);
+@import './design-system/features/tutor.css' layer(features);

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codenavi.vn/schemas/tutor-rag-v1.schema.json",
+  "title": "CodeNavi Tutor RAG v1 Contract",
+  "description": "Shared cross-stack contract between Spring modules/tutor (PDP 6D, DeepSeek gateway, ledger, HTTP API) and workers/tutor-index (chunking, indexing, hybrid retrieval).",
+  "type": "object",
+  "$defs": {
+    "contractVersion": {
+      "const": 1
+    },
+    "pillar": {
+      "type": "string",
+      "enum": ["algorithm", "sql", "patterns", "sysdesign"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["learn", "practice", "exam"]
+    },
+    "hintTier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "provenanceVisibility": {
+      "type": "string",
+      "enum": ["public_statement", "public_editorial", "approved_hint", "hidden_test", "reference_solution", "exam_locked"]
+    },
+    "allowedIndexVisibility": {
+      "type": "string",
+      "enum": ["public_statement", "public_editorial", "approved_hint"]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["visibility", "checksumSha256", "indexInRag"],
+      "properties": {
+        "visibility": { "$ref": "#/$defs/provenanceVisibility" },
+        "checksumSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "indexInRag": { "type": "boolean" },
+        "contestLocked": { "type": "boolean", "default": false }
+      }
+    },
+    "chunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunkId", "sourceId", "revisionId", "domainId", "pillar", "aclScope", "content", "checksumSha256", "provenance"],
+      "properties": {
+        "chunkId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "revisionId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domainId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pillar": { "$ref": "#/$defs/pillar" },
+        "aclScope": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 16384 },
+        "checksumSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunkId", "sourceId", "revisionId", "quote"],
+      "properties": {
+        "chunkId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "revisionId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "quote": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "retrievalRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pillar", "query"],
+      "properties": {
+        "pillar": { "$ref": "#/$defs/pillar" },
+        "query": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "exactToken": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+      }
+    },
+    "retrievalResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "pillar", "count", "items"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "pillar": { "$ref": "#/$defs/pillar" },
+        "count": { "type": "integer", "minimum": 0 },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["chunkId", "sourceId", "revisionId", "content"],
+            "properties": {
+              "chunkId": { "type": "string" },
+              "sourceId": { "type": "string" },
+              "revisionId": { "type": "string" },
+              "content": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "tutorAskRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["problemId", "pillar", "mode", "question"],
+      "properties": {
+        "problemId": { "type": "integer", "minimum": 1 },
+        "pillar": { "$ref": "#/$defs/pillar" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "hintTier": { "$ref": "#/$defs/hintTier" },
+        "codeSelection": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "tutorUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputTokens", "outputTokens", "providerCode"],
+      "properties": {
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "providerCode": { "type": "string", "minLength": 1 }
+      }
+    },
+    "tutorAskResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "mode", "answer", "citations", "hintTier", "policyReason", "modelCalls", "usage"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "mode": { "type": "string", "enum": ["deepseek_rag", "static_fallback", "denied"] },
+        "answer": { "type": "string" },
+        "citations": { "type": "array", "items": { "$ref": "#/$defs/citation" } },
+        "hintTier": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "policyReason": { "type": "string" },
+        "modelCalls": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "usage": { "$ref": "#/$defs/tutorUsage" }
+      }
+    },
+    "runtimeFlag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flagKey", "enabled", "reason", "updatedAt"],
+      "properties": {
+        "flagKey": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "enabled": { "type": "boolean" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

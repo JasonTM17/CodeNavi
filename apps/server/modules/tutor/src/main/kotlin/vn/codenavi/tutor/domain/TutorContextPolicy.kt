@@ -90,7 +90,9 @@ object TutorContextPolicy {
         }
     }
 
-    fun evaluate(input: ContextInput?): Decision {
+    fun evaluate(input: ContextInput?): Decision = evaluate(input, llmEnabled = false)
+
+    fun evaluate(input: ContextInput?, llmEnabled: Boolean): Decision {
         if (input == null) return deny("missing-context")
 
         val missing = buildList {
@@ -139,10 +141,10 @@ object TutorContextPolicy {
             maxHintTier = maxTier,
             reason = "allowed",
             missingDimensions = emptyList(),
-            // Owner sign-off #6=B: prod keeps static approved hints only; external LLM dispatch stays locked off.
-            staticFallbackOnly = true,
-            productionStaticHintsOnly = true,
-            llmDispatchAllowed = false,
+            // Owner sign-off 6=A+DeepSeek: LLM dispatch stays OFF unless runtime flag + env gate are explicitly enabled.
+            staticFallbackOnly = !llmEnabled,
+            productionStaticHintsOnly = !llmEnabled,
+            llmDispatchAllowed = llmEnabled,
         )
     }
 

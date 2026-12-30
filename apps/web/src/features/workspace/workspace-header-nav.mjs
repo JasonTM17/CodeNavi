@@ -18,6 +18,7 @@ import {
     pickRandomProblem,
 } from '../../components/problem-drawer.mjs';
 import { errorMessage } from '../../core/i18n/i18n.mjs';
+import { createTutorDrawer } from '../../components/tutor-drawer.mjs';
 import { navigateInPlace } from './workspace-utils.mjs';
 
 export function createWorkspaceHeader({
@@ -125,6 +126,9 @@ export function createWorkspaceHeader({
     const titleEl = el('h1', { text: `${problem.problemId}. ${displayProblemTitle(problem.title)}` });
     onRelabel(() => { titleEl.textContent = `${problem.problemId}. ${displayProblemTitle(problem.title)}`; });
 
+    const tutorDrawer = createTutorDrawer({ problem, mode: 'practice' });
+    onDispose(() => tutorDrawer.dispose());
+
     const headerEl = el('header', { class: 'cn-work-header' }, [
         el('div', { class: 'cn-work-left' }, [
             el('div', { class: 'cn-work-nav-group' }, [drawerBtn, prevBtn, nextBtn, randomBtn]),
@@ -140,10 +144,11 @@ export function createWorkspaceHeader({
                 ]),
             ]),
         ]),
-        el('div', { class: 'cn-actions' }, [timer.timerBtn, timer.timerResetBtn, bookmark, historyLink]),
+        el('div', { class: 'cn-actions' }, [timer.timerBtn, timer.timerResetBtn, tutorDrawer.triggerBtn, bookmark, historyLink]),
+        tutorDrawer.drawerEl,
     ]);
 
-    return { headerEl, problemDrawer, navigateRelative };
+    return { headerEl, problemDrawer, tutorDrawer, navigateRelative };
 }
 
 export async function tryMountMonacoEditor({

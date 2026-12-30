@@ -8,11 +8,18 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.tutor.api.TutorApi
 import vn.codenavi.tutor.api.TutorErasureTombstonePort
+import vn.codenavi.tutor.api.TutorKillSwitchPort
+import vn.codenavi.tutor.api.TutorLlmClient
+import vn.codenavi.tutor.api.TutorLlmRequest
 import vn.codenavi.tutor.api.TutorPolicyContextProvider
 import vn.codenavi.tutor.domain.TutorContextPolicy
+import vn.codenavi.tutor.domain.TutorSafetyGates
 import vn.codenavi.tutor.domain.TutorSearchPolicy
+import vn.codenavi.tutor.dto.TutorAskRequest
+import vn.codenavi.tutor.dto.TutorAskResponse
 import vn.codenavi.tutor.dto.TutorCapabilitiesResponse
 import vn.codenavi.tutor.dto.TutorChunkDto
+import vn.codenavi.tutor.dto.TutorCitationDto
 import vn.codenavi.tutor.dto.TutorConsentResponse
 import vn.codenavi.tutor.dto.TutorConsentUpsertRequest
 import vn.codenavi.tutor.dto.TutorPolicyDecisionDto
@@ -22,33 +29,45 @@ import vn.codenavi.tutor.dto.TutorPrivacyEraseRequest
 import vn.codenavi.tutor.dto.TutorPrivacyEraseResponse
 import vn.codenavi.tutor.dto.TutorSearchRequest
 import vn.codenavi.tutor.dto.TutorSearchResponse
+import vn.codenavi.tutor.dto.TutorUsageDto
+import java.math.BigDecimal
 import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 /**
- * Tutor read, policy and privacy slice:
- * - Authenticated Vietnamese lexical retrieval over the active approved snapshot.
- * - Server-derived 6D deny-by-default PDP (`TutorContextPolicy`) enforcing owner sign-off #6=B:
- *   production serves static approved hints only; external LLM dispatch is locked off (`false`).
- * - Field-level learner context erasure writing SHA-256 `subject_hash` tombstones to
- *   `platform.erasure_tombstones` and audit records to `tutor.erasure_runs`.
+ * Tutor read, policy, privacy, and DeepSeek RAG Socratic orchestration slice (6=A+DeepSeek).
+ * Fails closed to static approved hints when `llmEnabled=false`, kill-switch is off,
+ * DeepSeek API key is absent, budget is exhausted, or Gate 1/2/3 rejects output.
  */
 @Service
 class TutorService(
     private val tutorApi: TutorApi,
     private val policyContextProvider: TutorPolicyContextProvider? = null,
     private val erasureTombstonePort: TutorErasureTombstonePort? = null,
+    private val llmClient: TutorLlmClient? = null,
+    private val killSwitchPort: TutorKillSwitchPort? = null,
     private val clock: Clock = Clock.systemUTC(),
+    private val dailyCapUsd: BigDecimal = DEFAULT_DAILY_CAP_USD,
+    private val estimatedMaxRequestUsd: BigDecimal = DEFAULT_ESTIMATED_MAX_USD,
+    private val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
 ) {
-    fun capabilities(): TutorCapabilitiesResponse = TutorCapabilitiesResponse(
-        contractVersion = 1,
-        retrieval = "lexical_vi",
-        pillars = TutorSearchPolicy.PILLARS,
-        maxLimit = TutorSearchPolicy.MAX_LIMIT,
-        requiresAuthentication = true,
-        productionStaticHintsOnly = true,
-        llmDispatchAllowed = false,
-    )
+    private fun runtimeLlmAllowed(): Boolean =
+        llmClient?.isConfigured() == true && (killSwitchPort?.isEnabled() == true)
+
+    fun capabilities(): TutorCapabilitiesResponse {
+        val llmReady = runtimeLlmAllowed()
+        return TutorCapabilitiesResponse(
+            contractVersion = 1,
+            retrieval = "lexical_vi",
+            pillars = TutorSearchPolicy.PILLARS,
+            maxLimit = TutorSearchPolicy.MAX_LIMIT,
+            requiresAuthentication = true,
+            productionStaticHintsOnly = !llmReady,
+            llmDispatchAllowed = llmReady,
+        )
+    }
 
     fun search(principal: Principal, body: TutorSearchRequest): TutorSearchResponse {
         if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
@@ -84,6 +103,146 @@ class TutorService(
         )
     }
 
+    fun ask(principal: Principal, body: TutorAskRequest): TutorAskResponse {
+        if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
+        val problemId = body.problemId ?: throw ValidationError("INVALID_PROBLEM_ID")
+        if (problemId <= 0) throw ValidationError("INVALID_PROBLEM_ID")
+        val pillar = body.pillar?.trim() ?: throw ValidationError("INVALID_PILLAR")
+        if (pillar !in TutorSearchPolicy.PILLARS) throw ValidationError("INVALID_PILLAR")
+        val mode = body.mode?.trim() ?: throw ValidationError("INVALID_MODE")
+        if (mode !in TutorContextPolicy.MODES) throw ValidationError("INVALID_MODE")
+
+        val now = clock.instant()
+        val role = TutorContextPolicy.canonicalRole(authenticated = true, principalRoles = principal.roles)
+        val live = policyContextProvider?.resolve(principal, problemId, mode, now)
+        val context = live?.let {
+            TutorContextPolicy.ContextInput(
+                role = role,
+                mode = mode,
+                contestActive = it.contestActive,
+                levelUnlocked = it.levelUnlocked,
+                hintCapTier = body.hintTier?.coerceIn(1, it.hintCapTier) ?: it.hintCapTier,
+                consentState = it.consentState,
+                publishState = it.publishState,
+            )
+        }
+        val llmReady = runtimeLlmAllowed()
+        val gate1 = TutorSafetyGates.evaluatePreLlm(
+            context = context,
+            question = body.question,
+            codeSelection = body.codeSelection,
+            runtimeLlmEnabled = llmReady,
+        )
+        if (!gate1.allowed) {
+            return TutorAskResponse(
+                mode = "denied",
+                answer = "",
+                citations = emptyList(),
+                hintTier = 0,
+                policyReason = gate1.reason,
+                modelCalls = 0,
+                usage = TutorUsageDto(0, 0, "POLICY_DENIED"),
+            )
+        }
+
+        val chunks = tutorApi.searchLexical(
+            domainId = principal.domainId,
+            pillar = pillar,
+            allowedAclScopes = TutorSearchPolicy.allowedAclScopes(principal),
+            query = gate1.sanitizedQuestion.take(TutorSearchPolicy.MAX_QUERY_LENGTH),
+            exactToken = null,
+            limit = 5,
+        )
+        val maxTier = gate1.policyDecision.maxHintTier
+
+        fun staticFallback(reason: String, providerCode: String, inputTokens: Int = 0, outputTokens: Int = 0, calls: Int = 0) =
+            TutorAskResponse(
+                mode = "static_fallback",
+                answer = TutorSafetyGates.buildStaticFallbackAnswer(pillar, maxTier, chunks),
+                citations = chunks.take(1).map {
+                    TutorCitationDto(it.chunkId, it.sourceId, it.revisionId, it.content.trim().take(240))
+                },
+                hintTier = maxTier,
+                policyReason = reason,
+                modelCalls = calls,
+                usage = TutorUsageDto(inputTokens, outputTokens, providerCode),
+            )
+
+        if (!gate1.llmAllowed || llmClient == null) {
+            return staticFallback(reason = "llm-disabled-or-killswitch", providerCode = "STATIC_FALLBACK")
+        }
+
+        val dayKey: LocalDate = now.atZone(ZoneOffset.UTC).toLocalDate()
+        val scopeKey = "domain:${principal.domainId}"
+        val requestId = UuidV7.generate().toString()
+        tutorApi.ensureDailyBudget(scopeKey, dayKey, dailyCapUsd, now)
+        val reserved = tutorApi.reserveBudget(
+            scopeKey = scopeKey,
+            dayKey = dayKey,
+            requestId = requestId,
+            domainId = principal.domainId,
+            uid = principal.uid,
+            estimatedMaxUsd = estimatedMaxRequestUsd,
+            now = now,
+        )
+        if (!reserved) {
+            return staticFallback(reason = "daily-budget-exhausted", providerCode = "BUDGET_EXHAUSTED")
+        }
+
+        val prompt = TutorSafetyGates.buildGroundedSocraticPrompt(
+            pillar = pillar,
+            question = gate1.sanitizedQuestion,
+            codeSelection = gate1.sanitizedCodeSelection,
+            chunks = chunks,
+            maxHintTier = maxTier,
+        )
+        val llmResult = llmClient.complete(
+            TutorLlmRequest(
+                systemPrompt = prompt.systemPrompt,
+                userPrompt = prompt.userPrompt,
+                maxTokens = maxOutputTokens,
+                temperature = 0.2,
+                requestId = requestId,
+            ),
+        )
+        val finishNow = clock.instant()
+        if (!llmResult.ok) {
+            tutorApi.releaseBudget(scopeKey, dayKey, requestId, llmResult.providerCode, finishNow)
+            return staticFallback(reason = "provider-fallback:${llmResult.providerCode}", providerCode = llmResult.providerCode, calls = 1)
+        }
+
+        val estimatedActual = estimateCostUsd(llmResult.inputTokens, llmResult.outputTokens)
+        tutorApi.settleBudget(
+            scopeKey = scopeKey,
+            dayKey = dayKey,
+            requestId = requestId,
+            actualUsd = estimatedActual,
+            inputTokens = llmResult.inputTokens,
+            outputTokens = llmResult.outputTokens,
+            providerCode = llmResult.providerCode,
+            now = finishNow,
+        )
+
+        return when (val gate3 = TutorSafetyGates.verifyPostLlmResponse(llmResult.content, chunks)) {
+            is TutorSafetyGates.Gate3Result.Verified -> TutorAskResponse(
+                mode = "deepseek_rag",
+                answer = gate3.answer,
+                citations = gate3.citations.map { TutorCitationDto(it.chunkId, it.sourceId, it.revisionId, it.quote) },
+                hintTier = maxTier,
+                policyReason = "verified-deepseek-rag",
+                modelCalls = 1,
+                usage = TutorUsageDto(llmResult.inputTokens, llmResult.outputTokens, llmResult.providerCode),
+            )
+            is TutorSafetyGates.Gate3Result.FallbackRequired -> staticFallback(
+                reason = "gate3-fallback:${gate3.reason}",
+                providerCode = llmResult.providerCode,
+                inputTokens = llmResult.inputTokens,
+                outputTokens = llmResult.outputTokens,
+                calls = 1,
+            )
+        }
+    }
+
     fun evaluatePolicy(principal: Principal?, body: TutorPolicyEvaluateRequest): TutorPolicyEvaluateResponse {
         if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
         val problemId = body.problemId ?: throw ValidationError("INVALID_PROBLEM_ID")
@@ -99,9 +258,8 @@ class TutorService(
         )
         val turn = TutorContextPolicy.evaluateTurn(
             fetchContext = {
-                if (principal == null || provider == null) {
-                    null
-                } else {
+                if (principal == null || provider == null) null
+                else {
                     val live = provider.resolve(principal, problemId, mode, now)
                     TutorContextPolicy.ContextInput(
                         role = role,
@@ -114,9 +272,7 @@ class TutorService(
                     )
                 }
             },
-            staticHintGenerator = { decision ->
-                "STATIC_HINT_TIER_${decision.maxHintTier}"
-            },
+            staticHintGenerator = { decision -> "STATIC_HINT_TIER_${decision.maxHintTier}" },
         )
         return TutorPolicyEvaluateResponse(
             stage = turn.stage,
@@ -198,6 +354,12 @@ class TutorService(
         )
     }
 
+    private fun estimateCostUsd(inputTokens: Int, outputTokens: Int): BigDecimal {
+        val inUsd = BigDecimal(inputTokens.coerceAtLeast(0)).multiply(BigDecimal("0.00000027"))
+        val outUsd = BigDecimal(outputTokens.coerceAtLeast(0)).multiply(BigDecimal("0.00000110"))
+        return inUsd.add(outUsd).min(estimatedMaxRequestUsd)
+    }
+
     private fun TutorContextPolicy.Decision.toDto(): TutorPolicyDecisionDto = TutorPolicyDecisionDto(
         decision = decision,
         allowed = allowed,
@@ -213,6 +375,9 @@ class TutorService(
     companion object {
         const val MAX_DRAFT_QUESTION_CHARS = 2_000
         const val MAX_CODE_SELECTION_CHARS = 8_000
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 512
+        val DEFAULT_DAILY_CAP_USD: BigDecimal = BigDecimal("5.00")
+        val DEFAULT_ESTIMATED_MAX_USD: BigDecimal = BigDecimal("0.02")
         val ERASURE_SCOPE: List<String> = listOf("tutor.draft_question", "tutor.code_selection_opt_in", "tutor.consent_state")
     }
 }

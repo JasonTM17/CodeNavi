@@ -9,7 +9,7 @@ Thư mục này tập trung các quy trình vận hành & ứng cứu sự cố 
 
 | Runbook | Phạm vi | Trạng thái |
 | --- | --- | --- |
-| `deepseek-killswitch.md` | Tắt khẩn cấp `CODENAVI_TUTOR_LLM_ENABLED` / `tutor_runtime_flags` (`<60s` SLA) và fallback về gợi ý tĩnh | Planned (P14) |
-| `pg17-backup-restore.md` | Sao lưu, khôi phục & kiểm chứng tính toàn vẹn PG17 (`V0001..V0019`) | Planned (P14) |
-| `judge-worker-recovery.md` | Khởi động lại `go-runner` / `workers/sql`, thu hồi lease treo & kiểm slot | Planned (P14) |
-| `incident-rollback.md` | Rollback phát hành v1.0 & đối soát cờ tính năng | Planned (P14) |
+| [`deepseek-killswitch.md`](./deepseek-killswitch.md) | Tắt khẩn cấp `CODENAVI_TUTOR_LLM_ENABLED` / `tutor.runtime_flags` (`<60s` SLA) và fallback về gợi ý tĩnh | Active (v1.0) |
+| [`pg17-backup-restore.md`](./pg17-backup-restore.md) | Sao lưu, khôi phục & kiểm chứng tính toàn vẹn PG17 (`V0001..V0019`) | Active (v1.0) |
+| [`judge-worker-recovery.md`](./judge-worker-recovery.md) | Khởi động lại `go-runner` / `workers/sql`, thu hồi lease treo & kiểm slot | Active (v1.0) |
+| [`incident-rollback.md`](./incident-rollback.md) | Rollback phát hành v1.0 & đối soát cờ tính năng | Active (v1.0) |

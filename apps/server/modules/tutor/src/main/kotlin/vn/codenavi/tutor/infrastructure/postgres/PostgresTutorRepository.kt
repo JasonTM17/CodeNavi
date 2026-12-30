@@ -107,6 +107,7 @@ open class PostgresTutorRepository(
                 WHERE c.domain_id = :domainId
                   AND c.pillar = :pillar
                   AND c.acl_scope = ANY(:aclScopes::TEXT[])
+                  AND COALESCE(c.provenance_visibility, 'public_statement') NOT IN ('hidden_test', 'reference_solution', 'exam_locked')
                   AND NOT EXISTS (
                       SELECT 1 FROM tutor.tombstones t
                       WHERE t.domain_id = c.domain_id
@@ -324,6 +325,139 @@ open class PostgresTutorRepository(
             .param("tombstoneId", tombstoneId)
             .param("reason", reason)
             .param("executedAt", Timestamp.from(executedAt))
+            .update()
+    }
+
+    @Transactional
+    override fun settleBudget(
+        scopeKey: String,
+        dayKey: LocalDate,
+        requestId: String,
+        actualUsd: BigDecimal,
+        inputTokens: Int,
+        outputTokens: Int,
+        providerCode: String,
+        now: Instant,
+    ) {
+        val reserved = jdbc.sql(
+            """
+            SELECT estimated_max_usd FROM tutor.usage_ledger
+            WHERE request_id = :requestId AND status = 'reserved'
+            FOR UPDATE
+            """.trimIndent(),
+        )
+            .param("requestId", requestId)
+            .query(BigDecimal::class.java)
+            .optional()
+            .orElse(null) ?: return
+        val safeActual = actualUsd.max(BigDecimal.ZERO)
+        jdbc.sql(
+            """
+            UPDATE tutor.usage_ledger
+            SET status = 'settled',
+                actual_usd = :actualUsd,
+                input_tokens = :inputTokens,
+                output_tokens = :outputTokens,
+                provider_code = :providerCode,
+                updated_at = :now
+            WHERE request_id = :requestId
+            """.trimIndent(),
+        )
+            .param("actualUsd", safeActual)
+            .param("inputTokens", inputTokens.coerceAtLeast(0))
+            .param("outputTokens", outputTokens.coerceAtLeast(0))
+            .param("providerCode", providerCode.take(64))
+            .param("now", Timestamp.from(now))
+            .param("requestId", requestId)
+            .update()
+        jdbc.sql(
+            """
+            UPDATE tutor.daily_budgets
+            SET reserved_usd = GREATEST(0, reserved_usd - :reserved),
+                spent_usd = spent_usd + :actualUsd,
+                updated_at = :now
+            WHERE scope_key = :scopeKey AND day_key = :dayKey
+            """.trimIndent(),
+        )
+            .param("reserved", reserved)
+            .param("actualUsd", safeActual)
+            .param("now", Timestamp.from(now))
+            .param("scopeKey", scopeKey)
+            .param("dayKey", Date.valueOf(dayKey))
+            .update()
+    }
+
+    @Transactional
+    override fun releaseBudget(
+        scopeKey: String,
+        dayKey: LocalDate,
+        requestId: String,
+        providerCode: String,
+        now: Instant,
+    ) {
+        val reserved = jdbc.sql(
+            """
+            SELECT estimated_max_usd FROM tutor.usage_ledger
+            WHERE request_id = :requestId AND status = 'reserved'
+            FOR UPDATE
+            """.trimIndent(),
+        )
+            .param("requestId", requestId)
+            .query(BigDecimal::class.java)
+            .optional()
+            .orElse(null) ?: return
+        jdbc.sql(
+            """
+            UPDATE tutor.usage_ledger
+            SET status = 'released',
+                provider_code = :providerCode,
+                updated_at = :now
+            WHERE request_id = :requestId
+            """.trimIndent(),
+        )
+            .param("providerCode", providerCode.take(64))
+            .param("now", Timestamp.from(now))
+            .param("requestId", requestId)
+            .update()
+        jdbc.sql(
+            """
+            UPDATE tutor.daily_budgets
+            SET reserved_usd = GREATEST(0, reserved_usd - :reserved),
+                updated_at = :now
+            WHERE scope_key = :scopeKey AND day_key = :dayKey
+            """.trimIndent(),
+        )
+            .param("reserved", reserved)
+            .param("now", Timestamp.from(now))
+            .param("scopeKey", scopeKey)
+            .param("dayKey", Date.valueOf(dayKey))
+            .update()
+    }
+
+    override fun readRuntimeFlag(flagKey: String): Boolean =
+        jdbc.sql("SELECT enabled FROM tutor.runtime_flags WHERE flag_key = :flagKey")
+            .param("flagKey", flagKey)
+            .query(Boolean::class.java)
+            .optional()
+            .orElse(false)
+
+    override fun setRuntimeFlag(flagKey: String, enabled: Boolean, reason: String, updatedBy: String, now: Instant) {
+        jdbc.sql(
+            """
+            INSERT INTO tutor.runtime_flags (flag_key, enabled, reason, updated_by, updated_at)
+            VALUES (:flagKey, :enabled, :reason, :updatedBy, :now)
+            ON CONFLICT (flag_key) DO UPDATE
+            SET enabled = EXCLUDED.enabled,
+                reason = EXCLUDED.reason,
+                updated_by = EXCLUDED.updated_by,
+                updated_at = EXCLUDED.updated_at
+            """.trimIndent(),
+        )
+            .param("flagKey", flagKey)
+            .param("enabled", enabled)
+            .param("reason", reason.take(500))
+            .param("updatedBy", updatedBy.take(120))
+            .param("now", Timestamp.from(now))
             .update()
     }
 }
