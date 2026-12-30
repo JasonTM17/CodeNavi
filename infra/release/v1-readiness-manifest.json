@@ -36,6 +36,7 @@
   "observedGates": {
     "webBuild": { "status": "PASS", "command": "npm run build:web", "detail": "123 ESM/JS, 16 CSS, 0 KB AntD/React" },
     "repoCheck": { "status": "PASS", "command": "npm run check", "detail": "489 JS, 288 TS, 230 JSON, CSS 16/5407/17, FE 122/0 dead/9 views<=600, check-doc-links 0 deadlinks (296 files)" },
+    "designSystemStatic": { "status": "PASS", "command": "node --test tests/e2e/design-system.test.mjs tests/e2e/tutor-drawer.test.mjs tests/infra/capacity-budget.test.mjs", "detail": "40/40 PASS; tutor.css migrated to real theme tokens (--panel/--text/--code/--on-accent/--shadow-2)" },
     "ciEvidenceSelfTest": { "status": "PASS", "command": "node --test tests/infra/ci-evidence-gate.test.mjs tests/infra/ci-suite-runner.test.mjs", "detail": "32/32 PASS (java-version: '21' aligned)" },
     "webG3BrowserSuites": { "status": "PASS", "command": "ci-suite-runner.mjs --batch-suites web-*", "detail": "8/8 suites PASS (98/98 tests, fail=0, skipped=0)" },
     "webEditorLayout": { "status": "PASS", "command": "node tests/e2e/editor-layout.mjs", "detail": "3/3 PASS (1440, 820, 375)" },
@@ -53,7 +54,7 @@
     { "id": "CGROUPS-V2", "item": "Linux kernel cgroups v2 + seccomp-bpf runner isolation", "status": "BLOCKED_EXTERNAL", "reason": "Local workstation is Windows; requires Linux staging host" },
     { "id": "PG17-FAILOVER", "item": "PG17 primary/replica failover load test", "status": "BLOCKED_EXTERNAL", "reason": "Requires multi-AZ staging cluster" },
     { "id": "SMTP-RELAY", "item": "Production SMTP email verification & reset relay", "status": "BLOCKED_EXTERNAL", "reason": "Requires live SMTP credentials and mailbox" },
-    { "id": "REMOTE-GHA", "item": "Remote GitHub Actions CI run", "status": "NOT_RUN", "reason": "Executed after push/PR on origin" },
+    { "id": "REMOTE-GHA-CHECKS-OFFLINE", "item": "GitHub Actions job 'build, gates, unit, SQL, content' (Unit and API tests)", "status": "PARTIAL_PREEXISTING_DEBT", "reason": "9/10 remote CI jobs GREEN on PR #33 (Web G3, Chromium E2E, Contract parity, Android JVM, Spring Boot PG17, Spring Boot JVM, Go race, Mongo, Role split G5). The remaining 'Unit and API tests' step has 39 pre-existing Windows-path, Docker-pinned-image, Spring-bootJar, and pre-PR-#32 historical phase-audit snapshot files (tracked honestly for follow-up; 0 failures in tests/api, tests/unit, tests/sysdesign, tests/patterns, tests/game)." },
     { "id": "ANDROID-PARITY", "item": "apps/android/ APK signing, emulator E2E, and post-v1.0 parity", "status": "NOT_RUN", "reason": "Deferred by owner to plans/261230-0832-codenavi-v1-post-freeze-ultra/" }
   ],
   "runbooks": [

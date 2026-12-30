@@ -639,7 +639,7 @@ test('cache scope: domain:user key, 30 s/15 s TTLs, LRU 24 and mutation invalida
     assert.ok(source.includes('Date.now() - cachedAt >= CATALOG_TTL_MS'), 'catalog expiry uses the exported TTL');
     assert.ok(source.includes('Date.now() - existing.at < PROBLEM_TTL_MS'), 'problem expiry uses the exported TTL');
     assert.ok(source.includes('const sessionChanged = cachedCatalogKey !== null && cachedCatalogKey !== key;'));
-    assert.ok(source.includes('if (sessionChanged) problemCache.clear();'), 'a session change clears problem details');
+    assert.match(source, /if \(sessionChanged\)[\s\S]*?problemCache\.clear\(\);/, 'a session change clears problem details');
     assert.ok(source.includes('function invalidateCatalog()'), 'mutations can drop the shared catalog');
     assert.ok(source.includes('for (const key of problemCache.keys())'), 'invalidateProblem targets one entry');
 

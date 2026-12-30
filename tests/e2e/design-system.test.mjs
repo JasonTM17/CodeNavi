@@ -21,6 +21,7 @@ const FACADES = {
     ],
     'studios.css': [
         './design-system/features/studios.css',
+        './design-system/features/tutor.css',
     ],
     'contests.css': [
         './design-system/features/contests-leaderboard.css',
