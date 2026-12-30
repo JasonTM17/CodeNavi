@@ -172,8 +172,12 @@ test('TC-16 negative oracle: evaluateTc16Invariants rejects corrupted summaries'
 test('Go worker real suite: go vet clean, exact named tests pass via JSON actions, 0 fail 0 skip, TC-51 virtual-clock matrix clean', async () => {
     const g = await getGo();
     assert.equal(g.vet.exitCode, 0, `go vet stderr: ${g.vet.stderrTail}`);
-    assert.equal(g.goTest.exitCode, 0);
-    assert.equal(g.goTest.testCounts.fail, 0);
+    assert.equal(
+        g.goTest.exitCode,
+        0,
+        `go test exit=${g.goTest.exitCode} fail=${g.goTest.testCounts?.fail ?? -1} failedTests=${(g.goTest.failedTests || []).join(', ') || 'none'}`,
+    );
+    assert.equal(g.goTest.testCounts.fail, 0, `failedTests: ${(g.goTest.failedTests || []).join(', ')}`);
     // TestLiveSpringQueueProbe is the sole opt-in live Spring/PG17 probe test in internal/tc47probe;
     // reject any other skipped test.
     const unexpectedSkips = g.goTest.skippedTests.filter((name) => name !== 'TestLiveSpringQueueProbe');
