@@ -9,7 +9,7 @@ import { fetchAllProblems } from '../../components/problem-drawer.mjs';
 import { renderPatternVerdict } from '../../components/pattern-studio.mjs';
 import { recommendNextProblem, formatRecommendationReason } from '../../domain/recommendations.mjs';
 import { reducedMotion } from './workspace-utils.mjs';
-import { lifecycleLabel, reasonLabel } from './result-labels.mjs';
+import { lifecycleLabel, judgeReasonLabel } from './result-labels.mjs';
 
 export function stepIndexOf(lifecycle) {
     if (['finished', 'canceled'].includes(lifecycle)) return 2;
@@ -260,7 +260,7 @@ export function createWorkspaceResultPanel({
             resultBody.append(
                 el('p', {
                     class: 'cn-result-meta',
-                    text: reasonLabel(current.reasonCode),
+                    text: judgeReasonLabel(current.reasonCode),
                     title: current.reasonCode,
                     'data-reason-code': current.reasonCode,
                 }),

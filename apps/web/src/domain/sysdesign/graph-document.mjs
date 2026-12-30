@@ -1,4 +1,7 @@
+import { deepFreeze } from '../primitives.mjs';
 import { CATALOG_BY_TYPE } from './catalog.mjs';
+
+export { deepFreeze };
 import { EDGE_KINDS } from './labels.mjs';
 import {
     edgeKeyOf,
@@ -27,12 +30,6 @@ const DEFAULT_TARGET_TYPES = Object.freeze(['app_server', 'worker_pool', 'llm_ro
 function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
         && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-}
-
-export function deepFreeze(value) {
-    if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
-    for (const key of Object.keys(value)) deepFreeze(value[key]);
-    return Object.freeze(value);
 }
 
 function cloneJson(value) {

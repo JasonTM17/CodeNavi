@@ -1,5 +1,8 @@
+import { THEMES } from '../state/state.mjs';
+import { readStorageValue } from '../state/draft-store.mjs';
+
+export { THEMES };
 export const THEME_STORAGE_KEY = 'codenavi.theme';
-export const THEMES = Object.freeze(['light', 'dark']);
 
 /** Returns a public theme value, or null when the input is invalid. */
 export function normalizeTheme(value) {
@@ -12,13 +15,7 @@ export function normalizeTheme(value) {
  * soft.
  */
 export function resolveTheme({ storageLike } = {}) {
-    let stored = null;
-    try {
-        const store = storageLike ?? globalThis.localStorage;
-        stored = store?.getItem(THEME_STORAGE_KEY) ?? null;
-    } catch {
-        stored = null;
-    }
+    const stored = readStorageValue(THEME_STORAGE_KEY, storageLike);
     const normalized = normalizeTheme(stored);
     if (normalized) return normalized;
 

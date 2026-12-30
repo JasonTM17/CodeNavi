@@ -1,6 +1,6 @@
 {
   "auditId": "ux-protocol-audit-v1",
-  "auditTimestampUtc": "2026-12-27T20:38:25.252Z",
+  "auditTimestampUtc": "2026-12-30T07:27:09.415Z",
   "browserTechnicalAudit": {
     "cases": [
       {
@@ -30,12 +30,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "catalog -> workspace (main.mjs router)",
-        "taskEndElapsedMs": 6057.5,
+        "taskEndElapsedMs": 3773.5,
         "taskId": "find_problem",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 54,
-        "timeToRunMs": 54,
+        "timeToFinishedVerdictMs": 48.2,
+        "timeToRunMs": 48.2,
         "urlAfterBackOnline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
       },
       {
@@ -70,12 +70,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "catalog -> workspace offline draft (main.mjs router)",
-        "taskEndElapsedMs": 4535.5,
+        "taskEndElapsedMs": 2815.1,
         "taskId": "find_problem",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 16.2,
+        "timeToRunMs": 28.4,
         "timeToRunMsSemantics": "Offline branch: ms from native Run click to error notice feedback; no judge verdict was produced offline (timeToFinishedVerdictMs=null).",
         "urlAfterBackOffline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
       },
@@ -123,12 +123,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena",
-        "taskEndElapsedMs": 1960.9,
+        "taskEndElapsedMs": 1168.6,
         "taskId": "run_sample",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 58.1,
-        "timeToRunMs": 58.1
+        "timeToFinishedVerdictMs": 47.2,
+        "timeToRunMs": 47.2
       },
       {
         "autoRunOrSubmitAfterReconnectCount": 0,
@@ -160,12 +160,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena offline draft",
-        "taskEndElapsedMs": 2722.2,
+        "taskEndElapsedMs": 1739.9,
         "taskId": "run_sample",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 12.5,
+        "timeToRunMs": 11.1,
         "timeToRunMsSemantics": "Offline branch: Run never reached judge (blocked at offline session probe); timeToRunMs is ms from native Run click to error notice via performance.now(), timeToFinishedVerdictMs=null."
       },
       {
@@ -248,17 +248,17 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena WA / CE / custom Run / service 503",
-        "taskEndElapsedMs": 4250.3,
+        "taskEndElapsedMs": 2106.4,
         "taskId": "read_error",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 55.6,
-        "timeToFirstRunResultMs": 55.6,
-        "timeToRunMs": 55.6,
+        "timeToFinishedVerdictMs": 45.7,
+        "timeToFirstRunResultMs": 45.7,
+        "timeToRunMs": 45.7,
         "timingBreakdownMs": {
-          "ceClickToVerdictMs": 31.8,
-          "customClickToResultMs": 34.6,
-          "waClickToVerdictMs": 55.6
+          "ceClickToVerdictMs": 32.5,
+          "customClickToResultMs": 40,
+          "waClickToVerdictMs": 45.7
         },
         "wa": {
           "badgeText": "WA",
@@ -314,12 +314,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace read WA offline, edit draft, reconnect and reload",
-        "taskEndElapsedMs": 3227.5,
+        "taskEndElapsedMs": 1728,
         "taskId": "read_error",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 71.4,
+        "timeToRunMs": 41.9,
         "timeToRunMsSemantics": "timeToRunMs is online WA click-to-verdict used to seed the error-reading surface before going offline; offline Run never produced a verdict.",
         "waCeBadgesDistinct": null
       },
@@ -348,13 +348,13 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace next problem then browser Back",
-        "taskEndElapsedMs": 2028.3,
+        "taskEndElapsedMs": 1852.8,
         "taskId": "continue_learning",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 48.8,
-        "timeToFirstRunResultMs": 48.8,
-        "timeToRunMs": 48.8,
+        "timeToFinishedVerdictMs": 52.8,
+        "timeToFirstRunResultMs": 52.8,
+        "timeToRunMs": 52.8,
         "timeToRunMsSemantics": "Time from native Run click to AC sample verdict of the seed Run that establishes initial result before continuing; task completion timing is taskEndElapsedMs."
       },
       {
@@ -387,7 +387,7 @@
         },
         "offlineNoticeRole": "status",
         "offlineNoticeText": null,
-        "offlineRecoveryRoundTripMs": 4529.7,
+        "offlineRecoveryRoundTripMs": 4220.1,
         "offlineRunPostAttemptCount": null,
         "offlineToastRole": "alert",
         "offlineToastText": "Không tải được danh sách bài.",
@@ -397,12 +397,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace offline next-problem attempt, reconnect return and reload",
-        "taskEndElapsedMs": 4529.7,
+        "taskEndElapsedMs": 4220.1,
         "taskId": "continue_learning",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 47.1,
+        "timeToRunMs": 47.8,
         "timeToRunMsSemantics": "Time from native Run click to AC sample verdict of the seed Run performed online before going offline; offline navigation never produced a new judge verdict."
       }
     ],
@@ -551,7 +551,7 @@
         "chipStatesAllUnknown": true,
         "editorRetainedExactDraft": true,
         "guestDraftSavedInStorage": true,
-        "guestDraftStorageKeyCount": 1,
+        "guestDraftStorageKeyCount": 4,
         "pageErrors": [],
         "scopedKeyExampleFormatNote": "Keys are domain+uid (or guest)+level+revision+runtime scoped.",
         "verdictBadgeTexts": [
@@ -563,14 +563,13 @@
       "guestWorkspace": {
         "allLocalStorageKeysAfterTyping": [
           "codenavi.toured",
-          "codenavi.editor.zen",
+          "codenavi:settings:1:guest",
           "codenavi.recents",
-          "codenavi.editor.fontSize",
-          "codenavi.editor.minimap"
+          "codenavi:editor-ui:1:guest"
         ],
         "draftStatusText": "Đăng nhập để lưu bản nháp",
         "guestWorkspaceCodeDraftSavedInLocalStorage": false,
-        "localStorageKeysBefore": 5,
+        "localStorageKeysBefore": 4,
         "pageErrors": [],
         "runEnabled": false,
         "workspaceDraftKeysAfterTyping": []
@@ -593,10 +592,10 @@
         "pageErrors": [],
         "panelAfterEditorTabClick": "editor",
         "runButtonRectInEditorPanel": {
-          "bottom": 799.796875,
+          "bottom": 759.796875,
           "height": 36,
-          "top": 763.796875,
-          "width": 124.6875
+          "top": 723.796875,
+          "width": 125.078125
         }
       }
     }
@@ -668,9 +667,14 @@
     ],
     "composeCombinationsCovered": 4,
     "composeKotlinTestTagLiterals": [
+      "catalog_clear_filters",
+      "catalog_filter_bookmarked",
       "catalog_list",
       "catalog_loading",
-      "catalog_stale_banner"
+      "catalog_search_input",
+      "catalog_stale_banner",
+      "problem_bookmark_${problem.problemId}",
+      "problem_card_${problem.problemId}"
     ],
     "composeSemanticsEvidence": {
       "cardContentDescriptionSemanticsPresent": true,
@@ -683,7 +687,7 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 126,
+        "colorsInJson": 127,
         "combination": "light-vi",
         "focusedButtonSample": {
           "boxShadow": "rgb(4, 120, 87) 0px 0px 0px 2px",
@@ -693,10 +697,10 @@
           "outlineWidth": "2px"
         },
         "lang": "vi",
-        "matchedColorTokens": 125,
+        "matchedColorTokens": 126,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 125,
+        "pureColorTokenCount": 126,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -888,7 +892,7 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 126,
+        "colorsInJson": 127,
         "combination": "light-en",
         "focusedButtonSample": {
           "boxShadow": "rgb(4, 120, 87) 0px 0px 0px 2px",
@@ -898,10 +902,10 @@
           "outlineWidth": "2px"
         },
         "lang": "en",
-        "matchedColorTokens": 125,
+        "matchedColorTokens": 126,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 125,
+        "pureColorTokenCount": 126,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1093,7 +1097,7 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 126,
+        "colorsInJson": 127,
         "combination": "dark-vi",
         "focusedButtonSample": {
           "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
@@ -1103,10 +1107,10 @@
           "outlineWidth": "2px"
         },
         "lang": "vi",
-        "matchedColorTokens": 125,
+        "matchedColorTokens": 126,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 125,
+        "pureColorTokenCount": 126,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1298,7 +1302,7 @@
       {
         "allComparedColorsMatch": true,
         "androidSkinAxis": "none-v1",
-        "colorsInJson": 126,
+        "colorsInJson": 127,
         "combination": "dark-en",
         "focusedButtonSample": {
           "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
@@ -1308,10 +1312,10 @@
           "outlineWidth": "2px"
         },
         "lang": "en",
-        "matchedColorTokens": 125,
+        "matchedColorTokens": 126,
         "mismatchCount": 0,
         "mismatches": [],
-        "pureColorTokenCount": 125,
+        "pureColorTokenCount": 126,
         "pureColorTokenCountNote": "All color-valued tokens compared by browser-computed rgb()/rgba() against JSON #AARRGGBB; --focus-ring reported separately because Web CSS value is a box-shadow.",
         "scaleChecks": [
           {
@@ -1835,7 +1839,7 @@
     "protocolModel": "normative-protocol-model-from-plan-phase-25-34-and-u15",
     "screenReaderAssistiveTechConclusion": "NOT_RUN"
   },
-  "payloadSha256": "98bcf419fc4a7f9617cea59ff8930fb919d750a83b23443f76a186247c1186b3",
+  "payloadSha256": "8f6a23e349537180acf85d6d04897208bbd2ae2cd5ce230c190438c53d78e69c",
   "protocol": {
     "abandonInactivityLimitMs": 300000,
     "deviceClasses": [

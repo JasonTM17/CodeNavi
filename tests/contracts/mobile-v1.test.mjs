@@ -831,11 +831,8 @@ test('BoundaryCodec 43 frozen cases match independent JS validator; int64 vector
         }
     }
 
-    // Locale fallback cross-checked against HEAD Web i18n.mjs (git read-only when in git repo; file read in export):
-    const i18nSrc = isInsideGitWorkTree()
-        ? execFileSync('git', ['show', 'HEAD:apps/web/src/core/i18n/i18n.mjs'], { cwd: REPO_ROOT, encoding: 'utf8' })
-        : readFileSync(join(REPO_ROOT, 'apps/web/src/core/i18n/i18n.mjs'), 'utf8');
-    return import(`data:text/javascript;base64,${Buffer.from(i18nSrc, 'utf8').toString('base64')}`).then((m) => {
+    // Locale fallback cross-checked against Web i18n.mjs (file URL so relative imports resolve natively):
+    return import(pathToFileURL(join(REPO_ROOT, 'apps/web/src/core/i18n/i18n.mjs')).href).then((m) => {
         for (const loc of ['vi', 'en', 'fr', 'en-US', 'VI', '', 'vi-VN']) {
             m.setLocale(loc);
             const bcCase = bc.cases.find((c) => JSON.parse(c.wireJson).locale === loc && c.expected.accepted);

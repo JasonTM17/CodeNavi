@@ -35,7 +35,9 @@
    2. `design-system/features/tutor.css`
 4. `styles/contests.css`
    1. `design-system/features/contests-leaderboard.css`
-   2. `design-system/features/game.css`
+   2. `design-system/features/game-map.css`
+   3. `design-system/features/game-level.css`
+   4. `design-system/features/game.css`
 
 *(Ghi chú P09 / `OVL-04`: Đã hợp nhất 37 file CSS phân mảnh thành 15 file `@layer` gọn gàng — tổng CSS giảm từ `25,299` xuống `~5,200` LOC và số class `.cn-*` lặp ở `≥3` file giảm từ `222` xuống `≤20`.)*
 

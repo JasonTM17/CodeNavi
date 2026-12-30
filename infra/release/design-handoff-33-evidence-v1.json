@@ -1322,63 +1322,63 @@
       {
         "fileCount": 7,
         "id": "u16-a-router-lifecycle",
-        "internalDependencyCount": 25,
-        "publicApiCount": 54,
-        "regressionTestCount": 34,
+        "internalDependencyCount": 26,
+        "publicApiCount": 55,
+        "regressionTestCount": 35,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 36,
+        "internalDependencyCount": 40,
         "publicApiCount": 31,
-        "regressionTestCount": 25,
+        "regressionTestCount": 26,
         "rollbackStepCount": 4,
         "wave": "U16.B"
       },
       {
         "fileCount": 8,
         "id": "u16-c-studio-shared",
-        "internalDependencyCount": 29,
+        "internalDependencyCount": 30,
         "publicApiCount": 20,
-        "regressionTestCount": 20,
+        "regressionTestCount": 21,
         "rollbackStepCount": 3,
         "wave": "U16.C"
       },
       {
         "fileCount": 6,
         "id": "u16-d-catalog-authoring-contest",
-        "internalDependencyCount": 27,
+        "internalDependencyCount": 28,
         "publicApiCount": 7,
-        "regressionTestCount": 12,
+        "regressionTestCount": 13,
         "rollbackStepCount": 3,
         "wave": "U16.D"
       },
       {
         "fileCount": 10,
         "id": "u16-e-css-build",
-        "internalDependencyCount": 10,
+        "internalDependencyCount": 12,
         "publicApiCount": 0,
-        "regressionTestCount": 13,
+        "regressionTestCount": 14,
         "rollbackStepCount": 3,
         "wave": "U16.E"
       },
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 30,
+        "internalDependencyCount": 31,
         "publicApiCount": 127,
-        "regressionTestCount": 29,
+        "regressionTestCount": 30,
         "rollbackStepCount": 2,
         "wave": "U17.A"
       },
       {
         "fileCount": 7,
         "id": "u17-b-shared-algorithms",
-        "internalDependencyCount": 20,
+        "internalDependencyCount": 22,
         "publicApiCount": 52,
-        "regressionTestCount": 23,
+        "regressionTestCount": 24,
         "rollbackStepCount": 3,
         "wave": "U17.B"
       }

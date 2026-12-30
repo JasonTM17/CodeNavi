@@ -97,6 +97,9 @@
     --uml-abstract: #6d28d9;
     --uml-concrete: #475569;
     --uml-stereo: #ffffff;
+
+    /* mask gradients */
+    --mask-opaque: #000;
 }
 
 /* Resolve accent and canvas grid in the scope where both themes define --accent/--line.

@@ -25,4 +25,4 @@ sha256sum codenavi-*.dump > codenavi-backup.sha256
    - `pg_available_extensions` cho biết có sẵn `vector` (`pgvector`) hay đang chạy chế độ lexical-only an toàn.
 
 ## Ghi chú giới hạn
-Kiểm thử tải failover primary/replica trực tiếp trên cluster thật hiện là `BLOCKED_EXTERNAL` cho đến khi có hạ tầng staging multi-AZ.
+Compose PostgreSQL 17 HA & read-replica phục vụ kiểm chứng cục bộ được khai báo tập trung tại `infra/docker/compose.yaml` (`--profile ha`, `--profile replica`). Kiểm thử tải failover primary/replica trực tiếp trên cluster thật hiện là `BLOCKED_EXTERNAL` cho đến khi có hạ tầng staging multi-AZ.

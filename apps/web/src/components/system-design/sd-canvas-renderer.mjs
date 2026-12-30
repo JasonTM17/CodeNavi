@@ -13,7 +13,7 @@ import {
     buildNodeLoadMap,
     nodeLoadMetrics,
     computeEdgeOffsets,
-    edgePathD as edgePathDHelper,
+    edgePathD,
     shortEdgeBadgeText as shortEdgeBadgeTextHelper,
 } from './canvas-geometry.mjs';
 import { applyNodeOverlayPlacement } from './node-overlay-layout.mjs';
@@ -48,9 +48,6 @@ export const NODE_COMPACT_LABELS = Object.freeze({
     vector_db: ['Vector DB', 'Vector DB'],
     llm_router: ['LLM Router', 'LLM Router'],
 });
-
-export const edgePathD = (fromPos, toPos, curveOffset = 0) =>
-    edgePathDHelper(fromPos, toPos, curveOffset, NODE_W, NODE_H);
 
 export function positionEdgeLabel(rec) {
     if (!rec.labelGroup || !rec.path) return;

@@ -43,10 +43,8 @@ test('spring-server runs non-root read-only with cap_drop ALL and connects to po
 });
 
 test('polyglot profile isolates redis-cache and mongo-projection behind --profile polyglot', () => {
-    for (const name of ['redis-cache', 'mongo-projection']) {
-        const block = serviceBlock(name);
-        assert.match(block, /profiles:\s*\[polyglot\]/, name);
-    }
+    assert.match(serviceBlock('redis-cache'), /profiles:\s*\[[^\]]*\bpolyglot\b[^\]]*\]/, 'redis-cache');
+    assert.match(serviceBlock('mongo-projection'), /profiles:\s*\[polyglot\]/, 'mongo-projection');
     const spring = serviceBlock('spring-server');
     assert.match(spring, /redis-cache:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
 });

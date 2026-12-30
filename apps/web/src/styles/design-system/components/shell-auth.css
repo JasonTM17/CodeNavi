@@ -95,7 +95,7 @@ html[data-skin='sketch'] .cn-app #cn-cmdk, html[data-skin='sketch'] .cn-app #cn-
   .cn-app .cn-actions #cn-cmdk { min-width: 32px; width: 32px; padding: 0; justify-content: center; }
   .cn-app .cn-actions #cn-theme { min-width: 30px; width: 30px; }
   .cn-app .cn-actions #cn-account { display: inline-block; line-height: 34px; height: 36px; min-height: 36px; min-width: 0; max-width: 104px; padding: 0 var(--space-2); font-size: var(--text-xs); }
-  .cn-app .cn-nav { gap: 2px; font-size: var(--text-sm); padding-right: var(--space-8); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%); }
+  .cn-app .cn-nav { gap: 2px; font-size: var(--text-sm); padding-right: var(--space-8); -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 34px), transparent 100%); mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 34px), transparent 100%); }
   .cn-app .cn-nav a { min-height: var(--target-touch); padding: 0 var(--space-2); white-space: nowrap; }
   .cn-app .cn-nav a[aria-current='page']::after { bottom: 0; }
 }
