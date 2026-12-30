@@ -638,6 +638,180 @@ export function apiFreezeFindings({ modules, rootDir = root }) {
     return { failures };
 }
 
+// Revise path R1 (v2 Phase 6 Step 6.5): `apps/api` is not deleted, it is sealed.
+// The frozen Node monolith stays on disk as a read-only behavioural reference
+// oracle while 766 real references and the missing port APIs in `packages/*`
+// make physical deletion unsafe. The production backend is `apps/server`.
+export const SEALED_MARKER = 'apps/api/SEALED.md';
+
+const SEAL_MARKER_FIELDS = [
+    { id: 'status', pattern: /status:\s*sealed/i, says: '"status: sealed"' },
+    { id: 'deployed', pattern: /deployed:\s*false/i, says: '"deployed: false"' },
+    { id: 'exit', pattern: /delete-after:\s*owner decision/i, says: '"delete-after: owner decision"' },
+];
+
+/** Oracle consumers that may execute the sealed tree, outside the runtime zones. */
+export const SEAL_ALLOWLIST = [
+    { id: 'oracle-api-tests', test: (p) => p.startsWith('tests/api/') },
+    { id: 'release-audits', test: (p) => p.startsWith('infra/release/') },
+    { id: 'infra-tests', test: (p) => p.startsWith('tests/infra/') },
+];
+
+/** Runtime zones that may not depend on the sealed tree at all. */
+export const SEAL_FORBIDDEN = [
+    { id: 'spring-backend', test: (p) => p.startsWith('apps/server/') },
+    { id: 'web-client', test: (p) => p.startsWith('apps/web/') },
+    { id: 'packages-runtime', test: (p) => p.startsWith('packages/') && !isPackageTestPath(p) },
+    { id: 'workers', test: (p) => p.startsWith('workers/') },
+    { id: 'containers', test: (p) => p.startsWith('infra/docker/') },
+    { id: 'content-bank', test: (p) => p.startsWith('content/') },
+];
+
+const SEAL_ROOTS = ['apps/server', 'apps/web', 'packages', 'workers', 'infra/docker', 'content'];
+
+/** `packages/<name>/…test…` is still a test, so the non-test clause does not ban it. */
+function isPackageTestPath(p) {
+    const file = p.split('/').pop() ?? '';
+    return /(?:^|\/)(?:tests?|__tests__)\//.test(p) || /\.(?:test|spec)\./.test(file);
+}
+
+/** Remove comments, keeping line breaks so a violation can still name its line. */
+function stripComments(source) {
+    let out = '';
+    let i = 0;
+    let quote = null;
+    let inBlock = false;
+    while (i < source.length) {
+        const ch = source[i];
+        const next = source[i + 1];
+        if (inBlock) {
+            if (ch === '*' && next === '/') {
+                inBlock = false;
+                i += 2;
+                continue;
+            }
+            if (ch === '\n') out += '\n';
+            i += 1;
+            continue;
+        }
+        if (quote) {
+            out += ch;
+            if (ch === '\\') {
+                out += next ?? '';
+                i += 2;
+                continue;
+            }
+            if (ch === quote) quote = null;
+            i += 1;
+            continue;
+        }
+        if (ch === '/' && next === '/') {
+            while (i < source.length && source[i] !== '\n') i += 1;
+            continue;
+        }
+        if (ch === '/' && next === '*') {
+            inBlock = true;
+            i += 2;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+        out += ch;
+        i += 1;
+    }
+    return out;
+}
+
+/** Resolve a specifier to a repo-relative path, or null when it cannot name apps/api. */
+export function sealTarget(fromPath, spec) {
+    if (spec === '@codenavi/api') return 'apps/api/src/app';
+    if (spec.startsWith('@codenavi/api/')) return `apps/api/${spec.slice('@codenavi/api/'.length)}`;
+    if (!spec.startsWith('.')) return null;
+    const stack = [];
+    for (const part of [...fromPath.split('/').slice(0, -1), ...spec.split('/')]) {
+        if (part === '' || part === '.') continue;
+        if (part === '..') {
+            if (!stack.length) return null;
+            stack.pop();
+            continue;
+        }
+        stack.push(part);
+    }
+    return stack.join('/');
+}
+
+/**
+ * Pure half of the seal: every import edge that starts in a runtime zone and
+ * lands inside `apps/api/` is a violation. Oracle allowlisted files are named in
+ * the message so a future reader sees why the edge is legal instead of learning
+ * that the rule has a silent hole.
+ */
+export function legacySealFindings({ files, allowlist = SEAL_ALLOWLIST, forbidden = SEAL_FORBIDDEN }) {
+    const failures = [];
+    const checked = [];
+    for (const { path, source } of files) {
+        const zone = forbidden.find((entry) => entry.test(path));
+        if (!zone) continue;
+        checked.push(path);
+        const oracle = allowlist.find((entry) => entry.test(path));
+        const stripped = stripComments(source);
+        for (const { spec, index } of specifiers(stripped)) {
+            const target = sealTarget(path, spec);
+            if (!target || !(target === 'apps/api' || target.startsWith('apps/api/'))) continue;
+            const line = stripped.slice(0, index).split('\n').length;
+            failures.push(
+                `${path}:${line} -> ${spec} [legacy-api-sealed] ${zone.id} imports the sealed Node reference oracle at ` +
+                    `${target}; apps/api is read-only, is not deployed, and only oracle consumers (${allowlist
+                        .map((entry) => entry.id)
+                        .join(', ')}) may execute it — implement the behaviour in apps/server or read it through a ` +
+                    'documented audit script',
+            );
+            if (oracle) {
+                // Unreachable by construction: an oracle path is never a runtime zone.
+                failures.push(`${path} [legacy-api-sealed] oracle allowlist (${oracle.id}) overlaps a runtime zone; fix the allowlist`);
+            }
+        }
+    }
+    return { failures, checked: checked.length };
+}
+
+/**
+ * Filesystem half: scan the runtime zones only (the oracle consumers are
+ * deliberately not scanned as forbidden) and require the marker document to
+ * state its own status. Skips entirely once `apps/api/src` is gone, so the
+ * future deletion PR does not need to rewrite this gate.
+ */
+export function legacySealScan({ rootDir = root, allowlist = SEAL_ALLOWLIST, forbidden = SEAL_FORBIDDEN } = {}) {
+    if (!apiSourcePresent(rootDir)) return { failures: [], checked: 0, skipped: true };
+    const files = [];
+    for (const dir of SEAL_ROOTS) {
+        for (const file of walk(resolve(rootDir, dir))) {
+            files.push({
+                path: toPosix(relative(rootDir, file)).replace(/^\.\//, ''),
+                source: readFileSync(file, 'utf8'),
+            });
+        }
+    }
+    const { failures, checked } = legacySealFindings({ files, allowlist, forbidden });
+    const markerPath = resolve(rootDir, SEALED_MARKER);
+    if (!existsSync(markerPath)) {
+        failures.push(
+            `${SEALED_MARKER} [legacy-api-sealed] the seal marker is missing; the reference oracle must publish its ` +
+                'status, that it is not deployed, and how it may leave the tree',
+        );
+        return { failures, checked, markerFields: 0 };
+    }
+    const text = readFileSync(markerPath, 'utf8');
+    let markerFields = 0;
+    for (const field of SEAL_MARKER_FIELDS) {
+        if (field.pattern.test(text)) {
+            markerFields += 1;
+            continue;
+        }
+        failures.push(`${SEALED_MARKER} [legacy-api-sealed] missing ${field.says}; the seal must state it or it is only a comment`);
+    }
+    return { failures, checked, markerFields };
+}
+
 export function checkBoundaries({ rootDir = root } = {}) {
     const failures = [];
     const used = new Set();
@@ -722,6 +896,9 @@ export function checkBoundaries({ rootDir = root } = {}) {
     const apiFreeze = apiFreezeFindings({ modules: reach.modules, rootDir });
     if (apiFreeze.skipped) skipped.push('api-freeze');
     failures.push(...apiFreeze.failures);
+    const seal = legacySealScan({ rootDir });
+    if (seal.skipped) skipped.push('legacy-seal');
+    failures.push(...seal.failures);
 
     return {
         failures,
@@ -735,6 +912,9 @@ export function checkBoundaries({ rootDir = root } = {}) {
         owned: ownership.collections,
         docRows: inventoryDoc.documented,
         ruleRows: ruleDoc.documented,
+        sealChecked: seal.checked,
+        sealMarkerFields: seal.markerFields ?? 0,
+        sealViolations: seal.failures.length,
         apiSource: apiPresent,
         activeRules: rules.length,
         skipped,
@@ -742,7 +922,7 @@ export function checkBoundaries({ rootDir = root } = {}) {
 }
 
 if (resolve(process.argv[1] ?? '') === resolve(import.meta.filename)) {
-    const { failures, edges, files, exempted, cycles, modules, tracked, collections, owned, docRows, ruleRows, apiSource, activeRules: activeRuleCount, skipped } =
+    const { failures, edges, files, exempted, cycles, modules, tracked, collections, owned, docRows, ruleRows, sealChecked, sealViolations, apiSource, activeRules: activeRuleCount, skipped } =
         checkBoundaries();
     if (failures.length) {
         console.error(`Boundary gate FAILED: ${failures.length} violation(s).\n${failures.join('\n')}`);
@@ -768,5 +948,12 @@ if (resolve(process.argv[1] ?? '') === resolve(import.meta.filename)) {
     );
     console.log(
         `Rule-doc gate passed: ${ruleRows} rule rows in ${RULE_DOC} match the ${RULES.length} enforced rules one for one.`,
+    );
+    console.log(
+        apiSource
+            ? `Legacy-API seal gate passed: ${sealChecked} source files in the runtime zones import none of apps/api ` +
+                  `(${sealViolations} violation(s)); ${SEALED_MARKER} declares status: sealed, deployed: false and ` +
+                  'delete-after: owner decision.'
+            : 'Legacy-API seal gate skipped: apps/api/src is absent, so there is no reference oracle left to seal.',
     );
 }

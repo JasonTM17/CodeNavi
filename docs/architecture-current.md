@@ -1,11 +1,18 @@
 # CodeNavi — Current Architecture (as implemented in this workspace)
 
-Standalone full-stack monorepo: Node.js 24 native TypeScript backend (`node:http`, no web
+> **Status (2026-12-30, ADR 0020):** this page documents the **sealed Node reference oracle** in `apps/api`.
+> That tree is **read-only and not deployed**: the production backend is Spring Boot in `apps/server`
+> ([ADR 0015](adr/0015-spring-pure-postgresql-modular-monolith.md), [docs/backend/](backend/README.md)).
+> It is frozen at `6c1c4050f` and may be executed only by allowlisted oracle consumers (`tests/api/`,
+> `infra/release/`, `tests/infra/`); `legacy-api-sealed` in `npm run check` enforces both facts.
+> See `apps/api/SEALED.md`.
+
+Standalone full-stack monorepo: the sealed Node.js 24 native TypeScript reference oracle (`node:http`, no web
 framework), modular ESM frontend, Python SQL worker, 67 seeded problems. The intended
 trust boundary is that untrusted execution never runs in the web process; certified
 production isolation for algorithm/SQL/pattern execution is still incomplete.
 
-## Runtime topology (today)
+## Runtime topology of the sealed reference (today, not deployed)
 
 ```
 Browser (apps/web/ ESM: main.mjs, components/system-design/ incl. verdict.mjs, components/pattern-studio/ via facade, features/auth/auth-view.mjs)
@@ -63,9 +70,9 @@ by `tests/api/role-split.integration.ts`.
 
 ```mermaid
 flowchart LR
-  GW[gateway] -->|HTTP| HTTP["role=http · apps/api/src/main.ts"]
+  GW[gateway] -->|HTTP| HTTP["role=http · sealed oracle apps/api/src/main.ts"]
   HTTP --> SVC1[CodeNaviService<br/>judgeRoster: false]
-  W["role=worker · apps/api/src/worker.ts"] --> SVC2[CodeNaviService<br/>worker: true]
+  W["role=worker · sealed oracle apps/api/src/worker.ts"] --> SVC2[CodeNaviService<br/>worker: true]
   SVC1 -->|"admits on shared capability"| REG[(codenavi.executor.capabilities<br/>heartbeat + TTL)]
   SVC1 -->|enqueue lease-checked work| Q[(judge queue)]
   SVC2 -->|"register + heartbeat"| REG
@@ -84,19 +91,24 @@ The single composition seam is `bootstrap/config/runtime-config.ts` (env → rol
 tier carries no port and no signing key, which is the privilege difference that makes the future
 extraction worth doing.
 
-## Module topology (today)
+## Module topology of the sealed reference (today)
 
-The repository is a modular monolith: one API image that runs as a single process by default and as
+The sealed reference is a modular monolith: one API process that runs as a single role by default and as
 two roles when the split is exercised, organised so each capability is a separable unit. See
-`docs/adr/0009-modular-monolith-service-boundaries.md` for the rules and the extraction order.
+`docs/adr/0009-modular-monolith-service-boundaries.md` for the rules and the extraction order. The
+production backend is the Spring Boot app in `apps/server` (10 modules + shared kernel), where the same
+separation is enforced by its own ArchUnit suite (ADR 0015).
 
 ```mermaid
 graph LR
     subgraph deploy["Deployable units"]
         WEB["apps/web — ESM SPA"]
+        SRV["apps/server — Spring Boot (production backend)"]
+        SQL["workers/sql — Python"]
+    end
+    subgraph oracle["Sealed reference oracle — read-only, not deployed"]
         API["apps/api — node:http (role=all|http)"]
         DISP["apps/api — judging only, no port (role=worker: src/worker.ts)"]
-        SQL["workers/sql — Python"]
     end
     subgraph api["apps/api/src"]
         EDGE["main.ts / worker.ts / app.ts"]
@@ -110,7 +122,9 @@ graph LR
     PKG["packages/ — contracts, judge-algorithm, judge-patterns, judge-sysdesign"]
     CONTENT["content/problems — manifests only"]
 
-    WEB -- "HTTP + cookie session" --> API
+    WEB -- "HTTP + cookie session" --> SRV
+    SRV --> SQL
+    SRV --> PKG
     API --> SQL
     DISP --> SQL
     EDGE --> APP
@@ -199,7 +213,7 @@ link.
 
 ## Key current properties
 
-- **Single-process deployment**: HTTP API + author validation + trusted queue dispatcher
+- **Single-process layout (sealed reference)**: HTTP API + author validation + trusted queue dispatcher
   co-located (`worker=true`) by default. Executor execution still uses a local roster, while
   admission and certification read the store-backed `codenavi.executor.capabilities` registry;
   the split-process rehearsal uses that shared registry. This is local/cross-process evidence,
@@ -207,7 +221,7 @@ link.
 - **Extractable boundaries, gated**: no context imports another context, the composition
   root, or a sibling feature's internals; cross-context calls go through interfaces in
   `platform/contracts/ports.ts` wired by `application/`. Enforced by `npm run check`, in three halves —
-  import direction (20 rules), reachability (every module under `apps/api/src` must be
+  import direction (21 rules), reachability (every module under `apps/api/src` must be
   importable from `app.ts`/`main.ts`/`worker.ts`) and datastore ownership. The reachability half
   now reports zero tracked orphans: the four pre-standalone contest modules it used to name
   (`contest-service.ts`, `project.ts`, `routes.ts`, `types.ts`) are gone, their projection and
