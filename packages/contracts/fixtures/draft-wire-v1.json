@@ -1,0 +1,49 @@
+{
+  "contract": "draft-wire-v1",
+  "schemaVersion": 1,
+  "putDraftBody": ["content", "baseVersion"],
+  "deleteDraftBody": ["baseVersion"],
+  "preferencesBody": ["settings", "baseVersion"],
+  "draftHttpResponse": [
+    "exists",
+    "track",
+    "problemId",
+    "language",
+    "revisionId",
+    "version",
+    "content",
+    "code",
+    "deleted",
+    "updatedAt"
+  ],
+  "draftSavedResponse": [
+    "ok",
+    "track",
+    "problemId",
+    "language",
+    "revisionId",
+    "version",
+    "content",
+    "code",
+    "updatedAt"
+  ],
+  "draftDeletedResponse": [
+    "ok",
+    "deleted",
+    "track",
+    "problemId",
+    "language",
+    "revisionId",
+    "version"
+  ],
+  "conflictBody": ["serverVersion", "serverCode"],
+  "emptyDraft": {
+    "exists": false
+  },
+  "pathQueryParams": ["language", "revisionId"],
+  "serverDtoAliases": {
+    "preferencesBody": {
+      "settings": "settingsJson"
+    }
+  }
+}
