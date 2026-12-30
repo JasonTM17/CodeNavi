@@ -31,7 +31,8 @@ function resolveBash() {
 }
 
 const bashBin = resolveBash();
-const gitBin = join(dirname(dirname(bashBin)), 'cmd', 'git.exe');
+// Git for Windows ships next to bash in `<Git>/cmd`; POSIX runners use PATH git.
+const gitBin = process.platform === 'win32' ? join(dirname(dirname(bashBin)), 'cmd', 'git.exe') : 'git';
 const toBashPath = (p) =>
     process.platform === 'win32'
         ? p.replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`).replaceAll('\\', '/')
@@ -80,7 +81,11 @@ function gitFixture(directory) {
     run(['add', 'fixture-marker.txt']);
     run(['commit', '--quiet', '-m', 'guard fixture']);
     const head = spawnSync(gitBin, ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' });
-    return (head.stdout || '').trim();
+    assert.equal(head.error, undefined, `git fixture could not run: ${head.error?.message}`);
+    assert.equal(head.status, 0, `git fixture HEAD failed: ${head.stderr}`);
+    const sha = (head.stdout || '').trim();
+    assert.match(sha, /^[0-9a-f]{40}$/, `git fixture must record a real commit, got "${sha}"`);
+    return sha;
 }
 
 function runGuard(scenario, target) {

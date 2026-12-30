@@ -199,7 +199,12 @@ try {
             updatedAt: acceptedAt,
         },
     });
-    const expectedMinutes = Math.floor((acceptedAt.getTime() - startAt.getTime()) / 60000);
+    // The contest start reaches the server through a datetime-local input, which
+    // carries minute precision only: seconds are dropped. The penalty is measured
+    // from that declared start, so the expectation must use the same truncated
+    // minute or a run whose clock seconds fall late in the minute reads one extra.
+    const startMinuteMs = Math.floor(startAt.getTime() / 60000) * 60000;
+    const expectedMinutes = Math.floor((acceptedAt.getTime() - startMinuteMs) / 60000);
 
     await page.reload();
     assert.equal(await page.locator('#cn-contest-panel-scoreboard').isHidden(), true, 'scoreboard tabpanel starts hidden');
