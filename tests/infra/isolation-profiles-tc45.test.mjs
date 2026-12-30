@@ -74,11 +74,15 @@ function readComposeServiceBlock(text, serviceName) {
             } else if (t.startsWith('group_add:')) {
                 if (t.includes('[')) out.group_add = parseInlineFlowArray(t.slice('group_add:'.length));
                 else section = 'group_add';
+            } else if (t.startsWith('security_opt:')) {
+                if (t.includes('[')) out.security_opt = parseInlineFlowArray(t.slice('security_opt:'.length));
+                else section = 'security_opt';
             }
         } else if (section && /^      - /.test(line)) {
             const item = t.slice(2).trim().replace(/^["']|["']$/g, '');
             if (section === 'volumes') out.volumes.push(item);
             else if (section === 'group_add') { if (!out.group_add) out.group_add = []; out.group_add.push(item); }
+            else if (section === 'security_opt') { if (!out.security_opt) out.security_opt = []; out.security_opt.push(item); }
         }
         if (t.startsWith('privileged:')) out.privileged = t.split(':')[1].trim() === 'true';
         if (t.startsWith('cgroup:')) out.cgroup = t.split(':')[1].trim();
@@ -186,10 +190,28 @@ test('TC-45 job envelope budgets exceeding profile ceilings are refused without 
     assert.deepEqual(over.violations, ['cpuQuotaMs-exceeds-profile-ceiling', 'fsizeBytes-exceeds-profile-ceiling', 'network-exceeds-profile-none']);
 });
 
-test('TC-45 real compose.yaml baseline sandbox and sql-worker services are REFUSED by target isolation policy; remediated config passes', () => {
+test('TC-45 historical privileged sandbox and docker.sock sql-worker baseline are REFUSED by target isolation policy; live compose judge services pass', () => {
+    // Frozen pre-ARCH-02 judge baseline: the privileged `sandbox` container (retired in
+    // favour of the unprivileged go-runner) and the Docker-socket SQL worker. The live
+    // compose.yaml has already been remediated, so the refusal probe uses this fixed
+    // historical shape instead of the current file — the policy must never admit it.
+    const historicalUnsafeBaseline = [
+        '  sandbox:',
+        '    privileged: true',
+        '    cgroup: private',
+        '    mem_limit: 2g',
+        '    pids_limit: 256',
+        '',
+        '  sql-worker:',
+        '    group_add: ["${CODENAVI_DOCKER_GID:-0}"]',
+        '    volumes:',
+        '      - /var/run/docker.sock:/var/run/docker.sock',
+        '      - /var/lib/codenavi-sql/slots:/var/lib/codenavi-sql/slots',
+    ].join('\n');
     const composeText = readFileSync(resolve(root, 'infra/docker/compose.yaml'), 'utf8');
-    const sandbox = readComposeServiceBlock(composeText, 'sandbox');
-    const sqlWorker = readComposeServiceBlock(composeText, 'sql-worker');
+
+    const sandbox = readComposeServiceBlock(historicalUnsafeBaseline, 'sandbox');
+    const sqlWorker = readComposeServiceBlock(historicalUnsafeBaseline, 'sql-worker');
 
     for (const service of [sandbox]) {
         assert.equal(service.cgroup, 'private');
@@ -216,6 +238,23 @@ test('TC-45 real compose.yaml baseline sandbox and sql-worker services are REFUS
 
     const remediatedSqlWorker = { read_only: true, cap_drop: ['ALL'], security_opt: ['no-new-privileges:true'], volumes: ['/var/run/codenavi-proxy/codenavi-proxy.sock:/run/codenavi-proxy.sock'] };
     assert.equal(evaluateComposeSandboxService(remediatedSqlWorker).admitted, true, 'restricted unix socket-proxy mount without docker.sock/docker GID is allowed');
+
+    // Live compose judge services must satisfy the same policy (B13 content mount included).
+    const liveRunner = readComposeServiceBlock(composeText, 'go-runner');
+    const liveSqlWorker = readComposeServiceBlock(composeText, 'sql-worker');
+    assert.equal(liveRunner.cgroup, 'private');
+    assert.ok(liveRunner.volumes.every(v => !v.includes('/sys/fs/cgroup')));
+    assert.ok(liveRunner.volumes.includes('../../content/problems:/app/content/problems:ro'), 'B13 judge content root is a read-only mount');
+    assert.ok(liveRunner.security_opt?.includes('no-new-privileges:true'), 'go-runner keeps no-new-privileges');
+    assert.ok(liveRunner.security_opt?.some(v => v.startsWith('seccomp:')), 'go-runner keeps a seccomp profile');
+    const liveRunnerRes = evaluateComposeSandboxService(liveRunner);
+    assert.equal(liveRunnerRes.admitted, true, liveRunnerRes.reasons.join(','));
+
+    assert.ok(liveSqlWorker.volumes.every(v => !String(v).includes('docker.sock')), 'ARCH-02 dropped the Docker socket mount');
+    assert.equal(liveSqlWorker.group_add, undefined, 'ARCH-02 dropped the docker GID override');
+    assert.ok(liveSqlWorker.security_opt?.includes('no-new-privileges:true'));
+    const liveSqlWorkerRes = evaluateComposeSandboxService(liveSqlWorker);
+    assert.equal(liveSqlWorkerRes.admitted, true, liveSqlWorkerRes.reasons.join(','));
 });
 
 test('TC-45 four-limit synthetic model check triggers CPU/RAM/wall/fsize limits with exact non-SE verdicts and unaffected control AC', () => {
