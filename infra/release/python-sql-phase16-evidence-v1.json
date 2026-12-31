@@ -209,11 +209,25 @@
       "exitCode": 0,
       "failed": 0,
       "ok": true,
-      "passed": 118,
-      "ran": 126,
+      "passed": 218,
+      "ran": 226,
       "skipped": 8,
       "skippedScope": "Docker opt-in integration classes gated by CODENAVI_SQL_*_DOCKER flags (unset by audit)",
       "suites": [
+        {
+          "failed": 0,
+          "module": "test_attempt_guard_hardening",
+          "passed": 7,
+          "ran": 7,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_c04_cte_hardening",
+          "passed": 14,
+          "ran": 14,
+          "skipped": 0
+        },
         {
           "failed": 0,
           "module": "test_catalog",
@@ -224,8 +238,8 @@
         {
           "failed": 0,
           "module": "test_cli",
-          "passed": 3,
-          "ran": 3,
+          "passed": 6,
+          "ran": 6,
           "skipped": 0
         },
         {
@@ -238,8 +252,15 @@
         {
           "failed": 0,
           "module": "test_contract_transport",
-          "passed": 20,
-          "ran": 20,
+          "passed": 21,
+          "ran": 21,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_ephemeral_sandbox",
+          "passed": 15,
+          "ran": 15,
           "skipped": 0
         },
         {
@@ -258,9 +279,30 @@
         },
         {
           "failed": 0,
+          "module": "test_phase2_sql_hardening",
+          "passed": 21,
+          "ran": 21,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
           "module": "test_phase49_cleanup_edges",
           "passed": 2,
           "ran": 2,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_phase49_docker_shim_verbs",
+          "passed": 6,
+          "ran": 6,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_phase52_mysql_cleanup_mogrify",
+          "passed": 3,
+          "ran": 3,
           "skipped": 0
         },
         {
@@ -272,16 +314,23 @@
         },
         {
           "failed": 0,
+          "module": "test_pull_worker",
+          "passed": 18,
+          "ran": 18,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
           "module": "test_slots",
-          "passed": 7,
-          "ran": 7,
+          "passed": 9,
+          "ran": 9,
           "skipped": 0
         },
         {
           "failed": 0,
           "module": "test_spring_bridge",
-          "passed": 4,
-          "ran": 4,
+          "passed": 9,
+          "ran": 9,
           "skipped": 0
         },
         {
@@ -290,6 +339,13 @@
           "passed": 8,
           "ran": 11,
           "skipped": 3
+        },
+        {
+          "failed": 0,
+          "module": "test_sql_route_contract",
+          "passed": 3,
+          "ran": 3,
+          "skipped": 0
         },
         {
           "failed": 0,
@@ -304,6 +360,13 @@
           "passed": 6,
           "ran": 7,
           "skipped": 1
+        },
+        {
+          "failed": 0,
+          "module": "test_worker_packaging",
+          "passed": 2,
+          "ran": 2,
+          "skipped": 0
         }
       ]
     }

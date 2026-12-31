@@ -89,7 +89,7 @@ test('SQL: 64 pairs executed and certified 64/64 after Phase 52 manifest fixes',
     assert.equal(sql.runtime.python.psycopgVersion, '3.3.9');
     assert.equal(sql.runtime.python.pymysqlVersion, '1.2.4');
     assert.equal(sql.runtime.python.sqlglotVersion, '30.35.0');
-    assert.equal(sql.runtime.dialectEnvironments.postgresql.serverVersion, '17.12 (Debian 17.12-1.pgdg13+1)');
+    assert.equal(sql.runtime.dialectEnvironments.postgresql.serverVersion, '17.12 (Debian 17.12-1.pgdg12+1)');
     assert.equal(sql.runtime.dialectEnvironments.postgresql.driverVersion, '3.3.9');
     assert.equal(sql.runtime.dialectEnvironments.postgresql.imageDigest, PINNED_POSTGRES_DIGEST);
     assert.equal(sql.runtime.dialectEnvironments.mysql.serverVersion, '8.4.13');
