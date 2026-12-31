@@ -26,7 +26,7 @@ const srcRoot = resolve(webRoot, 'src');
 const outDir = resolve(webRoot, 'dist');
 const outSrc = join(outDir, 'src');
 const HASH_LEN = 20;
-const HASHED_EXT = new Set(['.mjs', '.js', '.css', '.woff2']);
+const HASHED_EXT = new Set(['.mjs', '.js', '.css', '.woff2', '.svg']);
 const PUBLIC_PREFIX = '/codenavi/src/';
 
 if (existsSync(outDir)) {
@@ -137,7 +137,7 @@ function emit(rel) {
         throw new Error(`Unresolved asset referenced by the web graph: src/${rel}`);
     }
     const extension = posix.extname(rel);
-    const isText = HASHED_EXT.has(extension) && extension !== '.woff2';
+    const isText = HASHED_EXT.has(extension) && extension !== '.woff2' && extension !== '.svg';
     const raw = isText ? readFileSync(sourcePath, 'utf8') : readFileSync(sourcePath);
     const content = isText ? rewrite(rel, raw) : raw;
     const hash = hashOf(content);

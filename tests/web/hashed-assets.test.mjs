@@ -24,7 +24,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const WEB = join(ROOT, 'apps/web');
 const SRC = join(WEB, 'src');
 const DIST = join(WEB, 'dist');
-const HASH_RE = /\.[0-9a-f]{20}\.(?:mjs|js|css|woff2)$/;
+const HASH_RE = /\.[0-9a-f]{20}\.(?:mjs|js|css|woff2|svg)$/;
 
 function sha256(file) {
     return createHash('sha256').update(readFileSync(file)).digest('hex');

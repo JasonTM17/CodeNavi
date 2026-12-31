@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>CodeNavi</title>
+  <defs>
+    <linearGradient id="cn-frame" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="50%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="cn-gold" x1="26" y1="38" x2="57" y2="7" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="55%" stop-color="#ffa116"/>
+      <stop offset="100%" stop-color="#ffd166"/>
+    </linearGradient>
+    <linearGradient id="cn-south" x1="7" y1="57" x2="38" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="cn-emerald" x1="6" y1="34" x2="31" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#cn-frame)" d="M5 30.5 15 15 32 5l11 6.5-7.2 4.1L32 13.5 21 21l-6.5 9.5H5Z"/>
+  <path fill="url(#cn-frame)" d="M33.5 59 49 49l10-17-6.5-11-4.1 7.2L50.5 32 43 43l-9.5 6.5V59Z"/>
+  <path fill="url(#cn-emerald)" d="M5.6 33.5H15l3.8 5.7-4.4 8.2-8.8-13.9Z"/>
+  <path fill="url(#cn-emerald)" d="M30.5 58.4V49l-5.7-3.8-8.2 4.4 13.9 8.8Z"/>
+  <path fill="url(#cn-gold)" d="M57 7 40.4 37.8 26.2 23.6 57 7Z"/>
+  <path fill="url(#cn-south)" d="M7 57 23.6 26.2 37.8 40.4 7 57Z"/>
+</svg>

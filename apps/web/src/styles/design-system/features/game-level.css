@@ -68,7 +68,7 @@
 .cn-game-result-dock[hidden] { display: none; }
 .cn-game-result-dock-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--game-line); background: var(--game-surface); }
 .cn-game-result-dock-actions { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-.cn-game-result-dock-size { min-height: 26px; padding: 0 9px; border: 1px solid var(--game-line); border-radius: 999px; background: var(--game-surface-2); color: var(--game-text-2); font-size: 11px; font-weight: 600; cursor: pointer; }
+.cn-game-result-dock-size { min-height: 26px; padding: 0 9px; border: 1px solid var(--game-line); border-radius: var(--radius-sm); background: var(--game-surface-2); color: var(--game-text-2); font-size: 11px; font-weight: 600; cursor: pointer; }
 .cn-game-result-dock-size:hover { background: var(--game-hover); color: var(--game-text); }
 .cn-game-result-dock-toggle { min-height: 30px; padding: 0 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--game-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
 .cn-game-result-dock-toggle::before { content: '▾'; margin-right: 6px; color: var(--game-mint); }
@@ -466,7 +466,7 @@ html[data-skin='sketch'] .cn-game .cn-game-hint-step { border-radius: 3px; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-brief-topics { display: flex; flex-wrap: wrap; gap: 5px; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-topic { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--game-quiet-fill); color: var(--game-text-2); font-size: 11px; font-weight: 500; line-height: 1.3; }
   .cn-app .cn-game.cn-game-level-studio > .cn-game-note { position: absolute; left: var(--game-studio-pad); bottom: var(--game-studio-dock-bottom); z-index: var(--z-sticky); width: var(--game-studio-left); margin: 0; padding: 7px 12px; border: 1px solid var(--game-island-outline); border-radius: 12px; background: var(--game-popover); color: var(--game-muted); font-size: 11px; line-height: 1.35; }
-  .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock { position: relative; left: auto; right: auto; bottom: auto; z-index: calc(var(--z-sticky) + 2); flex: 0 0 auto; width: 100%; max-width: none; max-height: min(46%, 304px); margin: 0; overflow-y: auto; scroll-padding-bottom: 18px; border: 1px solid var(--game-island-outline); border-radius: 16px; background: var(--game-popover); color: var(--game-text); box-shadow: var(--game-island-shadow); scrollbar-width: thin; }
+  .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock { position: relative; left: auto; right: auto; bottom: auto; z-index: calc(var(--z-sticky) + 2); flex: 0 0 auto; width: 100%; max-width: none; max-height: min(54%, 368px); margin: 0; overflow-y: auto; scroll-padding-bottom: 18px; border: 1px solid var(--game-island-outline); border-radius: 10px; background: var(--game-popover); color: var(--game-text); box-shadow: var(--game-island-shadow); scrollbar-width: thin; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock.is-expanded { max-height: min(64%, 460px); }
   .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock[hidden] { display: none; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock.is-collapsed { max-height: none; overflow: visible; }
