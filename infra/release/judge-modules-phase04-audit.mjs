@@ -61,7 +61,6 @@ import {
     createSysDesignExecutor,
     EXECUTOR_VERSION as SYSDESIGN_EXECUTOR_VERSION,
     registerSysDesignExecutor,
-    runStartupAttestation,
 } from '../../apps/api/src/executors/sysdesign-executor.ts';
 import * as patternFacade from '../../apps/api/src/executors/pattern-executor.ts';
 import * as patternModule from '../../apps/api/src/executors/pattern/executor.ts';
@@ -86,6 +85,7 @@ import {
     C17_TOTAL_PAIRS,
     buildContentKeyEntries,
 } from './key-set-parity.mjs';
+import { runStartupAttestation } from '../../apps/api/src/executors/sysdesign/startup-attestation.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');
@@ -2536,6 +2536,12 @@ async function auditRegistrations() {
             const registry = makeRegistry();
             const dispose = await registerSqlExecutors(registry, {});
             failClosed.sqlMissingCertificateRegistersZero = registry.entries.size === 0;
+            await dispose();
+        }
+        {
+            const registry = makeRegistry();
+            const dispose = await registerSysDesignExecutor(registry);
+            failClosed.sysdesignSealedDefaultAttestationRegisters = registry.entries.size === 1;
             await dispose();
         }
         {

@@ -648,11 +648,20 @@ test('TC-73 capability envelope v2: replicaLagMs bounds + measured impact, fallb
         publicWaves: [{ ...structuredClone(p47.systemDesign.publicWaves[0]), rps: 500, fault: { kind: 'primary_failover', startTick: 0, endTick: 7 }, visibility: 'public' }],
     };
     const makeDbTopo = (kind) => ({
-        nodes: [{ id: 'ing', type: 'client_ingress' }, { id: 'app1', type: 'app_server', tier: 't3_scale', replicas: 2 }, { id: 'db', type: 'primary_db', tier: 't3_scale', replicas: 1 }],
-        edges: [{ from: 'ing', to: 'app1' }, { from: 'app1', to: 'db', kind }],
+        nodes: [
+            { id: 'ing', type: 'client_ingress' },
+            { id: 'app1', type: 'app_server', tier: 't3_scale', replicas: 2 },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+            { id: 'db-standby', type: 'primary_db', tier: 't1_starter', replicas: 1 },
+        ],
+        edges: [
+            { from: 'ing', to: 'app1' },
+            { from: 'app1', to: 'db' },
+            { from: 'app1', to: 'db-standby', kind },
+        ],
     });
-    const rSync = simulateArchitecture(spec47, validateTopologySource(makeDbTopo('sync'), spec47.allowedComponents), { purpose: 'run' });
-    const rFallback = simulateArchitecture(spec47, validateTopologySource(makeDbTopo('fallback'), spec47.allowedComponents), { purpose: 'run' });
+    const rSync = simulateArchitecture(spec47, validateTopologySource(makeDbTopo('sync'), spec47.allowedComponents, spec47), { purpose: 'run' });
+    const rFallback = simulateArchitecture(spec47, validateTopologySource(makeDbTopo('fallback'), spec47.allowedComponents, spec47), { purpose: 'run' });
     assert.equal(rSync.reasonCode, 'SPOF_DURING_FAILOVER');
     assert.equal(rFallback.verdict, 'AC');
 

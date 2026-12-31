@@ -371,8 +371,9 @@ test('extended capability envelope: replica lag, fallback edges, unhealthy/rollo
         nodes: [
             { id: 'ingress', type: 'client_ingress' },
             { id: 'app', type: 'app_server', tier: 't2_standard', replicas },
+            { id: 'db', type: 'primary_db', tier: 't2_standard', replicas: 1 },
         ],
-        edges: [{ from: 'ingress', to: 'app' }],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'db' }],
     });
     const unhealthySingle = simulateArchitecture(disruptionSpec('node_unhealthy'), appTopology(1), { purpose: 'submit' });
     assert.equal(unhealthySingle.verdict, 'WA');
@@ -401,11 +402,13 @@ test('extended capability envelope: replica lag, fallback edges, unhealthy/rollo
             { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 2 },
             { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
             { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: llmReplicas, config: { maxTokensPerReq: 4000, tieredRouting: true } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
         ],
         edges: [
             { from: 'ingress', to: 'app' },
             { from: 'app', to: 'vec' },
             { from: 'app', to: 'llm' },
+            { from: 'app', to: 'db' },
         ],
     });
     const saturated = simulateArchitecture(tokenSpec, tokenTopology(1), { purpose: 'submit' });
@@ -480,8 +483,9 @@ test('maxTokensPerReq is a context cap: below-average caps crash fatally, larger
             { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
             { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
             { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
         ],
-        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }, { from: 'app', to: 'db' }],
     });
 
     for (const cap of [1, 1200, 3999]) {
@@ -575,8 +579,9 @@ test('tieredRouting relieves token saturation that fails without tiered routing'
             { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
             { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
             { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config: { tieredRouting } },
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
         ],
-        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }],
+        edges: [{ from: 'ingress', to: 'app' }, { from: 'app', to: 'vec' }, { from: 'app', to: 'llm' }, { from: 'app', to: 'db' }],
     });
 
     const frontier = simulateArchitecture(spec, topo(false), { purpose: 'submit' });
@@ -692,15 +697,27 @@ test('sysdesign-executor self-attests, registers executor, and honors AbortSigna
             };
         },
     };
-    const cleanup = await registerSysDesignExecutor(mockService);
+    const cleanup = await registerSysDesignExecutor(mockService, () => att);
     assert.equal(registered.length, 1);
     assert.equal(registered[0].mode, 'system_design');
     assert.equal(registered[0].runtimeId, 'sysdesign_sim');
     assert.equal(registered[0].executor.verified, true);
     assert.equal(registered[0].executor.cancellationSafe, true);
+    assert.equal(registered[0].executor.runtimeDigest, att.runtimeDigest);
     assert.equal(disposed, false);
     await cleanup();
     assert.equal(disposed, true);
+
+    // Default registration attests with the sealed oracle, which must pass 11/11.
+    const defaultRegistrations: unknown[] = [];
+    const defaultService: any = {
+        registerExecutor(...args: unknown[]) {
+            defaultRegistrations.push(args);
+            return () => {};
+        },
+    };
+    await registerSysDesignExecutor(defaultService);
+    assert.equal(defaultRegistrations.length, 1, 'sealed oracle attests and registers the executor');
 
     const exec = createSysDesignExecutor();
     const abortCtrl = new AbortController();
@@ -896,11 +913,13 @@ test('load balancer records incoming demand RPS rather than post-drop RPS and ga
                 { id: 'gw', type: 'api_gateway', tier: 't4_enterprise', replicas: 1 },
                 { id: 'lb', type: 'load_balancer', tier: 't1_starter', replicas: 1 },
                 { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 1 },
+                { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
             ],
             edges: [
                 { from: 'ingress', to: 'gw' },
                 { from: 'gw', to: 'lb' },
                 { from: 'lb', to: 'app' },
+                { from: 'app', to: 'db' },
             ],
         },
     });
@@ -921,10 +940,12 @@ test('load balancer records incoming demand RPS rather than post-drop RPS and ga
                 { id: 'ingress', type: 'client_ingress' },
                 { id: 'gw', type: 'api_gateway', tier: 't1_starter', replicas: 1 },
                 { id: 'app', type: 'app_server', tier: 't4_enterprise', replicas: 1 },
+                { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
             ],
             edges: [
                 { from: 'ingress', to: 'gw' },
                 { from: 'gw', to: 'app' },
+                { from: 'app', to: 'db' },
             ],
         },
     });

@@ -11,7 +11,7 @@
     "ruleTextVi": "Giả thuyết phải có ít nhất 20 ký tự (đã gộp khoảng trắng) và chọn rõ kết quả dự đoán AC hoặc WA trước khi simulator được gọi."
   },
   "officialEngineVersion": "codenavi-sysdesign/3",
-  "payloadSha256": "sha256:580f390e88131e76ba75750720a7239cc20f53b97954ea6c7f8235b3a62f1e9f",
+  "payloadSha256": "sha256:2a4f51b5ff542a1ed03addae4e8a62896842358356434f5846324989372bece4",
   "phase72": {
     "abLocks": {
       "executorMismatch": {
@@ -1487,7 +1487,7 @@
           "behaviorChanged": true,
           "changedFieldCount": 1,
           "changedPaths": [
-            "edges[1].kind"
+            "edges[2].kind"
           ],
           "configKey": "kind",
           "configPath": "edges[].kind (giá trị \"fallback\" thay cho \"sync\")",
@@ -1500,9 +1500,9 @@
           "metricKey": "verdict",
           "metricLabel": "verdict (verdict trên public wave)",
           "metricUnit": "AC | WA | CE",
-          "monthlyCostUsdAfter": 620,
-          "monthlyCostUsdBefore": 620,
-          "noteVi": "Đường dự phòng dùng TopologyEdge.kind = \"fallback\" (ADR 0011 §2, simulator.ts fallbackTargetIds): cùng topology, đổi nhãn cạnh sync → fallback lật WA SPOF_DURING_FAILOVER thành AC.",
+          "monthlyCostUsdAfter": 660,
+          "monthlyCostUsdBefore": 660,
+          "noteVi": "Đường dự phòng dùng TopologyEdge.kind = \"fallback\" trỏ tới node primary_db dự phòng trả phí riêng (ADR 0011 §2, simulator.ts fallbackTargetIds): cùng topology, đổi nhãn cạnh sync → fallback lật WA SPOF_DURING_FAILOVER thành AC.",
           "publicWaveIds": [
             "wave-friday-normal"
           ],

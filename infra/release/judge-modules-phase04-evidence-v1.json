@@ -212,7 +212,7 @@
     "resultShapeFailures": [],
     "simulatorBoundary": {
       "primitivesExtracted": true,
-      "singleFileLineCount": 177
+      "singleFileLineCount": 187
     },
     "startupAttestation": {
       "allChecksTrue": true,
@@ -297,7 +297,7 @@
   "lineCounts": {
     "packages/judge-patterns/src/harness.ts": 133,
     "packages/judge-patterns/src/structural-analyzer.ts": 60,
-    "packages/judge-sysdesign/src/simulator.ts": 177
+    "packages/judge-sysdesign/src/simulator.ts": 187
   },
   "openDecompositionItems": [],
   "phase": 4,
@@ -381,7 +381,8 @@
         "patternEnabledMissingConfigThrows": true,
         "sqlMissingCertificateRegistersZero": true,
         "sysdesignAttestationFailureRegistersZero": true,
-        "sysdesignAttestationFailureRejects": true
+        "sysdesignAttestationFailureRejects": true,
+        "sysdesignSealedDefaultAttestationRegisters": true
       },
       "patternValidation": {
         "acceptsValidSynthetic": true,

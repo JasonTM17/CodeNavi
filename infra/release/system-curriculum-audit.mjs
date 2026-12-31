@@ -16,8 +16,8 @@ import {
     validateSystemDesignSpec,
     validateTopologySource,
 } from '../../packages/judge-sysdesign/src/index.ts';
-import { runStartupAttestation } from '../../apps/api/src/executors/sysdesign/startup-attestation.ts';
 import { createSysDesignExecutor } from '../../apps/api/src/executors/sysdesign/executor.ts';
+import { runStartupAttestation } from '../../apps/api/src/executors/sysdesign/startup-attestation.ts';
 
 const require = createRequire(import.meta.url);
 const contracts = require('../../packages/contracts/index.cjs');

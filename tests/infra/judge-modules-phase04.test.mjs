@@ -355,6 +355,12 @@ test('negative controls: invariant evaluator rejects corrupted evidence claims',
     mutate('hidden privacy leak', (a) => {
         a.j6_3.hiddenPrivacy.hiddenCanaryAbsentFromSubmitPreview = false;
     }, 'j6-3-hidden-privacy');
+    mutate('sealed legacy oracle not fail-closed', (a) => {
+        a.j6_3.startupAttestation.allChecksTrue = false;
+    }, 'j6-3-attestation-checks');
+    mutate('sealed legacy oracle failed checks drifted', (a) => {
+        a.j6_3.startupAttestation.runtimeDigestSha256 = false;
+    }, 'j6-3-attestation-digest');
     mutate('nonce embedded in plan', (a) => {
         a.j6_4.catalog.nonceLeakedIntoPlanFiles = true;
     }, 'j6-4-nonce-not-in-plan');

@@ -30,7 +30,7 @@ export function simulateArchitecture(
 
     let topology: Topology;
     try {
-        topology = validateTopologySource(topologyInput, spec.allowedComponents);
+        topology = validateTopologySource(topologyInput, spec.allowedComponents, spec);
     } catch (err) {
         const code = err instanceof SysDesignValidationError ? err.code : 'INVALID_TOPOLOGY_JSON';
         const message = err instanceof Error ? err.message : 'Invalid topology';
@@ -79,11 +79,21 @@ export function simulateArchitecture(
 
     const graph = buildSimulationGraph(topology);
 
-    // A reachable `fallback` edge is an explicit failover path: its target is treated as a
-    // standby endpoint during AZ/failover faults instead of being ignored as decorative wiring.
+    // A reachable `fallback` edge is an explicit failover path only when its target is a
+    // separately-paid standby node (a distinct reachable peer of the same component type).
     const fallbackTargetIds = new Set<string>();
+    const reachableTypeCounts = new Map<string, number>();
+    for (const node of topology.nodes) {
+        if (graph.reachableIds.has(node.id)) {
+            reachableTypeCounts.set(node.type, (reachableTypeCounts.get(node.type) ?? 0) + 1);
+        }
+    }
     for (const edge of topology.edges) {
-        if (edge.kind === 'fallback' && graph.reachableIds.has(edge.from) && graph.reachableIds.has(edge.to)) {
+        if (graph.reachableIds.has(edge.from) && graph.reachableIds.has(edge.to) && edge.kind === 'fallback') {
+            const target = graph.nodeMap.get(edge.to);
+            const runtime = graph.runtimeMap.get(edge.to);
+            if (!target || !runtime || target.type === 'client_ingress' || runtime.monthlyCostUsd <= 0) continue;
+            if ((reachableTypeCounts.get(target.type) ?? 0) < 2) continue;
             fallbackTargetIds.add(edge.to);
         }
     }

@@ -239,11 +239,15 @@ export function runStartupAttestation(): SysDesignAttestation {
         nodes: [
             { id: 'ingress', type: 'client_ingress' },
             { id: 'app', type: 'app_server', tier: 't1_starter', replicas: 2 },
+            // C02 lockstep fixture: read/write traffic now requires a durable data-tier path,
+            // so the token-capacity probe must carry the primary DB the attack scenario assumes.
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
             { id: 'vec', type: 'vector_db', tier: 't1_starter', replicas: 1 },
             { id: 'llm', type: 'llm_router', tier: 't1_starter', replicas: 1, config: { maxTokensPerReq: 4000, tieredRouting: true } },
         ],
         edges: [
             { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'db' },
             { from: 'app', to: 'vec' },
             { from: 'app', to: 'llm' },
         ],
@@ -254,8 +258,13 @@ export function runStartupAttestation(): SysDesignAttestation {
         nodes: [
             { id: 'ingress', type: 'client_ingress' },
             { id: 'app', type: 'app_server', tier: 't2_standard', replicas: 1 },
+            // C02 lockstep fixture: a no-DB graph is now rejected before the fault probe runs.
+            { id: 'db', type: 'primary_db', tier: 't1_starter', replicas: 1 },
         ],
-        edges: [{ from: 'ingress', to: 'app' }],
+        edges: [
+            { from: 'ingress', to: 'app' },
+            { from: 'app', to: 'db' },
+        ],
     });
     const unhealthyProbe = simulateArchitecture(probeSpec([{
         id: 'attest-unhealthy',

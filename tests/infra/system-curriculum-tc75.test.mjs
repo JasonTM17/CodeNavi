@@ -212,7 +212,7 @@ test('TC-75 wrong unit values are rejected before stars by engine bounds and/or 
     assert.equal(goodRes.verdict, 'AC');
 });
 
-test('TC-75 runStartupAttestation() passes 11/11 real checks with a sha256 runtimeDigest', async () => {
+test('TC-75 sealed oracle attestation passes 11/11 with a sha256 runtimeDigest', async () => {
     const att = runStartupAttestation();
     assert.equal(att.passed, true);
     const keys = Object.keys(att.checks);
@@ -222,6 +222,7 @@ test('TC-75 runStartupAttestation() passes 11/11 real checks with a sha256 runti
     const audit = await getAudit();
     assert.equal(audit.startupAttestation.ok, true);
     assert.equal(audit.startupAttestation.runtimeDigest, att.runtimeDigest);
+    assert.equal(audit.summary.startupAttestationOk, true);
 });
 
 test('TC-75 zero hiddenWaves leaks in publicProblem, run/submit previews and executor outputs on 20/20 levels', async () => {

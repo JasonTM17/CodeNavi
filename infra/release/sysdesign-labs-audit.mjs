@@ -391,16 +391,21 @@ function buildResilienceLevers(rootDir) {
     const p7 = readProblem(rootDir, '07-friday-primary-failover');
     const spec7 = publicSpecOf(p7.systemDesign);
     spec7.publicWaves = [{ ...clone(spec7.publicWaves[0]), rps: 500, fault: { kind: 'primary_failover', startTick: 0, endTick: 7 }, visibility: 'public' }];
-    const makeFbTopo = (kind) => ({
+    const makeFbTopo = (standbyKind) => ({
         nodes: [
             { id: 'ing', type: 'client_ingress' },
             { id: 'app1', type: 'app_server', tier: 't3_scale', replicas: 2 },
             { id: 'db', type: 'primary_db', tier: 't3_scale', replicas: 1 },
+            { id: 'db-standby', type: 'primary_db', tier: 't1_starter', replicas: 1 },
         ],
-        edges: [{ from: 'ing', to: 'app1' }, { from: 'app1', to: 'db', kind }],
+        edges: [
+            { from: 'ing', to: 'app1' },
+            { from: 'app1', to: 'db', kind: 'sync' },
+            { from: 'app1', to: 'db-standby', kind: standbyKind },
+        ],
     });
     pushExperiment(P73_2_LEVER_FIELD_MAP.find((d) => d.id === 'fallback_edge'), '07-friday-primary-failover / public wave clone gắn primary_failover (startTick 0, endTick 7)', makeFbTopo('sync'), makeFbTopo('fallback'), spec7, 'sync', 'fallback', 'verdict', (r) => r.verdict, {
-        noteVi: 'Đường dự phòng dùng TopologyEdge.kind = "fallback" (ADR 0011 §2, simulator.ts fallbackTargetIds): cùng topology, đổi nhãn cạnh sync → fallback lật WA SPOF_DURING_FAILOVER thành AC.',
+        noteVi: 'Đường dự phòng dùng TopologyEdge.kind = "fallback" trỏ tới node primary_db dự phòng trả phí riêng (ADR 0011 §2, simulator.ts fallbackTargetIds): cùng topology, đổi nhãn cạnh sync → fallback lật WA SPOF_DURING_FAILOVER thành AC.',
     });
 
     // Negative proof: unknown config key is rejected by contract.ts validator and CE by engine.

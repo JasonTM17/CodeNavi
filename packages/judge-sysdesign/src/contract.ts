@@ -93,8 +93,8 @@ function normalizeNodeConfig(raw: unknown, nodeField: string): NodeConfig {
     }
     const out: NodeConfig = {};
     if (raw.rateLimitRps !== undefined) out.rateLimitRps = assertFiniteRange(raw.rateLimitRps, `${nodeField}.config.rateLimitRps`, 0, 1e8);
-    if (raw.botBlockRatio !== undefined) out.botBlockRatio = assertFiniteRange(raw.botBlockRatio, `${nodeField}.config.botBlockRatio`, 0, 1);
-    if (raw.staticOffloadRatio !== undefined) out.staticOffloadRatio = assertFiniteRange(raw.staticOffloadRatio, `${nodeField}.config.staticOffloadRatio`, 0, 1);
+    if (raw.botBlockRatio !== undefined) out.botBlockRatio = assertFiniteRange(raw.botBlockRatio, `${nodeField}.config.botBlockRatio`, 0, 0.95);
+    if (raw.staticOffloadRatio !== undefined) out.staticOffloadRatio = assertFiniteRange(raw.staticOffloadRatio, `${nodeField}.config.staticOffloadRatio`, 0, 0.95);
     if (raw.ttlSeconds !== undefined) out.ttlSeconds = assertFiniteRange(raw.ttlSeconds, `${nodeField}.config.ttlSeconds`, 0, 86400 * 30);
     if (raw.singleflightLock !== undefined) out.singleflightLock = assertBoolean(raw.singleflightLock, `${nodeField}.config.singleflightLock`);
     if (raw.dbPoolSize !== undefined) out.dbPoolSize = assertFiniteRange(raw.dbPoolSize, `${nodeField}.config.dbPoolSize`, 1, 10000);
@@ -124,7 +124,7 @@ function normalizeNodeConfig(raw: unknown, nodeField: string): NodeConfig {
     if (raw.batchSize !== undefined) out.batchSize = assertFiniteRange(raw.batchSize, `${nodeField}.config.batchSize`, 1, 10000);
     if (raw.readReplicaRatio !== undefined) out.readReplicaRatio = assertFiniteRange(raw.readReplicaRatio, `${nodeField}.config.readReplicaRatio`, 0, 1);
     if (raw.replicaLagMs !== undefined) out.replicaLagMs = assertFiniteRange(raw.replicaLagMs, `${nodeField}.config.replicaLagMs`, 0, MAX_REPLICA_LAG_MS);
-    if (raw.cacheHitRatio !== undefined) out.cacheHitRatio = assertFiniteRange(raw.cacheHitRatio, `${nodeField}.config.cacheHitRatio`, 0, 1);
+    if (raw.cacheHitRatio !== undefined) out.cacheHitRatio = assertFiniteRange(raw.cacheHitRatio, `${nodeField}.config.cacheHitRatio`, 0, 0.96);
     return out;
 }
 
@@ -229,9 +229,74 @@ export function validateSystemDesignSpec(raw: unknown): SystemDesignSpec {
     return raw as unknown as SystemDesignSpec;
 }
 
+function componentLayer(type: ComponentType): number {
+    if (type === 'client_ingress') return 0;
+    if (type === 'dns_cdn' || type === 'guardrail_waf' || type === 'api_gateway' || type === 'load_balancer') return 1;
+    if (type === 'app_server' || type === 'worker_pool' || type === 'message_queue' || type === 'llm_router') return 2;
+    return 3;
+}
+
+function clampRatio(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}
+
+function waveEffectiveReadRatio(wave: TrafficWave): number {
+    if (wave.readRatio !== undefined) return clampRatio(Number(wave.readRatio), 0, 1);
+    if (wave.writeRatio !== undefined) return clampRatio(1 - Number(wave.writeRatio), 0, 1);
+    return 0.85;
+}
+
+function specRequiresDurableStorage(spec: SystemDesignSpec): boolean {
+    const waves = [...(spec.publicWaves ?? []), ...(spec.hiddenWaves ?? [])];
+    return waves.some((wave) => {
+        if (!wave) return false;
+        const readRatio = waveEffectiveReadRatio(wave);
+        const writeRatio = 1 - readRatio;
+        return readRatio + writeRatio > 0;
+    });
+}
+
+function specHasSynchronousHttpTraffic(spec: SystemDesignSpec): boolean {
+    const waves = [...(spec.publicWaves ?? []), ...(spec.hiddenWaves ?? [])];
+    return waves.some((wave) => {
+        if (!wave || !(Number(wave.rps) > 0)) return false;
+        const staticRatio = clampRatio(Number(wave.staticRatio ?? 0), 0, 0.95);
+        return 1 - staticRatio > 0;
+    });
+}
+
+function reachesTargetTypeFromStarts(
+    starts: string[],
+    adj: Map<string, string[]>,
+    nodeById: Map<string, TopologyNode>,
+    targets: readonly ComponentType[],
+): boolean {
+    const targetSet = new Set<string>(targets);
+    const seen = new Set<string>();
+    const queue: string[] = [];
+    for (const id of starts) {
+        if (!seen.has(id)) {
+            seen.add(id);
+            queue.push(id);
+        }
+    }
+    while (queue.length > 0) {
+        const id = queue.shift()!;
+        if (targetSet.has(nodeById.get(id)!.type)) return true;
+        for (const next of adj.get(id) ?? []) {
+            if (!seen.has(next)) {
+                seen.add(next);
+                queue.push(next);
+            }
+        }
+    }
+    return false;
+}
+
 export function validateTopologySource(
     sourceJson: string | Topology,
     allowedComponents?: SystemDesignSpec['allowedComponents'],
+    spec?: SystemDesignSpec,
 ): Topology {
     let parsed: unknown;
     if (typeof sourceJson === 'string') {
@@ -404,6 +469,59 @@ export function validateTopologySource(
             'topology.edges',
             'client_ingress must have a directed path to at least one service node (app_server, worker_pool, or llm_router)',
         );
+    }
+
+    for (let i = 0; i < edges.length; i++) {
+        const edge = edges[i];
+        if (!reachable.has(edge.from)) continue;
+        const fromType = nodeById.get(edge.from)!.type;
+        const toType = nodeById.get(edge.to)!.type;
+        if (componentLayer(fromType) > componentLayer(toType)) {
+            throw new SysDesignValidationError(
+                'INVALID_EDGE_ORDER',
+                `topology.edges[${i}]`,
+                'Edges from client_ingress must follow ingress -> edge -> compute -> data layer order',
+            );
+        }
+        if (fromType === 'client_ingress' && edge.kind !== 'sync' && edge.kind !== 'static') {
+            throw new SysDesignValidationError(
+                'INVALID_EDGE_ORDER',
+                `topology.edges[${i}]`,
+                'Edges from client_ingress must be sync or static',
+            );
+        }
+    }
+
+    const durableTargets = ['primary_db', 'sharded_db'] as const;
+    const requiresDurable = spec ? specRequiresDurableStorage(spec) : true;
+    if (requiresDurable && ![...reachable].some((id) => {
+        const t = nodeById.get(id)!.type;
+        return t === 'primary_db' || t === 'sharded_db';
+    })) {
+        throw new SysDesignValidationError(
+            'MISSING_DATA_TIER_PATH',
+            'topology.edges',
+            'Read/write traffic requires a directed path from client_ingress to primary_db or sharded_db',
+        );
+    }
+
+    const requiresSyncHttp = spec ? specHasSynchronousHttpTraffic(spec) : true;
+    if (requiresSyncHttp) {
+        const appServerIds = nodes.filter((n) => reachable.has(n.id) && n.type === 'app_server').map((n) => n.id);
+        if (appServerIds.length === 0) {
+            throw new SysDesignValidationError(
+                'MISSING_APP_SERVER_PATH',
+                'topology.nodes',
+                'Synchronous HTTP traffic requires a reachable app_server before the data tier',
+            );
+        }
+        if (requiresDurable && !reachesTargetTypeFromStarts(appServerIds, adj, nodeById, durableTargets)) {
+            throw new SysDesignValidationError(
+                'MISSING_APP_SERVER_PATH',
+                'topology.edges',
+                'Synchronous HTTP traffic requires app_server on a directed path before primary_db or sharded_db',
+            );
+        }
     }
 
     return { nodes, edges };

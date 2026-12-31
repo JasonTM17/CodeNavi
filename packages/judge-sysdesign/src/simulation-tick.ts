@@ -118,10 +118,15 @@ export function runSimulationTick(run: SimulationRunState, waveState: WaveRunSta
         waveState.retryCarryFactor = 1.0;
     }
 
-    const expectedServiceRps = Math.max(1, tick.staticRps + tick.legitDynamicRps);
-    const effectiveDrop = Math.min(expectedServiceRps, tickDropped);
-    const deliveredRps = Math.max(0, expectedServiceRps - effectiveDrop);
-    const tickErrorRate = clamp(effectiveDrop / expectedServiceRps, 0, 1);
+    const expectedServiceRps = Math.max(0, tick.staticRps + tick.legitDynamicRps);
+    let effectiveDrop = 0;
+    let deliveredRps = 0;
+    let tickErrorRate = 0;
+    if (expectedServiceRps > 0) {
+        effectiveDrop = Math.min(expectedServiceRps, tickDropped);
+        deliveredRps = Math.max(0, expectedServiceRps - effectiveDrop);
+        tickErrorRate = clamp(effectiveDrop / expectedServiceRps, 0, 1);
+    }
     const tickP50 = round3(tick.latencySum * 0.85);
     const tickP95 = round3(tick.latencySum * 1.35);
     const tickP99 = round3(tick.latencySum * 1.85);
