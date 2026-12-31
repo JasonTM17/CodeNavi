@@ -434,7 +434,15 @@ test('TC-28: double Enter while Run is submitting and Dialog open/Escape focus +
         assert.ok(focusIsRun, 'Run button holds focus before Enter');
 
         await runPage.keyboard.press('Enter');
-        await runPage.waitForTimeout(30);
+        // Wait deterministically for the first Run fetch to be in flight (and the
+        // native button disabled) before pressing Enter again; a fixed 30ms sleep
+        // can elapse before a loaded browser starts the fetch and makes the
+        // double-Enter snapshot observe zero calls.
+        await runPage.waitForFunction(
+            () => window.__runCalls >= 1 && document.querySelector('#main [data-action="game-run"]')?.disabled === true,
+            null,
+            { timeout: 5000 },
+        );
         await runPage.keyboard.press('Enter');
         // Single in-page snapshot inside the slow-request window. Only invoke .click()
         // while the native button is still disabled, so a stalled CDP roundtrip can never
