@@ -4,11 +4,25 @@ import threading
 import time
 from typing import Callable, TypeVar
 
+import psycopg
+import pymysql
+
 from ...contracts.errors import JudgeError
 from ...contracts.payload import Column, SqlSpec
 from ..slots import Slot
 
 T = TypeVar("T")
+
+# Only failures that a still-starting engine can legitimately produce are retried. Anything
+# else - a programming error in a driver's connect path - must surface immediately instead of
+# burning the whole prepare budget and then reporting ENGINE_START_TIMEOUT. That masking is
+# exactly how a stale slot adapter hid an `AttributeError` for 4 x 20 s in
+# linux-judge-parity-phase16 and looked like a slow engine start.
+_TRANSIENT_STARTUP_ERRORS: tuple[type[BaseException], ...] = (
+    OSError,  # includes ConnectionError/ConnectionRefusedError/TimeoutError and socket errors
+    psycopg.OperationalError,
+    pymysql.err.OperationalError,
+)
 
 
 def declared_column(spec: SqlSpec, index: int, name: str) -> Column | None:
@@ -40,7 +54,7 @@ def wait_ready(connect: Callable[[], T], slot: Slot, deadline: float, cancel: th
             connection = connect()
             slot.ready_ms = (time.perf_counter() - start) * 1000
             return connection
-        except Exception:
+        except _TRANSIENT_STARTUP_ERRORS:
             if cancel.wait(0.1):
                 raise JudgeError("CANCELED") from None
     raise JudgeError("ENGINE_START_TIMEOUT")
