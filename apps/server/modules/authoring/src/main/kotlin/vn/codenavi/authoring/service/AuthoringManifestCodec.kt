@@ -8,6 +8,7 @@ import vn.codenavi.authoring.dto.PublicRevisionDto
 import vn.codenavi.platform.domain.CanonicalJson
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.DomainError
+import vn.codenavi.platform.domain.ManifestPublicSanitizer
 import vn.codenavi.platform.domain.ValidationError
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -250,29 +251,14 @@ internal class AuthoringManifestCodec(
         )
     }
 
-    internal fun sanitizePublicValue(value: Any?, blockedKeys: Set<String>): Any? {
-        return when (value) {
-            is Map<*, *> -> {
-                val out = linkedMapOf<String, Any?>()
-                for ((rawKey, rawChild) in value) {
-                    val key = rawKey?.toString() ?: continue
-                    val lower = key.lowercase()
-                    if (lower.startsWith("hidden") || key in blockedKeys) continue
-                    if (key == "faultSchedule" && rawChild is Map<*, *> && rawChild["hidden"] == true) continue
-                    out[key] = sanitizePublicValue(rawChild, blockedKeys)
-                }
-                out
-            }
-            is List<*> -> value
-                .filterNot { it is Map<*, *> && it["hidden"] == true }
-                .map { sanitizePublicValue(it, blockedKeys) }
-            else -> value
-        }
-    }
+    internal fun sanitizePublicValue(value: Any?, blockedKeys: Set<String>): Any? =
+        ManifestPublicSanitizer.sanitize(value, blockedKeys)
 
     companion object {
-        private const val MAX_MANIFEST_BYTES = 2 * 1024 * 1024
-        private const val MAX_ARCHIVE_BYTES = 8 * 1024 * 1024
+        // C26b: safely below the 2 MiB JSONB `pg_column_size` CHECK on authoring.revisions.
+        private const val MAX_MANIFEST_BYTES = 1 * 1024 * 1024
+        // C20: raw ZIP cap 6 MiB (base64 ~8 MiB) behind the 12 MiB HTTP/Caddy request cap.
+        private const val MAX_ARCHIVE_BYTES = 6 * 1024 * 1024
         private val DIFFICULTIES = setOf("easy", "medium", "hard")
         private val BASE64_PATTERN = Regex("^[A-Za-z0-9+/]*={0,2}$")
         private val SYSTEM_DESIGN_BLOCKED = setOf(

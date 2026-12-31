@@ -29,6 +29,12 @@ data class RebuiltProgression(
     val clearedByPillar: Map<String, Set<Int>>,
 )
 
+/** A12: Tutor authorization context resolved from real campaign progression and hint unlocks. */
+data class TutorProgressionContext(
+    val levelUnlocked: Boolean,
+    val hintCapTier: Int,
+)
+
 /** One unlocked hint tier row (tier is the stored SMALLINT 1..5 encoding of nudge/diagram/solution). */
 data class GameHintRow(
     val levelId: String,
@@ -44,7 +50,15 @@ data class WeeklyBestRow(
 )
 
 interface GameApi {
-    fun reserveRun(domainId: String, uid: Long, levelId: String, designDigest: String, dailyLimit: Int, now: Instant): RunHoldRow
+    fun reserveRun(
+        domainId: String,
+        uid: Long,
+        levelId: String,
+        designDigest: String,
+        dailyLimit: Int,
+        now: Instant,
+        recordId: UUID? = null,
+    ): RunHoldRow
     fun commitRunHold(domainId: String, uid: Long, dayKey: LocalDate, levelId: String, designDigest: String, recordId: UUID, now: Instant)
     fun sweepAbandonedHolds(cutoff: Instant, limit: Int = 200): Int
     fun unlockHint(domainId: String, uid: Long, levelId: String, tier: Int, now: Instant): Boolean

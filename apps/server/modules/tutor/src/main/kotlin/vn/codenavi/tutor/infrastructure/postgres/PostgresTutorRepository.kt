@@ -97,7 +97,28 @@ open class PostgresTutorRepository(
         query: String,
         exactToken: String?,
         limit: Int,
+    ): List<TutorChunkHit> = searchLexicalInternal(domainId, pillar, allowedAclScopes, query, exactToken, limit, null)
+
+    override fun searchLexicalForProblem(
+        domainId: String,
+        pillar: String,
+        allowedAclScopes: List<String>,
+        query: String,
+        exactToken: String?,
+        limit: Int,
+        problemId: Int?,
+    ): List<TutorChunkHit> = searchLexicalInternal(domainId, pillar, allowedAclScopes, query, exactToken, limit, problemId)
+
+    private fun searchLexicalInternal(
+        domainId: String,
+        pillar: String,
+        allowedAclScopes: List<String>,
+        query: String,
+        exactToken: String?,
+        limit: Int,
+        problemId: Int?,
     ): List<TutorChunkHit> {
+        val problemScoped = problemId != null && problemId > 0
         val sql = buildString {
             append(
                 """
@@ -114,13 +135,45 @@ open class PostgresTutorRepository(
                         AND t.source_id = c.source_id
                         AND t.revision_id = c.revision_id
                   )
+                """.trimIndent(),
+            )
+            if (problemScoped) {
+                append(
+                    """
+
+                  AND (
+                      c.acl_scope = 'public'
+                      OR c.acl_scope = ('domain:' || :domainId)
+                      OR c.acl_scope = ('problem:' || :problemId::TEXT)
+                      OR c.source_id IN (
+                          :problemId::TEXT,
+                          ('problem:' || :problemId::TEXT),
+                          ('problem-' || :problemId::TEXT),
+                          ('prob-' || :problemId::TEXT)
+                      )
+                      OR c.acl_scope LIKE 'role:%'
+                  )
+                    """.trimIndent(),
+                )
+            }
+            append(
+                """
                   AND (
                       c.tsv_diacritic @@ plainto_tsquery('simple', :query)
                       OR c.tsv_folded @@ plainto_tsquery('simple', platform.immutable_unaccent(lower(:query)))
                 """.trimIndent(),
             )
             if (exactToken != null) append(" OR c.exact_tokens @> ARRAY[:exactToken]::TEXT[]")
-            append(" ) LIMIT :limit")
+            append(
+                """
+                 )
+                ORDER BY GREATEST(
+                    ts_rank_cd(c.tsv_diacritic, plainto_tsquery('simple', :query)),
+                    ts_rank_cd(c.tsv_folded, plainto_tsquery('simple', platform.immutable_unaccent(lower(:query))))
+                ) DESC, c.chunk_id ASC
+                LIMIT :limit
+                """.trimIndent(),
+            )
         }
         var spec = jdbc.sql(sql)
             .param("domainId", domainId)
@@ -128,6 +181,7 @@ open class PostgresTutorRepository(
             .param("aclScopes", allowedAclScopes.toTypedArray())
             .param("query", query)
             .param("limit", limit.coerceIn(1, 20))
+        if (problemScoped) spec = spec.param("problemId", problemId)
         if (exactToken != null) spec = spec.param("exactToken", exactToken)
         return spec.query { rs, _ ->
             TutorChunkHit(
@@ -268,6 +322,8 @@ open class PostgresTutorRepository(
             """
             SELECT consent_state FROM tutor.learner_context_records
             WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+              AND (expires_at IS NULL OR expires_at > now())
+              AND erased_at IS NULL
             """.trimIndent(),
         )
             .param("domainId", domainId)
@@ -286,6 +342,8 @@ open class PostgresTutorRepository(
                    expires_at, updated_at
             FROM tutor.learner_context_records
             WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+              AND (expires_at IS NULL OR expires_at > now())
+              AND erased_at IS NULL
             """.trimIndent(),
         )
             .param("domainId", domainId)
@@ -315,6 +373,8 @@ open class PostgresTutorRepository(
                    expires_at, updated_at
             FROM tutor.learner_context_records
             WHERE domain_id = :domainId AND uid = :uid
+              AND (expires_at IS NULL OR expires_at > now())
+              AND erased_at IS NULL
             ORDER BY updated_at DESC
             LIMIT 1
             """.trimIndent(),

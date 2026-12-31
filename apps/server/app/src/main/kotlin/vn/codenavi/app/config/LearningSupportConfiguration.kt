@@ -3,9 +3,11 @@ package vn.codenavi.app.config
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.simple.JdbcClient
+import vn.codenavi.audit.api.AuditPort
 import vn.codenavi.learning.api.LearningApi
 import vn.codenavi.learning.infrastructure.postgres.PostgresLearningRepository
 import vn.codenavi.learning.service.LearningService
+import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.support.api.SupportApi
 import vn.codenavi.support.infrastructure.postgres.PostgresSupportRepository
 import vn.codenavi.support.service.SupportService
@@ -27,5 +29,17 @@ class LearningSupportConfiguration {
     fun supportApi(jdbc: JdbcClient): SupportApi = PostgresSupportRepository(jdbc)
 
     @Bean
-    fun supportService(supportApi: SupportApi, clock: Clock): SupportService = SupportService(supportApi, clock)
+    fun supportService(
+        supportApi: SupportApi,
+        clock: Clock,
+        submissionApi: SubmissionApi,
+        auditPort: AuditPort,
+    ): SupportService = SupportService(
+        supportApi = supportApi,
+        clock = clock,
+        recordOwnershipChecker = { domainId, uid, recordId ->
+            submissionApi.findPublicSummary(domainId, uid, recordId) != null
+        },
+        auditPort = auditPort,
+    )
 }

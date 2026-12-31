@@ -113,9 +113,42 @@ open class PostgresLearningRepository(
         if (current == null) {
             return DraftSyncResult.Conflict(0L, "", content, deleted = false, updatedAt = null)
         }
-        // Deleted draft can NEVER be resurrected by an older offline edit.
         if (current.deleted) {
-            return DraftSyncResult.Conflict(current.version, "", content, deleted = true, updatedAt = current.updatedAt)
+            // A18: a tombstone can be revived only by an edit authored against the tombstone itself
+            // (`baseVersion == current.version`), which is what a client sends after it observed the
+            // delete. Anything older is a stale offline edit and keeps the draft dead.
+            if (current.version != baseVersion) {
+                return DraftSyncResult.Conflict(current.version, "", content, deleted = true, updatedAt = current.updatedAt)
+            }
+            val resurrectedVersion = current.version + 1
+            val resurrected = jdbc.sql(
+                """
+                UPDATE learning.drafts
+                SET content = :content,
+                    version = :nextVersion,
+                    deleted_at = NULL,
+                    deleted_version = NULL,
+                    updated_at = :now
+                WHERE domain_id = :domainId AND uid = :uid AND problem_id = :problemId
+                  AND language = :language AND revision_id = :revisionId
+                  AND version = :baseVersion
+                  AND deleted_at IS NOT NULL
+                """.trimIndent(),
+            )
+                .param("content", content)
+                .param("nextVersion", resurrectedVersion)
+                .param("now", Timestamp.from(now))
+                .param("domainId", domainId)
+                .param("uid", uid)
+                .param("problemId", problemId)
+                .param("language", language)
+                .param("revisionId", revisionId)
+                .param("baseVersion", baseVersion)
+                .update()
+            if (resurrected != 1) {
+                return DraftSyncResult.Conflict(current.version, "", content, deleted = true, updatedAt = current.updatedAt)
+            }
+            return DraftSyncResult.Saved(resurrectedVersion, content, updatedAt = now)
         }
         if (current.version != baseVersion) {
             return DraftSyncResult.Conflict(current.version, current.content, content, deleted = false, updatedAt = current.updatedAt)

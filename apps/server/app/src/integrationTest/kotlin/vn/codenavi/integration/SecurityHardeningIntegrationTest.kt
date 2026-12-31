@@ -19,6 +19,7 @@ import vn.codenavi.app.CodeNaviServerApplication
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.platform.domain.UuidV7
 import java.time.Instant
 import java.util.UUID
@@ -39,6 +40,7 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var mapper: ObjectMapper
     @Autowired private lateinit var identityApi: IdentityApi
     @Autowired private lateinit var problemReadPort: ProblemReadPort
+    @Autowired private lateinit var authService: AuthService
 
     @Test
     fun `V0018 columns exist and email verify, password change, reset, auth_version, lockout work end to end`() {
@@ -264,8 +266,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
         val manifest = """{"title":"Private Draft","mode":"stdin_stdout","difficulty":"easy","runtimes":["cpp"],"statement":{"en":"Hi"},"samples":[{"input":"1","expected":"1"}]}"""
         val created = mockMvc.perform(
             post("/codenavi/api/v1/authoring/problems")
-                .cookie(Cookie("codenavi_sid", sidAuthorA), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidAuthorA), Cookie("codenavi_csrf", authService.csrfTokenFor(sidAuthorA)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidAuthorA))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"manifest":$manifest}"""),
         )
@@ -284,8 +286,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
 
         mockMvc.perform(
             post("/codenavi/api/v1/authoring/problems/$pid/revisions/$rid/validate")
-                .cookie(Cookie("codenavi_sid", sidAuthorB), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidAuthorB), Cookie("codenavi_csrf", authService.csrfTokenFor(sidAuthorB)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidAuthorB))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"),
         )
@@ -309,8 +311,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
         )
         mockMvc.perform(
             post("/codenavi/api/v1/game/hints")
-                .cookie(Cookie("codenavi_sid", sidGuestRole), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidGuestRole), Cookie("codenavi_csrf", authService.csrfTokenFor(sidGuestRole)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidGuestRole))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"levelId":41,"tier":"nudge"}"""),
         )
@@ -320,8 +322,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
         // 3. Contest manager IDOR: Author A creates contest; Author B / learner cannot archive or rebuild
         val contestRes = mockMvc.perform(
             post("/codenavi/api/v1/contests")
-                .cookie(Cookie("codenavi_sid", sidAuthorA), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidAuthorA), Cookie("codenavi_csrf", authService.csrfTokenFor(sidAuthorA)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidAuthorA))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"title":"Sec Contest","problemIds":[41],"startAt":"2030-01-01T10:00:00Z","endAt":"2030-01-01T11:00:00Z"}"""),
         )
@@ -331,8 +333,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
 
         mockMvc.perform(
             post("/codenavi/api/v1/contests/$cid/scoreboard/rebuild")
-                .cookie(Cookie("codenavi_sid", sidLearner), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidLearner), Cookie("codenavi_csrf", authService.csrfTokenFor(sidLearner)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidLearner))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"),
         )
@@ -341,8 +343,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
 
         mockMvc.perform(
             post("/codenavi/api/v1/contests/$cid/archive")
-                .cookie(Cookie("codenavi_sid", sidAuthorB), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidAuthorB), Cookie("codenavi_csrf", authService.csrfTokenFor(sidAuthorB)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidAuthorB))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"),
         )
@@ -352,8 +354,8 @@ class SecurityHardeningIntegrationTest : Postgres17IntegrationSupport() {
         // 4. Submission body cannot spoof uid/domainId (unexpected field rejected) and learner cannot rejudge
         mockMvc.perform(
             post("/codenavi/api/v1/submissions")
-                .cookie(Cookie("codenavi_sid", sidLearner), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sidLearner), Cookie("codenavi_csrf", authService.csrfTokenFor(sidLearner)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sidLearner))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"problemId":41,"revisionId":"$revId","runtimeId":"sysdesign_sim","source":"{}","idempotencyKey":"sec-spoof-uid-1","uid":1}"""),
         )

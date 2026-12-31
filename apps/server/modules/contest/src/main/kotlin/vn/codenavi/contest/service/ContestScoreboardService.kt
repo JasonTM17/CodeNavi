@@ -80,7 +80,21 @@ class ContestScoreboardService(
         // (including after endAt) they read the unfrozen staff_live projection.
         val scope = if (full || !frozen) "staff_live" else "public_frozen"
         val scoringMode = if (contest.scoring == "oi") "oi" else "acm"
-        val standings = leaderboardApi.getStandings(domainId, contestId, scope, MAX_STANDINGS_ROWS, scoringMode)
+        // A23: the public read no longer always asks for 500 rows and then slices in memory.
+        // A paginated read asks only for the rows needed to rank and slice this page (bounded by
+        // HARD_STANDING_CAP), so pages beyond row 500 are reachable; the unpaginated read keeps its
+        // documented public window. `pageStart` is Long so a huge page cannot overflow into a
+        // negative offset that would silently look like page 1.
+        val pageStart: Long? = pagination?.let { (it.page - 1L) * it.limit }
+        if (pageStart != null && pageStart >= HARD_STANDING_CAP) {
+            throw ValidationError("PAGE_OUT_OF_RANGE")
+        }
+        val window = if (pagination == null || pageStart == null) {
+            PUBLIC_STANDING_WINDOW
+        } else {
+            minOf(pageStart + pagination.limit + 1, HARD_STANDING_CAP.toLong()).toInt()
+        }
+        val standings = leaderboardApi.getStandings(domainId, contestId, scope, window, scoringMode)
         var previousKey: String? = null
         var previousRank = 0
         val allRows = standings.mapIndexed { index, standing ->
@@ -111,7 +125,11 @@ class ContestScoreboardService(
                 problems = problems,
             )
         }
-        val total = allRows.size
+        val total = leaderboardApi.contestStandingCount(domainId, contestId, scope)
+            .takeIf { it > allRows.size.toLong() }
+            ?.coerceAtMost(Int.MAX_VALUE.toLong())
+            ?.toInt()
+            ?: allRows.size
         val rows: List<ScoreboardRowDto>
         val page: Int?
         val limit: Int?
@@ -122,11 +140,12 @@ class ContestScoreboardService(
             limit = null
             hasMore = null
         } else {
-            val start = (pagination.page - 1) * pagination.limit
+            val start = pageStart?.toInt() ?: 0
             rows = if (start >= allRows.size) emptyList() else allRows.drop(start).take(pagination.limit)
             page = pagination.page
             limit = pagination.limit
-            hasMore = start + rows.size < allRows.size
+            // A23: compared against the true standing count, not the truncated row window.
+            hasMore = start + rows.size < total
         }
         val freezeVersion = "fv1:$scope:$contestId:" + CryptoDigest.sha256Hex(
             listOf(
@@ -163,6 +182,11 @@ class ContestScoreboardService(
                 mode = scope,
                 source = "leaderboard-contest-standings",
                 replaySafe = true,
+                // A13: exact finished-record count (a SQL COUNT, not a row scan) so the client can
+                // state how many submissions the projection was recomputed from.
+                authoritativeRecords = leaderboardApi.contestRecordCount(domainId, contestId)
+                    .coerceAtMost(Int.MAX_VALUE.toLong())
+                    .toInt(),
             ),
         )
         // Strong ETag excludes generatedAt and serverNow so unchanged reads return 304.
@@ -362,10 +386,9 @@ class ContestScoreboardService(
     }
 
     private fun isManager(record: ContestRecord, principal: Principal): Boolean =
-        isStaff(principal) || record.createdByUid == principal.uid
-
-    private fun isStaff(principal: Principal): Boolean =
-        principal.hasRole("admin") || principal.hasRole("staff") || principal.hasRole("judge")
+        principal.isOperationalStaff() ||
+            (record.createdByUid == principal.uid &&
+                (principal.hasRole("author") || principal.hasRole("publisher")))
 
     private fun actorRole(principal: Principal): String =
         ROLE_PRIORITY.firstOrNull { principal.hasRole(it) } ?: principal.roles.firstOrNull() ?: "unknown"
@@ -378,7 +401,14 @@ class ContestScoreboardService(
         private const val DEFAULT_DOMAIN = "default"
         private const val DEFAULT_PAGE_LIMIT = 100
         private const val MAX_PAGE_LIMIT = 100
-        private const val MAX_STANDINGS_ROWS = 500
+        /** Rows served by an unpaginated public scoreboard read. */
+        private const val PUBLIC_STANDING_WINDOW = 500
+        /**
+         * A23: hard ceiling on how many standings rows a single response will materialize. A
+         * paginated read past this offset is refused (`PAGE_OUT_OF_RANGE`) rather than answering
+         * with a silently truncated board.
+         */
+        private const val HARD_STANDING_CAP = 5000L
         private val POSITIVE_INT_PATTERN = Regex("^[1-9][0-9]{0,8}$")
         private val ROLE_PRIORITY = listOf("admin", "staff", "publisher", "author", "judge", "learner")
         private val ISO_MILLIS: DateTimeFormatter =

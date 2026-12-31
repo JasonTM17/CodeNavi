@@ -3,6 +3,7 @@ package vn.codenavi.app.config
 import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.PublicProblemRevision
 import vn.codenavi.catalog.api.PublicRevisionReadPort
+import vn.codenavi.platform.domain.ManifestPublicSanitizer
 
 /**
  * Projects an immutable, strictly public view of a published or archived problem revision.
@@ -67,36 +68,11 @@ class PublicRevisionReadAdapter(
         )
     }
 
-    private fun sanitize(value: Any?, blockedKeys: Set<String>): Any? = when (value) {
-        is Map<*, *> -> {
-            val out = linkedMapOf<String, Any?>()
-            for ((rawKey, rawChild) in value) {
-                val key = rawKey?.toString() ?: continue
-                val lower = key.lowercase()
-                if (lower.startsWith("hidden") || key in GLOBAL_BLOCKED || key in blockedKeys) continue
-                if (key == "faultSchedule" && rawChild is Map<*, *> && rawChild["hidden"] == true) continue
-                out[key] = sanitize(rawChild, blockedKeys)
-            }
-            out
-        }
-        is List<*> -> value
-            .filterNot { it is Map<*, *> && it["hidden"] == true }
-            .map { sanitize(it, blockedKeys) }
-        else -> value
-    }
+    private fun sanitize(value: Any?, blockedKeys: Set<String>): Any? =
+        ManifestPublicSanitizer.sanitize(value, blockedKeys)
 
     companion object {
         private val PUBLIC_STATUSES = setOf("published", "archived")
-        private val GLOBAL_BLOCKED = setOf(
-            "referenceSolutions",
-            "mutantSolutions",
-            "testcases",
-            "privateResult",
-            "jobPayload",
-            "oracle",
-            "secret",
-            "canary",
-        )
         private val SYSTEM_DESIGN_BLOCKED = setOf(
             "hiddenWaves",
             "hiddenFaultSchedules",

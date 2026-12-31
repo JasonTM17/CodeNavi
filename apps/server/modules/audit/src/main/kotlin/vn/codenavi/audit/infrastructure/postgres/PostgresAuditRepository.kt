@@ -28,7 +28,7 @@ open class PostgresAuditRepository(
             """
             SELECT entry_hash FROM audit.events
             WHERE domain_id = :domainId
-            ORDER BY created_at DESC, id DESC
+            ORDER BY seq DESC
             LIMIT 1
             """.trimIndent(),
         )

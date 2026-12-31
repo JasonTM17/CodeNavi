@@ -46,7 +46,7 @@ object TutorSearchPolicy {
         for (role in principal.roles.sorted()) {
             if (role.isNotBlank()) scopes.add("role:$role")
         }
-        if (principal.isStaff()) scopes.add("staff")
+        if (principal.isOperationalStaff()) scopes.add("staff")
         return scopes.toList()
     }
 }

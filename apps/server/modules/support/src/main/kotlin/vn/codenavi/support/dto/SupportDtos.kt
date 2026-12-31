@@ -16,6 +16,7 @@ data class CreateTicketRequest(
 data class UpdateTicketStatusRequest(
     val status: String,
     val resolutionNote: String? = null,
+    val internalNote: String? = null,
     val revisionId: UUID? = null,
 )
 
@@ -31,6 +32,7 @@ data class SupportTicketResponse(
     val recordId: UUID? = null,
     val summary: String,
     val resolutionNote: String? = null,
+    val internalNote: String? = null,
     val createdAt: Instant,
     val updatedAt: Instant,
 )

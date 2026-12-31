@@ -8,6 +8,7 @@ import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.api.JudgingAttestation
 import vn.codenavi.judging.api.LeaseInputOutcome
 import vn.codenavi.judging.api.LiveCapability
 import vn.codenavi.judging.api.RequeueSummary
@@ -91,8 +92,10 @@ open class PostgresJudgingRepository(
                   AND attempt < max_attempts
                   AND priority <= :maxPriority
                   AND capability_key = :capKey
-                  AND executor_version = :execVer
-                  AND runtime_digest = :rtDigest
+                  AND (
+                      (executor_version = :execVer AND runtime_digest = :rtDigest)
+                      OR runtime_digest = :unattestedDigest
+                  )
                 ORDER BY priority ASC, available_at ASC, created_at ASC, id ASC
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
@@ -100,6 +103,8 @@ open class PostgresJudgingRepository(
             UPDATE judging.tasks t
             SET status = 'leased',
                 attempt = t.attempt + 1,
+                executor_version = :execVer,
+                runtime_digest = :rtDigest,
                 lease_owner = :workerId,
                 lease_hash = :leaseHash,
                 lease_until = :leaseUntil,
@@ -115,6 +120,7 @@ open class PostgresJudgingRepository(
             .param("capKey", capabilityKey)
             .param("execVer", executorVersion)
             .param("rtDigest", runtimeDigest)
+            .param("unattestedDigest", JudgingAttestation.UNATTESTED_RUNTIME_DIGEST)
             .param("workerId", workerId)
             .param("leaseHash", leaseHash)
             .param("leaseUntil", Timestamp.from(leaseUntil))
@@ -127,6 +133,8 @@ open class PostgresJudgingRepository(
         val claimed = transition.claimed
         if (transition.recovered) closeExpiredAttempt(claimed.taskId, claimed.attempt - 1, now)
         startAttempt(claimed, workerId, now)
+        // A20: the record lifecycle mirrors real execution, not just admission.
+        submissionApi.markRunning(claimed.domainId, claimed.recordId, claimed.generation, now)
         return claimed
     }
 
@@ -153,8 +161,12 @@ open class PostgresJudgingRepository(
                 SELECT id
                 FROM judging.tasks
                 WHERE status = 'leased' AND lease_until <= :now AND attempt >= max_attempts
-                  AND capability_key = :capKey AND executor_version = :execVer AND runtime_digest = :rtDigest
                   AND priority <= :maxPriority
+                  AND capability_key = :capKey
+                  AND (
+                      (executor_version = :execVer AND runtime_digest = :rtDigest)
+                      OR runtime_digest = :unattestedDigest
+                  )
                 ORDER BY lease_until, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 16
@@ -171,6 +183,7 @@ open class PostgresJudgingRepository(
             .param("capKey", capabilityKey)
             .param("execVer", executorVersion)
             .param("rtDigest", runtimeDigest)
+            .param("unattestedDigest", JudgingAttestation.UNATTESTED_RUNTIME_DIGEST)
             .param("maxPriority", maxAllowedPriority)
             .query { rs, _ ->
                 ExhaustedLease(
@@ -186,6 +199,8 @@ open class PostgresJudgingRepository(
         for (task in exhausted) {
             closeExpiredAttempt(task.taskId, task.attempt, now)
             finalizeExhaustedRecord(task.domainId, task.recordId, task.generation, now)
+            // A20/S5: a dead-lettered task is terminal, so learner custom input is erased.
+            submissionApi.scrubCustomInput(task.domainId, task.recordId)
         }
     }
 
@@ -206,6 +221,7 @@ open class PostgresJudgingRepository(
                 publicResult = mapOf("reasonCode" to "WORKER_LEASE_EXHAUSTED"),
                 privateResult = emptyMap(),
                 now = now,
+                infraErrorCode = "WORKER_LEASE_EXHAUSTED",
             ),
         )
     }
@@ -398,6 +414,53 @@ open class PostgresJudgingRepository(
         return true
     }
 
+    /**
+     * A10: a claim whose persisted envelope cannot be converted into a job-v1 envelope is
+     * unusable. Dead-letter it (never leave it `leased` until the TTL) and fail the learner
+     * record closed with `SE`, erasing custom input at the same time (S5).
+     */
+    @Transactional
+    override fun abandonUnusableTask(taskId: UUID, reasonCode: String, now: Instant): Boolean {
+        data class Target(val domainId: String, val recordId: UUID, val attempt: Int, val generation: Int)
+        val row = jdbc.sql(
+            """
+            SELECT domain_id, record_id, generation, attempt
+            FROM judging.tasks
+            WHERE id = :taskId AND status IN ('pending', 'leased')
+            FOR UPDATE
+            """.trimIndent(),
+        )
+            .param("taskId", taskId)
+            .query { rs, _ ->
+                Target(
+                    rs.getString("domain_id"),
+                    rs.getObject("record_id", UUID::class.java),
+                    rs.getInt("attempt"),
+                    rs.getInt("generation"),
+                )
+            }
+            .optional()
+            .orElse(null) ?: return false
+
+        jdbc.sql(
+            """
+            UPDATE judging.tasks
+            SET status = 'dead_letter', lease_owner = NULL, lease_hash = NULL, lease_until = NULL,
+                last_infra_error = :reasonCode, updated_at = :now
+            WHERE id = :taskId
+            """.trimIndent(),
+        )
+            .param("reasonCode", reasonCode)
+            .param("now", Timestamp.from(now))
+            .param("taskId", taskId)
+            .update()
+
+        if (row.attempt > 0) closeExpiredAttempt(taskId, row.attempt, now)
+        finalizeExhaustedRecord(row.domainId, row.recordId, row.generation, now)
+        submissionApi.scrubCustomInput(row.domainId, row.recordId)
+        return true
+    }
+
 
 
     @Transactional
@@ -411,9 +474,11 @@ open class PostgresJudgingRepository(
               AND lease_until <= :now
             ORDER BY lease_until ASC, id ASC
             FOR UPDATE SKIP LOCKED
+            LIMIT :batchSize
             """.trimIndent(),
         )
             .param("now", Timestamp.from(now))
+            .param("batchSize", REQUEUE_BATCH_SIZE)
             .query { rs, _ ->
                 RequeueRow(
                     taskId = rs.getObject("id", UUID::class.java),
@@ -515,5 +580,7 @@ open class PostgresJudgingRepository(
 
     companion object {
         private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
+        /** A20: bound one sweeper pass so a large backlog never holds locks unboundedly. */
+        private const val REQUEUE_BATCH_SIZE = 100
     }
 }

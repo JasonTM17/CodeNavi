@@ -83,7 +83,8 @@ class JudgingRequeueSchedulerIntegrationTest : Postgres17IntegrationSupport() {
             .param("id", deadTask).query(String::class.java).single()
         assertThat(deadInfra).isEqualTo("WORKER_LEASE_EXHAUSTED")
         val deadSummary = submissionApi.findPublicSummary(domain, 2L, deadSub.recordId)!!
-        assertThat(deadSummary.lifecycle).isEqualTo("finished")
+        // A20: exhausted lease dead-letters the task and fails the record as failed_infra.
+        assertThat(deadSummary.lifecycle).isEqualTo("failed_infra")
         assertThat(deadSummary.verdict).isEqualTo("SE")
         assertThat(deadSummary.score).isNull()
         assertThat(deadSummary.stars).isNull()

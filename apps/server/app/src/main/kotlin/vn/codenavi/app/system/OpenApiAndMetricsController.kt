@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import org.springframework.core.io.ClassPathResource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -17,12 +18,16 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Serves the canonical OpenAPI 3.1.0 document (`/codenavi/api/v1/openapi.json`)
- * and Prometheus v0.0.4 text exposition (`/codenavi/api/v1/system/metrics`, `/system/metrics`, `/metrics`)
- * aligned with `/actuator/prometheus`.
+ * and Prometheus v0.0.4 text exposition (`/codenavi/api/v1/system/metrics`, `/system/metrics`,
+ * `/metrics`). `/actuator/prometheus` is served by Spring Boot Actuator via the same
+ * [PrometheusMeterRegistry.scrape] registry.
+ *
+ * C22: scrape never issues a SQL query (no `SELECT 1` per scrape); readiness is read from the
+ * in-memory [StartupReadinessGate] gauge only.
  */
 @RestController
 class OpenApiAndMetricsController(
-    private val jdbc: JdbcClient,
+    @Suppress("unused") private val jdbc: JdbcClient,
     private val readinessGate: StartupReadinessGate? = null,
     private val meterRegistry: MeterRegistry? = null,
     private val clock: Clock = Clock.systemUTC(),
@@ -36,6 +41,21 @@ class OpenApiAndMetricsController(
         resource.inputStream.use { it.readAllBytes() }
     }
 
+    init {
+        meterRegistry?.let { registry ->
+            Gauge.builder("codenavi_ready_state") {
+                if (readinessGate == null || readinessGate.isReady()) 1.0 else 0.0
+            }
+                .description("Readiness probe state (1=ready, 0=not_ready).")
+                .register(registry)
+            Gauge.builder("codenavi_uptime_seconds") {
+                (clock.instant().epochSecond - startedAt.epochSecond).coerceAtLeast(0L).toDouble()
+            }
+                .description("Process uptime in seconds.")
+                .register(registry)
+        }
+    }
+
     @GetMapping("/codenavi/api/v1/openapi.json")
     fun openApiDocument(): ResponseEntity<ByteArray> =
         ResponseEntity.ok()
@@ -45,53 +65,37 @@ class OpenApiAndMetricsController(
 
     @GetMapping("/codenavi/api/v1/system/metrics", "/system/metrics", "/metrics")
     fun metrics(): ResponseEntity<String> {
-        val ready = isReady()
-        val uptimeSec = (clock.instant().epochSecond - startedAt.epochSecond).coerceAtLeast(0L)
-        val payload = renderPrometheus(ready, uptimeSec)
+        val registry = meterRegistry
+        val payload = if (registry is PrometheusMeterRegistry) {
+            registry.scrape()
+        } else {
+            renderFallback(registry)
+        }
         return ResponseEntity.ok()
             .contentType(PROMETHEUS_MEDIA_TYPE)
             .header(HttpHeaders.CACHE_CONTROL, "no-store")
             .body(payload)
     }
 
-    private fun isReady(): Boolean {
-        if (readinessGate != null && !readinessGate.isReady()) return false
-        return try {
-            jdbc.sql("SELECT 1").query(Int::class.java).single() == 1
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun renderPrometheus(ready: Boolean, uptimeSeconds: Long): String {
+    private fun renderFallback(registry: MeterRegistry?): String {
         val sb = StringBuilder(512)
-        sb.append("# HELP codenavi_ready_state Readiness probe state (1=ready, 0=not_ready).\n")
-        sb.append("# TYPE codenavi_ready_state gauge\n")
-        sb.append("codenavi_ready_state ").append(if (ready) "1" else "0").append('\n')
-        sb.append("# HELP codenavi_uptime_seconds Process uptime in seconds.\n")
-        sb.append("# TYPE codenavi_uptime_seconds gauge\n")
-        sb.append("codenavi_uptime_seconds ").append(uptimeSeconds).append('\n')
-
-        meterRegistry?.meters?.sortedBy { it.id.name }?.forEach { meter ->
-            val metricName = sanitizeMetricName(meter.id.name)
+        registry?.meters?.sortedWith(compareBy({ it.id.name }, { it.id.tags.toString() }))?.forEach { meter ->
+            val name = sanitizeMetricName(meter.id.name)
             val labels = formatTags(meter.id.tags.map { it.key to it.value })
             when (meter) {
                 is Gauge -> {
-                    val value = meter.value()
-                    if (value.isFinite()) {
-                        sb.append(metricName).append(labels).append(' ').append(value).append('\n')
-                    }
+                    sb.append("# TYPE ").append(name).append(" gauge\n")
+                    sb.append(name).append(labels).append(' ').append(meter.value()).append('\n')
                 }
                 is Counter -> {
-                    val value = meter.count()
-                    if (value.isFinite()) {
-                        val suffixed = if (metricName.endsWith("_total")) metricName else "${metricName}_total"
-                        sb.append(suffixed).append(labels).append(' ').append(value).append('\n')
-                    }
+                    val counterName = if (name.endsWith("_total")) name else "${name}_total"
+                    sb.append("# TYPE ").append(counterName).append(" counter\n")
+                    sb.append(counterName).append(labels).append(' ').append(meter.count()).append('\n')
                 }
                 is Timer -> {
-                    sb.append(metricName).append("_count").append(labels).append(' ').append(meter.count()).append('\n')
-                    sb.append(metricName).append("_seconds_sum").append(labels).append(' ')
+                    sb.append("# TYPE ").append(name).append(" summary\n")
+                    sb.append(name).append("_count").append(labels).append(' ').append(meter.count()).append('\n')
+                    sb.append(name).append("_seconds_sum").append(labels).append(' ')
                         .append(meter.totalTime(TimeUnit.SECONDS)).append('\n')
                 }
             }

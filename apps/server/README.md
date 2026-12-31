@@ -77,6 +77,12 @@ Controller còn lại và endpoint mới sẽ nằm trong `controller/` của t�
 
 ## Build & Test
 
+Flyway đặt múi giờ UTC cho kết nối migration để các phân vùng tháng của
+`audit.events` nối tiếp nhau kể cả khi JVM dùng giờ Việt Nam. Từ V0030,
+`platform.ensure_audit_partitions(integer)` cũng dùng UTC trong phạm vi hàm
+và trả lại múi giờ của phiên gọi khi kết thúc. Khi chạy Flyway ngoài Spring,
+hãy dùng phiên UTC ngay từ trước V0025.
+
 Trên Windows, trỏ `JAVA_HOME` tới JDK 24 (Gradle wrapper 8.14.3 biên dịch bytecode JVM 21):
 
 ```powershell

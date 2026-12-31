@@ -28,6 +28,16 @@ fun interface TutorErasureTombstonePort {
     fun recordErasureTombstone(domainId: String, subjectHash: String, scope: List<String>, erasedAt: Instant): Long
 }
 
+/**
+ * A21: cross-process erasure guard. `TutorService` only de-duplicates concurrent requests inside
+ * one JVM; two app instances could otherwise run the same erasure twice. Implementations take a
+ * transaction-scoped advisory lock (released on commit/rollback), so the second writer waits for
+ * the first to finish instead of racing it.
+ */
+fun interface TutorErasureLockPort {
+    fun acquire(domainId: String, uid: Long)
+}
+
 data class TutorErasureResult(
     val runId: UUID,
     val domainId: String,

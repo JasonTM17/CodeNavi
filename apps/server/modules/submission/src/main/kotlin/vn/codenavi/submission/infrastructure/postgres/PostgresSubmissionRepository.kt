@@ -20,6 +20,7 @@ import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.FinalizedRecordResult
 import vn.codenavi.submission.api.GameRecordReadPort
 import vn.codenavi.submission.api.LeaderboardRecordReadPort
+import vn.codenavi.submission.api.PracticeStandingRow
 import vn.codenavi.submission.api.PracticeSubmissionRecord
 import vn.codenavi.submission.api.ProblemBestStars
 import vn.codenavi.submission.api.RejudgeSourceInput
@@ -138,7 +139,7 @@ open class PostgresSubmissionRepository(
             throw RateLimitedError("ACTIVE_SUBMISSION_LIMIT")
         }
 
-        val recordId = UuidV7.generate(now)
+        val recordId = command.recordId ?: UuidV7.generate(now)
         val opId = UuidV7.generate(now)
         val eventId = UuidV7.generate(now)
         val sourceSha = CryptoDigest.sha256Hex(command.sourceCode)
@@ -248,10 +249,11 @@ open class PostgresSubmissionRepository(
 
     @Transactional
     override fun finalizeRecord(command: FinalizeRecordCommand): Boolean {
+        val terminalLifecycle = if (command.infraErrorCode != null) "failed_infra" else "finished"
         val updatedRow = jdbc.sql(
             """
             UPDATE submission.records
-            SET lifecycle = 'finished',
+            SET lifecycle = :lifecycle,
                 verdict = :verdict,
                 score = :score,
                 stars = :stars,
@@ -265,6 +267,7 @@ open class PostgresSubmissionRepository(
             RETURNING generation, contest_id, purpose
             """.trimIndent(),
         )
+            .param("lifecycle", terminalLifecycle)
             .param("verdict", command.verdict)
             .param("score", command.score)
             .param("stars", command.stars)
@@ -320,7 +323,7 @@ open class PostgresSubmissionRepository(
             INSERT INTO submission.record_histories (
                 record_id, generation, revision_id, lifecycle, verdict, score, stars, recorded_at
             ) VALUES (
-                :recordId, :gen, :revId, 'finished', :verdict, :score, :stars, :now
+                :recordId, :gen, :revId, :lifecycle, :verdict, :score, :stars, :now
             )
             ON CONFLICT (record_id, generation) DO NOTHING
             """.trimIndent(),
@@ -328,6 +331,7 @@ open class PostgresSubmissionRepository(
             .param("recordId", command.recordId)
             .param("gen", nextGen)
             .param("revId", command.revisionId)
+            .param("lifecycle", terminalLifecycle)
             .param("verdict", command.verdict)
             .param("score", command.score)
             .param("stars", command.stars)
@@ -347,6 +351,23 @@ open class PostgresSubmissionRepository(
 
         return true
     }
+
+    @Transactional
+    override fun markRunning(domainId: String, recordId: UUID, generation: Int, now: Instant): Boolean =
+        jdbc.sql(
+            """
+            UPDATE submission.records
+            SET lifecycle = 'running', sequence = sequence + 1
+            WHERE id = :recordId
+              AND domain_id = :domainId
+              AND generation = :generation
+              AND lifecycle = 'queued'
+            """.trimIndent(),
+        )
+            .param("recordId", recordId)
+            .param("domainId", domainId)
+            .param("generation", generation)
+            .update() == 1
 
     @Transactional
     override fun cancelRecord(domainId: String, recordId: UUID, now: Instant, generation: Int): Boolean {
@@ -550,6 +571,18 @@ open class PostgresSubmissionRepository(
     override fun findFinalizedResult(domainId: String, recordId: UUID, generation: Int): FinalizedRecordResult? = queries.findFinalizedResult(domainId, recordId, generation)
 
     override fun listContestRecords(domainId: String, contestId: UUID): List<ContestSubmissionRecord> = queries.listContestRecords(domainId, contestId)
+
+    override fun countFinishedContestRecords(domainId: String, contestId: UUID): Long =
+        queries.countFinishedContestRecords(domainId, contestId)
+
+    override fun practiceStandings(
+        domainId: String,
+        publishedProblemIds: Collection<Int>,
+        limit: Int,
+    ): List<PracticeStandingRow> = queries.practiceStandings(domainId, publishedProblemIds, limit)
+
+    override fun countFinishedSubmits(domainId: String, publishedProblemIds: Collection<Int>): Long =
+        queries.countFinishedSubmits(domainId, publishedProblemIds)
 
     override fun listFinishedSubmits(domainId: String): List<PracticeSubmissionRecord> = queries.listFinishedSubmits(domainId)
 

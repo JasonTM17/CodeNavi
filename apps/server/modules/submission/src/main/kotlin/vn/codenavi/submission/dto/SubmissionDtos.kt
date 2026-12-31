@@ -2,6 +2,7 @@ package vn.codenavi.submission.dto
 
 import com.fasterxml.jackson.annotation.JsonAnySetter
 import com.fasterxml.jackson.annotation.JsonIgnore
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.databind.JsonNode
 import java.math.BigDecimal
 import java.time.Instant
@@ -107,6 +108,9 @@ data class SubmissionAcceptedResponse(
     val sequence: Int = 1,
     val replayed: Boolean,
     val createdAt: Instant,
+    /** A13: present only when the record was admitted through the contest entry endpoint. */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val contestId: UUID? = null,
 )
 
 data class SubmissionCancelResponse(

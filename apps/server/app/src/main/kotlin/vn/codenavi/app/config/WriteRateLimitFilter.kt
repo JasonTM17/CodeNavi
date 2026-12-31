@@ -47,10 +47,17 @@ class WriteRateLimitFilter(
     override fun shouldNotFilter(request: HttpServletRequest): Boolean {
         if (!enabled || windowSeconds <= 0) return true
         if (!request.method.equals("POST", ignoreCase = true)) return true
-        val path = normalizedPath(request)
-        if (path in AUTH_PROTECTED_PATHS) return authMaxRequests <= 0
-        if (path in PROTECTED_PATHS) return maxRequests <= 0
-        return true
+        val limit = limitFor(normalizedPath(request)) ?: return true
+        return limit <= 0
+    }
+
+    /** A19: exact buckets plus the per-contest clarification collection. */
+    private fun limitFor(path: String): Int? = when {
+        path in AUTH_PROTECTED_PATHS -> authMaxRequests
+        path in PROTECTED_PATHS -> maxRequests
+        CLARIFICATION_COLLECTION.matches(path) -> maxRequests
+        CONTEST_SUBMISSION.matches(path) -> maxRequests
+        else -> null
     }
 
     override fun doFilterInternal(
@@ -65,8 +72,10 @@ class WriteRateLimitFilter(
         }
         val path = normalizedPath(request)
         val isAuthPath = path in AUTH_PROTECTED_PATHS
-        val limit = if (isAuthPath) authMaxRequests else maxRequests
+        val limit = limitFor(path) ?: return filterChain.doFilter(request, response)
         val principal = request.getAttribute("codenavi.principal") as? Principal
+        // A19: authenticated cost-bearing endpoints are bucketed per learner, so clients
+        // sharing one reverse-proxy IP never share a quota; anonymous writes stay per IP.
         val key = if (isAuthPath || principal == null) {
             val scope = if (isAuthPath) "auth" else "write"
             "$scope:ip:${request.remoteAddr.orEmpty()}"
@@ -122,7 +131,13 @@ class WriteRateLimitFilter(
             "/codenavi/api/v1/submissions",
             "/codenavi/api/v1/submissions/runs",
             "/codenavi/api/v1/game/runs",
+            // A19: cost-bearing / abuse-prone endpoints previously unprotected.
+            "/codenavi/api/v1/tutor/ask",
+            "/codenavi/api/v1/tutor/search",
+            "/codenavi/api/v1/support/tickets",
         )
+        private val CLARIFICATION_COLLECTION = Regex("^/codenavi/api/v1/contests/[^/]+/clarifications$")
+        private val CONTEST_SUBMISSION = Regex("^/codenavi/api/v1/contests/[^/]+/submissions$")
         private val AUTH_PROTECTED_PATHS = setOf(
             "/codenavi/api/v1/auth/login",
             "/codenavi/api/v1/auth/register",

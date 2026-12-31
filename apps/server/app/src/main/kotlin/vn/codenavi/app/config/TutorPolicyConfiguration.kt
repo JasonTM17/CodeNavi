@@ -6,8 +6,10 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.simple.JdbcClient
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.contest.api.ContestApi
+import vn.codenavi.game.service.GameService
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.tutor.api.TutorApi
+import vn.codenavi.tutor.api.TutorErasureLockPort
 import vn.codenavi.tutor.api.TutorErasureTombstonePort
 import vn.codenavi.tutor.api.TutorKillSwitchPort
 import vn.codenavi.tutor.api.TutorLiveContext
@@ -59,32 +61,47 @@ class TutorPolicyConfiguration {
         contestApi: ContestApi,
         problemReadPort: ProblemReadPort,
         tutorApi: TutorApi,
+        gameService: GameService,
     ): TutorPolicyContextProvider = TutorPolicyContextProvider { principal: Principal, problemId: Int, _: String, now: Instant ->
-        val activeContest = contestApi.listContests(principal.domainId).any { contest ->
-            contest.status != "archived" &&
-                !now.isBefore(contest.startAt) &&
-                now.isBefore(contest.endAt) &&
-                (problemId <= 0 || problemId in contest.problemIds)
-        }
+        // C08: lock every learner registered in a running contest regardless of the requested
+        // problemId, and also lock any request targeting a problem covered by a running contest.
+        val activeContest = (problemId > 0 && contestApi.hasActiveContestCoveringProblem(principal.domainId, problemId, now)) ||
+            contestApi.hasActiveContestRegistration(principal.domainId, principal.uid, now)
         val publishState = if (problemId > 0) {
             val published = problemReadPort.findPublishedByDocId(principal.domainId, problemId)
             if (published != null) "published" else "unpublished"
         } else {
             "published"
         }
+        // A12: privacy default is fail-closed. `findConsentState` already filters expired and
+        // erased records, so an absent row, an expired TTL and an erased context all resolve
+        // to `denied` (TutorService used the same default on its own path).
         val consentState = if (problemId > 0) {
-            tutorApi.findConsentState(principal.domainId, principal.uid, problemId) ?: "granted"
+            tutorApi.findConsentState(principal.domainId, principal.uid, problemId) ?: "denied"
         } else {
-            "granted"
+            "denied"
         }
+        // A12: level unlock and hint cap come from the learner's real Game progression.
+        val progression = gameService.tutorProgressionContext(principal.domainId, principal.uid, problemId)
         TutorLiveContext(
             contestActive = activeContest,
             publishState = publishState,
-            levelUnlocked = true,
-            hintCapTier = 4,
+            levelUnlocked = progression.levelUnlocked,
+            hintCapTier = progression.hintCapTier,
             consentState = consentState,
         )
     }
+
+    @Bean
+    fun tutorErasureLockPort(jdbc: JdbcClient): TutorErasureLockPort =
+        TutorErasureLockPort { domainId, uid ->
+            // A21: transaction-scoped advisory lock (auto-released on commit/rollback), so a
+            // second app instance waits for the in-flight erasure instead of racing it.
+            jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:lockKey))")
+                .param("lockKey", "tutor-erasure:$domainId:$uid")
+                .query { _, _ -> Unit }
+                .single()
+        }
 
     @Bean
     fun tutorErasureTombstonePort(jdbc: JdbcClient): TutorErasureTombstonePort =

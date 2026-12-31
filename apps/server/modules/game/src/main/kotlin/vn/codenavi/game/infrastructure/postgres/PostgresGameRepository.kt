@@ -2,6 +2,7 @@ package vn.codenavi.game.infrastructure.postgres
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.api.GameHintRow
 import vn.codenavi.game.api.RunHoldRow
@@ -18,6 +19,7 @@ import java.util.UUID
 open class PostgresGameRepository(
     private val jdbc: JdbcClient,
     private val submissionApi: SubmissionApi,
+    private val transactionTemplate: TransactionTemplate? = null,
 ) : GameApi {
 
     @Transactional
@@ -28,6 +30,7 @@ open class PostgresGameRepository(
         designDigest: String,
         dailyLimit: Int,
         now: Instant,
+        recordId: UUID?,
     ): RunHoldRow {
         val dayKey = VietnamTime.dayKeyOf(now)
         AdvisoryLocks.lockInTransaction(jdbc, "game:budget:$domainId:$uid:$dayKey")
@@ -63,10 +66,12 @@ open class PostgresGameRepository(
 
         return jdbc.sql(
             """
-            INSERT INTO game.runs (domain_id, uid, day_key, level_id, design_digest, refs, settled, held_at)
-            VALUES (:domainId, :uid, :dayKey, :levelId, :digest, 1, FALSE, :now)
+            INSERT INTO game.runs (domain_id, uid, day_key, level_id, design_digest, refs, settled, record_id, held_at)
+            VALUES (:domainId, :uid, :dayKey, :levelId, :digest, 1, FALSE, :recordId, :now)
             ON CONFLICT (domain_id, uid, day_key, level_id, design_digest)
-            DO UPDATE SET refs = game.runs.refs + 1
+            DO UPDATE SET refs = game.runs.refs + 1,
+                          held_at = EXCLUDED.held_at,
+                          record_id = COALESCE(game.runs.record_id, EXCLUDED.record_id)
             RETURNING domain_id, uid, day_key, level_id, design_digest, refs, settled, record_id
             """.trimIndent(),
         )
@@ -75,6 +80,7 @@ open class PostgresGameRepository(
             .param("dayKey", Date.valueOf(dayKey))
             .param("levelId", levelId)
             .param("digest", designDigest)
+            .param("recordId", recordId)
             .param("now", Timestamp.from(now))
             .query { rs, _ ->
                 RunHoldRow(
@@ -201,7 +207,12 @@ open class PostgresGameRepository(
      * Uses fixed idx_game_runs_unsettled (WHERE settled = FALSE) to catch crashed holds even when refs > 0.
      * Reconciles record_id before deleting to prevent Q4 budget loss.
      */
-    @Transactional
+    /**
+     * C20/RT-04: no `FOR UPDATE SKIP LOCKED` batch lock. Candidates are read without locks and
+     * each row is reconciled in its own short transaction that first takes the same
+     * `game:budget:<domain>:<uid>:<day>` advisory lock as reserveRun/releaseRunHold, so the
+     * lock order is always advisory -> row and AB-BA deadlocks are impossible.
+     */
     override fun sweepAbandonedHolds(cutoff: Instant, limit: Int): Int {
         val candidates = jdbc.sql(
             """
@@ -210,7 +221,6 @@ open class PostgresGameRepository(
             WHERE settled = FALSE AND held_at <= :cutoff
             ORDER BY held_at ASC
             LIMIT :limit
-            FOR UPDATE SKIP LOCKED
             """.trimIndent(),
         )
             .param("cutoff", Timestamp.from(cutoff))
@@ -228,24 +238,55 @@ open class PostgresGameRepository(
             .list()
 
         var deleted = 0
-        for (c in candidates) {
-            if (c.recordId != null && submissionApi.existsById(c.domainId, c.recordId)) {
-                commitRunHold(c.domainId, c.uid, c.dayKey, c.levelId, c.designDigest, c.recordId, cutoff)
-                continue
+        val process: (CandidateHold) -> Unit = { c ->
+            val lockKey = "game:budget:${c.domainId}:${c.uid}:${c.dayKey}"
+            val locked = jdbc.sql("SELECT pg_try_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", lockKey)
+                .query(Boolean::class.java)
+                .single()
+            if (locked) {
+                val current = jdbc.sql(
+                    """
+                    SELECT record_id FROM game.runs
+                    WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey
+                      AND level_id = :levelId AND design_digest = :digest
+                      AND settled = FALSE AND held_at <= :cutoff
+                    """.trimIndent(),
+                )
+                    .param("domainId", c.domainId)
+                    .param("uid", c.uid)
+                    .param("dayKey", Date.valueOf(c.dayKey))
+                    .param("levelId", c.levelId)
+                    .param("digest", c.designDigest)
+                    .param("cutoff", Timestamp.from(cutoff))
+                    .query { rs, _ -> SweepRow(rs.getObject("record_id", UUID::class.java)) }
+                    .optional()
+                    .orElse(null)
+                if (current != null) {
+                    val recordId = current.recordId
+                    if (recordId != null && submissionApi.existsById(c.domainId, recordId)) {
+                        commitRunHold(c.domainId, c.uid, c.dayKey, c.levelId, c.designDigest, recordId, cutoff)
+                    } else {
+                        deleted += jdbc.sql(
+                            """
+                            DELETE FROM game.runs
+                            WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey
+                              AND level_id = :levelId AND design_digest = :digest AND settled = FALSE
+                            """.trimIndent(),
+                        )
+                            .param("domainId", c.domainId)
+                            .param("uid", c.uid)
+                            .param("dayKey", Date.valueOf(c.dayKey))
+                            .param("levelId", c.levelId)
+                            .param("digest", c.designDigest)
+                            .update()
+                    }
+                }
             }
-            deleted += jdbc.sql(
-                """
-                DELETE FROM game.runs
-                WHERE domain_id = :domainId AND uid = :uid AND day_key = :dayKey
-                  AND level_id = :levelId AND design_digest = :digest AND settled = FALSE
-                """.trimIndent(),
-            )
-                .param("domainId", c.domainId)
-                .param("uid", c.uid)
-                .param("dayKey", Date.valueOf(c.dayKey))
-                .param("levelId", c.levelId)
-                .param("digest", c.designDigest)
-                .update()
+        }
+        for (c in candidates) {
+            val tx = transactionTemplate
+            if (tx != null) tx.executeWithoutResult { process(c) } else process(c)
         }
         return deleted
     }
@@ -314,4 +355,6 @@ open class PostgresGameRepository(
         val designDigest: String,
         val recordId: UUID?,
     )
+
+    private data class SweepRow(val recordId: UUID?)
 }

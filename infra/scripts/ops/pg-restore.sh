@@ -9,7 +9,7 @@ umask 077
 
 PG_CONTAINER="${PG_CONTAINER:-${1:-}}"
 PG_DATABASE="${PG_DATABASE:-${2:-}}"
-PG_USER="${PG_USER:-${3:-}}"
+PG_USER="${PG_USER:-${PG_ADMIN_USER:-${3:-codenavi_migrator}}}"
 DUMP_FILE="${DUMP_FILE:-${4:-}}"
 
 if [[ -z "$PG_CONTAINER" || -z "$PG_DATABASE" || -z "$PG_USER" || -z "$DUMP_FILE" ]]; then
@@ -58,6 +58,14 @@ docker exec -i "$PG_CONTAINER" pg_restore \
   --exit-on-error \
   --no-owner \
   --no-acl < "$DUMP_FILE"
+
+# C09: replay the idempotent V0013+V0026 role/grant catalog after the portable --no-acl restore.
+grant_script="$(cd "$(dirname "$0")" && pwd)/post-restore-grants.sql"
+if [[ ! -f "$grant_script" ]]; then
+  echo "Post-restore grants script not found: $grant_script" >&2
+  exit 2
+fi
+docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DATABASE" -v ON_ERROR_STOP=1 < "$grant_script" >/dev/null
 
 # Post-restore verification: platform.immutable_unaccent, Flyway history, and schema count.
 # A29: a restore that produces zero of any of these is an empty or wrong snapshot, so the

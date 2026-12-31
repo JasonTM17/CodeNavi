@@ -12,7 +12,9 @@ import vn.codenavi.leaderboard.api.ContestRecordRow
 import vn.codenavi.leaderboard.api.ContestRegistrationEntry
 import vn.codenavi.leaderboard.api.ContestStandingsPort
 import vn.codenavi.leaderboard.api.LeaderboardApi
+import vn.codenavi.leaderboard.api.PracticeBoardSnapshot
 import vn.codenavi.leaderboard.api.PracticeRecordRow
+import vn.codenavi.leaderboard.api.PracticeStandingEntry
 import vn.codenavi.leaderboard.api.ProjectedStandingEntry
 import vn.codenavi.leaderboard.api.StandingRow
 import vn.codenavi.leaderboard.api.StandingWriteRow
@@ -120,6 +122,29 @@ open class PostgresLeaderboardRepository(
             }
             .list()
     }
+
+    override fun contestRecordCount(domainId: String, contestId: UUID): Long {
+        // A13: a plain COUNT keeps the scoreboard footer independent of the standings row cap.
+        return contestRecordReadPort?.countFinishedContestRecords(domainId, contestId) ?: 0L
+    }
+
+    /**
+     * A23: COUNT over the standings projection itself (not over submission records), so the
+     * scoreboard's `participantCount`/`hasMore` stay exact beyond any single read window.
+     */
+    override fun contestStandingCount(domainId: String, contestId: UUID, viewScope: String): Long =
+        jdbc.sql(
+            """
+            SELECT COUNT(*) FROM leaderboard.contest_standings
+            WHERE domain_id = :domainId AND contest_id = :contestId AND view_scope = :viewScope
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .param("viewScope", viewScope)
+            .query(Long::class.java)
+            .optional()
+            .orElse(0L)
 
     override fun listContestRecords(domainId: String, contestId: UUID): List<ContestRecordRow> {
         val port = contestRecordReadPort
@@ -273,6 +298,36 @@ open class PostgresLeaderboardRepository(
                     createdAt = it.createdAt,
                 )
             }
+    }
+
+    /**
+     * A14: the public practice board is now one bounded SQL aggregate. The full finished-submit
+     * history never crosses into the JVM: PostgreSQL groups by uid, computes the rank ties and cuts
+     * to `limit` rows, and the projection counter is a separate `COUNT(*)`.
+     */
+    @Transactional(readOnly = true)
+    override fun practiceBoard(domainId: String, limit: Int): PracticeBoardSnapshot? {
+        val recordsPort = leaderboardRecordReadPort ?: return null
+        val catalogPort = problemReadPort ?: return null
+        val publishedIds = catalogPort.listPublishedDocIds(domainId)
+        if (publishedIds.isEmpty()) {
+            return PracticeBoardSnapshot(entries = emptyList(), authoritativeRecords = 0)
+        }
+        val entries = recordsPort.practiceStandings(domainId, publishedIds, limit).map { row ->
+            PracticeStandingEntry(
+                rank = row.rank,
+                uid = row.uid,
+                solved = row.solved,
+                submissions = row.submissions,
+                accepted = row.accepted,
+                acceptanceRate = row.acceptanceRate,
+                lastActivityAt = row.lastActivityAt,
+            )
+        }
+        return PracticeBoardSnapshot(
+            entries = entries,
+            authoritativeRecords = recordsPort.countFinishedSubmits(domainId, publishedIds),
+        )
     }
 
     override fun findProfileDisplayNameOverrides(domainId: String, uids: List<Long>): Map<Long, String> {

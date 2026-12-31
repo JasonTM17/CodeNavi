@@ -8,7 +8,9 @@ import vn.codenavi.contest.api.ContestClarification
 import vn.codenavi.contest.api.ContestRecord
 import vn.codenavi.contest.api.ContestRegistration
 import vn.codenavi.contest.api.CreateContestCommand
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.UuidV7
+import vn.codenavi.platform.postgres.PgErrors
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
@@ -29,24 +31,29 @@ open class PostgresContestRepository(
         now: Instant,
     ): UUID {
         val id = UuidV7.generate(now)
-        jdbc.sql(
-            """
-            INSERT INTO contest.contests (
-                id, domain_id, slug, title, status, start_at, freeze_at, end_at, rules, created_at, updated_at
-            ) VALUES (
-                :id, :domainId, :slug, :title, 'scheduled', :startAt, :freezeAt, :endAt, '{}'::jsonb, :now, :now
+        try {
+            jdbc.sql(
+                """
+                INSERT INTO contest.contests (
+                    id, domain_id, slug, title, status, start_at, freeze_at, end_at, rules, created_at, updated_at
+                ) VALUES (
+                    :id, :domainId, :slug, :title, 'scheduled', :startAt, :freezeAt, :endAt, '{}'::jsonb, :now, :now
+                )
+                """.trimIndent(),
             )
-            """.trimIndent(),
-        )
-            .param("id", id)
-            .param("domainId", domainId)
-            .param("slug", slug)
-            .param("title", title)
-            .param("startAt", Timestamp.from(startAt))
-            .param("freezeAt", freezeAt?.let { Timestamp.from(it) })
-            .param("endAt", Timestamp.from(endAt))
-            .param("now", Timestamp.from(now))
-            .update()
+                .param("id", id)
+                .param("domainId", domainId)
+                .param("slug", slug)
+                .param("title", title)
+                .param("startAt", Timestamp.from(startAt))
+                .param("freezeAt", freezeAt?.let { Timestamp.from(it) })
+                .param("endAt", Timestamp.from(endAt))
+                .param("now", Timestamp.from(now))
+                .update()
+        } catch (ex: Exception) {
+            if (PgErrors.isUniqueViolation(ex)) throw ConflictError("SLUG_CONFLICT")
+            throw ex
+        }
         return id
     }
 
@@ -63,25 +70,30 @@ open class PostgresContestRepository(
                 "scoring" to scoring,
             ),
         )
-        jdbc.sql(
-            """
-            INSERT INTO contest.contests (
-                id, domain_id, slug, title, status, start_at, freeze_at, end_at, rules, created_at, updated_at
-            ) VALUES (
-                :id, :domainId, :slug, :title, 'scheduled', :startAt, :freezeAt, :endAt, :rules::jsonb, :now, :now
+        try {
+            jdbc.sql(
+                """
+                INSERT INTO contest.contests (
+                    id, domain_id, slug, title, status, start_at, freeze_at, end_at, rules, created_at, updated_at
+                ) VALUES (
+                    :id, :domainId, :slug, :title, 'scheduled', :startAt, :freezeAt, :endAt, :rules::jsonb, :now, :now
+                )
+                """.trimIndent(),
             )
-            """.trimIndent(),
-        )
-            .param("id", id)
-            .param("domainId", command.domainId)
-            .param("slug", slug)
-            .param("title", command.title)
-            .param("startAt", Timestamp.from(command.startAt))
-            .param("freezeAt", command.freezeAt?.let { Timestamp.from(it) })
-            .param("endAt", Timestamp.from(command.endAt))
-            .param("rules", rules)
-            .param("now", Timestamp.from(command.now))
-            .update()
+                .param("id", id)
+                .param("domainId", command.domainId)
+                .param("slug", slug)
+                .param("title", command.title)
+                .param("startAt", Timestamp.from(command.startAt))
+                .param("freezeAt", command.freezeAt?.let { Timestamp.from(it) })
+                .param("endAt", Timestamp.from(command.endAt))
+                .param("rules", rules)
+                .param("now", Timestamp.from(command.now))
+                .update()
+        } catch (ex: Exception) {
+            if (PgErrors.isUniqueViolation(ex)) throw ConflictError("SLUG_CONFLICT")
+            throw ex
+        }
         return id
     }
 
@@ -113,6 +125,52 @@ open class PostgresContestRepository(
             .param("domainId", domainId)
             .query { rs, _ -> mapContest(rs) }
             .list()
+    }
+
+    override fun hasActiveContestCoveringProblem(domainId: String, problemId: Int, now: Instant): Boolean {
+        // A23: one time-windowed lookup instead of materialising every contest in the domain. The
+        // window predicate uses the existing (domain_id, status, start_at DESC) index; at most a
+        // handful of contests overlap any instant, so the scan is naturally bounded.
+        return jdbc.sql(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM contest.contests
+                WHERE domain_id = :domainId
+                  AND status <> 'archived'
+                  AND start_at <= :now
+                  AND end_at > :now
+                  AND (rules -> 'problemIds' @> jsonb_build_array(:problemId::int))
+            )
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("problemId", problemId)
+            .param("now", Timestamp.from(now))
+            .query(Boolean::class.java)
+            .single()
+    }
+
+    override fun hasActiveContestRegistration(domainId: String, uid: Long, now: Instant): Boolean {
+        return jdbc.sql(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM contest.registrations r
+                JOIN contest.contests c
+                  ON c.domain_id = r.domain_id AND c.id = r.contest_id
+                WHERE r.domain_id = :domainId
+                  AND r.uid = :uid
+                  AND c.status <> 'archived'
+                  AND c.start_at <= :now
+                  AND c.end_at > :now
+            )
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("uid", uid)
+            .param("now", Timestamp.from(now))
+            .query(Boolean::class.java)
+            .single()
     }
 
     override fun listContestsPage(domainId: String, offset: Int, limit: Int): List<ContestRecord> {
@@ -253,7 +311,7 @@ open class PostgresContestRepository(
     override fun listClarifications(domainId: String, contestId: UUID): List<ContestClarification> {
         return jdbc.sql(
             """
-            SELECT id, domain_id, contest_id, uid, visibility, question, answer, created_at, answered_at
+            SELECT id, domain_id, contest_id, uid, visibility, question, answer, answered_by_uid, created_at, answered_at
             FROM contest.clarifications
             WHERE domain_id = :domainId AND contest_id = :contestId
             ORDER BY created_at ASC, id ASC
@@ -268,7 +326,7 @@ open class PostgresContestRepository(
     override fun findClarification(domainId: String, contestId: UUID, clarificationId: UUID): ContestClarification? {
         return jdbc.sql(
             """
-            SELECT id, domain_id, contest_id, uid, visibility, question, answer, created_at, answered_at
+            SELECT id, domain_id, contest_id, uid, visibility, question, answer, answered_by_uid, created_at, answered_at
             FROM contest.clarifications
             WHERE domain_id = :domainId AND contest_id = :contestId AND id = :clarificationId
             """.trimIndent(),
@@ -326,16 +384,26 @@ open class PostgresContestRepository(
         clarificationId: UUID,
         answer: String,
         now: Instant,
+    ): ContestClarification? = answerClarification(domainId, contestId, clarificationId, answer, now, null)
+
+    override fun answerClarification(
+        domainId: String,
+        contestId: UUID,
+        clarificationId: UUID,
+        answer: String,
+        now: Instant,
+        answeredByUid: Long?,
     ): ContestClarification? {
         val updated = jdbc.sql(
             """
             UPDATE contest.clarifications
-            SET answer = :answer, answered_at = :now
+            SET answer = :answer, answered_at = :now, answered_by_uid = :answeredByUid
             WHERE domain_id = :domainId AND contest_id = :contestId AND id = :clarificationId AND answer IS NULL
             """.trimIndent(),
         )
             .param("answer", answer)
             .param("now", Timestamp.from(now))
+            .param("answeredByUid", answeredByUid)
             .param("domainId", domainId)
             .param("contestId", contestId)
             .param("clarificationId", clarificationId)
@@ -384,6 +452,8 @@ open class PostgresContestRepository(
         answer = rs.getString("answer"),
         createdAt = rs.getTimestamp("created_at").toInstant(),
         answeredAt = rs.getTimestamp("answered_at")?.toInstant(),
+        // A13: nullable column (V0022); null means legacy rows answered before attribution existed.
+        answeredByUid = rs.getObject("answered_by_uid")?.let { (it as Number).toLong() },
     )
 
     private fun buildSlug(title: String, id: UUID): String {

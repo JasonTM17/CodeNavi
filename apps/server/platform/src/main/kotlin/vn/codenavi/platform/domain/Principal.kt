@@ -14,5 +14,9 @@ data class Principal(
     val authMethod: String,
 ) {
     fun hasRole(role: String): Boolean = roles.contains(role)
-    fun isStaff(): Boolean = roles.contains("admin") || roles.contains("staff") || roles.contains("judge")
+
+    /** C26c: operational staff (admin/staff) are deliberately separated from the judging role. */
+    fun isOperationalStaff(): Boolean = roles.contains("admin") || roles.contains("staff")
+
+    fun isJudge(): Boolean = roles.contains("judge")
 }

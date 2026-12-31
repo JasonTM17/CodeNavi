@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import org.springframework.stereotype.Service
 import vn.codenavi.audit.api.AuditEntryCommand
 import vn.codenavi.audit.api.AuditPort
+import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.contest.api.ContestApi
 import vn.codenavi.contest.api.ContestClarification
 import vn.codenavi.contest.api.ContestRecord
@@ -15,11 +16,13 @@ import vn.codenavi.contest.dto.ClarificationDto
 import vn.codenavi.contest.dto.ClarificationListResponse
 import vn.codenavi.contest.dto.ContestInput
 import vn.codenavi.contest.dto.ContestListResponse
+import vn.codenavi.contest.dto.ContestProblemDto
 import vn.codenavi.contest.dto.ContestResponse
 import vn.codenavi.contest.dto.RebuildStandingsResponse
 import vn.codenavi.contest.dto.RegisterResponse
 import vn.codenavi.contest.dto.ScoreboardHttpResult
 import vn.codenavi.contest.dto.ScoreboardResponse
+import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.leaderboard.api.ContestStandingsPort
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.platform.domain.ConflictError
@@ -28,6 +31,7 @@ import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
 import vn.codenavi.platform.domain.ValidationError
+import java.math.BigDecimal
 import java.nio.charset.StandardCharsets
 import java.time.Clock
 import java.time.Instant
@@ -47,6 +51,10 @@ class ContestService(
     private val auditPort: AuditPort,
     private val clock: Clock,
     private val scoreboardService: ContestScoreboardService,
+    // A13: optional ports so existing manual constructions (tests) keep compiling; Spring injects
+    // both beans in production. Contest list/detail stays fully functional without them.
+    private val problemReadPort: ProblemReadPort? = null,
+    private val identityApi: IdentityApi? = null,
 ) {
     fun listContests(principal: Principal?, pageRaw: String?, limitRaw: String?): ContestListResponse {
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
@@ -122,7 +130,13 @@ class ContestService(
         val now = clock.instant()
         val participantCount = contestApi.countRegistrations(domainId, contestId)
         val registered = principal != null && contestApi.findRegistration(domainId, contestId, principal.uid) != null
-        return toContestResponse(record, principal, participantCount, registered, now)
+        val response = toContestResponse(record, principal, participantCount, registered, now)
+        // A13: only the single-contest read hydrates titles/availability; list responses stay
+        // on `problemIds` so a page of contests never triggers a fan-out of catalog lookups.
+        // C19: upcoming problems stay hidden until the contest starts for non-managers.
+        return response.copy(
+            problems = if (response.problemIds.isEmpty()) emptyList() else hydrateProblems(domainId, response.problemIds),
+        )
     }
 
     fun register(principal: Principal?, contestIdRaw: String, body: JsonNode?): RegisterResponse {
@@ -134,7 +148,24 @@ class ContestService(
         if (ContestWindowPolicy.state(contest.status, contest.startAt, contest.endAt, now) == "ended") {
             throw ConflictError("CONTEST_ENDED")
         }
-        contestApi.register(p.domainId, contestId, p.uid, now)
+        val inserted = contestApi.register(p.domainId, contestId, p.uid, now)
+        if (inserted) {
+            // C19: a registered contestant with zero submissions must still appear on the board.
+            for (scope in listOf("public_frozen", "staff_live")) {
+                leaderboardApi.upsertStanding(
+                    domainId = p.domainId,
+                    contestId = contestId,
+                    viewScope = scope,
+                    uid = p.uid,
+                    solvedCount = 0,
+                    totalScore = BigDecimal.ZERO,
+                    penaltySec = 0L,
+                    lastAcAt = null,
+                    epoch = 1L,
+                    now = now,
+                )
+            }
+        }
         val joinedAt = contestApi.findRegistration(p.domainId, contestId, p.uid) ?: now
         val count = contestApi.countRegistrations(p.domainId, contestId)
         return RegisterResponse(
@@ -151,7 +182,7 @@ class ContestService(
         requireEmptyObject(body)
         val contestId = parseUuid(contestIdRaw, "INVALID_CONTEST_ID")
         val contest = requireVisibleContest(p.domainId, contestId, p)
-        val allowed = isManager(contest, p) && (canPublish(p) || isStaff(p))
+        val allowed = isManager(contest, p) && (canPublish(p) || p.isOperationalStaff())
         if (!allowed) throw ForbiddenError("PERMISSION_DENIED")
         val now = clock.instant()
         if (!contestApi.archiveContest(p.domainId, contestId, now)) throw NotFoundError("CONTEST_NOT_FOUND")
@@ -199,12 +230,19 @@ class ContestService(
         val manager = principal != null && isManager(contest, principal)
         val running = ContestWindowPolicy.state(contest.status, contest.startAt, contest.endAt, now) == "running"
         val registered = principal != null && contestApi.findRegistration(domainId, contestId, principal.uid) != null
-        val items = contestApi.listClarifications(domainId, contestId)
+        val visible = contestApi.listClarifications(domainId, contestId)
             .filter { clarification ->
                 manager || clarification.visibility == "public" ||
                     (principal != null && clarification.uid == principal.uid)
             }
-            .map { toClarificationDto(it) }
+        // A13: one batch identity lookup for all answering staff instead of one per clarification.
+        val answeredByUids = visible.mapNotNull { it.answeredByUid }.distinct()
+        val answeredByName = if (answeredByUids.isEmpty()) {
+            emptyMap()
+        } else {
+            identityApi?.findDisplayNamesByUids(domainId, answeredByUids) ?: emptyMap()
+        }
+        val items = visible.map { toClarificationDto(it, answeredByName) }
         return ClarificationListResponse(
             items = items,
             canManage = manager,
@@ -265,7 +303,7 @@ class ContestService(
             throw ConflictError("CLARIFICATION_ALREADY_ANSWERED")
         }
         val now = clock.instant()
-        val updated = contestApi.answerClarification(p.domainId, contestId, clarificationId, answer, now)
+        val updated = contestApi.answerClarification(p.domainId, contestId, clarificationId, answer, now, p.uid)
             ?: throw ConflictError("CLARIFICATION_ALREADY_ANSWERED")
         appendAudit(
             p,
@@ -274,7 +312,12 @@ class ContestService(
             now,
             mapOf("contestId" to contestId.toString(), "clarificationId" to clarificationId.toString()),
         )
-        return toClarificationDto(updated)
+        return toClarificationDto(
+            updated,
+            updated.answeredByUid?.let { uid ->
+                identityApi?.findDisplayNamesByUids(p.domainId, listOf(uid)) ?: emptyMap()
+            } ?: emptyMap(),
+        )
     }
 
     private fun requireVisibleContest(domainId: String, contestId: UUID, principal: Principal?): ContestRecord {
@@ -436,28 +479,36 @@ class ContestService(
         participantCount: Int,
         registered: Boolean,
         now: Instant,
-    ): ContestResponse = ContestResponse(
-        contestId = record.id,
-        slug = record.slug,
-        title = record.title,
-        description = record.description,
-        problemIds = record.problemIds,
-        startAt = formatIso(record.startAt),
-        endAt = formatIso(record.endAt),
-        freezeAt = record.freezeAt?.let { formatIso(it) },
-        penaltyMinutes = record.penaltyMinutes,
-        scoring = record.scoring,
-        status = record.status,
-        state = ContestWindowPolicy.state(record.status, record.startAt, record.endAt, now),
-        phase = ContestWindowPolicy.phaseName(record.startAt, record.freezeAt, record.endAt, now),
-        serverNow = formatIso(now),
-        participantCount = participantCount,
-        registered = registered,
-        canManage = principal != null && isManager(record, principal),
-        createdAt = record.createdAt,
-    )
+    ): ContestResponse {
+        val state = ContestWindowPolicy.state(record.status, record.startAt, record.endAt, now)
+        val canManage = principal != null && isManager(record, principal)
+        return ContestResponse(
+            contestId = record.id,
+            slug = record.slug,
+            title = record.title,
+            description = record.description,
+            // C19: upcoming contests hide the problem list from non-managers.
+            problemIds = if (state == "upcoming" && !canManage) emptyList() else record.problemIds,
+            startAt = formatIso(record.startAt),
+            endAt = formatIso(record.endAt),
+            freezeAt = record.freezeAt?.let { formatIso(it) },
+            penaltyMinutes = record.penaltyMinutes,
+            scoring = record.scoring,
+            status = record.status,
+            state = state,
+            phase = ContestWindowPolicy.phaseName(record.startAt, record.freezeAt, record.endAt, now),
+            serverNow = formatIso(now),
+            participantCount = participantCount,
+            registered = registered,
+            canManage = canManage,
+            createdAt = record.createdAt,
+        )
+    }
 
-    private fun toClarificationDto(row: ContestClarification): ClarificationDto = ClarificationDto(
+    private fun toClarificationDto(
+        row: ContestClarification,
+        answeredByName: Map<Long, String> = emptyMap(),
+    ): ClarificationDto = ClarificationDto(
         id = row.id,
         contestId = row.contestId,
         uid = row.uid,
@@ -467,7 +518,23 @@ class ContestService(
         answer = row.answer,
         createdAt = formatIso(row.createdAt),
         answeredAt = row.answeredAt?.let { formatIso(it) },
+        // A13: always printable (name, else the raw staff uid) so the client never shows `undefined`.
+        answeredBy = row.answeredByUid?.let { uid -> answeredByName[uid]?.takeIf { it.isNotBlank() } ?: uid.toString() },
+        answeredByUid = row.answeredByUid,
     )
+
+    /**
+     * A13: hydrate `{problemId,title,available}` for a single contest. Unpublished problems stay
+     * `available=false` with a stable fallback title so the UI can still list them.
+     */
+    private fun hydrateProblems(domainId: String, problemIds: List<Int>): List<ContestProblemDto> = problemIds.map { pid ->
+        val published = problemReadPort?.findPublishedByDocId(domainId, pid)
+        ContestProblemDto(
+            problemId = pid,
+            title = published?.title?.takeIf { it.isNotBlank() } ?: "Problem $pid",
+            available = published != null,
+        )
+    }
 
     private fun appendAudit(
         principal: Principal,
@@ -490,14 +557,17 @@ class ContestService(
         )
     }
 
+    /**
+     * C19: manager access follows the principal's *current* roles, not the historical creator
+     * column: operational staff manage any contest; a creator keeps manager rights only while
+     * they still hold a publish role (a demoted author loses them).
+     */
     private fun isManager(record: ContestRecord, principal: Principal): Boolean =
-        isStaff(principal) || record.createdByUid == principal.uid
-
-    private fun isStaff(principal: Principal): Boolean =
-        principal.hasRole("admin") || principal.hasRole("staff") || principal.hasRole("judge")
+        principal.isOperationalStaff() ||
+            (record.createdByUid == principal.uid && canPublish(principal))
 
     private fun canPublish(principal: Principal): Boolean =
-        isStaff(principal) || principal.hasRole("author") || principal.hasRole("publisher")
+        principal.isOperationalStaff() || principal.hasRole("author") || principal.hasRole("publisher")
 
     private fun actorRole(principal: Principal): String =
         ROLE_PRIORITY.firstOrNull { principal.hasRole(it) } ?: principal.roles.firstOrNull() ?: "unknown"

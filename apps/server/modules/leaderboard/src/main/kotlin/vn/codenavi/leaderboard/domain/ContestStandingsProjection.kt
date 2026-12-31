@@ -108,46 +108,51 @@ object ContestStandingsProjection {
             }
         }
 
+        val oiMode = spec.scoringMode == "oi"
         for (record in visible) {
             if (record.pid !in problemSet) continue
             val row = rowsByUid[record.uid] ?: continue
             if (record.createdAt.isBefore(row.joinedAt)) continue
             val cell = row.problems.getOrPut(record.pid) { CellAccumulator() }
-            if (cell.solved) continue
+            // ACM locks a problem after its first AC; OI allows later submissions to improve
+            // the best score (partial AC -> higher AC / full null-score AC -> 100.00).
+            if (!oiMode && cell.solved) continue
 
-            if (record.score != null && record.verdict != "CE" && record.verdict != "SE" && record.score > cell.bestScore) {
+            val scorable = record.verdict != "CE" && record.verdict != "SE"
+            if (scorable && record.score != null && record.score > cell.bestScore) {
                 cell.bestScore = record.score
             }
 
             when (record.verdict) {
                 "AC" -> {
-                    cell.attempts += 1
-                    cell.solved = true
-                    cell.acceptedAt = record.createdAt
-                    val elapsedMinutes = Duration.between(spec.startAt, record.createdAt).toMillis() / 60_000L
-                    cell.penaltyMinutes = elapsedMinutes + (cell.attempts - 1).toLong() * spec.penaltyMinutes.toLong()
-                    if (record.score == null && cell.bestScore.compareTo(BigDecimal.ZERO) == 0) {
-                        cell.bestScore = DEFAULT_AC_SCORE
-                    }
-                    row.solvedCount += 1
-                    row.penaltyMinutes += cell.penaltyMinutes
-                    row.attempts += 1
-                    val previousLast = row.lastAcAt
-                    if (previousLast == null || record.createdAt.isAfter(previousLast)) {
-                        row.lastAcAt = record.createdAt
+                    val acceptedScore = if (scorable) record.score ?: DEFAULT_AC_SCORE else DEFAULT_AC_SCORE
+                    if (acceptedScore > cell.bestScore) cell.bestScore = acceptedScore
+                    if (!cell.solved) {
+                        cell.attempts += 1
+                        cell.solved = true
+                        cell.acceptedAt = record.createdAt
+                        val elapsedMinutes = Duration.between(spec.startAt, record.createdAt).toMillis() / 60_000L
+                        cell.penaltyMinutes = elapsedMinutes + (cell.attempts - 1).toLong() * spec.penaltyMinutes.toLong()
+                        row.solvedCount += 1
+                        row.penaltyMinutes += cell.penaltyMinutes
+                        row.attempts += 1
+                        val previousLast = row.lastAcAt
+                        if (previousLast == null || record.createdAt.isAfter(previousLast)) {
+                            row.lastAcAt = record.createdAt
+                        }
                     }
                 }
                 in PENALTY_VERDICTS -> {
-                    cell.attempts += 1
-                    row.attempts += 1
+                    if (!cell.solved) {
+                        cell.attempts += 1
+                        row.attempts += 1
+                    }
                 }
                 else -> {
                     cell.nonScoring += 1
                 }
             }
         }
-
-        val oiMode = spec.scoringMode == "oi"
         val comparator = if (oiMode) {
             compareByDescending<Pair<RowAccumulator, BigDecimal>> { it.second }
                 .thenByDescending { it.first.solvedCount }

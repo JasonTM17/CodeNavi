@@ -130,7 +130,9 @@ class CatalogCacheInvalidationBus(
             val node = objectMapper.readTree(raw)
             val domainId = node.path("domainId").takeIf { it.isTextual }?.asText()?.takeIf { it.isNotBlank() } ?: return
             val docId = node.path("docId").takeIf { it.isIntegralNumber }?.asInt()
-            catalogService.invalidateDetailCache(domainId, docId)
+            // A22: the publishing instance already purged the shared (Redis) entry; a NOTIFY fan-out
+            // only clears this instance's L1, so one publication is one Redis SCAN, not N.
+            catalogService.invalidateLocalDetailCache(domainId, docId)
         } catch (ex: Exception) {
             log.warn("Ignoring malformed cache invalidation notification payload", ex)
         }

@@ -72,6 +72,16 @@ data class FinalizeTaskResultCommand(
 
 enum class FinalizeOutcome { ACCEPTED, IDEMPOTENT_REPLAY, RESULT_CONFLICT, INVALID_GENERATION, STALE_REJECTED }
 
+/**
+ * A10: a task enqueued while no live executor heartbeat existed is persisted with this
+ * placeholder digest. Any worker advertising the same `capability_key` may adopt it and
+ * stamps its own attested `executor_version`/`runtime_digest` on claim, so a cold start or
+ * a worker rolling upgrade never orphans the task behind a dead digest.
+ */
+object JudgingAttestation {
+    const val UNATTESTED_RUNTIME_DIGEST = "sha256:unattested"
+}
+
 data class TaskStatusView(
     val taskId: UUID,
     val domainId: String,
@@ -132,6 +142,12 @@ interface JudgingApi {
     fun renewLease(taskId: UUID, attempt: Int, leaseHash: String, extendSeconds: Long, now: Instant): Instant?
     fun reclaimExpiredLease(taskId: UUID, newWorkerId: String, leaseTtlSeconds: Long, now: Instant): ClaimedTask?
     fun cancelTask(taskId: UUID, now: Instant): Boolean
+    /**
+     * A10: releases a claim whose envelope cannot be executed (`/v1/claim` returned an
+     * error). The task is dead-lettered with [reasonCode] and the record fails closed with
+     * `SE` instead of staying `leased` until the lease TTL expires.
+     */
+    fun abandonUnusableTask(taskId: UUID, reasonCode: String, now: Instant): Boolean = cancelTask(taskId, now)
     /** Fence a dispatched task while the calling submission transaction cancels the record. */
     fun cancelDispatchedTask(domainId: String, recordId: UUID, generation: Int, now: Instant)
     fun finalizeTaskResult(command: FinalizeTaskResultCommand): FinalizeOutcome

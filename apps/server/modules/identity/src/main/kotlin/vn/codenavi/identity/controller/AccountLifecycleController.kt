@@ -26,6 +26,7 @@ import vn.codenavi.platform.domain.ValidationError
 class AccountLifecycleController(
     identityApi: IdentityApi,
     private val authService: AuthService = AuthService(identityApi),
+    private val domainResolver: AuthDomainResolver = AuthDomainResolver { AuthService.DEFAULT_DOMAIN_ID },
 ) {
     @PostMapping("/codenavi/api/v1/auth/password/change")
     fun changePassword(
@@ -43,23 +44,25 @@ class AccountLifecycleController(
 
     @PostMapping("/codenavi/api/v1/auth/password/forgot")
     fun forgotPassword(
+        request: HttpServletRequest,
         response: HttpServletResponse,
         @RequestBody(required = false) body: Map<String, JsonNode>?,
     ): OkResponse {
         noStore(response)
         val dto = PasswordForgotRequest.fromBody(body)
-        authService.requestPasswordReset(AuthService.DEFAULT_DOMAIN_ID, dto)
+        authService.requestPasswordReset(domainResolver.resolveDomainId(request), dto)
         return OkResponse(true)
     }
 
     @PostMapping("/codenavi/api/v1/auth/password/reset")
     fun resetPassword(
+        request: HttpServletRequest,
         response: HttpServletResponse,
         @RequestBody(required = false) body: Map<String, JsonNode>?,
     ): OkResponse {
         noStore(response)
         val dto = PasswordResetRequest.fromBody(body)
-        authService.resetPassword(AuthService.DEFAULT_DOMAIN_ID, dto)
+        authService.resetPassword(domainResolver.resolveDomainId(request), dto)
         clearSessionCookies(response)
         return OkResponse(true)
     }
@@ -100,12 +103,13 @@ class AccountLifecycleController(
 
     @PostMapping("/codenavi/api/v1/auth/email/verify")
     fun verifyEmail(
+        request: HttpServletRequest,
         response: HttpServletResponse,
         @RequestBody(required = false) body: Map<String, JsonNode>?,
     ): OkResponse {
         noStore(response)
         val dto = EmailVerifyRequest.fromBody(body)
-        authService.verifyEmail(AuthService.DEFAULT_DOMAIN_ID, dto)
+        authService.verifyEmail(domainResolver.resolveDomainId(request), dto)
         return OkResponse(true)
     }
 

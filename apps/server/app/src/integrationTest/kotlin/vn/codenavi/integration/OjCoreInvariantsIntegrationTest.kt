@@ -113,21 +113,23 @@ class OjCoreInvariantsIntegrationTest : Postgres17IntegrationSupport() {
             AdmitSubmissionCommand(domain, 2L, 1, null, revId, "rejudge", null, "algorithm", "stdin_stdout", "cpp", "k-r", "code"),
             now,
         )
+        // Isolate from other tests sharing the queue: this test owns its capability key.
+        val capability = "algo:cpp:$domain"
         val contestTask = judgingApi.enqueueTask(
-            EnqueueTaskCommand(domain, contestSub.recordId, 1, 1, "algo:cpp", "v1", "sha-1", mapOf("p" to 1), now),
+            EnqueueTaskCommand(domain, contestSub.recordId, 1, 1, capability, "v1", "sha-1", mapOf("p" to 1), now),
         )
         val rejudgeTask = judgingApi.enqueueTask(
-            EnqueueTaskCommand(domain, rejudgeSub.recordId, 1, 50, "algo:cpp", "v1", "sha-1", mapOf("p" to 50), now),
+            EnqueueTaskCommand(domain, rejudgeSub.recordId, 1, 50, capability, "v1", "sha-1", mapOf("p" to 50), now),
         )
 
         // When rejudge slot cap is reached (maxAllowedPriority = 10), worker MUST claim priority=1 and ignore priority=50.
-        val firstClaim = judgingApi.claimNextTask("w1", "algo:cpp", "v1", "sha-1", 10, 30, now)
+        val firstClaim = judgingApi.claimNextTask("w1", capability, "v1", "sha-1", 10, 30, now)
         assertThat(firstClaim).isNotNull
         assertThat(firstClaim!!.taskId).isEqualTo(contestTask)
-        assertThat(judgingApi.claimNextTask("w2", "algo:cpp", "v1", "sha-1", 10, 30, now)).isNull()
+        assertThat(judgingApi.claimNextTask("w2", capability, "v1", "sha-1", 10, 30, now)).isNull()
 
         // Allow priority=50 -> claims rejudgeTask.
-        val secondClaim = judgingApi.claimNextTask("w2", "algo:cpp", "v1", "sha-1", 50, 30, now)
+        val secondClaim = judgingApi.claimNextTask("w2", capability, "v1", "sha-1", 50, 30, now)
         assertThat(secondClaim!!.taskId).isEqualTo(rejudgeTask)
 
         // A record that moved on must not leave a falsely completed task behind.
@@ -167,7 +169,8 @@ class OjCoreInvariantsIntegrationTest : Postgres17IntegrationSupport() {
             .query(Int::class.javaObjectType)
             .list()
         assertThat(attempts).containsExactly(firstClaim.attempt)
-        assertThat(submissionApi.findPublicSummary(domain, 1L, contestSub.recordId)!!.lifecycle).isEqualTo("queued")
+        // A20: claiming a task moves its record lifecycle from queued to running.
+        assertThat(submissionApi.findPublicSummary(domain, 1L, contestSub.recordId)!!.lifecycle).isEqualTo("running")
 
         // Valid single-owner lease finalizes atomically across tasks + records + results + private_results + histories!
         val okOutcome = judgingApi.finalizeTaskResult(

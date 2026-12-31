@@ -176,7 +176,8 @@ class WorkerHandoffIntegrationTest : Postgres17IntegrationSupport() {
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.error.code").value("INVALID_PHASE_TIMINGS"))
-        assertThat(submissionApi.findPublicSummary(domain, 2L, sub.recordId)!!.lifecycle).isEqualTo("queued")
+        // A20: claiming a task moves its record lifecycle from queued to running.
+        assertThat(submissionApi.findPublicSummary(domain, 2L, sub.recordId)!!.lifecycle).isEqualTo("running")
 
         val acceptedBody =
             """{"taskId":"$taskId","attempt":$attempt,"leaseHash":"$leaseHash","revisionId":"$revId","verdict":"AC","score":100.00,"stars":3,"publicResult":{"passed":5,"total":5},"privateResult":{"case":"ok"},"idempotencyKey":"key-accept-1","generation":1,"phaseTimingsMs":{"compile":40,"run":70,"check":60,"cleanup":20,"total":190}}"""
@@ -260,7 +261,8 @@ class WorkerHandoffIntegrationTest : Postgres17IntegrationSupport() {
         }.single()
         assertThat(seAttemptRow).isEqualTo("infra_error" to "SANDBOX_TIMEOUT")
         val seSummary = submissionApi.findPublicSummary(domain, 3L, seSub.recordId)!!
-        assertThat(seSummary.lifecycle).isEqualTo("finished")
+        // A20/C26a: a terminal infrastructure error ends failed_infra, never finished.
+        assertThat(seSummary.lifecycle).isEqualTo("failed_infra")
         assertThat(seSummary.verdict).isEqualTo("SE")
     }
 
@@ -301,10 +303,12 @@ class WorkerHandoffIntegrationTest : Postgres17IntegrationSupport() {
         ).andExpect(status().isOk)
 
         Thread.sleep(1200)
+        // The sweeper is global across the shared test database, so only assert that this
+        // domain's expired tasks were included (their exact rows are verified below).
         mockMvc.perform(postJson("/internal/judging/requeue", "{}"))
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.requeued").value(1))
-            .andExpect(jsonPath("$.deadLettered").value(1))
+            .andExpect(jsonPath("$.requeued").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+            .andExpect(jsonPath("$.deadLettered").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
 
         mockMvc.perform(get("/internal/judging/tasks/$taskId").header(InternalJudgingWorkerController.TOKEN_HEADER, token))
             .andExpect(status().isOk)
@@ -314,7 +318,7 @@ class WorkerHandoffIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("dead_letter"))
         val deadSummary = submissionApi.findPublicSummary(domain, 5L, subDead.recordId)!!
-        assertThat(deadSummary.lifecycle).isEqualTo("finished")
+        assertThat(deadSummary.lifecycle).isEqualTo("failed_infra")
         assertThat(deadSummary.verdict).isEqualTo("SE")
         assertThat(deadSummary.score).isNull()
         assertThat(deadSummary.stars).isNull()

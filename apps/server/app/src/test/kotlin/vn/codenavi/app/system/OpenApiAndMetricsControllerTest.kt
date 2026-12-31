@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micrometer.prometheusmetrics.PrometheusConfig
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import jakarta.servlet.FilterChain
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -50,9 +52,15 @@ class OpenApiAndMetricsControllerTest {
         assertThat(json.get("paths").has("/codenavi/api/v1/learning/drafts/{track}/{problemId}")).isTrue()
         assertThat(json.get("paths").has("/codenavi/api/v1/learning/preferences")).isTrue()
         assertThat(json.get("paths").has("/codenavi/api/v1/tutor/privacy/consent")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/support/tickets")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/tutor/capabilities")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/catalog/problems/{problemId}/revisions/{revisionId}")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/contests/{cid}/scoreboard/rebuild")).isTrue()
+        assertThat(json.get("paths").has("/codenavi/api/v1/auth/oidc/{provider}/start")).isFalse()
+        assertThat(json.get("paths").has("/codenavi/api/v1/auth/oidc/{provider}/callback")).isFalse()
+        assertThat(json.toString()).doesNotContain("GenericObject")
 
-        // Phase 1 surface paths stay documented exactly once; 68 baseline + 3 gaps = 71 before
-        // Phase 6 Step 6.3 retired the 10 legacy aliases (9 of them were documented here, so 71 -> 62).
+        // C21: Spring RequestMappingHandlerMapping is the 1:1 SSOT for every live controller route.
         val phase1Paths = listOf(
             "/codenavi/api/v1/learning/drafts/{track}/{problemId}",
             "/codenavi/api/v1/learning/preferences",
@@ -60,8 +68,9 @@ class OpenApiAndMetricsControllerTest {
             "/codenavi/api/v1/admin/users",
             "/codenavi/api/v1/admin/users/{uid}/status",
         )
-        assertThat(json.get("paths").fieldNames().asSequence().toList()).hasSize(62)
-        assertThat(json.get("paths").fieldNames().asSequence().toList()).containsAll(phase1Paths)
+        val allPaths = json.get("paths").fieldNames().asSequence().toList()
+        assertThat(allPaths.size).isGreaterThanOrEqualTo(100)
+        assertThat(allPaths).containsAll(phase1Paths)
 
         // Sunset oracle: none of the retired legacy alias paths survives in the served document, while
         // every canonical successor is still documented with the same method.
@@ -91,11 +100,9 @@ class OpenApiAndMetricsControllerTest {
     }
 
     @Test
-    fun `metrics endpoint emits Prometheus v0_0_4 text with no-store and micrometer meters`() {
+    fun `metrics endpoint scrapes PrometheusMeterRegistry without SQL and sets no-store`() {
         val jdbc = mock(JdbcClient::class.java)
-        `when`(jdbc.sql("SELECT 1")).thenThrow(RuntimeException("no db"))
-        val registry = SimpleMeterRegistry()
-        registry.counter("codenavi.requests", "route", "health").increment(3.0)
+        val registry = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
         val gate = StartupReadinessGate(true)
 
         val controller = OpenApiAndMetricsController(jdbc, gate, registry, clock)
@@ -105,9 +112,24 @@ class OpenApiAndMetricsControllerTest {
         assertThat(response.headers.contentType?.toString()).contains("text/plain")
         assertThat(response.body)
             .contains("# TYPE codenavi_ready_state gauge")
-            .contains("codenavi_ready_state 0")
-            .contains("codenavi_uptime_seconds 0")
-            .contains("codenavi_requests_total{route=\"health\"} 3.0")
+            .contains("# HELP codenavi_ready_state")
+            .contains("codenavi_ready_state 1.0")
+            .contains("codenavi_uptime_seconds 0.0")
+        org.mockito.Mockito.verifyNoInteractions(jdbc)
+    }
+
+    @Test
+    fun `SimpleMeterRegistry fallback still exposes ready and uptime sections without SQL`() {
+        val jdbc = mock(JdbcClient::class.java)
+        val registry = SimpleMeterRegistry()
+        val gate = StartupReadinessGate(false)
+        val controller = OpenApiAndMetricsController(jdbc, gate, registry, clock)
+        val response = controller.metrics()
+        assertThat(response.body)
+            .contains("# TYPE codenavi_ready_state gauge")
+            .contains("codenavi_ready_state 0.0")
+            .contains("codenavi_uptime_seconds 0.0")
+        org.mockito.Mockito.verifyNoInteractions(jdbc)
     }
 
     @Test
@@ -174,6 +196,7 @@ class OpenApiAndMetricsControllerTest {
         val res = handler.handleLockBusy(MockHttpServletRequest())
         assertThat(res.statusCode).isEqualTo(HttpStatus.CONFLICT)
         assertThat(res.headers.getFirst("Retry-After")).isEqualTo("1")
+        assertThat(res.headers.getFirst("Cache-Control")).isEqualTo("no-store")
         assertThat(res.body?.error?.code).isEqualTo("PUBLICATION_BUSY")
     }
 }

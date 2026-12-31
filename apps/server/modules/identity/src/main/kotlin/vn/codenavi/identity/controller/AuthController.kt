@@ -26,6 +26,7 @@ import vn.codenavi.platform.domain.Principal
 class AuthController(
     identityApi: IdentityApi,
     private val authService: AuthService = AuthService(identityApi),
+    private val domainResolver: AuthDomainResolver = AuthDomainResolver { AuthService.DEFAULT_DOMAIN_ID },
 ) {
     @GetMapping("/codenavi/api/v1/auth/session")
     fun session(request: HttpServletRequest, response: HttpServletResponse): SessionResponse {
@@ -46,7 +47,8 @@ class AuthController(
             throw ConflictError("ALREADY_AUTHENTICATED")
         }
         val dto = RegisterRequest.fromBody(body)
-        val issued = authService.register(AuthService.DEFAULT_DOMAIN_ID, dto, isNativeHeader(request))
+        val domainId = domainResolver.resolveDomainId(request)
+        val issued = authService.register(domainId, dto, isNativeHeader(request))
         applySessionCookies(response, issued)
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(issued))
     }
@@ -61,7 +63,8 @@ class AuthController(
         val dto = LoginRequest.fromBody(body)
         val nativeRequested = dto.nativeHint || isNativeHeader(request)
         val sid = request.cookies?.firstOrNull { it.name == AuthService.SESSION_COOKIE }?.value
-        val issued = authService.login(AuthService.DEFAULT_DOMAIN_ID, dto, sid, nativeRequested)
+        val domainId = domainResolver.resolveDomainId(request)
+        val issued = authService.login(domainId, dto, sid, nativeRequested)
         applySessionCookies(response, issued)
         return ResponseEntity.ok(toResponse(issued))
     }

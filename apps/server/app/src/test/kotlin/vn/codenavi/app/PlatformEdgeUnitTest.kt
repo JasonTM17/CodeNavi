@@ -84,11 +84,12 @@ class PlatformEdgeUnitTest {
             SecretStartupValidator(prodEnv, "s".repeat(40), "w".repeat(32)).validate()
         }.doesNotThrowAnyException()
 
-        // Blank worker token is allowed at startup because /internal/* fails closed when unconfigured;
-        // non-empty weak/default tokens are still rejected.
-        assertThatCode {
+        // A30: a blank worker token is now refused in production for worker-capable roles instead of
+        // silently leaving /internal/* unauthenticated-but-registered.
+        assertThatThrownBy {
             SecretStartupValidator(prodEnv, "s".repeat(40), "", role = "all").validate()
-        }.doesNotThrowAnyException()
+        }.isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("CODENAVI_WORKER_TOKEN")
         assertThatCode {
             SecretStartupValidator(prodEnv, "s".repeat(40), "", role = "http").validate()
         }.doesNotThrowAnyException()

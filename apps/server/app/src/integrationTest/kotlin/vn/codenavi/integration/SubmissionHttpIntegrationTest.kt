@@ -17,10 +17,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import vn.codenavi.app.CodeNaviServerApplication
+import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.identity.api.CreatedUser
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.submission.api.FinalizeRecordCommand
 import vn.codenavi.submission.api.SubmissionApi
@@ -40,18 +42,25 @@ import java.util.UUID
 class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
 
     @Autowired private lateinit var mockMvc: MockMvc
+    @Autowired private lateinit var authService: AuthService
     @Autowired private lateinit var jdbc: JdbcClient
+
     @Autowired private lateinit var objectMapper: ObjectMapper
+
     @Autowired private lateinit var identityApi: IdentityApi
+
     @Autowired private lateinit var problemReadPort: ProblemReadPort
+
     @Autowired private lateinit var submissionApi: SubmissionApi
+
+    @Autowired private lateinit var authoringApi: AuthoringApi
 
     @Test
     fun `submit replay conflict validation and sample or custom runs are durable over HTTP`() {
         val now = Instant.now()
         val suffix = UUID.randomUUID().toString()
         val domain = "http-sub-$suffix"
-        val revId = UuidV7.generate(now)
+        val revId = authoringApi.createRevision(domain, 501, 0, "1".repeat(64), emptyMap(), now = now)
         seedProblem(domain, 501, revId, now)
         val learner = createUser(domain, "learner-$suffix", setOf("learner"), now)
         val sid = newSession(domain, learner, "cookie", now)
@@ -192,8 +201,9 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         val now = Instant.now()
         val suffix = UUID.randomUUID().toString()
         val domain = "http-action-$suffix"
-        val revId = UuidV7.generate(now)
-        val rev2 = UuidV7.generate(now.plusSeconds(5))
+        // C26a: rejudge validates targetRevisionId ownership through authoring.revisions.
+        val revId = authoringApi.createRevision(domain, 502, 0, "2".repeat(64), emptyMap(), now = now)
+        val rev2 = authoringApi.createRevision(domain, 502, 0, "3".repeat(64), emptyMap(), now = now.plusSeconds(5))
         seedProblem(domain, 502, revId, now)
 
         val owner = createUser(domain, "owner-$suffix", setOf("learner"), now)
@@ -311,7 +321,7 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         val now = Instant.now()
         val suffix = UUID.randomUUID().toString()
         val domain = "http-detail-$suffix"
-        val revId = UuidV7.generate(now)
+        val revId = authoringApi.createRevision(domain, 503, 0, "4".repeat(64), emptyMap(), now = now)
         seedProblem(domain, 503, revId, now)
         val owner = createUser(domain, "detail-owner-$suffix", setOf("learner"), now)
         val other = createUser(domain, "detail-other-$suffix", setOf("learner"), now)
@@ -356,7 +366,8 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(jsonPath("$.privateResult").doesNotExist())
             .andExpect(jsonPath("$.private_result").doesNotExist())
             .andExpect(jsonPath("$.sourceCode").doesNotExist())
-            .andExpect(jsonPath("$.source").doesNotExist())
+            // A15: owner-scoped detail exposes the learner's own source while it is not erased.
+            .andExpect(jsonPath("$.source").value("int main(){return 0;}"))
             .andReturn()
         val ownerBody = ownerDetail.response.contentAsString
         assertThat(ownerBody).doesNotContain("hidden-case-42")
@@ -390,8 +401,8 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         val now = Instant.now()
         val suffix = UUID.randomUUID().toString()
         val domain = "http-b03-$suffix"
-        val rev1 = UuidV7.generate(now)
-        val rev2 = UuidV7.generate(now.plusMillis(1))
+        val rev1 = authoringApi.createRevision(domain, 601, 0, "5".repeat(64), emptyMap(), now = now)
+        val rev2 = authoringApi.createRevision(domain, 602, 0, "6".repeat(64), emptyMap(), now = now.plusMillis(1))
         seedProblem(domain, 601, rev1, now)
         seedProblem(domain, 602, rev2, now)
 
@@ -547,7 +558,7 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         assertThat(gradedDetail.response.contentAsString).doesNotContain("secret-602")
         assertThat(gradedDetail.response.contentAsString).doesNotContain("privateResult")
 
-        // B04: Custom run detail returns bounded stdout, executionStatus=completed, verdict=null, no score/stars/source.
+        // B04: Custom run detail returns bounded stdout, executionStatus=completed, verdict=null, no score/stars.
         val customRes = postWithCookie(
             "/codenavi/api/v1/submissions/runs",
             sidA,
@@ -607,14 +618,17 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(jsonPath("$.runOutput.stdout.bytes").value(20000))
             .andExpect(jsonPath("$.runOutput.exitCode").value(0))
             .andExpect(jsonPath("$.runOutput.timedOut").value(false))
-            .andExpect(jsonPath("$.source").doesNotExist())
+            // A15: owner-scoped detail exposes the learner's own source; the erased custom input does not.
+            .andExpect(jsonPath("$.source").value("print('A' * 20000)"))
             .andExpect(jsonPath("$.sourceCode").doesNotExist())
             .andExpect(jsonPath("$.customInput").doesNotExist())
             .andExpect(jsonPath("$.privateResult").doesNotExist())
             .andReturn()
         assertThat(customDetail.response.contentAsString).doesNotContain("must-never-leak")
         // runOutput must never carry source code or the erased custom input.
-        assertThat(customDetail.response.contentAsString).doesNotContain("print('A' * 20000)")
+        val customRunOutput = json(customDetail.response.contentAsString).path("runOutput").toString()
+        assertThat(customRunOutput).doesNotContain("print('A' * 20000)")
+        assertThat(customRunOutput).doesNotContain("hello")
         assertThat(customDetail.response.contentAsString).doesNotContain("hello")
         assertThat(json(customDetail.response.contentAsString).path("runOutput").path("stdout").path("text").asText().length)
             .isEqualTo(16_384)
@@ -683,8 +697,8 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         body: String?,
     ): org.springframework.test.web.servlet.ResultActions {
         val builder = post(path)
-            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
-            .header("X-CodeNavi-CSRF", csrf)
+            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", authService.csrfTokenFor(sid)))
+            .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sid))
         if (body != null) {
             builder.contentType(MediaType.APPLICATION_JSON).content(body)
         }

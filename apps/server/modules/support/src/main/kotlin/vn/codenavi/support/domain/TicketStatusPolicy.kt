@@ -6,6 +6,7 @@ package vn.codenavi.support.domain
 object TicketStatusPolicy {
     const val MAX_IDEMPOTENCY_KEY_LENGTH = 128
     const val MAX_RESOLUTION_NOTE_CODE_POINTS = 1000
+    const val MAX_INTERNAL_NOTE_CODE_POINTS = 1000
 
     val VALID_STATUSES: Set<String> = setOf("open", "triaging", "resolved", "closed")
 

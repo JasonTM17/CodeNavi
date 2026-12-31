@@ -28,6 +28,7 @@ import vn.codenavi.catalog.controller.CatalogController
 import vn.codenavi.catalog.service.CatalogService
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.identity.controller.AuthController
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UuidV7
 import java.time.Clock
@@ -35,7 +36,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 @WebMvcTest(controllers = [SystemController::class, CatalogController::class, AuthController::class])
-@ContextConfiguration(classes = [SystemController::class, CatalogController::class, AuthController::class, CatalogService::class, SecurityConfig::class, GlobalExceptionHandler::class, ContractTestClockConfig::class])
+@ContextConfiguration(classes = [SystemController::class, CatalogController::class, AuthController::class, CatalogService::class, SecurityConfig::class, GlobalExceptionHandler::class, ContractTestClockConfig::class, ContractTestAuthConfig::class])
 class HttpContractTest {
 
     @Autowired
@@ -49,6 +50,16 @@ class HttpContractTest {
 
     @MockitoBean
     private lateinit var problemReadPort: ProblemReadPort
+
+    @Autowired
+    private lateinit var authService: AuthService
+
+    /**
+     * A19: the only valid CSRF token is bound to the raw session id
+     * (`HMAC-SHA256(sessionSecret, "codenavi-csrf:" + sid)`), so a double-submit pair that
+     * merely matches itself must be refused.
+     */
+    private fun csrfFor(rawSid: String): String = authService.csrfTokenFor(rawSid)
 
     @Test
     fun `healthz and system health return 200 process-only`() {
@@ -89,11 +100,12 @@ class HttpContractTest {
         val principal = Principal("default", UuidV7.generate(), 1L, "alice", setOf("learner"), "cookie")
         whenever(identityApi.findValidSessionPrincipal(any(), any())).thenReturn(principal)
         whenever(problemReadPort.isAccessible("default", 1, false)).thenReturn(true)
+        val csrf = csrfFor("sid-123")
 
         mockMvc.perform(
             post("/codenavi/api/v1/catalog/problems/1/bookmark")
-                .cookie(Cookie("codenavi_sid", "sid-123"), Cookie("codenavi_csrf", "tok-abc"))
-                .header("X-CodeNavi-CSRF", "tok-abc")
+                .cookie(Cookie("codenavi_sid", "sid-123"), Cookie("codenavi_csrf", csrf))
+                .header("X-CodeNavi-CSRF", csrf)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"bookmarked":true}"""),
         )
@@ -102,8 +114,8 @@ class HttpContractTest {
 
         mockMvc.perform(
             post("/codenavi/api/v1/catalog/problems/1/bookmark")
-                .cookie(Cookie("codenavi_sid", "sid-123"), Cookie("codenavi_csrf", "tok-abc"))
-                .header("X-CodeNavi-CSRF", "tok-abc")
+                .cookie(Cookie("codenavi_sid", "sid-123"), Cookie("codenavi_csrf", csrf))
+                .header("X-CodeNavi-CSRF", csrf)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{bad-json"),
         )
@@ -136,4 +148,22 @@ class HttpContractTest {
 open class ContractTestClockConfig {
     @org.springframework.context.annotation.Bean
     open fun clock(): Clock = Clock.fixed(Instant.parse("2027-01-04T03:00:00Z"), ZoneOffset.UTC)
+}
+
+/**
+ * A19: the CSRF filter now verifies the header against `AuthService.csrfTokenFor(sid)`, so the
+ * slice needs the real service bean rather than a hand-written token.
+ */
+@org.springframework.boot.test.context.TestConfiguration
+open class ContractTestAuthConfig {
+    @org.springframework.context.annotation.Bean
+    open fun authService(
+        identityApi: IdentityApi,
+        clock: Clock,
+    ): AuthService = AuthService(
+        identityApi = identityApi,
+        clock = clock,
+        sessionSecret = "contract-test-session-secret-0123456789",
+        secureCookies = false,
+    )
 }

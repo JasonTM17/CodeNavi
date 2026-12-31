@@ -33,7 +33,7 @@ class JudgingService(
     }
 
     fun operations(principal: Principal): OperationsOverviewResponse {
-        if (!principal.hasRole("admin") && !principal.isStaff()) {
+        if (!principal.isOperationalStaff() && !principal.isJudge()) {
             throw ForbiddenError("PERMISSION_DENIED")
         }
         val now = clock.instant()

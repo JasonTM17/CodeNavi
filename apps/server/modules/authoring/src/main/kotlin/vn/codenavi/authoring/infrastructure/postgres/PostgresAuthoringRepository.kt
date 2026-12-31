@@ -189,7 +189,7 @@ open class PostgresAuthoringRepository(
             append(
                 """
                 SELECT id, domain_id, problem_id, status, schema_version, content_digest, author_uid,
-                       manifest, created_at, validated_at
+                       created_at, validated_at
                 FROM authoring.revisions
                 WHERE domain_id = :domainId AND problem_id = :problemId
                 """.trimIndent(),
@@ -208,7 +208,7 @@ open class PostgresAuthoringRepository(
                 .param("beforeCreatedAt", Timestamp.from(beforeCreatedAt))
                 .param("beforeId", beforeId)
         }
-        return spec.query { rs, _ -> lifecycle.mapRevision(rs) }.list()
+        return spec.query { rs, _ -> lifecycle.mapRevisionSummary(rs) }.list()
     }
 
     override fun findPublication(domainId: String, problemId: Int): PublicationState? {

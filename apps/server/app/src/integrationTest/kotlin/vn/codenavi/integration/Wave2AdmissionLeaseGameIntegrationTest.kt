@@ -72,7 +72,7 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
         assertThatThrownBy {
             gameService.reserveRun(
                 vn.codenavi.platform.domain.Principal(domain, vn.codenavi.platform.domain.UuidV7.generate(now), 77L, "u77", setOf("learner"), "cookie"),
-                vn.codenavi.game.dto.GameRunRequest(levelId = 88888, problemId = 88888, designDigest = "a".repeat(64)),
+                vn.codenavi.game.dto.GameRunRequest(levelId = 88888, problemId = 88888, topology = "{\"nodes\":[]}"),
             )
         }.isInstanceOf(vn.codenavi.platform.domain.NotFoundError::class.java)
         val holdsForUnauthorized = jdbc.sql("SELECT COUNT(*) FROM game.runs WHERE domain_id = :d AND uid = 77")
@@ -92,10 +92,12 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
             AdmitSubmissionCommand(domain, 1L, 1, null, rev1, "submit", null, "algorithm", "stdin_stdout", "cpp", "k-reclaim", "code"),
             now,
         )
+        // Domain-scoped capability isolates this test from other rows in the shared queue.
+        val capability = "algo:cpp:$domain"
         val task1 = judgingApi.enqueueTask(
-            EnqueueTaskCommand(domain, sub1.recordId, 1, 5, "algo:cpp", "v1", "sha-1", emptyMap(), now),
+            EnqueueTaskCommand(domain, sub1.recordId, 1, 5, capability, "v1", "sha-1", emptyMap(), now),
         )
-        val claimA = judgingApi.claimNextTask("worker-A", "algo:cpp", "v1", "sha-1", 10, 30, now)!!
+        val claimA = judgingApi.claimNextTask("worker-A", capability, "v1", "sha-1", 10, 30, now)!!
         assertThat(claimA.attempt).isEqualTo(1)
 
         // Active owner renews lease cleanly.
@@ -132,9 +134,9 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
         val rejudgeGen = submissionApi.prepareRejudge(domain, sub1.recordId, rev2, now.plusSeconds(80))!!
         assertThat(rejudgeGen).isGreaterThan(afterA.generation)
         val taskRejudge = judgingApi.enqueueTask(
-            EnqueueTaskCommand(domain, sub1.recordId, rejudgeGen, 50, "algo:cpp", "v1", "sha-1", emptyMap(), now.plusSeconds(80)),
+            EnqueueTaskCommand(domain, sub1.recordId, rejudgeGen, 50, capability, "v1", "sha-1", emptyMap(), now.plusSeconds(80)),
         )
-        val claimR = judgingApi.claimNextTask("worker-R", "algo:cpp", "v1", "sha-1", 50, 30, now.plusSeconds(81))!!
+        val claimR = judgingApi.claimNextTask("worker-R", capability, "v1", "sha-1", 50, 30, now.plusSeconds(81))!!
         assertThat(
             judgingApi.finalizeTaskResult(
                 FinalizeTaskResultCommand(taskRejudge, claimR.attempt, claimR.leaseHash, rev2, "WA", BigDecimal.ZERO, 0, emptyMap(), emptyMap(), now.plusSeconds(82)),
@@ -150,9 +152,9 @@ class Wave2AdmissionLeaseGameIntegrationTest : Postgres17IntegrationSupport() {
             now,
         )
         val task2 = judgingApi.enqueueTask(
-            EnqueueTaskCommand(domain, sub2.recordId, 1, 5, "algo:cpp", "v1", "sha-1", emptyMap(), now),
+            EnqueueTaskCommand(domain, sub2.recordId, 1, 5, capability, "v1", "sha-1", emptyMap(), now),
         )
-        val claimC = judgingApi.claimNextTask("worker-C", "algo:cpp", "v1", "sha-1", 10, 30, now)!!
+        val claimC = judgingApi.claimNextTask("worker-C", capability, "v1", "sha-1", 10, 30, now)!!
         assertThat(judgingApi.cancelTask(task2, now.plusSeconds(5))).isTrue()
         assertThat(
             judgingApi.finalizeTaskResult(

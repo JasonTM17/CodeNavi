@@ -60,8 +60,8 @@ class GameServiceTest {
         val factory = StaticListableBeanFactory().apply { addBean("dispatch", dispatch) }
 
         val gameApi = object : GameApi {
-            override fun reserveRun(domainId: String, uid: Long, levelId: String, designDigest: String, dailyLimit: Int, now: Instant) =
-                RunHoldRow(domainId, uid, LocalDate.of(2027, 1, 4), levelId, designDigest, 1, false, null)
+            override fun reserveRun(domainId: String, uid: Long, levelId: String, designDigest: String, dailyLimit: Int, now: Instant, recordId: UUID?) =
+                RunHoldRow(domainId, uid, LocalDate.of(2027, 1, 4), levelId, designDigest, 1, false, recordId)
             override fun commitRunHold(domainId: String, uid: Long, dayKey: LocalDate, levelId: String, designDigest: String, recordId: UUID, now: Instant) = Unit
             override fun sweepAbandonedHolds(cutoff: Instant, limit: Int) = 0
             override fun unlockHint(domainId: String, uid: Long, levelId: String, tier: Int, now: Instant) = true
@@ -198,6 +198,28 @@ class GameServiceTest {
                     revisionId = activeRev.toString(),
                     runtimeId = "postgresql",
                     idempotencyKey = "game-key-0003",
+                ),
+            )
+        }.isInstanceOf(ValidationError::class.java)
+    }
+
+    @Test
+    fun `reserveRun requires topology and rejects a mismatched design digest`() {
+        val (service, _) = fixture()
+        assertThatThrownBy {
+            service.reserveRun(learner, GameRunRequest(levelId = 41, problemId = 41))
+        }.isInstanceOf(ValidationError::class.java)
+        assertThatThrownBy {
+            service.reserveRun(
+                learner,
+                GameRunRequest(
+                    levelId = 41,
+                    problemId = 41,
+                    topology = "{}",
+                    designDigest = "a".repeat(64),
+                    revisionId = activeRev.toString(),
+                    runtimeId = "sysdesign_sim",
+                    idempotencyKey = "game-key-0004",
                 ),
             )
         }.isInstanceOf(ValidationError::class.java)

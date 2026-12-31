@@ -8,7 +8,7 @@ umask 077
 
 PG_CONTAINER="${PG_CONTAINER:-${1:-}}"
 PG_DATABASE="${PG_DATABASE:-${2:-}}"
-PG_USER="${PG_USER:-${3:-}}"
+PG_USER="${PG_USER:-${PG_ADMIN_USER:-${3:-codenavi_migrator}}}"
 BACKUP_DIR="${BACKUP_DIR:-${4:-}}"
 
 if [[ -z "$PG_CONTAINER" || -z "$PG_DATABASE" || -z "$PG_USER" || -z "$BACKUP_DIR" ]]; then

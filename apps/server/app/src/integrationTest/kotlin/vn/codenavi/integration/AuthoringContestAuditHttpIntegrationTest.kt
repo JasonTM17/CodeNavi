@@ -317,7 +317,8 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
                 .content("""{"expectedVersion":3,"reason":"restore"}"""),
         )
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.status").value("validated"))
+            // A23: a restored revision re-enters as draft and must be validated again.
+            .andExpect(jsonPath("$.status").value("draft"))
             .andExpect(jsonPath("$.publicationVersion").value(4))
 
         // 10. Audit endpoint role gates, filters and secret-free output.
@@ -375,7 +376,7 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
         // Default domain is the shared public domain so guest list/detail/scoreboard reads resolve.
         val domain = "default"
         val (_, adminSid) = createSession(domain, "admin", setOf("admin"), now)
-        val (_, learnerSid) = createSession(domain, "learner", setOf("learner"), now)
+        val (learner, learnerSid) = createSession(domain, "learner", setOf("learner"), now)
         val (_, outsiderSid) = createSession(domain, "outsider", setOf("learner"), now)
 
         // 1. Auth/role gates and timestamp validation.
@@ -600,9 +601,11 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
             .andExpect(jsonPath("$.frozen").value(true))
             .andExpect(jsonPath("$.cutoffAt").value(isoMillis(freeze)))
             .andExpect(jsonPath("$.projection.mode").value("public_frozen"))
-            .andExpect(jsonPath("$.participantCount").value(2))
+            // C19: the registered learner also has a zero-submission standing row.
+            .andExpect(jsonPath("$.participantCount").value(3))
             .andExpect(jsonPath("$.rows[0].uid").value(101))
-            .andExpect(jsonPath("$.rows[1].uid").value(102))
+            .andExpect(jsonPath("$.rows[1].uid").value(learner.uid))
+            .andExpect(jsonPath("$.rows[2].uid").value(102))
             .andReturn()
         assertServerNowClose(json(publicBoard).path("generatedAt").asText())
         assertThat(json(publicBoard).path("freezeVersion").asText()).startsWith("fv1:public_frozen:$runningId:")
@@ -626,7 +629,8 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
             .andExpect(jsonPath("$.cutoffAt").value(isoMillis(end)))
             .andExpect(jsonPath("$.projection.mode").value("staff_live"))
             .andExpect(jsonPath("$.rows[0].uid").value(202))
-            .andExpect(jsonPath("$.total").value(1))
+            // C19: registration seeds both public_frozen and staff_live zero-submission rows.
+            .andExpect(jsonPath("$.total").value(2))
 
         mockMvc.perform(
             get("/codenavi/api/v1/contests/$runningId/scoreboard/export")
@@ -636,7 +640,7 @@ class AuthoringContestAuditHttpIntegrationTest : Postgres17IntegrationSupport() 
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.page").value(1))
             .andExpect(jsonPath("$.limit").value(1))
-            .andExpect(jsonPath("$.total").value(2))
+            .andExpect(jsonPath("$.total").value(3))
             .andExpect(jsonPath("$.hasMore").value(true))
             .andExpect(jsonPath("$.rows.length()").value(1))
             .andExpect(jsonPath("$.rows[0].uid").value(101))

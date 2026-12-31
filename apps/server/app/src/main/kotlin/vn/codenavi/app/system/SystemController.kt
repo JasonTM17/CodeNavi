@@ -82,7 +82,7 @@ class SystemController(
         "mongodb" to false,
         "groups" to listOf(
             "system", "identity", "catalog", "authoring", "submission",
-            "judging", "game", "contest", "leaderboard", "audit", "learning", "tutor",
+            "judging", "game", "contest", "leaderboard", "audit", "learning", "tutor", "support",
         ),
     )
 }

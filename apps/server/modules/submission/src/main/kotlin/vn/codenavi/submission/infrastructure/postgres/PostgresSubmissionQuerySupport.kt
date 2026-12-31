@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.submission.api.ContestSubmissionRecord
 import vn.codenavi.submission.api.FinalizedRecordResult
+import vn.codenavi.submission.api.PracticeStandingRow
 import vn.codenavi.submission.api.PracticeSubmissionRecord
 import vn.codenavi.submission.api.ProblemBestStars
 import vn.codenavi.submission.api.RejudgeSourceInput
@@ -13,6 +14,7 @@ import vn.codenavi.submission.api.SubmissionHistoryPage
 import vn.codenavi.submission.api.SubmissionJudgeInput
 import vn.codenavi.submission.api.SubmissionSummaryView
 import vn.codenavi.submission.api.WeeklySubmissionStars
+import vn.codenavi.submission.service.PublicPreviewProjection
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
@@ -106,7 +108,7 @@ internal class PostgresSubmissionQuerySupport(
         val safeLimit = limit.coerceIn(1, 100)
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, mode, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId
               AND uid = :uid
@@ -144,7 +146,7 @@ internal class PostgresSubmissionQuerySupport(
 
         val items = jdbc.sql(
             """
-            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, mode, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId
               AND uid = :uid
@@ -173,7 +175,7 @@ internal class PostgresSubmissionQuerySupport(
     fun findPublicSummary(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, mode, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND uid = :uid AND id = :id
             """.trimIndent(),
@@ -189,12 +191,15 @@ internal class PostgresSubmissionQuerySupport(
     fun findPublicDetail(domainId: String, uid: Long, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT r.id, r.pid, r.purpose, r.run_kind, r.pillar, r.runtime_id, r.lifecycle,
+            SELECT r.id, r.pid, r.purpose, r.run_kind, r.pillar, r.mode, r.runtime_id, r.lifecycle,
                    r.verdict, r.score, r.stars, r.generation, r.sequence, r.created_at, r.revision_id,
-                   res.public_result::text AS public_json
+                   res.public_result::text AS public_json,
+                   CASE WHEN pay.erased_at IS NULL THEN pay.source_code ELSE NULL END AS source_code
             FROM submission.records r
             LEFT JOIN submission.record_results res
               ON res.record_id = r.id AND res.generation = r.generation
+            LEFT JOIN submission.record_payloads pay
+              ON pay.record_id = r.id
             WHERE r.domain_id = :domainId AND r.uid = :uid AND r.id = :id
             """.trimIndent(),
         )
@@ -204,7 +209,7 @@ internal class PostgresSubmissionQuerySupport(
             .query { rs, _ ->
                 val base = mapSummary(rs)
                 val pub = parseJsonObject(rs.getString("public_json"))
-                enrichPublicDetail(base, pub)
+                enrichPublicDetail(base, pub).copy(source = rs.getString("source_code"))
             }
             .optional()
             .orElse(null)
@@ -213,7 +218,7 @@ internal class PostgresSubmissionQuerySupport(
     fun findSummaryById(domainId: String, recordId: UUID): SubmissionSummaryView? {
         return jdbc.sql(
             """
-            SELECT id, pid, purpose, run_kind, pillar, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
+            SELECT id, pid, purpose, run_kind, pillar, mode, runtime_id, lifecycle, verdict, score, stars, generation, sequence, created_at, revision_id
             FROM submission.records
             WHERE domain_id = :domainId AND id = :id
             """.trimIndent(),
@@ -237,7 +242,7 @@ internal class PostgresSubmissionQuerySupport(
             JOIN submission.record_private_results p ON p.record_id = h.record_id AND p.generation = h.generation
             WHERE h.record_id = :recordId
               AND h.generation = :generation
-              AND h.lifecycle = 'finished'
+              AND h.lifecycle IN ('finished', 'failed_infra')
             """.trimIndent(),
         )
             .param("domainId", domainId)
@@ -284,6 +289,24 @@ internal class PostgresSubmissionQuerySupport(
             .list()
     }
 
+    /** A13: the scoreboard footer count, index-only via `idx_records_contest_scoreboard`. */
+    fun countFinishedContestRecords(domainId: String, contestId: UUID): Long {
+        return jdbc.sql(
+            """
+            SELECT COUNT(*)
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND contest_id = :contestId
+              AND lifecycle = 'finished'
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("contestId", contestId)
+            .query(Long::class.java)
+            .single()
+    }
+
     fun listFinishedSubmits(domainId: String): List<PracticeSubmissionRecord> {
         return jdbc.sql(
             """
@@ -305,6 +328,76 @@ internal class PostgresSubmissionQuerySupport(
                 )
             }
             .list()
+    }
+
+    /**
+     * A14: one bounded aggregate per public leaderboard read. PostgreSQL does the grouping, the
+     * rank ties and the top-N cut; the JVM only receives `limit` rows, so a domain with millions of
+     * finished submits can no longer OOM the API process.
+     */
+    fun practiceStandings(
+        domainId: String,
+        publishedProblemIds: Collection<Int>,
+        limit: Int,
+    ): List<PracticeStandingRow> {
+        if (publishedProblemIds.isEmpty()) return emptyList()
+        return jdbc.sql(
+            """
+            WITH practice AS (
+                SELECT uid,
+                       COUNT(DISTINCT pid) FILTER (WHERE verdict = 'AC') AS solved,
+                       COUNT(*) AS submissions,
+                       COUNT(*) FILTER (WHERE verdict = 'AC') AS accepted,
+                       MAX(created_at) AS last_activity_at
+                FROM submission.records
+                WHERE domain_id = :domainId
+                  AND purpose = 'submit'
+                  AND lifecycle = 'finished'
+                  AND pid = ANY(:publishedIds::INT[])
+                GROUP BY uid
+            )
+            SELECT uid, solved, submissions, accepted,
+                   round((accepted::numeric * 1000) / submissions) / 10 AS acceptance_rate,
+                   last_activity_at,
+                   dense_rank() OVER (ORDER BY solved DESC, submissions ASC) AS rank
+            FROM practice
+            ORDER BY solved DESC, submissions ASC, last_activity_at ASC, uid ASC
+            LIMIT :limit
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("publishedIds", publishedProblemIds.toTypedArray())
+            .param("limit", limit)
+            .query { rs, _ ->
+                PracticeStandingRow(
+                    rank = rs.getInt("rank"),
+                    uid = rs.getLong("uid"),
+                    solved = rs.getInt("solved"),
+                    submissions = rs.getInt("submissions"),
+                    accepted = rs.getInt("accepted"),
+                    acceptanceRate = rs.getBigDecimal("acceptance_rate")?.toDouble() ?: 0.0,
+                    lastActivityAt = rs.getTimestamp("last_activity_at").toInstant(),
+                )
+            }
+            .list()
+    }
+
+    fun countFinishedSubmits(domainId: String, publishedProblemIds: Collection<Int>): Long {
+        if (publishedProblemIds.isEmpty()) return 0L
+        return jdbc.sql(
+            """
+            SELECT COUNT(*)
+            FROM submission.records
+            WHERE domain_id = :domainId
+              AND purpose = 'submit'
+              AND lifecycle = 'finished'
+              AND pid = ANY(:publishedIds::INT[])
+            """.trimIndent(),
+        )
+            .param("domainId", domainId)
+            .param("publishedIds", publishedProblemIds.toTypedArray())
+            .query(Long::class.java)
+            .single()
     }
 
     fun bestStarsByProblem(domainId: String, uid: Long): Map<Int, Int> {
@@ -428,6 +521,7 @@ internal class PostgresSubmissionQuerySupport(
             sequence = rs.getInt("sequence"),
             runKind = runKind,
             executionStatus = executionStatus,
+            mode = rs.getString("mode"),
         )
     }
 
@@ -446,6 +540,11 @@ internal class PostgresSubmissionQuerySupport(
             timeMs = timeMs ?: 0.0,
             memoryKiB = memoryKiB ?: 0,
             runOutput = runOutput,
+            // A15: the pillar previews already live in `public_result`; surface them as top-level
+            // additive fields so history can render them without re-reading the whole result map.
+            preview = PublicPreviewProjection.bounded(objectMapper, pub["preview"]),
+            systemDesignPreview = PublicPreviewProjection.bounded(objectMapper, pub["systemDesignPreview"]),
+            designPatternPreview = PublicPreviewProjection.bounded(objectMapper, pub["designPatternPreview"]),
         )
     }
 

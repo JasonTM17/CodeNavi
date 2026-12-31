@@ -261,7 +261,7 @@ class GameLeaderboardJudgingTutorHttpIntegrationTest : Postgres17IntegrationSupp
             post("/codenavi/api/v1/game/runs")
                 .header("Authorization", bearer(sid))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"levelId":43,"designDigest":"${"b".repeat(64)}","revisionId":"$revId","runtimeId":"sysdesign_sim","idempotencyKey":"game-run-key-3"}"""),
+                .content("""{"levelId":43,"topology":"{\"nodes\":[]}","revisionId":"$revId","runtimeId":"sysdesign_sim","idempotencyKey":"game-run-key-3"}"""),
         )
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.error.code").value("PROBLEM_NOT_FOUND"))

@@ -1,7 +1,14 @@
+import org.gradle.api.tasks.bundling.Jar
+
 plugins {
     kotlin("plugin.spring")
     id("org.springframework.boot")
     id("io.spring.dependency-management")
+}
+
+// C27: ship only the executable Spring Boot fat jar, never a plain jar artifact.
+tasks.named<Jar>("jar") {
+    enabled = false
 }
 
 val integrationTestSourceSet = sourceSets.create("integrationTest") {
@@ -33,6 +40,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    // C22: Prometheus text exposition via PrometheusMeterRegistry.scrape().
+    implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")

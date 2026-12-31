@@ -1,6 +1,7 @@
 package vn.codenavi.judging.api
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -93,6 +94,8 @@ object JobV1EnvelopeAdapter {
     const val ERR_INVALID_FIELD = "ERR_INVALID_FIELD"
     const val ERR_INFRA_VERDICT_CONFLICT = "ERR_INFRA_VERDICT_CONFLICT"
     const val ERR_PAYLOAD_TOO_LARGE = "ERR_PAYLOAD_TOO_LARGE"
+    const val ERR_RECORD_OWNERSHIP_MISMATCH = "ERR_RECORD_OWNERSHIP_MISMATCH"
+    const val ERR_DOMAIN_OWNERSHIP_MISMATCH = "ERR_DOMAIN_OWNERSHIP_MISMATCH"
 
     val VALID_MODES = setOf(
         "stdin_stdout", "function", "class_sequence",
@@ -136,6 +139,12 @@ object JobV1EnvelopeAdapter {
     private val RE_DEADLINE = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$")
     private val RE_SHA256_HEX = Regex("^[0-9a-f]{64}$")
     private val RE_SPRING_ATTEMPT_ID = Regex("^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-a([1-9][0-9]*)$")
+
+    private val DEFAULT_AC_SCORE = BigDecimal("100.00")
+    private val HUNDRED = BigDecimal("100")
+    private const val SCORE_SCALE = 2
+    private const val MAX_STARS = 3
+    private val SYSDESIGN_THREE_STAR_BUDGET_USD = BigDecimal("25")
 
     private val DEADLINE_FMT: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
@@ -360,7 +369,107 @@ object JobV1EnvelopeAdapter {
         if (result.total != null && result.total !in 0L..MAX_SAFE_INT) {
             return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "total")
         }
+        if (result.passed != null && result.total != null && result.passed > result.total) {
+            return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "passed")
+        }
         return JobV1ValidationResult.Ok(result)
+    }
+
+    /**
+     * Record ownership gate for `/v1/result` (A11): a worker may only finalize the exact
+     * record/domain it was leased for. Returns the fail-closed error code, or null when the
+     * envelope matches the persisted task.
+     */
+    fun ownershipError(result: ResultEnvelopeV1, expectedRecordId: UUID, expectedDomainId: String): String? {
+        if (result.recordId != expectedRecordId.toString()) return ERR_RECORD_OWNERSHIP_MISMATCH
+        // job-v1.schema.json is frozen with additionalProperties=false and does not carry
+        // domainId (workers omit it). When a caller does send it, it must match the leased
+        // task's domain; recordId + lease token + generation already fence the task itself.
+        val declaredDomain = result.domainId
+        if (declaredDomain != null && declaredDomain != expectedDomainId) return ERR_DOMAIN_OWNERSHIP_MISMATCH
+        return null
+    }
+
+    /**
+     * A11: the canonical job-v1 result carries `verdict`/`passed`/`total` but no score or stars,
+     * so Spring derives them deterministically instead of persisting NULL (which zeroed
+     * `weeklyBestStars`, `bestStarsByProblem` and OI contest totals).
+     *
+     * - `score` = `passed`/`total` as a 0..100 percentage when both counts are present and
+     *   `total > 0`; an accepted submission without counts scores the full 100.
+     * - `stars` = 3 for `AC` (the game then caps it by hint tier) and null for anything else.
+     * - an infra failure (`infraErrorCode != null`, verdict SE) never awards score or stars.
+     */
+    fun deriveScoreAndStars(
+        result: ResultEnvelopeV1,
+        explicitScore: BigDecimal? = null,
+        explicitStars: Int? = null,
+        publicResult: Map<String, Any?> = emptyMap(),
+    ): Pair<BigDecimal?, Int?> {
+        if (explicitScore != null || explicitStars != null) {
+            if (explicitStars != null && explicitStars !in 0..MAX_STARS) {
+                throw IllegalArgumentException("stars must be in 0..$MAX_STARS")
+            }
+            return explicitScore to explicitStars
+        }
+        if (result.infraErrorCode != null) return null to null
+        val score = when {
+            result.verdict == "AC" && (result.passed == null || result.total == null) -> DEFAULT_AC_SCORE
+            result.passed != null && result.total != null && result.total > 0L ->
+                BigDecimal.valueOf(result.passed.toLong())
+                    .multiply(HUNDRED)
+                    .divide(BigDecimal.valueOf(result.total.toLong()), SCORE_SCALE, RoundingMode.HALF_UP)
+            result.verdict == "AC" -> DEFAULT_AC_SCORE
+            else -> null
+        }
+        val stars = starsFromPublicResult(result, publicResult)
+        return score to stars
+    }
+
+    /**
+     * C17: bounded (0..3) star derivation from the existing publicResult payload. `job-v1` stays
+     * frozen (`additionalProperties: false`), so we never mutate the wire schema; instead we read
+     * an already-present `stars` or `monthlyCostUsd` value, else fall back to the rubric/verdict
+     * ratio. An out-of-range `stars` value is rejected by the caller (`validatePublicStars`).
+     */
+    fun validatePublicStars(publicResult: Map<String, Any?>): Boolean {
+        val raw = publicResult["stars"] ?: return true
+        if (raw == null) return true
+        val number = raw as? Number ?: return false
+        val value = number.toDouble()
+        if (!value.isFinite() || value != Math.floor(value)) return false
+        return value.toInt() in 0..MAX_STARS
+    }
+
+    private fun starsFromPublicResult(result: ResultEnvelopeV1, publicResult: Map<String, Any?>): Int? {
+        val rawStars = publicResult["stars"]
+        if (rawStars is Number) {
+            val value = rawStars.toDouble()
+            if (value.isFinite() && value == Math.floor(value)) {
+                val bounded = value.toInt()
+                if (bounded in 0..MAX_STARS) return bounded
+            }
+        }
+        if (result.verdict != "AC") return null
+        val monthlyCost = (publicResult["monthlyCostUsd"] as? Number)?.toDouble()
+        if (monthlyCost != null && monthlyCost.isFinite() && monthlyCost >= 0.0) {
+            val cost = BigDecimal.valueOf(monthlyCost)
+            return when {
+                cost.compareTo(SYSDESIGN_THREE_STAR_BUDGET_USD) <= 0 -> 3
+                cost.compareTo(SYSDESIGN_THREE_STAR_BUDGET_USD.multiply(BigDecimal.TWO)) <= 0 -> 2
+                else -> 1
+            }
+        }
+        val passed = result.passed
+        val total = result.total
+        if (passed == null || total == null || total <= 0L) return MAX_STARS
+        val ratio = passed.toDouble() / total.toDouble()
+        return when {
+            passed <= 0L -> 0
+            ratio >= 0.95 -> 3
+            ratio >= 0.75 -> 2
+            else -> 1
+        }
     }
 
     fun toFinalizeCommand(
@@ -405,6 +514,10 @@ object JobV1EnvelopeAdapter {
         }
         val idempotencyKey = idempotencyKeyOverride?.trim()?.takeIf { it.isNotEmpty() }
             ?: "${result.attemptId}:seq${result.sequence}"
+        if (!validatePublicStars(publicResult)) {
+            return JobV1ValidationResult.Err(ERR_INVALID_FIELD, "stars")
+        }
+        val (derivedScore, derivedStars) = deriveScoreAndStars(result, score, stars, publicResult)
         return JobV1ValidationResult.Ok(
             FinalizeTaskResultCommand(
                 taskId = decoded.taskId,
@@ -412,8 +525,8 @@ object JobV1EnvelopeAdapter {
                 leaseHash = result.leaseToken,
                 revisionId = revisionId,
                 verdict = result.verdict,
-                score = score,
-                stars = stars,
+                score = derivedScore,
+                stars = derivedStars,
                 publicResult = publicResult,
                 privateResult = emptyMap(),
                 now = now,

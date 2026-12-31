@@ -19,7 +19,9 @@ import java.util.regex.Pattern
  * - Never blocks browsers, HeadlessChrome, OkHttp, Go-http-client, health probes,
  *   or internal worker routes. Auth and rate limits remain the real security boundary.
  */
-class AntiAiSecurityHeadersFilter : OncePerRequestFilter() {
+class AntiAiSecurityHeadersFilter(
+    private val cspReportOnly: Boolean = false,
+) : OncePerRequestFilter() {
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -30,6 +32,13 @@ class AntiAiSecurityHeadersFilter : OncePerRequestFilter() {
         response.setHeader("X-Frame-Options", "DENY")
         response.setHeader("Referrer-Policy", "no-referrer")
         response.setHeader("Content-Signal", "search=yes, ai-train=no, ai-input=no")
+        // C23/C27: origin baseline CSP mirrors the edge policy verbatim. The rollback
+        // switch (CODENAVI_CSP_REPORT_ONLY=true) downgrades to Report-Only, never weaker.
+        if (cspReportOnly) {
+            response.setHeader("Content-Security-Policy-Report-Only", CSP_POLICY)
+        } else {
+            response.setHeader("Content-Security-Policy", CSP_POLICY)
+        }
 
         val rawUri = request.requestURI.orEmpty()
         val uri = if (rawUri.contains("//")) SLASH_RUN.matcher(rawUri).replaceAll("/") else rawUri
@@ -50,6 +59,10 @@ class AntiAiSecurityHeadersFilter : OncePerRequestFilter() {
     }
 
     companion object {
+        const val CSP_POLICY: String =
+            "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; " +
+                "img-src 'self' data:; connect-src 'self'; form-action 'self'; " +
+                "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
         private val SLASH_RUN: Pattern = Pattern.compile("/+")
         private val DENIED_AGENT: Pattern = loadDeniedAgentProducts()
 

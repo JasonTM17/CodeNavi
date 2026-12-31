@@ -1,6 +1,7 @@
 package vn.codenavi.tutor.service
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.domain.ForbiddenError
@@ -8,6 +9,7 @@ import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.tutor.api.TutorApi
+import vn.codenavi.tutor.api.TutorErasureLockPort
 import vn.codenavi.tutor.api.TutorErasureTombstonePort
 import vn.codenavi.tutor.api.TutorKillSwitchPort
 import vn.codenavi.tutor.api.TutorLlmClient
@@ -48,6 +50,7 @@ class TutorService(
     private val tutorApi: TutorApi,
     private val policyContextProvider: TutorPolicyContextProvider? = null,
     private val erasureTombstonePort: TutorErasureTombstonePort? = null,
+    private val erasureLockPort: TutorErasureLockPort? = null,
     private val llmClient: TutorLlmClient? = null,
     private val killSwitchPort: TutorKillSwitchPort? = null,
     private val clock: Clock = Clock.systemUTC(),
@@ -159,13 +162,14 @@ class TutorService(
             )
         }
 
-        val chunks = tutorApi.searchLexical(
+        val chunks = tutorApi.searchLexicalForProblem(
             domainId = principal.domainId,
             pillar = pillar,
             allowedAclScopes = TutorSearchPolicy.allowedAclScopes(principal),
             query = gate1.sanitizedQuestion.take(TutorSearchPolicy.MAX_QUERY_LENGTH),
             exactToken = null,
             limit = 5,
+            problemId = problemId,
         )
         val maxTier = gate1.policyDecision.maxHintTier
 
@@ -366,11 +370,18 @@ class TutorService(
         )
     }
 
-    fun eraseLearnerData(principal: Principal, body: TutorPrivacyEraseRequest): TutorPrivacyEraseResponse {
-        if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
+    /**
+     * A21: the three writes (context fields, tombstone, erasure run) used to run in three
+     * independent transactions, so a failure between them could leave data erased with no
+     * tombstone (or a run row claiming rows that were never erased). They now share one
+     * transaction, and a transaction-scoped advisory lock narrows the window to one erasure per
+     * (domain, learner) across app instances, not just inside this JVM.
+     */
+    @Transactional
+    fun eraseLearnerData(principal: Principal, body: TutorPrivacyEraseRequest): TutorPrivacyEraseResponse {        if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
         val targetUid = body.targetUid ?: principal.uid
         if (targetUid <= 0) throw ValidationError("INVALID_UID")
-        if (targetUid != principal.uid && !principal.isStaff()) {
+        if (targetUid != principal.uid && !principal.isOperationalStaff()) {
             throw ForbiddenError("PERMISSION_DENIED")
         }
         val reason = body.reason?.trim()?.ifEmpty { "learner-privacy-erasure" } ?: "learner-privacy-erasure"
@@ -380,6 +391,9 @@ class TutorService(
         val erasureKey = erasureKey(principal.domainId, targetUid)
         if (!inFlightErasures.add(erasureKey)) throw ConflictError("ERASURE_IN_PROGRESS")
         try {
+            // Cross-instance guard; must be taken inside the enclosing transaction so it is
+            // released on commit/rollback rather than held by a pooled connection.
+            erasureLockPort?.acquire(principal.domainId, targetUid)
             val erasedRows = tutorApi.eraseLearnerContextFields(principal.domainId, targetUid, now)
             val tombstoneId = tombstonePort.recordErasureTombstone(
                 domainId = principal.domainId,

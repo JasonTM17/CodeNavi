@@ -70,10 +70,14 @@ class ContentSeedService(
                 fullManifest.putIfAbsent("mode", mode)
                 fullManifest.putIfAbsent("title", title)
 
+                // A23: `editorial.md` used to be merged into the manifest *after* the digest was
+                // computed, so editing the editorial text never produced a new revision and the
+                // published problem kept the old prose. The file now participates in the digest.
+                var editorialText: String? = null
                 if (!fullManifest.containsKey("editorial")) {
                     val editorialFile = entry.resolve("editorial.md")
                     if (Files.isRegularFile(editorialFile)) {
-                        val editorialText = Files.readString(editorialFile)
+                        editorialText = Files.readString(editorialFile)
                         fullManifest["editorial"] = mapOf("vi" to editorialText, "en" to editorialText)
                     }
                 }
@@ -88,7 +92,7 @@ class ContentSeedService(
                     mode = mode,
                     difficulty = difficulty,
                     tags = tags,
-                    digest = CryptoDigest.sha256Hex(raw),
+                    digest = contentDigest(raw, editorialText),
                     manifest = fullManifest,
                     explicitDocId = explicitId,
                 )
@@ -131,6 +135,29 @@ class ContentSeedService(
                     reason = "git-content-seed",
                     now = now,
                 )
+            } else {
+                // A23: an existing revision did not mean `authoring.publications` agreed with it.
+                // The catalog row is published from `revId` unconditionally below, so the
+                // publication row must point at the same revision — otherwise public revision
+                // reads and epoch checks resolve a different problem body than the catalog serves.
+                // Only the seeded `validated` revision is re-published, and only when the
+                // publication is missing or points elsewhere, so a matching publication keeps its
+                // control epoch (no per-boot churn).
+                val publication = authoringApi.findPublication(domainId, docId)
+                val revision = authoringApi.findRevision(domainId, docId, revId)
+                if (revision?.status == "validated" && publication?.activeRevisionId != revId) {
+                    authoringApi.publishRevision(
+                        domainId = domainId,
+                        problemId = docId,
+                        revisionId = revId,
+                        expectedEpoch = publication?.controlEpoch,
+                        actorUid = 0L,
+                        actorRole = "system",
+                        requestId = "seed-sync-$docId",
+                        reason = "git-content-seed-publication-sync",
+                        now = now,
+                    )
+                }
             }
 
             problemReadPort.upsertFromSeed(
@@ -239,4 +266,14 @@ class ContentSeedService(
         val levelCount: Int?,
         val digestSuffix: String,
     )
+
+    internal companion object {
+        internal fun contentDigest(manifestRaw: String, editorialText: String?): String {
+            if (editorialText == null) return CryptoDigest.sha256Hex(manifestRaw)
+            // Normalize line endings so the same Git content hashes identically on Windows and
+            // Linux checkouts; the digest decides whether a new revision is written.
+            val normalizedEditorial = editorialText.replace("\r\n", "\n").replace('\r', '\n')
+            return CryptoDigest.sha256Hex("$manifestRaw\n--editorial.md--\n$normalizedEditorial")
+        }
+    }
 }

@@ -21,6 +21,7 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import java.time.Instant
 import java.util.UUID
 
@@ -40,6 +41,7 @@ class CustomInputExecutionTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var authoring: AuthoringApi
     @Autowired private lateinit var catalog: ProblemReadPort
     @Autowired private lateinit var identity: IdentityApi
+    @Autowired private lateinit var authService: AuthService
 
     private val token = "test-worker-secret-token-v1"
     private val source = "process.stdin.on('data', d => console.log('OUT:' + d.toString().trim()))"
@@ -66,10 +68,11 @@ class CustomInputExecutionTest : Postgres17IntegrationSupport() {
         val learner = identity.createUser(domain, "v3", "V3", setOf("learner"), now)
         val sid = UUID.randomUUID().toString()
         identity.createSession(domain, learner.userId, learner.uid, sid, "cookie", 600, now)
-        val csrf = UUID.randomUUID().toString()
+        // A19: the CSRF token is bound to this raw session id, not an arbitrary UUID.
+        val csrf = authService.csrfTokenFor(sid)
         fun authenticated(path: String) = post(path)
-            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
-            .header("X-CodeNavi-CSRF", csrf)
+            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", authService.csrfTokenFor(sid)))
+            .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sid))
             .contentType(MediaType.APPLICATION_JSON)
 
         // LBUG-02: submit + custom input is unprocessable (422), never stored.
@@ -110,6 +113,16 @@ class CustomInputExecutionTest : Postgres17IntegrationSupport() {
         assertThat(taskRow.second).doesNotContain("v3-phase1-canary", "sourceCode", "customInput")
         assertThat(taskRow.third.trim()).isEqualTo(digest)
 
+        // The production dispatcher uses the shared global capability; drop leftover pending
+        // tasks from other tests so this claim deterministically picks the record under test.
+        jdbc.sql(
+            """
+            UPDATE judging.tasks SET status = 'cancelled'
+            WHERE capability_key = 'stdin_stdout:javascript' AND status = 'pending' AND record_id <> :record
+            """.trimIndent(),
+        )
+            .param("record", recordId)
+            .update()
         val claim = mapper.readTree(
             mvc.perform(postJson("/internal/judging/v1/claim", """{"workerId":"go-v3","capabilityKey":"stdin_stdout:javascript","executorVersion":"go-runner-v1","runtimeDigest":"sha256:unattested"}"""))
                 .andExpect(status().isOk)

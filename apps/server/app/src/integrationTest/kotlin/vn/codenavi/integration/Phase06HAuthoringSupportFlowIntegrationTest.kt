@@ -28,6 +28,7 @@ import vn.codenavi.app.worker.OutboxEventConsumer
 import vn.codenavi.audit.domain.AuditHashChain
 import vn.codenavi.identity.api.CreatedUser
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.platform.domain.UuidV7
 import java.sql.Timestamp
 import java.time.Instant
@@ -46,12 +47,19 @@ import java.util.concurrent.CopyOnWriteArrayList
 class Phase06HAuthoringSupportFlowIntegrationTest : Postgres17IntegrationSupport() {
 
     @Autowired private lateinit var mockMvc: MockMvc
+    @Autowired private lateinit var authService: AuthService
     @Autowired private lateinit var jdbc: JdbcClient
+
     @Autowired private lateinit var identityApi: IdentityApi
+
     @Autowired private lateinit var objectMapper: ObjectMapper
+
     @Autowired private lateinit var outboxDispatcher: OutboxDispatcher
+
     @Autowired private lateinit var outboxConsumers: List<OutboxEventConsumer>
+
     @Autowired private lateinit var applicationContext: AbstractApplicationContext
+
 
     private val mapType = object : TypeReference<Map<String, Any?>>() {}
 
@@ -613,8 +621,11 @@ class Phase06HAuthoringSupportFlowIntegrationTest : Postgres17IntegrationSupport
 
         val ticketRes = mockMvc.perform(
             post("/codenavi/api/v1/support/tickets")
-                .cookie(Cookie("codenavi_sid", learnerSid), Cookie("codenavi_csrf", "csrf-tok-1"))
-                .header("X-CodeNavi-CSRF", "csrf-tok-1")
+                .cookie(
+                    Cookie("codenavi_sid", learnerSid),
+                    Cookie("codenavi_csrf", authService.csrfTokenFor(learnerSid)),
+                )
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(learnerSid))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"idempotencyKey":"csrf-1","category":"bug_report","summary":"Valid csrf"}"""),
         )

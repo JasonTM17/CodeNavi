@@ -22,6 +22,7 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.judging.api.FinalizeOutcome
 import vn.codenavi.judging.api.FinalizeTaskResultCommand
 import vn.codenavi.judging.api.JudgingApi
@@ -34,12 +35,19 @@ import java.util.UUID
 @TestPropertySource(properties = ["codenavi.worker-token=integration-worker-token-local-judge"])
 class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var mvc: MockMvc
+    @Autowired private lateinit var authService: AuthService
     @Autowired private lateinit var mapper: ObjectMapper
+
     @Autowired private lateinit var jdbc: JdbcClient
+
     @Autowired private lateinit var authoring: AuthoringApi
+
     @Autowired private lateinit var catalog: ProblemReadPort
+
     @Autowired private lateinit var identity: IdentityApi
+
     @Autowired private lateinit var judging: JudgingApi
+
 
     @Test
     fun `local cancel rejects foreign sessions and fences pending and leased work against late results`() {
@@ -60,8 +68,8 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
         val other = session("other")
         val csrf = UUID.randomUUID().toString()
         fun authenticated(path: String, sid: String) = post(path)
-            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
-            .header("X-CodeNavi-CSRF", csrf)
+            .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", authService.csrfTokenFor(sid)))
+            .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sid))
             .contentType(MediaType.APPLICATION_JSON)
 
         for (leased in listOf(false, true)) {
@@ -74,6 +82,14 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
             val path = "/codenavi/api/v1/submissions/$record/cancel"
             val task = jdbc.sql("SELECT id FROM judging.tasks WHERE record_id = :record")
                 .param("record", record).query(UUID::class.java).single()
+            jdbc.sql(
+                """
+                UPDATE judging.tasks SET status = 'cancelled'
+                WHERE capability_key = 'stdin_stdout:javascript' AND status = 'pending' AND record_id <> :record
+                """.trimIndent(),
+            )
+                .param("record", record)
+                .update()
             val claim = if (leased) requireNotNull(judging.claimNextTask(
                 "cancel-worker", "stdin_stdout:javascript", "go-runner-v1", "sha256:unattested", 50, 30, Instant.now(),
             )) else null
@@ -118,8 +134,8 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
         val source = "console.log('worker-only-canary')"
         fun run(runtime: String, key: String) = mvc.perform(
             post("/codenavi/api/v1/submissions/runs")
-                .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", csrf))
-                .header("X-CodeNavi-CSRF", csrf)
+                .cookie(Cookie("codenavi_sid", sid), Cookie("codenavi_csrf", authService.csrfTokenFor(sid)))
+                .header("X-CodeNavi-CSRF", authService.csrfTokenFor(sid))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(mapOf(
                     "problemId" to 901, "revisionId" to revision, "runtimeId" to runtime,
@@ -149,6 +165,14 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
             .param("domain", domain).query(String::class.java).single()).isEqualTo("{}")
 
         val claimRequest = """{"workerId":"test-go","capabilityKey":"stdin_stdout:javascript","executorVersion":"go-runner-v1","runtimeDigest":"sha256:unattested"}"""
+        jdbc.sql(
+            """
+            UPDATE judging.tasks SET status = 'cancelled'
+            WHERE capability_key = 'stdin_stdout:javascript' AND status = 'pending' AND record_id <> :record
+            """.trimIndent(),
+        )
+            .param("record", UUID.fromString(recordId))
+            .update()
         mvc.perform(post("/internal/judging/claim").contentType(MediaType.APPLICATION_JSON).content(claimRequest))
             .andExpect(status().isUnauthorized)
         val claim = mapper.readTree(mvc.perform(
@@ -181,8 +205,10 @@ class LocalJudgeAdmissionIntegrationTest : Postgres17IntegrationSupport() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.lifecycle").value("finished"))
             .andExpect(jsonPath("$.verdict").value("AC"))
+            // A15: the owner-scoped detail returns the learner's source; private results stay hidden.
+            .andExpect(jsonPath("$.source").value(source))
             .andReturn().response.contentAsString
-        assertThat(reload).doesNotContain("worker-only-canary", "private-canary", "manifestDigest", "leaseHash")
+        assertThat(reload).doesNotContain("private-canary", "manifestDigest", "leaseHash")
     }
 
     private fun count(table: String, domain: String): Int =

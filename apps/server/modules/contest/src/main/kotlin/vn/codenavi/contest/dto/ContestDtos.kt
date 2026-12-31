@@ -6,6 +6,13 @@ import java.time.Instant
 import java.util.UUID
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
+data class ContestProblemDto(
+    val problemId: Int,
+    val title: String,
+    val available: Boolean,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
 data class ContestResponse(
     val contestId: UUID,
     val slug: String,
@@ -25,6 +32,12 @@ data class ContestResponse(
     val registered: Boolean = false,
     val canManage: Boolean = false,
     val createdAt: Instant,
+    /**
+     * A13: hydrated `{problemId,title,available}` list for single-contest reads. Additive: list
+     * responses keep sending `problemIds` only and omit this field, so older clients never see an
+     * unexpected shape and newer clients no longer crash on `detail.problems.map(...)`.
+     */
+    val problems: List<ContestProblemDto>? = null,
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -70,6 +83,12 @@ data class ScoreboardProjectionDto(
     val mode: String,
     val source: String,
     val replaySafe: Boolean,
+    /**
+     * A13: the exact number of finished contest submit records the projection was built from.
+     * Additive and omitted when the implementation cannot count them, so clients render the
+     * "recomputed from N submissions" footnote from the same payload as the rows.
+     */
+    val authoritativeRecords: Int? = null,
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -116,6 +135,13 @@ data class ClarificationDto(
     val answer: String? = null,
     val createdAt: String,
     val answeredAt: String? = null,
+    /**
+     * A13: staff attribution. `answeredBy` is the resolved display name when the identity port
+     * knows it, `answeredByUid` is the raw staff uid. Both are additive and omitted for
+     * unanswered clarifications, so older clients keep rendering exactly as before.
+     */
+    val answeredBy: String? = null,
+    val answeredByUid: Long? = null,
 )
 
 @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -1,3 +1,7 @@
+plugins {
+    kotlin("plugin.spring")
+}
+
 dependencies {
     api(project(":platform"))
     implementation("com.fasterxml.jackson.core:jackson-databind")

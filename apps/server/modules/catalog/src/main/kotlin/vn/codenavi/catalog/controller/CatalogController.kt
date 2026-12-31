@@ -75,9 +75,11 @@ class CatalogController(
     fun detail(request: HttpServletRequest, @PathVariable problemId: Int): ResponseEntity<PublicProblemDetail> {
         val principal = request.getAttribute("codenavi.principal") as? Principal
         val domainId = principal?.domainId ?: "default"
-        val viewerScope = if (principal == null) "public" else "user:${principal.uid}"
+        // A22: the public detail payload is identical for every viewer. Caching it under
+        // `user:<uid>` created one cache/Redis entry per learner for the same immutable revision;
+        // per-user state (`bookmarked`) is grafted on after the shared read below.
         val viewerRole = viewerRoleOf(principal)
-        val base = catalogService.getPublicDetail(domainId, problemId, visibilityScope = viewerScope, viewerRole = viewerRole)
+        val base = catalogService.getPublicDetail(domainId, problemId, visibilityScope = "public", viewerRole = viewerRole)
         val body = if (principal != null) {
             base.copy(bookmarked = catalogService.isBookmarked(domainId, problemId, principal.uid))
         } else {

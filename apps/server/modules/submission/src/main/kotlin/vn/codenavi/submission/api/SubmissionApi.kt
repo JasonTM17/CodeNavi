@@ -23,6 +23,8 @@ data class AdmitSubmissionCommand(
     val traceId: String? = null,
     val perUserActiveCap: Int = 5,
     val domainActiveCap: Int = 500,
+    /** C20: pre-assigned id so the game hold can reference the future record before admission. */
+    val recordId: UUID? = null,
 )
 
 data class AcceptedSubmission(
@@ -63,6 +65,8 @@ data class FinalizeRecordCommand(
     val publicResult: Map<String, Any?>,
     val privateResult: Map<String, Any?>,
     val now: Instant,
+    /** Non-null for a terminal infrastructure fault; the record then ends `failed_infra`, never `finished`. */
+    val infraErrorCode: String? = null,
 )
 
 data class FinalizedRecordResult(
@@ -109,6 +113,28 @@ data class SubmissionSummaryView(
     val memoryKiB: Long = 0,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val runOutput: Map<String, Any?>? = null,
+    /**
+     * A15: the executable mode that produced this record (`stdin_stdout`, `sql_query`,
+     * `system_design`, `design_pattern`, ...). Additive and omitted when unknown so clients
+     * written against the pre-B04 payload keep working.
+     */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val mode: String? = null,
+    /**
+     * A15: the learner's own source, populated only by the owner-scoped detail read and only
+     * while `submission.record_payloads.source_code` has not been erased. Never on list reads.
+     */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val source: String? = null,
+    /** A15: public SQL preview table (`record_results.public_result.preview`). */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val preview: Map<String, Any?>? = null,
+    /** A15: sanitized System Design simulation preview (`public_result.systemDesignPreview`). */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val systemDesignPreview: Map<String, Any?>? = null,
+    /** A15: sanitized Design Pattern preview (`public_result.designPatternPreview`). */
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val designPatternPreview: Map<String, Any?>? = null,
 ) {
     val problemId: Int get() = pid
 }
@@ -150,6 +176,20 @@ data class PracticeSubmissionRecord(
     val createdAt: Instant,
 )
 
+/**
+ * A14: one pre-aggregated practice standing row produced by bounded SQL (`GROUP BY uid` +
+ * `dense_rank` + `LIMIT`), never by loading the whole finished-submit history into the JVM.
+ */
+data class PracticeStandingRow(
+    val rank: Int,
+    val uid: Long,
+    val solved: Int,
+    val submissions: Int,
+    val accepted: Int,
+    val acceptanceRate: Double,
+    val lastActivityAt: Instant,
+)
+
 /** Narrow projection of a learner's accepted best stars per pillar/problem for game progression. */
 data class ProblemBestStars(
     val pillar: String,
@@ -167,10 +207,28 @@ data class WeeklySubmissionStars(
 /** Read-only query ports owned by the submission module so downstream modules never query submission.records directly. */
 interface ContestRecordReadPort {
     fun listContestRecords(domainId: String, contestId: UUID): List<ContestSubmissionRecord>
+
+    /** A13: exact finished-submit count for the contest, so the scoreboard footer needs no row scan. */
+    fun countFinishedContestRecords(domainId: String, contestId: UUID): Long =
+        listContestRecords(domainId, contestId).size.toLong()
 }
 
 interface LeaderboardRecordReadPort {
     fun listFinishedSubmits(domainId: String): List<PracticeSubmissionRecord>
+
+    /**
+     * A14: bounded, pre-aggregated practice standings over problems published in this domain.
+     * Only the top `limit` rows ever leave PostgreSQL; callers must not fall back to
+     * `listFinishedSubmits` for a public leaderboard read.
+     */
+    fun practiceStandings(
+        domainId: String,
+        publishedProblemIds: Collection<Int>,
+        limit: Int,
+    ): List<PracticeStandingRow> = emptyList()
+
+    /** A14: projection counter without materializing any record row. */
+    fun countFinishedSubmits(domainId: String, publishedProblemIds: Collection<Int>): Long = 0L
 }
 
 interface GameRecordReadPort {
@@ -213,6 +271,11 @@ interface SubmissionApi {
     fun findJudgeInput(domainId: String, recordId: UUID, generation: Int): SubmissionJudgeInput? = null
     fun findJudgeInputForRejudge(domainId: String, recordId: UUID, generation: Int): RejudgeSourceInput? = null
     fun finalizeRecord(command: FinalizeRecordCommand): Boolean
+    /**
+     * A20: marks a dispatched record `running` when a worker actually claims the task, so the
+     * lifecycle reflects real execution (the queue caps count `queued`+`running` alike).
+     */
+    fun markRunning(domainId: String, recordId: UUID, generation: Int, now: Instant): Boolean = false
     fun cancelRecord(domainId: String, recordId: UUID, now: Instant, generation: Int): Boolean = false
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, now: Instant): Int? = null
     fun prepareRejudge(domainId: String, recordId: UUID, newRevisionId: UUID, expectedGeneration: Int, now: Instant): Int? =

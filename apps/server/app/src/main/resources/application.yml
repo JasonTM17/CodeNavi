@@ -9,12 +9,16 @@ spring:
       pool-name: codenavi-api-pool
       maximum-pool-size: 16
       minimum-idle: 4
-      connection-timeout: 3000
+      # C10: must stay above PgBouncer reserve_pool_timeout (1s) and below lock/query budgets.
+      connection-timeout: 4000
       idle-timeout: 300000
       max-lifetime: 1800000
       leak-detection-threshold: 10000
   flyway:
     enabled: ${CODENAVI_FLYWAY_ENABLED:true}
+    # V0025 uses date literals for timestamptz bounds defined in UTC by V0009.
+    init-sqls:
+      - "SET TIME ZONE 'UTC'"
     validate-on-migrate: true
     out-of-order: false
     locations: classpath:db/migration
@@ -22,6 +26,22 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  # C10: graceful shutdown phase budget (20s) + teardown (~5s) < compose stop_grace_period (35s).
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  # A19: resolve the real client address from X-Forwarded-* ONLY when the direct peer is one of
+  # the trusted Caddy/gateway networks below, so `remoteAddr`-keyed rate buckets never collapse
+  # every learner behind the reverse proxy and spoofed headers from untrusted peers are ignored.
+  forward-headers-strategy: ${CODENAVI_FORWARD_HEADERS_STRATEGY:native}
+  tomcat:
+    # C10: bounded request worker pool aligned with pids_limit 512 and mem_limit 1.5g.
+    threads:
+      max: 64
+      min-spare: 10
+    remoteip:
+      remote-ip-header: ${CODENAVI_REMOTE_IP_HEADER:x-forwarded-for}
+      protocol-header: ${CODENAVI_PROTOCOL_HEADER:x-forwarded-proto}
+      internal-proxies: ${CODENAVI_INTERNAL_PROXIES:10\\.\\d+\\.\\d+\\.\\d+|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|127\\.0\\.0\\.1|::1}
   compression:
     enabled: true
     mime-types: application/json,text/html,text/xml,text/plain,text/css,application/javascript
@@ -35,7 +55,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
@@ -45,6 +65,9 @@ codenavi:
   web-dir: ${CODENAVI_WEB_DIR:}
   local-content-root: ${CODENAVI_LOCAL_CONTENT_ROOT:}
   content-seed-on-startup: ${CODENAVI_CONTENT_SEED_ON_STARTUP:false}
+  auth:
+    # C20: server-side Host -> domainId allowlist (fail-closed). Never trust X-Forwarded-Host.
+    allowed-hosts: ${CODENAVI_AUTH_ALLOWED_HOSTS:localhost=default,127.0.0.1=default,::1=default}
   session-secret: ${CODENAVI_SESSION_SECRET:}
   worker-token: ${CODENAVI_WORKER_TOKEN:}
   metrics-token: ${CODENAVI_METRICS_TOKEN:}
@@ -52,9 +75,11 @@ codenavi:
   attestation-token: ${CODENAVI_ATTESTATION_TOKEN:}
   datasource:
     direct:
-      url: ${CODENAVI_PG_DIRECT_URL:}
-      username: ${CODENAVI_PG_DIRECT_USER:${CODENAVI_PG_USER:codenavi_app}}
-      password: ${CODENAVI_PG_DIRECT_PASSWORD:${CODENAVI_PG_PASSWORD:}}
+      # C09: Flyway always connects directly to PostgreSQL (:5432) as codenavi_migrator,
+      # never as codenavi_app and never through PgBouncer transaction pooling.
+      url: ${CODENAVI_PG_DIRECT_URL:jdbc:postgresql://localhost:5432/codenavi?prepareThreshold=0}
+      username: ${CODENAVI_PG_DIRECT_USER:codenavi_migrator}
+      password: ${CODENAVI_PG_DIRECT_PASSWORD:${CODENAVI_PG_ADMIN_PASSWORD:${CODENAVI_PG_PASSWORD:}}}
     replica:
       url: ${CODENAVI_PG_REPLICA_URL:}
       username: ${CODENAVI_PG_REPLICA_USER:${CODENAVI_PG_USER:codenavi_app}}
@@ -71,6 +96,12 @@ codenavi:
     read-timeout-ms: ${CODENAVI_REDIS_READ_TIMEOUT_MS:500}
     detail-ttl-seconds: ${CODENAVI_REDIS_DETAIL_TTL_SECONDS:300}
     revision-ttl-seconds: ${CODENAVI_REDIS_REVISION_TTL_SECONDS:21600}
+  http:
+    # C20: pre-parse cap, aligned with Caddy max_size 12MB and 6 MiB raw Authoring ZIP.
+    max-body-bytes: ${CODENAVI_HTTP_MAX_BODY_BYTES:12582912}
+  security:
+    # C23/C27: shared rollback switch with the Caddy edge; true emits Report-Only only.
+    csp-report-only: ${CODENAVI_CSP_REPORT_ONLY:false}
   rate-limit:
     enabled: ${CODENAVI_RATE_LIMIT_ENABLED:true}
     max-requests: ${CODENAVI_RATE_LIMIT_MAX:120}
@@ -83,7 +114,9 @@ codenavi:
     interval-ms: ${CODENAVI_OUTBOX_INTERVAL_MS:2000}
   judging:
     requeue-scheduler:
-      enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}
+      # A10: expired leases must be reclaimed in every non-test deployment; the dev/test/local
+      # document below disables it so deterministic tests never race the sweeper.
+      enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:true}
       initial-delay-ms: ${CODENAVI_REQUEUE_SCHEDULER_INITIAL_DELAY_MS:5000}
       interval-ms: ${CODENAVI_REQUEUE_SCHEDULER_INTERVAL_MS:5000}
   tutor:
@@ -111,3 +144,6 @@ management:
 codenavi:
   session-secret: ${CODENAVI_SESSION_SECRET:dev-only-change-in-production-not-a-real-secret-0123456789}
   worker-token: ${CODENAVI_WORKER_TOKEN:dev-worker-token-change-me}
+  judging:
+    requeue-scheduler:
+      enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}

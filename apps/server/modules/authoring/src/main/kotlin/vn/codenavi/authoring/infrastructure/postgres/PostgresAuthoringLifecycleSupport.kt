@@ -253,14 +253,13 @@ internal class PostgresAuthoringLifecycleSupport(
         val updated = jdbc.sql(
             """
             UPDATE authoring.revisions
-            SET status = 'validated', validated_at = COALESCE(validated_at, :now)
+            SET status = 'draft', validated_at = NULL
             WHERE id = :revisionId AND domain_id = :domainId AND problem_id = :problemId AND status = 'archived'
             """.trimIndent(),
         )
             .param("revisionId", revisionId)
             .param("domainId", domainId)
             .param("problemId", problemId)
-            .param("now", Timestamp.from(now))
             .update()
         if (updated == 0) throw ConflictError("INVALID_REVISION_STATE")
         val nextVersion = bumpPublicationEpoch(domainId, problemId, publication, now)
@@ -276,8 +275,10 @@ internal class PostgresAuthoringLifecycleSupport(
             metadata = mapOf("problemId" to problemId, "publicationVersion" to nextVersion),
             now = now,
         )
-        publishChangedEvent(domainId, problemId, revisionId, nextVersion, "validated", requestId, now)
-        return RevisionActionResult(revisionId, "validated", nextVersion)
+        // A23: a restored revision re-enters the authoring lifecycle as a plain draft; it must pass
+        // validateRevision again before it can be approved or published.
+        publishChangedEvent(domainId, problemId, revisionId, nextVersion, DRAFT_STATUS, requestId, now)
+        return RevisionActionResult(revisionId, DRAFT_STATUS, nextVersion)
     }
 
     fun publishRevision(
@@ -539,6 +540,23 @@ internal class PostgresAuthoringLifecycleSupport(
             now,
         )
     }
+
+    /**
+     * A30: list projection. Reads every summary column but never the (potentially megabyte)
+     * `authoring.revisions.manifest`; the list DTO does not expose it, so `manifest` stays empty.
+     */
+    internal fun mapRevisionSummary(rs: ResultSet): RevisionRecord = RevisionRecord(
+        id = rs.getObject("id", UUID::class.java),
+        domainId = rs.getString("domain_id"),
+        problemId = rs.getInt("problem_id"),
+        status = rs.getString("status"),
+        schemaVersion = rs.getInt("schema_version"),
+        contentDigest = rs.getString("content_digest").trim(),
+        authorUid = rs.getLong("author_uid"),
+        manifest = emptyMap(),
+        createdAt = rs.getTimestamp("created_at").toInstant(),
+        validatedAt = rs.getTimestamp("validated_at")?.toInstant(),
+    )
 
     internal fun mapRevision(rs: ResultSet): RevisionRecord {
         val manifestJson = rs.getString("manifest")

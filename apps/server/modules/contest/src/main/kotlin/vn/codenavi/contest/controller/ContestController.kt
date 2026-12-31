@@ -146,7 +146,8 @@ class ContestController(
         val bytes = canonicalMapper.writeValueAsBytes(body)
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         val hex = digest.joinToString("") { "%02x".format(it) }
-        val etag = "\"$hex\""
+        // C27: weak ETag (RFC 9110 §8.8.3.2) survives edge/proxy compression revalidation.
+        val etag = "W/\"$hex\""
         val headers = HttpHeaders().apply {
             set(HttpHeaders.CACHE_CONTROL, "private, max-age=30, stale-while-revalidate=60")
             set(HttpHeaders.VARY, "Cookie, Authorization")

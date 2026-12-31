@@ -246,7 +246,8 @@ class RedisCatalogSharedCache(
         val now = System.currentTimeMillis()
         val prev = lastWarnAtMs.get()
         if (now - prev >= WARN_COOLDOWN_MS && lastWarnAtMs.compareAndSet(prev, now)) {
-            log.warn("Redis L2 cache {} failed open (falling back to PostgreSQL 17): {}", op, ex.message)
+            // C27: log only the exception class, never raw messages that can include payloads/credentials.
+            log.warn("Redis L2 cache {} failed open (falling back to PostgreSQL 17): {}", op, ex.javaClass.simpleName)
         }
     }
 

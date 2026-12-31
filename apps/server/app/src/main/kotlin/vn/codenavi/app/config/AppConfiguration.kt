@@ -24,6 +24,8 @@ import vn.codenavi.contest.infrastructure.postgres.PostgresContestRepository
 import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.infrastructure.postgres.PostgresGameRepository
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.controller.AllowedHostsAuthDomainResolver
+import vn.codenavi.identity.controller.AuthDomainResolver
 import vn.codenavi.identity.infrastructure.postgres.PostgresIdentityRepository
 import vn.codenavi.identity.service.AuthService
 import vn.codenavi.judging.api.CertificationApi
@@ -37,6 +39,7 @@ import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.infrastructure.postgres.PostgresSubmissionRepository
 import vn.codenavi.tutor.api.TutorApi
 import vn.codenavi.tutor.infrastructure.postgres.PostgresTutorRepository
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.Duration
 
@@ -60,6 +63,12 @@ class AppConfiguration {
         jdbc: JdbcClient,
         @Value("\${codenavi.session-secret}") sessionSecret: String,
     ): IdentityApi = PostgresIdentityRepository(jdbc, sessionSecret)
+
+    @Bean
+    fun authDomainResolver(
+        @Value("\${codenavi.auth.allowed-hosts:localhost=default,127.0.0.1=default,::1=default}") rawAllowedHosts: String,
+    ): AuthDomainResolver =
+        AllowedHostsAuthDomainResolver(AllowedHostsAuthDomainResolver.parse(rawAllowedHosts))
 
     @Bean
     fun authService(
@@ -157,8 +166,11 @@ class AppConfiguration {
         PostgresCertificationRepository(jdbc)
 
     @Bean
-    fun gameApi(jdbc: JdbcClient, submissionApi: SubmissionApi): GameApi =
-        PostgresGameRepository(jdbc, submissionApi)
+    fun gameApi(
+        jdbc: JdbcClient,
+        submissionApi: SubmissionApi,
+        transactionTemplate: TransactionTemplate,
+    ): GameApi = PostgresGameRepository(jdbc, submissionApi, transactionTemplate)
 
     @Bean
     fun contestApi(jdbc: JdbcClient): ContestApi = PostgresContestRepository(jdbc)

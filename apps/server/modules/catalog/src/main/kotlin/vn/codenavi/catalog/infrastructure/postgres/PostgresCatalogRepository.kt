@@ -7,7 +7,9 @@ import vn.codenavi.catalog.api.ProblemCard
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.PublicProblemDetail
 import vn.codenavi.catalog.api.SeedProblemCommand
+import vn.codenavi.platform.domain.ConflictError
 import vn.codenavi.platform.domain.UuidV7
+import vn.codenavi.platform.postgres.PgErrors
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
@@ -107,6 +109,7 @@ class PostgresCatalogRepository(
             SELECT doc_id, slug, pillar, mode, difficulty, title, tags, active_revision_id
             FROM catalog.problems
             WHERE domain_id = :domainId AND doc_id = :docId AND visibility = 'published'
+              AND active_revision_id IS NOT NULL
             """.trimIndent(),
         )
             .param("domainId", domainId)
@@ -276,7 +279,14 @@ class PostgresCatalogRepository(
         now: Instant,
     ): Int {
         val updated = updatePublicationState(domainId, docId, activeRevisionId, "published", now)
-        if (updated > 0) return updated
+        if (updated > 0) {
+            // A23: publishing an existing catalog row used to leave the seed metadata in place
+            // forever. Back-fill only the fields the revision manifest actually carries, so an
+            // edited title/difficulty/tags/mode is picked up on re-publish while absent keys keep
+            // the stored value. `slug` is never rewritten: it is the public URL identity of the doc.
+            backfillAuthoringMetadata(domainId, docId, manifest, now)
+            return updated
+        }
 
         val mode = (manifest["mode"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "stdin_stdout"
         val pillar = resolvePillar(manifest["pillar"] as? String, mode)
@@ -293,47 +303,115 @@ class PostgresCatalogRepository(
         val id = UuidV7.generate(now)
         val metadataJson = objectMapper.writeValueAsString(mapOf("source" to "authoring"))
 
-        val inserted = jdbc.sql(
-            """
-            INSERT INTO catalog.problems (
-                id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags,
-                active_revision_id, visibility, sort_key, metadata, created_at, updated_at
-            ) VALUES (
-                :id, :domainId, :docId, :slug, :pillar, :mode, :difficulty, :title, :tags,
-                :activeRevId, 'published', :sortKey, :metadata::jsonb, :now, :now
+        val inserted = try {
+            jdbc.sql(
+                """
+                INSERT INTO catalog.problems (
+                    id, domain_id, doc_id, slug, pillar, mode, difficulty, title, tags,
+                    active_revision_id, visibility, sort_key, metadata, created_at, updated_at
+                ) VALUES (
+                    :id, :domainId, :docId, :slug, :pillar, :mode, :difficulty, :title, :tags,
+                    :activeRevId, 'published', :sortKey, :metadata::jsonb, :now, :now
+                )
+                ON CONFLICT (domain_id, doc_id) DO UPDATE
+                SET active_revision_id = EXCLUDED.active_revision_id,
+                    visibility = 'published',
+                    metadata = catalog.problems.metadata || EXCLUDED.metadata,
+                    updated_at = EXCLUDED.updated_at
+                """.trimIndent(),
             )
-            ON CONFLICT (domain_id, doc_id) DO UPDATE
-            SET active_revision_id = EXCLUDED.active_revision_id,
-                visibility = 'published',
-                updated_at = EXCLUDED.updated_at
+                .param("id", id)
+                .param("domainId", domainId)
+                .param("docId", docId)
+                .param("slug", slug)
+                .param("pillar", pillar)
+                .param("mode", mode)
+                .param("difficulty", difficulty)
+                .param("title", title)
+                .param("tags", tags.toTypedArray())
+                .param("activeRevId", activeRevisionId)
+                .param("sortKey", docId)
+                .param("metadata", metadataJson)
+                .param("now", Timestamp.from(now))
+                .update()
+        } catch (ex: Exception) {
+            if (PgErrors.isUniqueViolation(ex)) throw ConflictError("SLUG_CONFLICT")
+            throw ex
+        }
+        return inserted
+    }
+
+    /**
+     * A23: re-publishing an already catalogued doc keeps the seed row's title/difficulty/tags/mode
+     * forever. This applies the manifest-carried overrides in place. Only present keys are written,
+     * `slug` is never touched (public URL identity), and the column names come from a fixed
+     * allow-list, never from the manifest.
+     */
+    private fun backfillAuthoringMetadata(
+        domainId: String,
+        docId: Int,
+        manifest: Map<String, Any?>,
+        now: Instant,
+    ): Int {
+        val columns = authoringOverrides(manifest)
+        if (columns.isEmpty()) return 0
+        val assignments = columns.keys.joinToString(", ") { key -> "$key = :$key" }
+        var spec = jdbc.sql(
+            """
+            UPDATE catalog.problems
+            SET $assignments, updated_at = :now
+            WHERE domain_id = :domainId AND doc_id = :docId
             """.trimIndent(),
         )
-            .param("id", id)
             .param("domainId", domainId)
             .param("docId", docId)
-            .param("slug", slug)
-            .param("pillar", pillar)
-            .param("mode", mode)
-            .param("difficulty", difficulty)
-            .param("title", title)
-            .param("tags", tags.toTypedArray())
-            .param("activeRevId", activeRevisionId)
-            .param("sortKey", docId)
-            .param("metadata", metadataJson)
             .param("now", Timestamp.from(now))
-            .update()
-        return inserted
+        columns.forEach { (key, value) ->
+            spec = if (key == "tags") {
+                spec.param(key, (value as List<*>).map { it.toString() }.toTypedArray())
+            } else {
+                spec.param(key, value)
+            }
+        }
+        return spec.update()
+    }
+
+    /**
+     * A23: the catalog columns a revision manifest may overwrite. Absent or blank keys are omitted
+     * so an existing stored value is preserved; `slug` is intentionally not part of this set.
+     *
+     * Pure projection (no I/O) so it is unit-testable without a database.
+     */
+    internal fun authoringOverrides(manifest: Map<String, Any?>): Map<String, Any> {
+        val mode = (manifest["mode"] as? String)?.trim()?.takeIf(String::isNotEmpty)
+        val explicitPillar = (manifest["pillar"] as? String)?.trim()?.lowercase()
+            ?.takeIf { it in ALLOWED_PILLARS }
+        val pillar = explicitPillar ?: mode?.let { derivePillar(it) }
+        val columns = linkedMapOf<String, Any>()
+        if (pillar != null) columns["pillar"] = pillar
+        if (mode != null) columns["mode"] = mode
+        (manifest["difficulty"] as? String)?.trim()?.takeIf(String::isNotEmpty)
+            ?.let { columns["difficulty"] = it }
+        (manifest["title"] as? String)?.trim()?.takeIf(String::isNotEmpty)
+            ?.let { columns["title"] = it }
+        (manifest["tags"] as? List<*>)
+            ?.let { raw ->
+                columns["tags"] = raw.mapNotNull { tag -> (tag as? String)?.trim()?.takeIf(String::isNotEmpty) }
+            }
+        return columns
     }
 
     private fun resolvePillar(rawPillar: String?, mode: String): String {
         val normalized = rawPillar?.trim()?.lowercase()
         if (normalized in ALLOWED_PILLARS) return normalized!!
-        return when (mode) {
-            "sql_query" -> "sql"
-            "design_pattern" -> "patterns"
-            "system_design" -> "sysdesign"
-            else -> "algorithm"
-        }
+        return derivePillar(mode)
+    }
+
+    private fun derivePillar(mode: String): String = when (mode) {
+        "sql_query" -> "sql"
+        "design_pattern" -> "patterns"
+        "system_design" -> "sysdesign"
+        else -> "algorithm"
     }
 
     private fun sanitizeSlug(raw: String, docId: Int): String {

@@ -1,6 +1,9 @@
 package vn.codenavi.support.service
 
+import vn.codenavi.audit.api.AuditEntryCommand
+import vn.codenavi.audit.api.AuditPort
 import vn.codenavi.platform.domain.ForbiddenError
+import vn.codenavi.platform.domain.NotFoundError
 import vn.codenavi.platform.domain.Principal
 import vn.codenavi.platform.domain.UnauthorizedError
 import vn.codenavi.platform.domain.ValidationError
@@ -22,6 +25,8 @@ import java.util.UUID
 class SupportService(
     private val supportApi: SupportApi,
     private val clock: Clock = Clock.systemUTC(),
+    private val recordOwnershipChecker: ((String, Long, UUID) -> Boolean)? = null,
+    private val auditPort: AuditPort? = null,
 ) {
     fun createTicket(
         domainId: String,
@@ -45,6 +50,9 @@ class SupportService(
         val trimmedSummary = summary.trim()
         if (trimmedSummary.isEmpty()) throw ValidationError("INVALID_SUMMARY")
         val truncatedSummary = TicketSummaryPolicy.truncateSummary(trimmedSummary)
+        if (recordId != null && recordOwnershipChecker?.invoke(domainId, uid, recordId) == false) {
+            throw NotFoundError("RECORD_NOT_FOUND")
+        }
         return supportApi.createTicket(
             domainId = domainId,
             uid = uid,
@@ -82,7 +90,7 @@ class SupportService(
             now = clock.instant(),
             revisionId = req.revisionId,
         )
-        return view.toResponse()
+        return view.toResponse(includeInternalNote = false)
     }
 
     fun listTickets(
@@ -96,20 +104,22 @@ class SupportService(
             throw ValidationError("INVALID_TICKET_STATUS")
         }
         val limit = parseLimit(limitRaw)
+        val staff = p.isOperationalStaff()
         val items = supportApi.listTickets(
             domainId = p.domainId,
             viewerUid = p.uid,
-            isStaff = p.isStaff(),
+            isStaff = staff,
             status = status,
             limit = limit,
-        ).map { it.toResponse() }
+        ).map { it.toResponse(includeInternalNote = staff) }
         return SupportTicketListResponse(items = items, limit = limit)
     }
 
     fun getTicket(principal: Principal?, ticketIdRaw: String): SupportTicketResponse {
         val p = requireAuthenticated(principal)
         val ticketId = parseTicketId(ticketIdRaw)
-        return getTicket(p.domainId, ticketId, p.uid, p.isStaff()).toResponse()
+        val staff = p.isOperationalStaff()
+        return getTicket(p.domainId, ticketId, p.uid, staff).toResponse(includeInternalNote = staff)
     }
 
     fun updateTicketStatus(
@@ -118,7 +128,7 @@ class SupportService(
         request: UpdateTicketStatusRequest?,
     ): SupportTicketResponse {
         val p = requireAuthenticated(principal)
-        if (!p.isStaff()) throw ForbiddenError("PERMISSION_DENIED")
+        if (!p.isOperationalStaff()) throw ForbiddenError("PERMISSION_DENIED")
         val ticketId = parseTicketId(ticketIdRaw)
         val req = request ?: throw ValidationError("INVALID_JSON")
         val status = req.status.trim().lowercase()
@@ -126,14 +136,32 @@ class SupportService(
         val note = req.resolutionNote?.trim()?.takeIf { it.isNotEmpty() }?.let {
             TicketSummaryPolicy.truncateSummary(it, TicketStatusPolicy.MAX_RESOLUTION_NOTE_CODE_POINTS)
         }
-        return supportApi.updateTicketStatus(
+        val internalNote = req.internalNote?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            TicketSummaryPolicy.truncateSummary(it, TicketStatusPolicy.MAX_INTERNAL_NOTE_CODE_POINTS)
+        }
+        val now = clock.instant()
+        val updated = supportApi.updateTicketStatus(
             domainId = p.domainId,
             ticketId = ticketId,
             status = status,
             resolutionNote = note,
+            internalNote = internalNote,
             revisionId = req.revisionId,
-            now = clock.instant(),
-        ).toResponse()
+            now = now,
+        )
+        auditPort?.append(
+            AuditEntryCommand(
+                domainId = p.domainId,
+                actorUid = p.uid,
+                actorRole = p.roles.sorted().firstOrNull() ?: "staff",
+                action = "support.ticket.status_update",
+                targetType = "support_ticket",
+                targetId = ticketId.toString(),
+                metadata = mapOf("status" to status),
+            ),
+            now,
+        )
+        return updated.toResponse(includeInternalNote = true)
     }
 
     private fun requireAuthenticated(principal: Principal?): Principal =
@@ -153,7 +181,7 @@ class SupportService(
         return value
     }
 
-    private fun SupportTicketView.toResponse(): SupportTicketResponse = SupportTicketResponse(
+    private fun SupportTicketView.toResponse(includeInternalNote: Boolean = false): SupportTicketResponse = SupportTicketResponse(
         id = id,
         domainId = domainId,
         uid = uid,
@@ -164,6 +192,7 @@ class SupportService(
         recordId = recordId,
         summary = summary,
         resolutionNote = resolutionNote,
+        internalNote = if (includeInternalNote) internalNote else null,
         createdAt = createdAt,
         updatedAt = updatedAt,
     )

@@ -26,6 +26,20 @@ interface TutorApi {
     )
     fun revokeSource(domainId: String, sourceId: String, revisionId: String, epoch: Long, reason: String, now: Instant)
     fun searchLexical(domainId: String, pillar: String, allowedAclScopes: List<String>, query: String, exactToken: String?, limit: Int): List<TutorChunkHit>
+
+    /**
+     * C08: ask-path retrieval scoped to the requested problem (and public/role/domain source
+     * scopes only). The default preserves the legacy pillar-wide behaviour for test doubles.
+     */
+    fun searchLexicalForProblem(
+        domainId: String,
+        pillar: String,
+        allowedAclScopes: List<String>,
+        query: String,
+        exactToken: String?,
+        limit: Int,
+        problemId: Int?,
+    ): List<TutorChunkHit> = searchLexical(domainId, pillar, allowedAclScopes, query, exactToken, limit)
     fun ensureDailyBudget(scopeKey: String, dayKey: LocalDate, capUsd: BigDecimal, now: Instant)
     fun reserveBudget(scopeKey: String, dayKey: LocalDate, requestId: String, domainId: String, uid: Long, estimatedMaxUsd: BigDecimal, now: Instant): Boolean
 

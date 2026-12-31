@@ -16,10 +16,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.UrlPathHelper
 import vn.codenavi.identity.api.IdentityApi
+import vn.codenavi.identity.service.AuthService
 import vn.codenavi.platform.domain.CryptoDigest
 import vn.codenavi.platform.http.ErrorBody
 import vn.codenavi.platform.http.ErrorEnvelope
 import vn.codenavi.platform.http.RequestIdFilter
+import vn.codenavi.platform.postgres.DatabaseRole
+import vn.codenavi.platform.postgres.DatabaseRoleContext
 import java.time.Clock
 
 @Configuration
@@ -30,6 +33,7 @@ class SecurityConfig {
     fun apiFilterChain(
         http: HttpSecurity,
         identityApi: IdentityApi,
+        authService: AuthService,
         clock: Clock,
         mapper: ObjectMapper,
         environment: Environment,
@@ -38,6 +42,8 @@ class SecurityConfig {
         @Value("\${codenavi.rate-limit.auth-max-requests:60}") rateLimitAuthMaxRequests: Int,
         @Value("\${codenavi.rate-limit.window-seconds:60}") rateLimitWindowSeconds: Long,
         @Value("\${codenavi.metrics-token:}") metricsToken: String = "",
+        @Value("\${codenavi.http.max-body-bytes:12582912}") maxBodyBytes: Long = 12L * 1024L * 1024L,
+        @Value("\${codenavi.security.csp-report-only:false}") cspReportOnly: Boolean = false,
     ): SecurityFilterChain {
         val active = environment.activeProfiles.map { it.lowercase() }.toSet()
         val hasProdLike = active.any { it in PROD_LIKE_PROFILES }
@@ -50,11 +56,23 @@ class SecurityConfig {
                 headers.contentTypeOptions { }
             }
             .addFilterBefore(RequestIdFilter(), UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterAfter(AntiAiSecurityHeadersFilter(), RequestIdFilter::class.java)
             .addFilterAfter(
-                SessionAndCsrfFilter(identityApi, clock, mapper, allowPublicPrometheus, metricsToken),
+                RequestBodySizeLimitFilter(maxBytes = maxBodyBytes, mapper = mapper),
+                RequestIdFilter::class.java,
+            )
+            .addFilterAfter(AntiAiSecurityHeadersFilter(cspReportOnly), RequestBodySizeLimitFilter::class.java)
+            .addFilterAfter(
+                SessionAndCsrfFilter(
+                    identityApi,
+                    clock,
+                    mapper,
+                    allowPublicPrometheus,
+                    metricsToken,
+                    csrfTokenFor = authService::csrfTokenFor,
+                ),
                 AntiAiSecurityHeadersFilter::class.java,
             )
+            .addFilterAfter(DatabaseRoleFilter(), SessionAndCsrfFilter::class.java)
             .addFilterAfter(
                 WriteRateLimitFilter(
                     enabled = rateLimitEnabled,
@@ -64,7 +82,7 @@ class SecurityConfig {
                     mapper = mapper,
                     authMaxRequests = rateLimitAuthMaxRequests,
                 ),
-                SessionAndCsrfFilter::class.java,
+                DatabaseRoleFilter::class.java,
             )
             .authorizeHttpRequests { it.anyRequest().permitAll() }
             .build()
@@ -76,12 +94,53 @@ class SecurityConfig {
     }
 }
 
+/**
+ * C09: selects the PostgreSQL group role (`SET LOCAL ROLE` per transaction) for the request flow.
+ */
+class DatabaseRoleFilter : OncePerRequestFilter() {
+    private val urlPathHelper = UrlPathHelper()
+
+    override fun doFilterInternal(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        filterChain: FilterChain,
+    ) {
+        val rawPath = urlPathHelper.getPathWithinApplication(request).ifBlank { request.requestURI.orEmpty() }
+        val path = rawPath.replace(Regex("/+"), "/")
+        val method = request.method.uppercase()
+        val role = when {
+            path.startsWith("/internal/judging") -> DatabaseRole.JUDGING_RW
+            path.startsWith("/codenavi/api/v1/admin/audit") -> DatabaseRole.AUDIT_RW
+            path == "/codenavi/api/v1/submissions" ||
+                path.startsWith("/codenavi/api/v1/submissions/") ||
+                path.startsWith("/codenavi/api/v1/admin/submissions/") ||
+                CONTEST_SUBMISSION.matches(path) -> DatabaseRole.SUBMISSION_RW
+            (method == "GET" || method == "HEAD") && path.startsWith("/codenavi/api/v1/admin/") -> DatabaseRole.STAFF_RO
+            else -> DatabaseRole.API_PUBLIC
+        }
+        DatabaseRoleContext.withRole(role) {
+            filterChain.doFilter(request, response)
+        }
+    }
+
+    companion object {
+        private val CONTEST_SUBMISSION = Regex("^/codenavi/api/v1/contests/[^/]+/submissions$")
+    }
+}
+
 class SessionAndCsrfFilter(
     private val identityApi: IdentityApi,
     private val clock: Clock,
     private val mapper: ObjectMapper,
     private val allowPublicPrometheus: Boolean = false,
     private val metricsToken: String = "",
+    /**
+     * A19: derives the only valid CSRF token for a raw session id
+     * (`HMAC-SHA256(sessionSecret, "codenavi-csrf:" + sid)`, identical to
+     * `AuthService.csrfTokenFor`). A double-submit pair that merely matches itself is not
+     * enough: a cookie planted by a sibling subdomain must also match this binding.
+     */
+    private val csrfTokenFor: (String) -> String = { "" },
 ) : OncePerRequestFilter() {
 
     private val urlPathHelper = UrlPathHelper()
@@ -112,7 +171,7 @@ class SessionAndCsrfFilter(
                 return
             }
             request.setAttribute("codenavi.principal", principal)
-            if (!allowPublicPrometheus && isMetricsPath(appPath) && !principal.isStaff()) {
+            if (!allowPublicPrometheus && isMetricsPath(appPath) && !principal.isOperationalStaff()) {
                 writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "PERMISSION_DENIED")
                 return
             }
@@ -130,7 +189,7 @@ class SessionAndCsrfFilter(
             request.setAttribute("codenavi.principal", cookiePrincipal)
         }
 
-        if (!allowPublicPrometheus && isMetricsPath(appPath) && (cookiePrincipal == null || !cookiePrincipal.isStaff())) {
+        if (!allowPublicPrometheus && isMetricsPath(appPath) && (cookiePrincipal == null || !cookiePrincipal.isOperationalStaff())) {
             val status = if (cookiePrincipal == null) HttpServletResponse.SC_UNAUTHORIZED else HttpServletResponse.SC_FORBIDDEN
             val code = if (cookiePrincipal == null) "AUTHENTICATION_REQUIRED" else "PERMISSION_DENIED"
             writeJsonError(request, response, status, code)
@@ -146,8 +205,10 @@ class SessionAndCsrfFilter(
         if (isUnsafe && cookiePrincipal != null) {
             val csrfHeader = request.getHeader("X-CodeNavi-CSRF")
             val csrfCookie = request.cookies?.firstOrNull { it.name == "codenavi_csrf" }?.value
+            val expectedToken = csrfTokenFor(sid.orEmpty())
             if (csrfHeader.isNullOrBlank() || csrfCookie.isNullOrBlank() ||
-                !CryptoDigest.constantTimeEquals(csrfHeader, csrfCookie)
+                !CryptoDigest.constantTimeEquals(csrfHeader, csrfCookie) ||
+                !CryptoDigest.constantTimeEquals(csrfHeader, expectedToken)
             ) {
                 writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "CSRF_INVALID")
                 return

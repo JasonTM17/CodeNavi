@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import vn.codenavi.audit.api.AuditEntryCommand
+import vn.codenavi.audit.api.AuditPort
+import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.PublicProblemDetail
 import vn.codenavi.platform.domain.CanonicalJson
@@ -41,7 +44,14 @@ class SubmissionService(
     private val problemReadPort: ProblemReadPort,
     private val clock: Clock,
     private val dispatch: ObjectProvider<SubmissionDispatch>,
+    private val auditPort: AuditPort? = null,
+    private val authoringApi: AuthoringApi? = null,
 ) {
+    private fun requireRevisionOwned(domainId: String, problemId: Int, revisionId: UUID) {
+        if (authoringApi != null && authoringApi.findRevision(domainId, problemId, revisionId) == null) {
+            throw NotFoundError("REVISION_NOT_FOUND")
+        }
+    }
     fun listHistory(principal: Principal, limit: Int, problemId: Int? = null): List<SubmissionSummaryView> {
         if (problemId != null && problemId <= 0) throw ValidationError("PROBLEM_ID")
         return submissionApi.listHistory(principal.domainId, principal.uid, limit, problemId)
@@ -62,6 +72,8 @@ class SubmissionService(
         principal: Principal,
         request: SubmissionRequestDto?,
         purpose: String,
+        /** A13: set only by the contest entry endpoint; never trusted from the JSON body. */
+        contestId: UUID? = null,
     ): SubmissionAcceptedResponse {
         requireSubmitPermission(principal)
         if (purpose != "submit" && purpose != "run") throw ValidationError("INVALID_PURPOSE")
@@ -94,6 +106,7 @@ class SubmissionService(
             domainId = principal.domainId,
             uid = principal.uid,
             pid = problemId,
+            contestId = contestId,
             revisionId = revisionId,
             purpose = purpose,
             runKind = runKind,
@@ -125,6 +138,7 @@ class SubmissionService(
             sequence = summary?.sequence ?: 1,
             replayed = accepted.replayed,
             createdAt = summary?.createdAt ?: now,
+            contestId = contestId,
         )
     }
 
@@ -181,6 +195,10 @@ class SubmissionService(
 
         val summary = submissionApi.findSummaryById(principal.domainId, recordId)
             ?: throw NotFoundError("RECORD_NOT_FOUND")
+        // C26a: rejudge is a submit-only operation; run/rejudge rows are not re-judgeable.
+        if (summary.purpose != "submit") {
+            throw ConflictError("REJUDGE_SUBMIT_ONLY")
+        }
         if (summary.lifecycle !in TERMINAL_LIFECYCLES) {
             throw ConflictError("ATTEMPT_STILL_ACTIVE")
         }
@@ -189,6 +207,7 @@ class SubmissionService(
         } else {
             summary.revisionId ?: throw ConflictError("REVISION_UNAVAILABLE")
         }
+        requireRevisionOwned(principal.domainId, summary.pid, targetRevisionId)
         val rejudgeSource = submissionApi.findJudgeInputForRejudge(principal.domainId, recordId, summary.generation)
         val judgeInput = rejudgeSource?.input
             ?: submissionApi.findJudgeInput(principal.domainId, recordId, summary.generation)
@@ -227,6 +246,14 @@ class SubmissionService(
             replayed = false,
         )
         dispatch.ifAvailable { it.enqueue(command, accepted, now) }
+        appendRejudgeAudit(
+            principal = principal,
+            recordId = recordId,
+            problemId = summary.pid,
+            targetRevisionId = targetRevisionId,
+            generation = generation,
+            now = now,
+        )
         return RejudgeResponseDto(
             recordId = recordId,
             problemId = summary.pid,
@@ -259,12 +286,29 @@ class SubmissionService(
             ?: throw ValidationError("REASON_REQUIRED")
         if (reason.length > 500) throw ValidationError("REASON_TOO_LONG")
 
+        requireRevisionOwned(principal.domainId, problemId, targetRevisionId)
         val batchId = submissionApi.createRejudgeBatch(
             principal.domainId,
             problemId,
             targetRevisionId,
             principal.uid,
             reason,
+            now,
+        )
+        auditPort?.append(
+            AuditEntryCommand(
+                domainId = principal.domainId,
+                actorUid = principal.uid,
+                actorRole = actorRole(principal),
+                action = "submission.rejudge.batch",
+                targetType = "submission_record",
+                targetId = recordId.toString(),
+                metadata = mapOf(
+                    "batchId" to batchId.toString(),
+                    "problemId" to problemId,
+                    "targetRevisionId" to targetRevisionId.toString(),
+                ),
+            ),
             now,
         )
         return RejudgeResponseDto(
@@ -275,6 +319,35 @@ class SubmissionService(
         )
     }
 
+    private fun appendRejudgeAudit(
+        principal: Principal,
+        recordId: UUID,
+        problemId: Int,
+        targetRevisionId: UUID,
+        generation: Int,
+        now: Instant,
+    ) {
+        auditPort?.append(
+            AuditEntryCommand(
+                domainId = principal.domainId,
+                actorUid = principal.uid,
+                actorRole = actorRole(principal),
+                action = "submission.rejudge",
+                targetType = "submission_record",
+                targetId = recordId.toString(),
+                metadata = mapOf(
+                    "problemId" to problemId,
+                    "targetRevisionId" to targetRevisionId.toString(),
+                    "generation" to generation,
+                ),
+            ),
+            now,
+        )
+    }
+
+    private fun actorRole(principal: Principal): String =
+        ROLE_PRIORITY.firstOrNull { principal.hasRole(it) } ?: principal.roles.firstOrNull() ?: "unknown"
+
     private fun requireSubmitPermission(principal: Principal) {
         if (principal.roles.none { it in SUBMIT_ROLES }) {
             throw ForbiddenError("PERMISSION_DENIED")
@@ -282,7 +355,7 @@ class SubmissionService(
     }
 
     private fun canRejudge(principal: Principal): Boolean {
-        return principal.isStaff() || principal.hasRole("rejudge")
+        return principal.isOperationalStaff() || principal.isJudge() || principal.hasRole("rejudge")
     }
 
     private fun requireSource(raw: String?): String {
@@ -375,5 +448,6 @@ class SubmissionService(
         private val SUBMIT_ROLES = setOf("learner", "author", "admin", "staff", "judge")
 
         private val ALGORITHM_MODES = SubmissionRuntimePolicy.ALGORITHM_MODES
+        private val ROLE_PRIORITY = listOf("admin", "staff", "publisher", "author", "judge", "learner")
     }
 }

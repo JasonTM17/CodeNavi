@@ -29,6 +29,9 @@ import java.time.Clock
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -194,6 +197,35 @@ class AuthService(
      * constant time. Enforces persistent brute-force lockout and performs a
      * full dummy derivation on unknown/locked/inactive accounts.
      */
+    /**
+     * C20/RT-04: PBKDF2 is CPU-expensive (210k iterations). A per-(domain, username) semaphore
+     * caps parallel derivations outside any database transaction/advisory lock; failed-login
+     * counters are still updated atomically in short repository transactions after verify.
+     */
+    private val passwordVerifyPermits = ConcurrentHashMap<String, Semaphore>()
+
+    private fun verifyPasswordBounded(domainId: String, username: String, password: String, storedHash: String?): Boolean {
+        val key = "$domainId:$username"
+        val semaphore = passwordVerifyPermits.computeIfAbsent(key) {
+            Semaphore(MAX_CONCURRENT_PASSWORD_VERIFIES, true)
+        }
+        val acquired = try {
+            semaphore.tryAcquire(PASSWORD_VERIFY_WAIT_MILLIS, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+        if (!acquired) throw RateLimitedError("LOGIN_BUSY")
+        try {
+            return PasswordHasher.verify(password, storedHash ?: DUMMY_PASSWORD_HASH)
+        } finally {
+            semaphore.release()
+            if (semaphore.availablePermits() == MAX_CONCURRENT_PASSWORD_VERIFIES && !semaphore.hasQueuedThreads()) {
+                passwordVerifyPermits.remove(key, semaphore)
+            }
+        }
+    }
+
     fun authenticatePassword(domainId: String, username: String, password: String): UserCredentialRecord {
         if (password.length > MAX_PASSWORD_CHARS || password.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES) {
             PasswordHasher.verify("oversized-password-rejected", DUMMY_PASSWORD_HASH)
@@ -203,7 +235,7 @@ class AuthService(
         val record = identityApi.findUserByUsername(domainId, username)
         val isLocked = record?.lockedUntil?.isAfter(now) == true
         val storedHash = if (record != null && record.status == "active" && !isLocked) record.passwordHash else null
-        val passwordOk = PasswordHasher.verify(password, storedHash ?: DUMMY_PASSWORD_HASH)
+        val passwordOk = verifyPasswordBounded(domainId, username, password, storedHash)
         if (isLocked) {
             throw RateLimitedError("ACCOUNT_LOCKED")
         }
@@ -241,13 +273,28 @@ class AuthService(
             PasswordHasher.verify("oversized-password-rejected", DUMMY_PASSWORD_HASH)
             throw UnauthorizedError("INVALID_CREDENTIALS")
         }
+        val now = clock.instant()
         val record = identityApi.findUserById(principal.domainId, principal.userId)
-        val storedHash = if (record != null && record.status == "active") record.passwordHash else null
-        val ok = PasswordHasher.verify(currentPassword, storedHash ?: DUMMY_PASSWORD_HASH)
-        if (record == null || record.status != "active" || !ok) {
+        val isLocked = record?.lockedUntil?.isAfter(now) == true
+        val storedHash = if (record != null && record.status == "active" && !isLocked) record.passwordHash else null
+        val ok = verifyPasswordBounded(principal.domainId, principal.username, currentPassword, storedHash)
+        if (isLocked) throw RateLimitedError("ACCOUNT_LOCKED")
+        if (record == null || record.status != "active" || storedHash == null || !ok) {
+            // C20: count changePassword verification failures toward the same persistent lockout.
+            if (record != null && record.status == "active") {
+                val lockedUntil = identityApi.recordFailedLogin(
+                    domainId = principal.domainId,
+                    userId = principal.userId,
+                    maxAttempts = MAX_FAILED_LOGIN_ATTEMPTS,
+                    lockDurationSeconds = LOCKOUT_DURATION_SECONDS,
+                    now = now,
+                )
+                if (lockedUntil != null && lockedUntil.isAfter(now)) {
+                    throw RateLimitedError("ACCOUNT_LOCKED")
+                }
+            }
             throw UnauthorizedError("INVALID_CREDENTIALS")
         }
-        val now = clock.instant()
         val updated = identityApi.updatePasswordAndBumpAuthVersion(
             domainId = principal.domainId,
             userId = principal.userId,
@@ -527,6 +574,8 @@ class AuthService(
         const val MAX_FAILED_LOGIN_ATTEMPTS = 5
         const val LOCKOUT_DURATION_SECONDS = 15L * 60
         const val DEFAULT_DOMAIN_ID = "default"
+        private const val MAX_CONCURRENT_PASSWORD_VERIFIES = 2
+        private const val PASSWORD_VERIFY_WAIT_MILLIS = 2_000L
         private const val CSRF_CONTEXT = "codenavi-csrf:"
         private const val HEX_CHARS = "0123456789abcdef"
         internal const val MAX_PASSWORD_CHARS = 256

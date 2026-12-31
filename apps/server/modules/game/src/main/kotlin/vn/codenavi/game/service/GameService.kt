@@ -8,6 +8,7 @@ import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.game.api.GameApi
 import vn.codenavi.game.api.GameHintRow
 import vn.codenavi.game.api.RebuiltProgression
+import vn.codenavi.game.api.TutorProgressionContext
 import vn.codenavi.game.domain.CampaignLevel
 import vn.codenavi.game.domain.CampaignManifest
 import vn.codenavi.game.domain.CampaignProgression
@@ -39,6 +40,7 @@ import vn.codenavi.platform.domain.UuidV7
 import vn.codenavi.platform.domain.ValidationError
 import vn.codenavi.platform.domain.VietnamTime
 import vn.codenavi.submission.api.AdmitSubmissionCommand
+import vn.codenavi.submission.api.AcceptedSubmission
 import vn.codenavi.submission.api.GameRecordReadPort
 import vn.codenavi.submission.api.SubmissionApi
 import vn.codenavi.submission.api.SubmissionDispatch
@@ -63,6 +65,12 @@ class GameService(
     private val objectMapper: ObjectMapper,
     private val clock: Clock,
 ) {
+    /** A23: bounded, short-lived per-domain snapshot of the catalog-derived campaign. */
+    private val manifestCache = ManifestSnapshotCache<CampaignManifest>(
+        ttlSeconds = MANIFEST_CACHE_TTL_SECONDS,
+        maxEntries = MAX_MANIFEST_CACHE_ENTRIES,
+        clock = { clock.instant() },
+    )
     fun profile(principal: Principal): GameProfileResponse {
         val domainId = principal.domainId
         val now = clock.instant()
@@ -168,23 +176,22 @@ class GameService(
         val now = clock.instant()
         if (body.unexpectedFields.isNotEmpty()) throw ValidationError("UNEXPECTED_FIELD")
         val levelId = resolveLevelId(body.levelId, body.problemId)
-        val topology = body.topology
-        if (topology != null && (topology.isEmpty() || topology.length > MAX_TOPOLOGY_CHARS)) {
-            throw ValidationError("INVALID_TOPOLOGY")
+        val topology = body.topology ?: throw ValidationError("INVALID_TOPOLOGY")
+        if (topology.isEmpty() || topology.length > MAX_TOPOLOGY_CHARS) throw ValidationError("INVALID_TOPOLOGY")
+        // C07: derive the budget key server-side and reject any mismatched client digest.
+        val designDigest = topologyDigest(topology)
+        body.designDigest?.let { declared ->
+            if (!DIGEST_REGEX.matches(declared)) throw ValidationError("INVALID_DESIGN_DIGEST")
+            if (declared != designDigest) throw ValidationError("DESIGN_DIGEST_MISMATCH")
         }
-        val designDigest = when {
-            body.designDigest != null -> {
-                if (!DIGEST_REGEX.matches(body.designDigest)) throw ValidationError("INVALID_DESIGN_DIGEST")
-                body.designDigest
-            }
-            topology != null -> topologyDigest(topology)
-            else -> throw ValidationError("INVALID_TOPOLOGY")
-        }
-        val sourceCode = topology ?: designDigest
+        val sourceCode = topology
         val domainId = principal.domainId
         val manifest = manifestFor(domainId)
-        if (manifest.levels.isNotEmpty() && manifest.levels.none { it.levelId == levelId.toString() }) {
-            throw NotFoundError("LEVEL_NOT_FOUND")
+        val levelKey = levelId.toString()
+        val manifestLevel = manifest.levels.firstOrNull { it.levelId == levelKey }
+        if (manifest.levels.isNotEmpty() && manifestLevel == null) throw NotFoundError("LEVEL_NOT_FOUND")
+        if (manifestLevel != null && manifestLevel.worldId !in snapshotFor(domainId, principal.uid, manifest).unlocked) {
+            throw ForbiddenError("WORLD_LOCKED")
         }
         val problem = problemReadPort.findPublishedByDocId(domainId, levelId) ?: throw NotFoundError("PROBLEM_NOT_FOUND")
         val activeRevision = problem.activeRevisionId ?: throw NotFoundError("PROBLEM_NOT_PUBLISHED")
@@ -199,41 +206,46 @@ class GameService(
         val idempotencyKey = body.idempotencyKey ?: "game-${UuidV7.generate(now)}"
         if (!IDEMPOTENCY_REGEX.matches(idempotencyKey)) throw ValidationError("INVALID_STRING")
 
-        val levelKey = levelId.toString()
         val dailyLimit = CampaignProgression.dailyRunQuotaOf(manifest)
         if (!problemReadPort.isAccessible(domainId, levelId, includeDrafts = false)) {
             throw NotFoundError("PROBLEM_NOT_FOUND")
         }
+        // C20: fix recordId before the hold and persist it on the hold row for crash reconciliation.
+        val recordId = UuidV7.generate(now)
         val hold = gameApi.reserveRun(
-            domainId = domainId,
-            uid = principal.uid,
-            levelId = levelKey,
-            designDigest = designDigest,
-            dailyLimit = dailyLimit,
-            now = now,
+            domainId, principal.uid, levelKey, designDigest, dailyLimit, now, recordId,
         )
         val freshlyCounted = hold.refs == 1 && !hold.settled
         val command = AdmitSubmissionCommand(
-            domainId = domainId,
-            uid = principal.uid,
-            pid = levelId,
-            contestId = null,
-            revisionId = revisionId,
-            purpose = "submit",
-            runKind = null,
-            pillar = problem.pillar,
-            mode = problem.mode,
-            runtimeId = runtimeId,
-            idempotencyKey = idempotencyKey,
-            sourceCode = sourceCode,
+            domainId = domainId, uid = principal.uid, pid = levelId, contestId = null,
+            revisionId = revisionId, purpose = "submit", runKind = null, pillar = problem.pillar,
+            mode = problem.mode, runtimeId = runtimeId, idempotencyKey = idempotencyKey,
+            sourceCode = sourceCode, recordId = recordId,
         )
+        var admittedSoFar: AcceptedSubmission? = null
         val admitted = try {
             val result = submissionApi.admit(command, now)
+            admittedSoFar = result
             if (!result.replayed) {
                 dispatch.ifAvailable { it.enqueue(command, result, now) }
             }
             result
         } catch (ex: Exception) {
+            // A20: an admit that already committed followed by a failed dispatch must not
+            // leave an orphan `queued` record behind. Cancel the task first (same lock order
+            // as worker finalization), then the record, best-effort, before releasing budget.
+            admittedSoFar?.takeIf { !it.replayed }?.let { orphan ->
+                try {
+                    dispatch.ifAvailable { it.cancelTask(domainId, orphan.recordId, orphan.generation, now) }
+                } catch (_: Exception) {
+                    // Task was never enqueued or already terminal; the record fence still applies.
+                }
+                try {
+                    submissionApi.cancelRecord(domainId, orphan.recordId, now, orphan.generation)
+                } catch (_: Exception) {
+                    // Best-effort; a stale queued row can be reaped by the requeue sweeper.
+                }
+            }
             // Compensation failure must never mask the original admission or dispatch error.
             try {
                 gameApi.releaseRunHold(domainId, principal.uid, hold.dayKey, levelKey, designDigest, now)
@@ -283,11 +295,20 @@ class GameService(
         val levelId = resolveLevelId(body.levelId, body.problemId)
         val levelKey = levelId.toString()
         val domainId = principal.domainId
-        val detail = problemReadPort.findPublishedByDocId(domainId, levelId) ?: throw NotFoundError("LEVEL_NOT_FOUND")
+        val detail = problemReadPort.findPublishedByDocId(domainId, levelId) ?: run {
+            if (problemReadPort.isAccessible(domainId, levelId, includeDrafts = true)) {
+                throw NotFoundError("PROBLEM_NOT_PUBLISHED")
+            }
+            throw NotFoundError("LEVEL_NOT_FOUND")
+        }
         if (detail.activeRevisionId == null) throw NotFoundError("PROBLEM_NOT_PUBLISHED")
         val manifest = manifestFor(domainId)
-        if (manifest.levels.isNotEmpty() && manifest.levels.none { it.levelId == levelKey }) {
+        val manifestLevel = manifest.levels.firstOrNull { it.levelId == levelKey }
+        if (manifest.levels.isNotEmpty() && manifestLevel == null) {
             throw NotFoundError("LEVEL_NOT_FOUND")
+        }
+        if (manifestLevel != null && manifestLevel.worldId !in snapshotFor(domainId, principal.uid, manifest).unlocked) {
+            throw ForbiddenError("WORLD_LOCKED")
         }
         if (!isHintPillar(detail.pillar, detail.mode)) throw ValidationError("HINT_UNSUPPORTED")
         if (!problemReadPort.isAccessible(domainId, levelId, includeDrafts = false)) {
@@ -317,7 +338,7 @@ class GameService(
     }
 
     private fun requireSubmitPermission(principal: Principal) {
-        val allowed = principal.roles.any { it in SUBMIT_ROLES } || principal.isStaff()
+        val allowed = principal.roles.any { it in SUBMIT_ROLES } || principal.isOperationalStaff()
         if (!allowed) throw ForbiddenError("PERMISSION_DENIED")
     }
 
@@ -371,6 +392,26 @@ class GameService(
 
     fun rebuildProgression(domainId: String, uid: Long): RebuiltProgression =
         rebuildProgression(domainId, uid, manifestFor(domainId))
+
+    /**
+     * A12: real Tutor authorization context for one problem instead of hardcoded
+     * `levelUnlocked = true` / `hintCapTier = 4`. A level of the active campaign is unlocked
+     * only when its world is unlocked for the learner; the hint cap is the highest tier the
+     * learner actually opened (base tier 1 = nudge always available). Problems that are not
+     * part of the campaign carry no campaign gate.
+     */
+    fun tutorProgressionContext(domainId: String, uid: Long, problemId: Int): TutorProgressionContext {
+        if (problemId <= 0) return TutorProgressionContext(levelUnlocked = true, hintCapTier = 1)
+        val manifest = manifestFor(domainId)
+        val level = manifest.levels.firstOrNull { it.levelId == problemId.toString() }
+            ?: return TutorProgressionContext(levelUnlocked = true, hintCapTier = 1)
+        val snapshot = snapshotFor(domainId, uid, manifest)
+        val highestTier = hintRowsFor(snapshot.hintRows, level.levelId).map { it.tier }.maxOrNull() ?: 0
+        return TutorProgressionContext(
+            levelUnlocked = level.worldId in snapshot.unlocked,
+            hintCapTier = highestTier.coerceIn(1, 4),
+        )
+    }
 
     private fun rebuildProgression(domainId: String, uid: Long, manifest: CampaignManifest): RebuiltProgression {
         val rows = gameRecordReadPort.bestStarsByPillarAndProblem(domainId, uid)
@@ -484,7 +525,11 @@ class GameService(
 
     private fun manifestFor(domainId: String): CampaignManifest {
         manifestProvider.loadFromRepo()?.let { return it }
-        return deriveManifestFromCatalog(domainId)
+        // A23: `deriveManifestFromCatalog` walks up to 20 catalog pages (sequential queries) and
+        // used to run on every profile/map/level request. The derived campaign only changes when
+        // published problems change, so a short per-domain snapshot replaces the per-request walk.
+        // The repo manifest (when present) still wins and needs no cache.
+        return manifestCache.get(domainId) { deriveManifestFromCatalog(domainId) }
     }
 
     private fun deriveManifestFromCatalog(domainId: String): CampaignManifest {
@@ -492,7 +537,7 @@ class GameService(
         var afterSortKey: Int? = null
         var afterDocId: Int? = null
         var pages = 0
-        while (pages < 20) {
+        while (pages < MAX_MANIFEST_PAGES) {
             val page = problemReadPort.listPublished(domainId, afterSortKey, afterDocId, 100, null)
             cards.addAll(page.items)
             if (page.nextSortKey == null || page.nextDocId == null || page.items.isEmpty()) break
@@ -531,6 +576,13 @@ class GameService(
     companion object {
         private const val DEFAULT_DOMAIN = "default"
         private const val WEEKLY_BOARD_LIMIT = 50
+        /**
+         * A23: the derived campaign reads catalog pages sequentially. 20 pages of 100 = 2000
+         * published problems, which is the documented ceiling for a catalog-derived campaign.
+         */
+        private const val MAX_MANIFEST_PAGES = 20
+        private const val MANIFEST_CACHE_TTL_SECONDS = 60L
+        private const val MAX_MANIFEST_CACHE_ENTRIES = 256
         private const val MAX_TOPOLOGY_CHARS = 256 * 1024
         private val SUBMIT_ROLES = setOf("learner", "author", "admin")
         private val HINT_PILLARS = setOf("system_design", "design_pattern", "sysdesign", "patterns")

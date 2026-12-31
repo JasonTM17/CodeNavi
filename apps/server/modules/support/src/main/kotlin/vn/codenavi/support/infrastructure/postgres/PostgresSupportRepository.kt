@@ -72,13 +72,14 @@ open class PostgresSupportRepository(
                 revisionId = revisionId,
                 recordId = recordId,
                 resolutionNote = null,
+                internalNote = null,
                 updatedAt = now,
             )
         }
         return jdbc.sql(
             """
             SELECT id, domain_id, uid, category, status, problem_id, revision_id, record_id,
-                   summary, resolution_note, created_at, updated_at
+                   summary, resolution_note, internal_note, created_at, updated_at
             FROM support.tickets
             WHERE domain_id = :domainId AND uid = :uid AND idempotency_key = :key
             """.trimIndent(),
@@ -94,7 +95,7 @@ open class PostgresSupportRepository(
         val row = jdbc.sql(
             """
             SELECT id, domain_id, uid, category, status, problem_id, revision_id, record_id,
-                   summary, resolution_note, created_at, updated_at
+                   summary, resolution_note, internal_note, created_at, updated_at
             FROM support.tickets
             WHERE domain_id = :domainId AND id = :id
             """.trimIndent(),
@@ -120,7 +121,7 @@ open class PostgresSupportRepository(
             append(
                 """
                 SELECT id, domain_id, uid, category, status, problem_id, revision_id, record_id,
-                       summary, resolution_note, created_at, updated_at
+                       summary, resolution_note, internal_note, created_at, updated_at
                 FROM support.tickets
                 WHERE domain_id = :domainId
                 """.trimIndent(),
@@ -143,13 +144,14 @@ open class PostgresSupportRepository(
         ticketId: UUID,
         status: String,
         resolutionNote: String?,
+        internalNote: String?,
         revisionId: UUID?,
         now: Instant,
     ): SupportTicketView {
         val current = jdbc.sql(
             """
             SELECT id, domain_id, uid, category, status, problem_id, revision_id, record_id,
-                   summary, resolution_note, created_at, updated_at
+                   summary, resolution_note, internal_note, created_at, updated_at
             FROM support.tickets
             WHERE domain_id = :domainId AND id = :id
             FOR UPDATE
@@ -167,20 +169,25 @@ open class PostgresSupportRepository(
         val safeNote = resolutionNote?.let {
             TicketSummaryPolicy.truncateSummary(it, TicketStatusPolicy.MAX_RESOLUTION_NOTE_CODE_POINTS)
         }
+        val safeInternal = internalNote?.let {
+            TicketSummaryPolicy.truncateSummary(it, TicketStatusPolicy.MAX_INTERNAL_NOTE_CODE_POINTS)
+        }
         return jdbc.sql(
             """
             UPDATE support.tickets
             SET status = :status,
                 resolution_note = COALESCE(:resolutionNote, resolution_note),
+                internal_note = COALESCE(:internalNote, internal_note),
                 revision_id = COALESCE(:revisionId, revision_id),
                 updated_at = :now
             WHERE domain_id = :domainId AND id = :id
             RETURNING id, domain_id, uid, category, status, problem_id, revision_id, record_id,
-                      summary, resolution_note, created_at, updated_at
+                      summary, resolution_note, internal_note, created_at, updated_at
             """.trimIndent(),
         )
             .param("status", status)
             .param("resolutionNote", safeNote)
+            .param("internalNote", safeInternal)
             .param("revisionId", revisionId)
             .param("now", Timestamp.from(now))
             .param("domainId", domainId)
@@ -201,6 +208,7 @@ open class PostgresSupportRepository(
         revisionId = rs.getObject("revision_id", UUID::class.java),
         recordId = rs.getObject("record_id", UUID::class.java),
         resolutionNote = rs.getString("resolution_note"),
+        internalNote = rs.getString("internal_note"),
         updatedAt = rs.getTimestamp("updated_at").toInstant(),
     )
 }

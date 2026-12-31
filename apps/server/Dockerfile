@@ -44,4 +44,6 @@ EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=6 CMD ["curl", "-fsS", "http://127.0.0.1:8080/healthz"]
 
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]
+# C10 resource math: 1.5g container * 55% ~= 825MB heap; -Xss256k keeps 64 Tomcat threads + JDK pools
+# inside pids_limit 512 and the container memory budget.
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=55.0", "-Xss256k", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]

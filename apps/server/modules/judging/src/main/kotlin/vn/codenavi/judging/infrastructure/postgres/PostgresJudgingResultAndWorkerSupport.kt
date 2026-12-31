@@ -74,7 +74,7 @@ internal class PostgresJudgingResultAndWorkerSupport(
             }
             val attemptRow = jdbc.sql(
                 """
-                SELECT infra_error_code, compile_ms, run_ms, check_ms, cleanup_ms
+                SELECT idempotency_key, lease_hash, infra_error_code, compile_ms, run_ms, check_ms, cleanup_ms
                 FROM judging.task_attempts
                 WHERE task_id = :taskId AND attempt_no = :attemptNo
                 """.trimIndent(),
@@ -83,6 +83,8 @@ internal class PostgresJudgingResultAndWorkerSupport(
                 .param("attemptNo", command.attempt)
                 .query { rs, _ ->
                     StoredAttemptOutcome(
+                        idempotencyKey = rs.getString("idempotency_key")?.trim()?.takeIf { it.isNotEmpty() },
+                        leaseHash = rs.getString("lease_hash")?.trim(),
                         infraErrorCode = rs.getString("infra_error_code"),
                         compileMs = rs.getObject("compile_ms")?.let { (it as Number).toInt() },
                         runMs = rs.getObject("run_ms")?.let { (it as Number).toInt() },
@@ -92,13 +94,24 @@ internal class PostgresJudgingResultAndWorkerSupport(
                 }
                 .optional()
                 .orElse(null)
+            // C17: a replay must prove the same idempotency key and the same trimmed CHAR(64)
+            // lease hash of the original attempt; a NULL key (pre-V0021) is never replayable.
+            if (attemptRow == null || attemptRow.idempotencyKey == null) {
+                return FinalizeOutcome.RESULT_CONFLICT
+            }
+            if (!CryptoDigest.constantTimeEquals(attemptRow.idempotencyKey, idempotencyKey ?: "")) {
+                return FinalizeOutcome.RESULT_CONFLICT
+            }
+            val commandLease = command.leaseHash.trim()
+            if (attemptRow.leaseHash == null || !CryptoDigest.constantTimeEquals(attemptRow.leaseHash, commandLease)) {
+                return FinalizeOutcome.STALE_REJECTED
+            }
             val requestedTimings = timingColumns(command.phaseTimingsMs)
             val persisted = submissionApi.findFinalizedResult(taskRow.domainId, taskRow.recordId, taskRow.generation + 1)
             val timingsMatch = if (command.phaseTimingsMs == null) {
                 true
             } else {
-                attemptRow != null &&
-                    attemptRow.compileMs == requestedTimings[0] &&
+                attemptRow.compileMs == requestedTimings[0] &&
                     attemptRow.runMs == requestedTimings[1] &&
                     attemptRow.checkMs == requestedTimings[2] &&
                     attemptRow.cleanupMs == requestedTimings[3]
@@ -110,14 +123,15 @@ internal class PostgresJudgingResultAndWorkerSupport(
                 persisted.stars == command.stars &&
                 canonicalEqual(persisted.publicResult, command.publicResult) &&
                 canonicalEqual(persisted.privateResult, command.privateResult) &&
-                attemptRow?.infraErrorCode == requestedInfra &&
+                attemptRow.infraErrorCode == requestedInfra &&
                 timingsMatch
             return if (matches) FinalizeOutcome.IDEMPOTENT_REPLAY else FinalizeOutcome.RESULT_CONFLICT
         }
 
+        val commandLease = command.leaseHash.trim()
         if (taskRow.status != "leased" || taskRow.attempt != command.attempt ||
-            taskRow.leaseHash != command.leaseHash || taskRow.leaseUntil == null ||
-            !taskRow.leaseUntil.isAfter(command.now)
+            taskRow.leaseHash == null || !CryptoDigest.constantTimeEquals(taskRow.leaseHash, commandLease) ||
+            taskRow.leaseUntil == null || !taskRow.leaseUntil.isAfter(command.now)
         ) {
             return FinalizeOutcome.STALE_REJECTED
         }
@@ -137,6 +151,7 @@ internal class PostgresJudgingResultAndWorkerSupport(
                 publicResult = command.publicResult,
                 privateResult = command.privateResult,
                 now = command.now,
+                infraErrorCode = requestedInfra,
             ),
         )
         // The task row remains locked until the record and its attempt commit together.
@@ -170,7 +185,8 @@ internal class PostgresJudgingResultAndWorkerSupport(
                 run_ms = :runMs,
                 check_ms = :checkMs,
                 cleanup_ms = :cleanupMs,
-                infra_error_code = :infraCode
+                infra_error_code = :infraCode,
+                idempotency_key = :idempotencyKey
             WHERE task_id = :taskId AND attempt_no = :attemptNo AND finished_at IS NULL
             """.trimIndent(),
         )
@@ -183,6 +199,7 @@ internal class PostgresJudgingResultAndWorkerSupport(
             .param("checkMs", timings[2])
             .param("cleanupMs", timings[3])
             .param("infraCode", if (finalized) requestedInfra else null)
+            .param("idempotencyKey", idempotencyKey)
             .update()
 
         check(closed == 1) { "Expected one active judging attempt" }
@@ -393,6 +410,8 @@ internal class PostgresJudgingResultAndWorkerSupport(
         return listOf(valueOf("compile"), valueOf("run"), valueOf("check"), valueOf("cleanup"))
     }
     private data class StoredAttemptOutcome(
+        val idempotencyKey: String?,
+        val leaseHash: String?,
         val infraErrorCode: String?,
         val compileMs: Int?,
         val runMs: Int?,

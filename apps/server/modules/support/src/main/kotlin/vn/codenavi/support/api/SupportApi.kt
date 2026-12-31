@@ -15,6 +15,7 @@ data class SupportTicketView(
     val revisionId: UUID? = null,
     val recordId: UUID? = null,
     val resolutionNote: String? = null,
+    val internalNote: String? = null,
     val updatedAt: Instant = createdAt,
 )
 
@@ -56,5 +57,15 @@ interface SupportApi {
         resolutionNote: String?,
         revisionId: UUID?,
         now: Instant,
-    ): SupportTicketView = throw UnsupportedOperationException("updateTicketStatus not implemented")
+    ): SupportTicketView = updateTicketStatus(domainId, ticketId, status, resolutionNote, null, revisionId, now)
+
+    fun updateTicketStatus(
+        domainId: String,
+        ticketId: UUID,
+        status: String,
+        resolutionNote: String?,
+        internalNote: String?,
+        revisionId: UUID?,
+        now: Instant,
+    ): SupportTicketView = updateTicketStatus(domainId, ticketId, status, resolutionNote, revisionId, now)
 }

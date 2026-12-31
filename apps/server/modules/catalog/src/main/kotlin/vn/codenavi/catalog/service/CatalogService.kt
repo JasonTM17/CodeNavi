@@ -139,7 +139,22 @@ open class CatalogService(
         }
     }
 
-    open fun invalidateDetailCache(domainId: String, docId: Int? = null) {
+    open fun invalidateDetailCache(
+        domainId: String,
+        docId: Int? = null,
+    ) {
+        invalidateLocalDetailCache(domainId, docId)
+        // A22: the shared (Redis) purge happens exactly once, on the publisher that observed the
+        // write. Remote instances only clear their L1 below, so a publication no longer triggers a
+        // Redis SCAN per instance.
+        sharedCache.invalidate(domainId, docId)
+    }
+
+    /** A22: L1-only invalidation, used by the PG NOTIFY fan-out on remote instances. */
+    open fun invalidateLocalDetailCache(
+        domainId: String,
+        docId: Int? = null,
+    ) {
         val domPrefix = "${BoundedSingleFlightCache.escapeKeySegment(domainId)}|"
         browseCache.invalidate { it.startsWith(domPrefix) }
         if (docId == null) {
@@ -149,7 +164,6 @@ open class CatalogService(
             detailCache.invalidate { it.startsWith(domPrefix) && it.endsWith("|$docId") }
             revisionCache.invalidate { it.startsWith("$domPrefix$docId|") }
         }
-        sharedCache.invalidate(domainId, docId)
     }
 
     open fun toggleBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant): Boolean {

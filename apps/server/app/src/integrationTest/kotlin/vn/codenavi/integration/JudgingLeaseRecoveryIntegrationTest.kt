@@ -85,12 +85,14 @@ class JudgingLeaseRecoveryIntegrationTest : Postgres17IntegrationSupport() {
 
         val next = enqueue("waiting", now.plusSeconds(14))
         assertThat(claim("wrong-digest", now.plusSeconds(15), digest = "runtime-2")).isNull()
-        assertThat(submissions.findPublicSummary(domain, 1, record)?.lifecycle).isEqualTo("queued")
+        // A20: the record mirrors real execution as soon as a worker claims the task.
+        assertThat(submissions.findPublicSummary(domain, 1, record)?.lifecycle).isEqualTo("running")
         assertThat(claim("next", now.plusSeconds(15))?.recordId).isEqualTo(next)
         assertThat(claim("idle", now.plusSeconds(16))).isNull()
 
         val summary = checkNotNull(submissions.findPublicSummary(domain, 1, record))
-        assertThat(summary.lifecycle).isEqualTo("finished")
+        // A20: exhausted lease is an infrastructure terminal failure.
+        assertThat(summary.lifecycle).isEqualTo("failed_infra")
         assertThat(summary.verdict).isEqualTo("SE")
         assertThat(summary.score).isNull()
         assertThat(summary.stars).isNull()

@@ -101,6 +101,42 @@ class Phase82TutorPolicyAndErasureIntegrationTest : Postgres17IntegrationSupport
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.error.code").value("UNEXPECTED_FIELD"))
 
+        // A12: absent consent fails closed; grant explicit opt-in consent for the actors
+        // before asserting allowed turns (real Game progression caps hints at tier 1 until opened).
+        mockMvc.perform(
+            post("/codenavi/api/v1/tutor/policy/evaluate")
+                .header("Authorization", bearer(studentSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"problemId":8201,"mode":"learn"}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.contentEmitted").value(false))
+            .andExpect(jsonPath("$.initial.reason").value("consent-not-granted"))
+        mockMvc.perform(
+            post("/codenavi/api/v1/tutor/privacy/consent")
+                .header("Authorization", bearer(studentSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"problemId":8201,"consentState":"granted"}"""),
+        ).andExpect(status().isOk)
+        mockMvc.perform(
+            post("/codenavi/api/v1/tutor/privacy/consent")
+                .header("Authorization", bearer(studentSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"problemId":8299,"consentState":"granted"}"""),
+        ).andExpect(status().isOk)
+        mockMvc.perform(
+            post("/codenavi/api/v1/tutor/privacy/consent")
+                .header("Authorization", bearer(authorSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"problemId":8299,"consentState":"granted"}"""),
+        ).andExpect(status().isOk)
+        mockMvc.perform(
+            post("/codenavi/api/v1/tutor/privacy/consent")
+                .header("Authorization", bearer(adminSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"problemId":8201,"consentState":"granted"}"""),
+        ).andExpect(status().isOk)
+
         // Student learn on published problem allowed with static hint only (6=B).
         mockMvc.perform(
             post("/codenavi/api/v1/tutor/policy/evaluate")
@@ -110,7 +146,7 @@ class Phase82TutorPolicyAndErasureIntegrationTest : Postgres17IntegrationSupport
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.contentEmitted").value(true))
-            .andExpect(jsonPath("$.hintBody").value("STATIC_HINT_TIER_4"))
+            .andExpect(jsonPath("$.hintBody").value("STATIC_HINT_TIER_1"))
             .andExpect(jsonPath("$.modelCalls").value(0))
             .andExpect(jsonPath("$.initial.productionStaticHintsOnly").value(true))
             .andExpect(jsonPath("$.initial.llmDispatchAllowed").value(false))
@@ -146,8 +182,8 @@ class Phase82TutorPolicyAndErasureIntegrationTest : Postgres17IntegrationSupport
             .andExpect(jsonPath("$.initial.decision").value("DENY"))
             .andExpect(jsonPath("$.initial.reason").value("exam-mode-locked"))
 
-        // Active contest locks student on policy AND lexical search, while admin stays allowed.
-        contestApi.createContestWithRules(
+        // Active contest locks a registered student on policy AND lexical search, while admin stays allowed.
+        val activeContestId = contestApi.createContestWithRules(
             CreateContestCommand(
                 domainId = domain,
                 title = "Phase 82 Active Contest",
@@ -161,6 +197,7 @@ class Phase82TutorPolicyAndErasureIntegrationTest : Postgres17IntegrationSupport
                 now = now,
             ),
         )
+        contestApi.register(domain, activeContestId, studentUid, now)
 
         mockMvc.perform(
             post("/codenavi/api/v1/tutor/policy/evaluate")
@@ -189,7 +226,8 @@ class Phase82TutorPolicyAndErasureIntegrationTest : Postgres17IntegrationSupport
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.initial.decision").value("ALLOW"))
-            .andExpect(jsonPath("$.initial.maxHintTier").value(3))
+            // A12: hint cap is the learner's real opened tier (base tier 1), not a hardcoded 4.
+            .andExpect(jsonPath("$.initial.maxHintTier").value(1))
     }
 
     @Test

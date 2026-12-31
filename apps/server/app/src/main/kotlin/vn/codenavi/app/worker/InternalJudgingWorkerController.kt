@@ -261,7 +261,13 @@ class InternalJudgingWorkerController(
         if (claimed == null) return ResponseEntity.noContent().build()
         val envelope = when (val res = JobV1EnvelopeAdapter.toJobEnvelopeV1(claimed)) {
             is JobV1ValidationResult.Ok -> res.value
-            is JobV1ValidationResult.Err -> return error(request, HttpStatus.CONFLICT, res.code)
+            is JobV1ValidationResult.Err -> {
+                // A10: never leak the just-acquired lease. The persisted payload cannot be
+                // converted into job-v1, so the task is dead-lettered and the record fails
+                // closed instead of waiting out the TTL and re-leasing forever.
+                judgingApi.abandonUnusableTask(claimed.taskId, res.code, clock.instant())
+                return error(request, HttpStatus.CONFLICT, res.code)
+            }
         }
         return ResponseEntity.ok(JobV1WireCodec.encodeJob(objectMapper, envelope))
     }
@@ -280,19 +286,28 @@ class InternalJudgingWorkerController(
                 return error(request, status, parsed.code)
             }
         }
-        val decodedAttempt = JobV1EnvelopeAdapter.decodeAttemptId(resultEnvelope.attemptId)
-            ?: return error(request, HttpStatus.BAD_REQUEST, JobV1EnvelopeAdapter.ERR_INVALID_FIELD)
-        val taskStatus = judgingApi.findTaskStatus(decodedAttempt.taskId)
-            ?: return error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
-        val rawRev = taskStatus.jobPayload["revisionId"] as? String
-            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
-        val revisionId = runCatching { UUID.fromString(rawRev) }.getOrNull()
-            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
+        // A20: the Idempotency-Key is transport metadata, so it is validated before any lookup; a
+        // malformed header must be 400 even when the envelope is otherwise unusable.
         val rawHeaderKey = request.getHeader("Idempotency-Key")
         val headerKey = rawHeaderKey?.trim()
         if (headerKey != null && (headerKey.isEmpty() || headerKey.length > MAX_IDEMPOTENCY_KEY_LENGTH)) {
             return error(request, HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY")
         }
+        val decodedAttempt = JobV1EnvelopeAdapter.decodeAttemptId(resultEnvelope.attemptId)
+            ?: return error(request, HttpStatus.BAD_REQUEST, JobV1EnvelopeAdapter.ERR_INVALID_FIELD)
+        val taskStatus = judgingApi.findTaskStatus(decodedAttempt.taskId)
+            ?: return error(request, HttpStatus.NOT_FOUND, "TASK_NOT_FOUND")
+        // A11: a result envelope may only finalize the exact record/domain the task owns.
+        JobV1EnvelopeAdapter.ownershipError(
+            resultEnvelope,
+            expectedRecordId = taskStatus.recordId,
+            expectedDomainId = taskStatus.domainId,
+        )?.let { code -> return error(request, HttpStatus.CONFLICT, code) }
+        val rawRev = taskStatus.jobPayload["revisionId"] as? String
+            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
+        val revisionId = runCatching { UUID.fromString(rawRev) }.getOrNull()
+            ?: return error(request, HttpStatus.CONFLICT, "INVALID_JOB_ENVELOPE")
+        val purpose = taskStatus.jobPayload["purpose"] as? String
         val cmd = when (
             val mapped = JobV1EnvelopeAdapter.toFinalizeCommand(
                 result = resultEnvelope,
@@ -301,7 +316,9 @@ class InternalJudgingWorkerController(
                 idempotencyKeyOverride = headerKey,
             )
         ) {
-            is JobV1ValidationResult.Ok -> mapped.value
+            is JobV1ValidationResult.Ok ->
+                // LBUG-02: runs report execution results only and never award score/stars.
+                if (purpose == "run") mapped.value.copy(score = null, stars = null) else mapped.value
             is JobV1ValidationResult.Err -> return error(request, HttpStatus.BAD_REQUEST, mapped.code)
         }
         val outcome = judgingApi.finalizeTaskResult(cmd)

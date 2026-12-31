@@ -6,6 +6,7 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.judging.api.EnqueueTaskCommand
 import vn.codenavi.judging.api.JobV1EnvelopeAdapter
 import vn.codenavi.judging.api.JudgingApi
+import vn.codenavi.judging.api.JudgingAttestation
 import vn.codenavi.platform.domain.DomainError
 import vn.codenavi.platform.domain.PayloadTooLargeError
 import vn.codenavi.submission.api.AcceptedSubmission
@@ -46,7 +47,10 @@ class ProductionSubmissionDispatcher(
         }
         val liveCapability = judgingApi.listLiveCapabilities(capabilityKey, now).firstOrNull()
         val executorVersion = liveCapability?.executorVersion ?: defaultExecutorVersion(command.mode)
-        val runtimeDigest = liveCapability?.runtimeDigest ?: UNATTESTED_DIGEST
+        // A10: with no live heartbeat the task is enqueued capability-scoped with the unattested
+        // placeholder, which any worker of this capability key may adopt and stamp on claim.
+        // It is never pinned to a dead executor_version/runtime_digest pair.
+        val runtimeDigest = liveCapability?.runtimeDigest ?: JudgingAttestation.UNATTESTED_RUNTIME_DIGEST
 
         val canonicalPillar = JobV1EnvelopeAdapter.MODE_PILLAR[command.mode] ?: command.pillar
         val payload = linkedMapOf<String, Any?>(
@@ -120,7 +124,6 @@ class ProductionSubmissionDispatcher(
         if (mode == "sql_query") "sql-worker-v1" else "go-runner-v1"
 
     companion object {
-        private const val UNATTESTED_DIGEST = "sha256:unattested"
         private const val DEFAULT_NOFILE = 64L
         private const val MAX_CUSTOM_INPUT_BYTES = 65_536
         private val TRACEPARENT_RE = Regex("^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")

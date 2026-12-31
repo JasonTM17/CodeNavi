@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 import vn.codenavi.app.CodeNaviServerApplication
+import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.authoring.api.PublicationChangedEvent
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
@@ -66,6 +67,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
     @Autowired private lateinit var judgingApi: JudgingApi
     @Autowired private lateinit var leaderboardApi: LeaderboardApi
     @Autowired private lateinit var problemReadPort: ProblemReadPort
+    @Autowired private lateinit var authoringApi: AuthoringApi
     @Autowired private lateinit var catalogService: CatalogService
     @Autowired private lateinit var mutableClock: MutableClock
     @Autowired private lateinit var publicationEvents: PublicationEventRecorder
@@ -123,7 +125,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
                 recordId = admitted.recordId,
                 generation = admitted.generation,
                 priority = 1,
-                capabilityKey = "stdin_stdout:cpp",
+                capabilityKey = "stdin_stdout:cpp:$domain",
                 executorVersion = "go-runner-v1",
                 runtimeDigest = "sha256:test",
                 jobPayload = emptyMap(),
@@ -132,7 +134,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
         )
         val claimed = judgingApi.claimNextTask(
             workerId = "w-p40",
-            capabilityKey = "stdin_stdout:cpp",
+            capabilityKey = "stdin_stdout:cpp:$domain",
             executorVersion = "go-runner-v1",
             runtimeDigest = "sha256:test",
             maxAllowedPriority = 50,
@@ -169,7 +171,8 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
         val (admin, adminSid) = createSession(domain, "p40-admin", setOf("admin"), start)
         val (u1, u1Sid) = createSession(domain, "p40-u1", setOf("learner"), start)
         val (u2, u2Sid) = createSession(domain, "p40-u2", setOf("learner"), start)
-        val revId = UuidV7.generate(start)
+        // C26a: rejudge validates targetRevisionId ownership through authoring.revisions.
+        val revId = authoringApi.createRevision(domain, 1, 0, "a".repeat(64), emptyMap(), now = start)
 
         val createRes = mockMvc.perform(
             post("/codenavi/api/v1/contests")
@@ -331,6 +334,16 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
                 )
             }
             .single()
+        // The HTTP dispatcher enqueues on the shared global capability; drop leftover pending
+        // tasks from earlier tests so this claim deterministically picks the new rejudge task.
+        jdbc.sql(
+            """
+            UPDATE judging.tasks SET status = 'cancelled'
+            WHERE capability_key = 'stdin_stdout:cpp' AND status = 'pending' AND id <> :id
+            """.trimIndent(),
+        )
+            .param("id", enqueuedRejudge.first)
+            .update()
         val rejudgeClaim = judgingApi.claimNextTask(
             "w-p40",
             "stdin_stdout:cpp",
@@ -589,7 +602,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
             .isInstanceOf(NotFoundError::class.java)
         assertThat(problemReadPort.isAccessible(domain, pid, includeDrafts = false)).isFalse()
 
-        // Restore emits post-commit event (status=validated) without re-exposing catalog row.
+        // A23: restore re-enters as draft, emits a post-commit event, and does not re-expose the catalog row.
         mockMvc.perform(
             post("/codenavi/api/v1/authoring/problems/$pid/revisions/$rid1/restore")
                 .header("Authorization", bearer(authorSid))
@@ -597,9 +610,19 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
                 .content("""{"expectedVersion":2,"reason":"restore"}"""),
         )
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.status").value("validated"))
+            .andExpect(jsonPath("$.status").value("draft"))
             .andExpect(jsonPath("$.publicationVersion").value(3))
         assertThat(problemReadPort.findPublishedByDocId(domain, pid)).isNull()
+
+        // Re-validate the restored draft before it can be published again.
+        mockMvc.perform(
+            post("/codenavi/api/v1/authoring/problems/$pid/revisions/$rid1/validate")
+                .header("Authorization", bearer(authorSid))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.status").value("validated"))
 
         // Re-publishing after archive restores pointer and catalog visibility.
         mockMvc.perform(
@@ -613,7 +636,7 @@ class Phase40And41TargetParityIntegrationTest : Postgres17IntegrationSupport() {
         assertThat(problemReadPort.findPublishedByDocId(domain, pid)?.activeRevisionId).isEqualTo(UUID.fromString(rid1))
 
         assertThat(publicationEvents.eventsFor(domain, pid).map { it.status })
-            .containsExactly("published", "archived", "validated", "published")
+            .containsExactly("published", "archived", "draft", "published")
 
         // Audit trail records reviewer's read with actorRole="reviewer".
         val auditRes = mockMvc.perform(
