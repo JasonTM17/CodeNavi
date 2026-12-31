@@ -38,6 +38,10 @@ type WorkerLoop struct {
 	idempotentReplays atomic.Int64
 	staleRejections   atomic.Int64
 	wg                sync.WaitGroup
+	// ownsScheduler is true for a standalone loop that built its own scheduler
+	// and gate. A capability fleet shares one scheduler/gate across loops, so
+	// only the fleet closes it.
+	ownsScheduler bool
 }
 
 func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
@@ -55,17 +59,30 @@ func NewWorkerLoop(client *Client, exec JobExecutor) *WorkerLoop {
 		TaskWeight:   cfg.TaskRunWeight,
 	})
 	w := &WorkerLoop{
-		client:    client,
-		exec:      exec,
-		scheduler: sched,
-		budget:    budget,
-		gate:      gate,
+		client:        client,
+		exec:          exec,
+		scheduler:     sched,
+		budget:        budget,
+		gate:          gate,
+		ownsScheduler: true,
 	}
 	if err != nil {
 		w.initErr = err
 		sched.Close()
 	}
 	return w
+}
+
+// newWorkerLoopWithSharedGate builds a capability loop whose slot, host RAM and
+// run-budget admission is the fleet-wide gate instead of a per-capability one,
+// so N capability loops never admit more than the process-wide slot budget.
+func newWorkerLoopWithSharedGate(client *Client, exec JobExecutor, sched *runner.Scheduler, gate *runner.HostGate) *WorkerLoop {
+	return &WorkerLoop{
+		client:    client,
+		exec:      exec,
+		scheduler: sched,
+		gate:      gate,
+	}
 }
 
 func (w *WorkerLoop) FreeSlots() int {
@@ -140,7 +157,9 @@ func (w *WorkerLoop) Run(ctx context.Context) (resultErr error) {
 	if w.initErr != nil {
 		return w.initErr
 	}
-	defer w.scheduler.Close()
+	if w.ownsScheduler {
+		defer w.scheduler.Close()
+	}
 
 	// Initial heartbeat before claiming anything.
 	if err := w.client.Heartbeat(ctx, w.FreeSlots()); err != nil && !errors.Is(err, context.Canceled) {

@@ -30,6 +30,21 @@ roadmap (Phase 82–86 baseline plus offline Phase 87–91 modules described bel
 | `retrieval.py` | Phase 86 Vietnamese folding (`NFD` strip combining + `đ→d`/`Đ→D`, verified equal to `public.unaccent`), exact technical token extractor (`COUNT(*)`, `std::vector`, `O(n log n)`, `ERR_*`, snake_case APIs, SQLSTATE codes), BM25-style + trigram + exact-token keyword retriever, deterministic synthetic TF-IDF dense vectors (labeled non-neural) + RRF `1/(60+rank)` for branch-gate experiments, `(chunkId, revision)` dedup + `(-score, chunkId)` stable sort, Recall@5 / MRR metrics. |
 | `citations.py` | Gate 3 deterministic citation verifier: `unknown-citation`, `forged-span`, `unsupported-claim`; 100% rejection of any response whose main claim lacks a valid supported citation; old-link resolution re-checking ACL and tombstones. |
 
+## Embedding queue lease (A25)
+
+`ingest_queue.py` claims rows with `FOR UPDATE SKIP LOCKED`, and
+`ingest_lease.py` bounds each claim without changing the published schema:
+
+- `claimed_at` is the lease start. A claim whose owner died is reclaimable once
+  `claimed_at` is older than the deployment-wide lease
+  (`CODENAVI_TUTOR_QUEUE_LEASE_SECONDS`, default 120s, clamped 10–3600).
+- `attempts` is the retry budget (`CODENAVI_TUTOR_QUEUE_MAX_ATTEMPTS`, default 3,
+  clamped 1–10). A row that spent its budget is retired instead of cycling.
+- Only the worker whose claim is still live may `ack_embedding` it
+  (`worker_id` + unexpired lease), and `consume_next_for_embedding` releases the
+  claim when the embed callback raises, so a failing embedder never wedges a row
+  in `claimed`.
+
 ## Coordinate and offset conventions
 
 - Chunk `start` and `end` are **original-text codepoint offsets**, half-open `[start, end)`:

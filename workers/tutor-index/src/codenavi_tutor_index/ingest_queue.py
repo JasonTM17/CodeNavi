@@ -23,6 +23,15 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Iterator, Mapping
 
+from .ingest_lease import (
+    ACK_EMBEDDED_SQL,
+    CLAIM_SQL,
+    CLAIM_UPDATE_SQL,
+    RELEASE_CLAIM_SQL,
+    RETIRE_EXHAUSTED_SQL,
+    lease_seconds,
+    max_attempts,
+)
 from .projection import (
     APPROVED_LICENSES,
     APPROVED_SOURCE_FIELDS,
@@ -92,17 +101,6 @@ INSERT_QUEUE_SQL = """
     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
     ON CONFLICT (source_id, revision, chunk_hash) DO NOTHING
     RETURNING id
-"""
-
-CLAIM_SQL = """
-    SELECT id, source_id, revision, chunk_hash, source_type, language, domain_id,
-           acl_scope, pillar, owner, license, attribution, approved_by, expires_at,
-           payload, attempts
-    FROM tutor.embedding_queue
-    WHERE status = 'pending' AND expires_at > now()
-    ORDER BY id ASC
-    FOR UPDATE SKIP LOCKED
-    LIMIT 1
 """
 
 REQUIRED_PROVENANCE_KEYS = tuple(k for k in PROVENANCE_KEYS if k != "sourceType")
@@ -259,24 +257,23 @@ def enqueue_approved_projection(
 
 
 def claim_next_for_embedding(conn: Any, worker_id: str) -> dict[str, Any] | None:
-    """Atomically claim one pending row with real FOR UPDATE SKIP LOCKED."""
+    """Atomically claim one claimable row with real FOR UPDATE SKIP LOCKED.
+
+    A row abandoned by a dead worker is reclaimed once its lease expired, and a
+    row that spent its attempt budget is retired instead of being re-claimed.
+    """
     if not worker_id:
         raise ValueError("worker_id is required")
+    lease = lease_seconds()
+    attempts_cap = max_attempts()
     with _transaction(conn):
         with conn.cursor() as cur:
-            cur.execute(CLAIM_SQL)
+            cur.execute(RETIRE_EXHAUSTED_SQL, (attempts_cap, lease))
+            cur.execute(CLAIM_SQL, (attempts_cap, lease))
             row = cur.fetchone()
             if row is None:
                 return None
-            cur.execute(
-                """
-                UPDATE tutor.embedding_queue
-                SET status = 'claimed', claimed_at = now(), claimed_by = %s, attempts = attempts + 1
-                WHERE id = %s
-                RETURNING attempts
-                """,
-                (worker_id, int(row[0])),
-            )
+            cur.execute(CLAIM_UPDATE_SQL, (worker_id, int(row[0])))
             attempts = int(cur.fetchone()[0])
     payload = row[14]
     if isinstance(payload, str):
@@ -303,24 +300,37 @@ def claim_next_for_embedding(conn: Any, worker_id: str) -> dict[str, Any] | None
     }
 
 
+def release_claim(conn: Any, row_id: int, worker_id: str | None = None) -> bool:
+    """Return a claimed row to ``pending`` after a failed embed.
+
+    The attempt already charged by the claim is kept, so a source that always
+    fails cannot retry forever. ``worker_id`` scopes the release to the claimer
+    so a worker can never release a row another worker now owns.
+    """
+    with _transaction(conn):
+        with conn.cursor() as cur:
+            cur.execute(RELEASE_CLAIM_SQL, (int(row_id), worker_id, worker_id))
+            return cur.fetchone() is not None
+
+
 def ack_embedding(
     conn: Any,
     row_id: int,
     embedding: Mapping[str, Any],
     model_label: str = FAKE_EMBEDDING_LABEL,
+    *,
+    worker_id: str | None = None,
 ) -> bool:
-    """Record an embedding result for a claimed row and mark it embedded."""
+    """Record an embedding result for a claimed row and mark it embedded.
+
+    Only a live claim may finalize the row: when ``worker_id`` is supplied the
+    update also requires that this worker still owns the claim and that its
+    lease has not expired, so a stale worker cannot overwrite the result of the
+    worker that reclaimed the row.
+    """
     with _transaction(conn):
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE tutor.embedding_queue
-                SET status = 'embedded', embedded_at = now()
-                WHERE id = %s AND status = 'claimed'
-                RETURNING source_id, revision, chunk_hash
-                """,
-                (int(row_id),),
-            )
+            cur.execute(ACK_EMBEDDED_SQL, (int(row_id), worker_id, worker_id, lease_seconds()))
             row = cur.fetchone()
             if row is None:
                 return False
@@ -349,12 +359,20 @@ def consume_next_for_embedding(
     embed_callback: Any,
     model_label: str = FAKE_EMBEDDING_LABEL,
 ) -> dict[str, Any] | None:
-    """Minimal worker loop step: claim -> embed_callback(payload) -> ack."""
+    """Minimal worker loop step: claim -> embed_callback(payload) -> ack.
+
+    A failing callback releases the claim before the error propagates, so the
+    row never stays ``claimed`` because the embedder raised.
+    """
     claimed = claim_next_for_embedding(conn, worker_id)
     if claimed is None:
         return None
-    embedding = embed_callback(claimed["payload"])
-    acked = ack_embedding(conn, claimed["rowId"], embedding, model_label=model_label)
+    try:
+        embedding = embed_callback(claimed["payload"])
+    except Exception:
+        release_claim(conn, claimed["rowId"], worker_id)
+        raise
+    acked = ack_embedding(conn, claimed["rowId"], embedding, model_label=model_label, worker_id=worker_id)
     return {
         "rowId": claimed["rowId"],
         "sourceId": claimed["sourceId"],
