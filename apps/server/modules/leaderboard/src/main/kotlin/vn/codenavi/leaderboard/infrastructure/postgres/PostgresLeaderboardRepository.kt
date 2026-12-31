@@ -32,7 +32,7 @@ import java.util.UUID
 
 open class PostgresLeaderboardRepository(
     private val jdbc: JdbcClient,
-    private val objectMapper: ObjectMapper = ObjectMapper(),
+    private val objectMapper: ObjectMapper,
     private val contestRecordReadPort: ContestRecordReadPort? = null,
     private val leaderboardRecordReadPort: LeaderboardRecordReadPort? = null,
     private val problemReadPort: ProblemReadPort? = null,

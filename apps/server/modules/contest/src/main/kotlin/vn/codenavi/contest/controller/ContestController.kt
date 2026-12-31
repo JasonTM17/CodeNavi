@@ -2,7 +2,6 @@ package vn.codenavi.contest.controller
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -29,12 +28,10 @@ import java.security.MessageDigest
 @RestController
 class ContestController(
     private val contestService: ContestService,
+    // PROF-01: the weak ETag digest reuses the configured mapper so it describes the body bytes
+    // Spring actually serves (same Kotlin/JavaTime modules and timestamp policy).
+    private val canonicalMapper: ObjectMapper,
 ) {
-    private val canonicalMapper: ObjectMapper = ObjectMapper()
-        .findAndRegisterModules()
-        .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
-        .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
-
     @GetMapping("/codenavi/api/v1/contests")
     fun listContests(
         request: HttpServletRequest,

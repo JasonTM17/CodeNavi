@@ -69,8 +69,8 @@ class OpenApiRouteCatalogContractTest {
         val controllers: List<Any> = listOf(
             AuditController(mock(AuditService::class.java)),
             AuthoringController(mock(AuthoringService::class.java)),
-            CatalogController(mock(CatalogService::class.java), clock),
-            ContestController(mock(ContestService::class.java)),
+            CatalogController(mock(CatalogService::class.java), clock, mapper),
+            ContestController(mock(ContestService::class.java), mapper),
             GameController(mock(GameService::class.java)),
             AccountLifecycleController(identityApi, authService, domainResolver),
             AdminUserController(mock(AdminUserService::class.java), mapper),

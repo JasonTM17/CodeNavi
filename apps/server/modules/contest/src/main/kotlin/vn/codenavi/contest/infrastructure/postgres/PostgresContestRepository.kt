@@ -18,8 +18,10 @@ import java.util.UUID
 
 open class PostgresContestRepository(
     private val jdbc: JdbcClient,
+    // PROF-01: injected canonical mapper (Kotlin/JavaTime modules + ISO timestamps) so JSONB
+    // round-trips stay identical to the bean that serializes HTTP responses.
+    private val mapper: ObjectMapper,
 ) : ContestApi {
-    private val mapper = ObjectMapper()
 
     override fun createContest(
         domainId: String,

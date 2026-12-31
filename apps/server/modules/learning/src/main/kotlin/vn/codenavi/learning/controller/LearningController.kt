@@ -40,7 +40,7 @@ import java.util.UUID
 @RequestMapping("/codenavi/api/v1/learning")
 class LearningController(
     private val learningService: LearningService,
-    private val objectMapper: ObjectMapper = ObjectMapper(),
+    private val objectMapper: ObjectMapper,
 ) {
     @GetMapping("/drafts/{track}/{problemId}")
     fun getDraft(

@@ -1,7 +1,6 @@
 package vn.codenavi.catalog.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -28,12 +27,10 @@ import java.util.UUID
 class CatalogController(
     private val catalogService: CatalogService,
     private val clock: Clock,
+    // PROF-01: the ETag digest must be computed with the same configured mapper that serializes
+    // the served representation, so cache revalidation always describes the real body bytes.
+    private val canonicalMapper: ObjectMapper,
 ) {
-    private val canonicalMapper: ObjectMapper = ObjectMapper()
-        .findAndRegisterModules()
-        .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
-        .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
-
     @GetMapping("/codenavi/api/v1/catalog/problems")
     fun browse(
         request: HttpServletRequest,

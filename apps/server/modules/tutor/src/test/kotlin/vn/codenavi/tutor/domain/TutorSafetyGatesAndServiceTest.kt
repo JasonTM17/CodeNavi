@@ -1,5 +1,6 @@
 package vn.codenavi.tutor.domain
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import vn.codenavi.platform.domain.Principal
@@ -74,7 +75,7 @@ class TutorSafetyGatesAndServiceTest {
 
         val props = DeepSeekProperties(enabled = false, apiKey = "sk-super-secret-value-123456")
         assertThat(props.toString()).doesNotContain("sk-super-secret-value-123456").contains("***REDACTED***")
-        val body = DeepSeekClient(props).buildRequestBodyJson(
+        val body = DeepSeekClient(props, ObjectMapper().findAndRegisterModules()).buildRequestBodyJson(
             TutorLlmRequest(prompt.systemPrompt, prompt.userPrompt, 256, 0.2, "req-1"),
         )
         assertThat(body).contains("\"stream\":false").contains("\"tools\":[]")

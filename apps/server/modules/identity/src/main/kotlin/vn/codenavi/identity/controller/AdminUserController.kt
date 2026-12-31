@@ -23,7 +23,7 @@ import vn.codenavi.platform.http.RequestIdFilter
 @RequestMapping("/codenavi/api/v1/admin/users")
 class AdminUserController(
     private val adminUserService: AdminUserService,
-    private val objectMapper: ObjectMapper = ObjectMapper(),
+    private val objectMapper: ObjectMapper,
 ) {
     @GetMapping
     fun listUsers(

@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class DeepSeekClient(
     private val properties: DeepSeekProperties,
-    private val objectMapper: ObjectMapper = ObjectMapper(),
+    private val objectMapper: ObjectMapper,
     private val clock: Clock = Clock.systemUTC(),
     private val httpClient: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofMillis(properties.timeoutMs.coerceIn(1_000L, 30_000L)))

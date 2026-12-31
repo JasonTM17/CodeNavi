@@ -29,7 +29,7 @@ class AllowedHostsAuthDomainResolver(
             "::1" to "default",
         )
 
-        fun parse(raw: String, mapper: ObjectMapper = ObjectMapper()): Map<String, String> {
+        fun parse(raw: String, mapper: ObjectMapper): Map<String, String> {
             val trimmed = raw.trim()
             if (trimmed.isEmpty()) return DEFAULT_MAP
             if (trimmed.startsWith("{")) {

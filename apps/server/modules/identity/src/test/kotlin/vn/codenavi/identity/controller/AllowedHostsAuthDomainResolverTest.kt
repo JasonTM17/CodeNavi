@@ -1,5 +1,6 @@
 package vn.codenavi.identity.controller
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -8,7 +9,7 @@ import vn.codenavi.platform.domain.NotFoundError
 
 class AllowedHostsAuthDomainResolverTest {
     private val resolver = AllowedHostsAuthDomainResolver(
-        AllowedHostsAuthDomainResolver.parse("app.example.test=tenant-a,other.example.test=tenant-b"),
+        AllowedHostsAuthDomainResolver.parse("app.example.test=tenant-a,other.example.test=tenant-b", ObjectMapper()),
     )
 
     @Test

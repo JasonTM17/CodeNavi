@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
+import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.actuate.health.HealthIndicator
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -66,9 +68,10 @@ class AppConfiguration {
 
     @Bean
     fun authDomainResolver(
+        mapper: ObjectMapper,
         @Value("\${codenavi.auth.allowed-hosts:localhost=default,127.0.0.1=default,::1=default}") rawAllowedHosts: String,
     ): AuthDomainResolver =
-        AllowedHostsAuthDomainResolver(AllowedHostsAuthDomainResolver.parse(rawAllowedHosts))
+        AllowedHostsAuthDomainResolver(AllowedHostsAuthDomainResolver.parse(rawAllowedHosts, mapper))
 
     @Bean
     fun authService(
@@ -120,6 +123,7 @@ class AppConfiguration {
         jdbc: JdbcClient,
         catalogService: CatalogService,
         mapper: ObjectMapper,
+        meterRegistry: MeterRegistry,
         @Value("\${codenavi.datasource.direct.url:}") directPgUrl: String,
         @Value("\${codenavi.datasource.direct.username:}") directPgUser: String,
         @Value("\${codenavi.datasource.direct.password:}") directPgPassword: String,
@@ -139,7 +143,13 @@ class AppConfiguration {
         channel = channel,
         enabled = enabled,
         reconnectDelayMs = reconnectDelayMs,
+        meterRegistry = meterRegistry,
     )
+
+    /** PROF-02: `/actuator/health` reports the cross-instance invalidation listener state. */
+    @Bean
+    fun cacheInvalidationListenerHealth(bus: CatalogCacheInvalidationBus): HealthIndicator =
+        HealthIndicator { bus.health() }
 
     @Bean
     fun authoringApi(
@@ -173,7 +183,7 @@ class AppConfiguration {
     ): GameApi = PostgresGameRepository(jdbc, submissionApi, transactionTemplate)
 
     @Bean
-    fun contestApi(jdbc: JdbcClient): ContestApi = PostgresContestRepository(jdbc)
+    fun contestApi(jdbc: JdbcClient, mapper: ObjectMapper): ContestApi = PostgresContestRepository(jdbc, mapper)
 
     @Bean
     fun leaderboardRepository(

@@ -1,10 +1,14 @@
 package vn.codenavi.platform.domain
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.MapperFeature
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.databind.node.DecimalNode
 import com.fasterxml.jackson.databind.node.DoubleNode
 import com.fasterxml.jackson.databind.node.FloatNode
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import java.math.BigDecimal
 import java.util.TreeMap
 
@@ -16,6 +20,14 @@ object CanonicalJson {
     const val MAX_DEPTH = 64
     const val MAX_NODES = 100_000
     private val mapper = ObjectMapper()
+        // PROF-01: canonical factory shared by audit hash chains, ETag digests and idempotency
+        // fingerprints. Kotlin data classes and java.time values must serialize deterministically
+        // instead of failing with "Java 8 date/time type not supported by default".
+        .registerKotlinModule()
+        .registerModule(JavaTimeModule())
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
+        .configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true)
 
     fun canonicalize(rawJson: String): String {
         val tree = try {

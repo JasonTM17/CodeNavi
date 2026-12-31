@@ -1,5 +1,6 @@
 package vn.codenavi.app.config
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -48,7 +49,8 @@ class TutorPolicyConfiguration {
     )
 
     @Bean
-    fun tutorLlmClient(properties: DeepSeekProperties): TutorLlmClient = DeepSeekClient(properties)
+    fun tutorLlmClient(properties: DeepSeekProperties, mapper: ObjectMapper): TutorLlmClient =
+        DeepSeekClient(properties, mapper)
 
     @Bean
     fun tutorKillSwitchPort(tutorApi: TutorApi, properties: DeepSeekProperties): TutorKillSwitchPort {

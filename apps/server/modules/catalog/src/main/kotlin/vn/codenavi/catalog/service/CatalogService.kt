@@ -166,6 +166,17 @@ open class CatalogService(
         }
     }
 
+    /**
+     * PROF-02: whole-L1 flush after a NOTIFY-stream reconnect. Publications made while this
+     * instance was disconnected were broadcast to nobody and can never be replayed, so every
+     * cached domain detail/revision/browse page must be treated as potentially stale.
+     */
+    open fun invalidateAllLocalDetailCache() {
+        browseCache.invalidateAll()
+        detailCache.invalidateAll()
+        revisionCache.invalidateAll()
+    }
+
     open fun toggleBookmark(domainId: String, docId: Int, uid: Long, bookmarked: Boolean, now: Instant): Boolean {
         if (!problemReadPort.isAccessible(domainId, docId, includeDrafts = false)) {
             throw NotFoundError("PROBLEM_NOT_FOUND")
