@@ -1,5 +1,6 @@
 package dev.codenavi.app.feature.catalog
 
+import dev.codenavi.app.core.navigation.AppLinkConfig
 import java.net.URI
 
 sealed interface DeepLinkTarget {
@@ -15,7 +16,7 @@ object DeepLinkParser {
     fun parse(
         raw: String,
         activeDomain: String = "default",
-        allowedAppLinkHosts: Set<String> = setOf("codenavi.example.edu.vn"),
+        allowedAppLinkHosts: Set<String> = AppLinkConfig.allowedHosts,
     ): DeepLinkTarget? {
         if (raw.isBlank() || raw.any { it.isWhitespace() || it.isISOControl() }) return null
         if ('\\' in raw || ".." in raw) return null
@@ -57,7 +58,16 @@ object DeepLinkParser {
                         if (query.isNotEmpty()) return null
                         parseSingleProblemSegment(listOf(segments[1]))
                     }
-                    segments.size == 1 && segments[0] == "problem" -> null
+                    // Canonical web problem paths: `/codenavi/problems/{id}` and legacy `/problems/{id}`.
+                    segments.size == 3 && segments[0] == "codenavi" && segments[1] == "problems" -> {
+                        if (query.isNotEmpty()) return null
+                        parseSingleProblemSegment(listOf(segments[2]))
+                    }
+                    segments.size == 2 && segments[0] == "problems" -> {
+                        if (query.isNotEmpty()) return null
+                        parseSingleProblemSegment(listOf(segments[1]))
+                    }
+                    segments.size == 1 && (segments[0] == "problem" || segments[0] == "problems") -> null
                     segments.isEmpty() && query.isEmpty() -> DeepLinkTarget.Home
                     segments.size == 1 && segments[0] == "home" && query.isEmpty() -> DeepLinkTarget.Home
                     segments.size == 2 && segments[0] == "contest" && query.isEmpty() && segments[1].matches(contestIdRegex) ->

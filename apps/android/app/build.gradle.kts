@@ -5,6 +5,16 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+/**
+ * Canonical API origin for this build. Override with `-PcodenaviApiBaseUrl=https://<origin>` (CI/release)
+ * or keep the default emulator loopback origin that reaches a Spring instance on the host port 8080.
+ * The same origin drives the verified App Link host, so a build can never claim a placeholder domain.
+ */
+val codenaviApiBaseUrl: String =
+    (providers.gradleProperty("codenaviApiBaseUrl").orNull ?: "http://10.0.2.2:8080").trimEnd('/')
+val codenaviAppLinkHost: String =
+    codenaviApiBaseUrl.substringAfter("://").substringBefore('/').substringBefore(':')
+
 android {
     namespace = "dev.codenavi.app"
     compileSdk = 37
@@ -16,10 +26,15 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        buildConfigField("String", "API_BASE_URL", "\"$codenaviApiBaseUrl\"")
+        buildConfigField("String", "APP_LINK_HOST", "\"$codenaviAppLinkHost\"")
+        manifestPlaceholders["appLinkHost"] = codenaviAppLinkHost
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

@@ -1,6 +1,7 @@
 package dev.codenavi.app.core.session
 
 import dev.codenavi.app.core.network.ApiClient
+import dev.codenavi.app.core.network.ApiException
 import dev.codenavi.app.core.network.SessionTokenBinding
 import dev.codenavi.app.core.network.TokenBundle
 import java.util.concurrent.ConcurrentHashMap
@@ -33,6 +34,12 @@ class SessionManager(
     private val cacheCleaner: CacheCleaner,
     private val onAccountDataCleared: suspend (accountId: String) -> Unit = {},
     private val defaultDomainId: String = "default",
+    /**
+     * Drops the shared transport's in-memory cookies and CSRF token. Called on every logout,
+     * including when the server revocation fails (offline/401/5xx), so no surface keeps a stale
+     * session secret after the account is gone (ADR 0017).
+     */
+    private val localSessionStateClearer: () -> Unit = {},
 ) {
     private val _session = MutableStateFlow<ActiveSession?>(null)
     val session: StateFlow<ActiveSession?> = _session.asStateFlow()
@@ -118,6 +125,11 @@ class SessionManager(
 
     suspend fun logout() {
         val previous = _session.value
+        // Revoke with the token that is STILL valid: the generation bump below invalidates the
+        // transport's session-token provider, so capture it first.
+        val previousToken = previous?.let { tokenStore.getTokens(it.accountId)?.accessToken }
+        runCatching { apiClient.logout(previousToken) }
+        runCatching { localSessionStateClearer() }
         stateLock.withLock {
             nextGeneration() // invalidate all in-flight requests and refreshes immediately
             scopesByGeneration.values.filter { it.active }.forEach {
@@ -182,7 +194,16 @@ class SessionManager(
 
             val usedRefreshToken = currentTokens?.refreshToken
                 ?: throw SessionStaleException("Missing refresh token")
-            val refreshed = apiClient.refreshTokens(usedRefreshToken)
+            val refreshed = try {
+                apiClient.refreshTokens(usedRefreshToken)
+            } catch (e: ApiException) {
+                // Spring exposes no native refresh grant: a 401 forces re-authentication instead
+                // of an invented OAuth token exchange.
+                if (e.httpStatus == 401 || e.code == "REAUTH_REQUIRED") {
+                    throw SessionStaleException("Bearer session requires re-authentication")
+                }
+                throw e
+            }
 
             // Double-check AFTER network I/O before persisting tokens: never overwrite a newer session.
             stateLock.withLock {

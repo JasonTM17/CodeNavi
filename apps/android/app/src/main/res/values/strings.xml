@@ -45,5 +45,19 @@
     <string name="settings_compact_layout">Bố cục danh mục gọn</string>
     <string name="settings_reset">Khôi phục mặc định</string>
     <string name="history_title">Lịch sử nộp bài #%1$d</string>
-    <string name="history_placeholder">Danh sách lượt nộp bài sẽ được đồng bộ ở giai đoạn kết nối máy chủ.</string>
+    <string name="history_all_title">Lịch sử nộp bài</string>
+    <string name="history_empty">Chưa có lượt nộp bài nào.</string>
+    <string name="history_retry">Thử lại</string>
+    <string name="history_load_more">Tải thêm</string>
+    <string name="history_row_title">Bài #%1$d · %2$s</string>
+    <string name="history_row_meta">%1$s · %2$s ms · %3$s★</string>
+    <string name="auth_title">Đăng nhập CodeNavi</string>
+    <string name="auth_username">Tên đăng nhập</string>
+    <string name="auth_password">Mật khẩu</string>
+    <string name="auth_display_name">Tên hiển thị</string>
+    <string name="auth_login">Đăng nhập</string>
+    <string name="auth_register">Đăng ký</string>
+    <string name="auth_switch_to_register">Chưa có tài khoản? Đăng ký</string>
+    <string name="auth_switch_to_login">Đã có tài khoản? Đăng nhập</string>
+    <string name="settings_sign_in">Đăng nhập</string>
 </resources>

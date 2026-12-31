@@ -96,8 +96,12 @@ class DeepLinkAccessAndSingleFlightTest {
     @Test
     fun deepLinkParserAcceptsOnlyTypedPositiveTargetsAndRejectsMaliciousStrings() {
         val active = "default"
+        val appLinkHosts = setOf("codenavi.example.edu.vn")
         assertEquals(DeepLinkTarget.Problem(42), DeepLinkParser.parse("codenavi://problem/42", active))
-        assertEquals(DeepLinkTarget.Problem(42), DeepLinkParser.parse("https://codenavi.example.edu.vn/problem/42", active))
+        assertEquals(
+            DeepLinkTarget.Problem(42),
+            DeepLinkParser.parse("https://codenavi.example.edu.vn/problem/42", active, appLinkHosts),
+        )
         assertEquals(DeepLinkTarget.Home, DeepLinkParser.parse("codenavi://home", active))
 
         val malicious = listOf(
@@ -236,7 +240,7 @@ class DeepLinkAccessAndSingleFlightTest {
 
             // Sub-case B: another auth-required link, login WITH permission -> re-fetch then exactly 1 nav.
             sessionManager.logout()
-            val vm2 = DeepLinkViewModel(api, sessionManager)
+            val vm2 = DeepLinkViewModel(api, sessionManager, allowedAppLinkHosts = setOf("codenavi.example.edu.vn"))
             val effects2 = Collections.synchronizedList(mutableListOf<DeepLinkUiEffect>())
             val effectScope2 = effectCollectorScope()
             effectScope2.launch(start = CoroutineStart.UNDISPATCHED) { vm2.effects.collect { effects2.add(it) } }

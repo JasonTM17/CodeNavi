@@ -33,6 +33,8 @@ import dev.codenavi.app.core.preferences.ThemeMode
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onSignIn: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -43,6 +45,8 @@ fun SettingsScreen(
         onToggleCompactLayout = viewModel::setCompactCatalogLayout,
         onResetPreferences = viewModel::resetPreferences,
         onLogout = viewModel::logout,
+        onSignIn = onSignIn,
+        onOpenHistory = onOpenHistory,
         modifier = modifier,
     )
 }
@@ -55,6 +59,8 @@ fun SettingsScreen(
     onToggleCompactLayout: (Boolean) -> Unit,
     onResetPreferences: () -> Unit,
     onLogout: () -> Unit,
+    onSignIn: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -98,6 +104,23 @@ fun SettingsScreen(
                                 .testTag("settings_logout"),
                         ) {
                             Text(stringResource(R.string.settings_logout))
+                        }
+                        OutlinedButton(
+                            onClick = onOpenHistory,
+                            modifier = Modifier
+                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .testTag("settings_history"),
+                        ) {
+                            Text(stringResource(R.string.history_all_title))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onSignIn,
+                            modifier = Modifier
+                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .testTag("settings_sign_in"),
+                        ) {
+                            Text(stringResource(R.string.settings_sign_in))
                         }
                     }
                 }

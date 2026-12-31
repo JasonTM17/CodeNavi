@@ -89,6 +89,11 @@ class CatalogRepository(
     private val sessionManager: SessionManager,
     private val scope: CoroutineScope,
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /**
+     * Test/QA seam that runs immediately before the Room write transaction, after the cheap
+     * pre-check. It lets a regression test interleave a logout deterministically.
+     */
+    private val beforeRoomWrite: suspend () -> Unit = {},
 ) {
     private val catalogDao = database.catalogDao()
     private val filter = MutableStateFlow(CatalogFilter())
@@ -224,7 +229,14 @@ class CatalogRepository(
                     isStale = false,
                 )
             }
+            beforeRoomWrite()
             database.withTransaction {
+                // Re-check inside the write transaction: logout can land after the cheap pre-check,
+                // and the stale response must never repopulate Room for the dead session.
+                if (!isStillCurrent(session, capturedGen)) {
+                    _staleDropEvents.value += 1
+                    return@withTransaction
+                }
                 catalogDao.deleteByAccount(accountKey)
                 catalogDao.upsertAll(rows)
             }

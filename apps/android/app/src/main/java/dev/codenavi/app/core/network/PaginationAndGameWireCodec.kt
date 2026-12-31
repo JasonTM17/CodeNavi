@@ -153,9 +153,10 @@ internal object PaginationAndGameWireCodec {
         val arr = obj["levels"] as? JsonArray ?: throw ContractViolationException("INVALID_FIELD_TYPE", "levels")
         val levels = arr.map { item ->
             val o = item as? JsonObject ?: throw ContractViolationException("INVALID_FIELD_TYPE", "levels")
-            val levelId = if (o.containsKey("levelId")) WireCodec.readStringNonNull(o["levelId"], "levelId") else null
-            val title = if (o.containsKey("title")) WireCodec.readStringNonNull(o["title"], "title") else null
-            val difficulty = if (o.containsKey("difficulty")) WireCodec.readStringNonNull(o["difficulty"], "difficulty") else null
+            val levelId = if (o.containsKey("levelId")) WireCodec.readStringOrNull(o["levelId"], "levelId") else null
+            // Spring `GameLevelDto` declares `title`/`difficulty` nullable and Jackson always emits them.
+            val title = if (o.containsKey("title")) WireCodec.readStringOrNull(o["title"], "title") else null
+            val difficulty = if (o.containsKey("difficulty")) WireCodec.readStringOrNull(o["difficulty"], "difficulty") else null
             GameLevelDto(levelId = levelId, title = title, difficulty = difficulty)
         }
         return GameMapDto(levels = levels)

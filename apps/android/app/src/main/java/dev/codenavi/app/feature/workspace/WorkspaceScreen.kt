@@ -69,7 +69,7 @@ fun WorkspaceScreen(
             viewModel.onTextChanged(text, cursor, selectionEnd)
         },
         onSave = viewModel::persistNow,
-        onSubmit = viewModel::onSubmitSucceededNavigateToHistory,
+        onSubmit = viewModel::submit,
         modifier = modifier,
     )
 }
@@ -157,6 +157,7 @@ fun WorkspaceScreen(
                     }
                     Button(
                         onClick = onSubmit,
+                        enabled = !state.submitting,
                         modifier = Modifier
                             .heightIn(min = DesignTokens.MinTouchTarget)
                             .testTag("workspace_submit"),

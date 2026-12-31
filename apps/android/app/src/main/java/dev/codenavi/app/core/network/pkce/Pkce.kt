@@ -55,11 +55,15 @@ object Pkce {
     }
 }
 
+/**
+ * Explicit RFC 8252 client configuration. Endpoints have no baked-in defaults: the app
+ * contributes real deployment values instead of a placeholder authorization host.
+ */
 data class OAuthClientConfig(
-    val authorizationEndpoint: String = "https://auth.codenavi.example.edu.vn/oauth/authorize",
-    val tokenEndpoint: String = "https://auth.codenavi.example.edu.vn/oauth/token",
-    val clientId: String = "codenavi-android",
-    val redirectUri: String = "https://codenavi.example.edu.vn/auth/callback",
+    val authorizationEndpoint: String,
+    val tokenEndpoint: String,
+    val clientId: String,
+    val redirectUri: String,
 )
 
 object AuthUrlBuilder {

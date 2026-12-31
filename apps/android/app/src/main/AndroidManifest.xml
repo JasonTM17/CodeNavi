@@ -21,12 +21,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Verified HTTPS App Links (assetlinks.json publication on the domain is pending). -->
+            <!-- Verified HTTPS App Links; the host comes from the deployment origin build property
+                 (`manifestPlaceholders.appLinkHost`), never a placeholder domain. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="codenavi.example.edu.vn" android:pathPrefix="/problem" />
+                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/codenavi/problems" />
+                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/problems" />
+                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/problem" />
             </intent-filter>
             <!-- Custom scheme deep links parsed strictly by DeepLinkParser (typed ID only). -->
             <intent-filter>

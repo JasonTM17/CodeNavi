@@ -6,6 +6,8 @@ import dev.codenavi.app.core.model.ProblemSummary
 import dev.codenavi.app.core.model.SessionPayload
 import dev.codenavi.app.core.model.SessionPermissions
 import dev.codenavi.app.core.model.SessionUser
+import dev.codenavi.app.core.model.SubmissionAcceptedDto
+import dev.codenavi.app.core.model.SubmissionHistoryDto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -33,23 +35,23 @@ object SpringCompatCodec {
     }
 
     private val jsonIntegerRegex = Regex("^-?(?:0|[1-9][0-9]*)\$")
-    private const val MAX_SAFE_JSON_INTEGER: Long = 9007199254740991L
+    internal const val MAX_SAFE_JSON_INTEGER: Long = 9007199254740991L
     private const val SPRING_REVISION_FALLBACK_PREFIX = "spring-doc-"
 
-    private fun parseJson(text: String): JsonElement = try {
+    internal fun parseJson(text: String): JsonElement = try {
         json.parseToJsonElement(text)
     } catch (_: Exception) {
         throw ContractViolationException("INVALID_JSON", "")
     }
 
-    private fun requireObject(element: JsonElement): JsonObject =
+    internal fun requireObject(element: JsonElement): JsonObject =
         element as? JsonObject ?: throw ContractViolationException("INVALID_BODY_SHAPE", null)
 
-    private fun requirePresence(obj: JsonObject, key: String) {
+    internal fun requirePresence(obj: JsonObject, key: String) {
         if (!obj.containsKey(key)) throw ContractViolationException("MISSING_REQUIRED_FIELD", key)
     }
 
-    private fun readStringNonNull(el: JsonElement?, field: String, minLength: Int = 0): String {
+    internal fun readStringNonNull(el: JsonElement?, field: String, minLength: Int = 0): String {
         val prim = el as? JsonPrimitive
         if (el is JsonNull || prim == null || !prim.isString || prim.content.length < minLength) {
             throw ContractViolationException("INVALID_FIELD_TYPE", field)
@@ -57,7 +59,7 @@ object SpringCompatCodec {
         return prim.content
     }
 
-    private fun readIntNonNull(
+    internal fun readIntNonNull(
         el: JsonElement?,
         field: String,
         min: Long = 0L,
@@ -74,7 +76,7 @@ object SpringCompatCodec {
         return value.toInt()
     }
 
-    private fun readBooleanNonNull(el: JsonElement?, field: String): Boolean {
+    internal fun readBooleanNonNull(el: JsonElement?, field: String): Boolean {
         val prim = el as? JsonPrimitive
         if (el is JsonNull || prim == null || prim.isString || (prim.content != "true" && prim.content != "false")) {
             throw ContractViolationException("INVALID_FIELD_TYPE", field)
@@ -165,11 +167,11 @@ object SpringCompatCodec {
         )
     }
 
-    private fun isSpringProblemShape(obj: JsonObject): Boolean {
-        if (obj.containsKey("problemId")) return false
-        return obj.containsKey("docId") || obj.containsKey("slug") || obj.containsKey("pillar") ||
-            obj.containsKey("activeRevisionId") || obj.containsKey("sortKey") || obj.containsKey("tags")
-    }
+    // Spring markers win over the derived `problemId`/`revisionId` getter aliases that
+    // `ProblemCard`/`PublicProblemDetail` always serialize alongside `docId`/`activeRevisionId`.
+    private fun isSpringProblemShape(obj: JsonObject): Boolean =
+        obj.containsKey("docId") || obj.containsKey("activeRevisionId") || obj.containsKey("pillar") ||
+            obj.containsKey("sortKey") || obj.containsKey("slug") || obj.containsKey("tags")
 
     private fun decodeProblemItem(element: JsonElement): ProblemSummary {
         val obj = requireObject(element)
@@ -361,4 +363,12 @@ object SpringCompatCodec {
         requirePresence(obj, "ok")
         return readBooleanNonNull(obj["ok"], "ok")
     }
+
+    /** Decodes locked mobile-v1 `SubmissionAccepted` or Spring `SubmissionAcceptedResponse`. */
+    fun decodeDualSubmissionAccepted(text: String, httpStatus: Int = 202): SubmissionAcceptedDto =
+        SpringSubmissionCompatCodec.decodeDualSubmissionAccepted(text, httpStatus)
+
+    /** Decodes locked mobile-v1 history pages or Spring `SubmissionSummaryView` rows. */
+    fun decodeDualSubmissionHistory(text: String): SubmissionHistoryDto =
+        SpringSubmissionCompatCodec.decodeDualSubmissionHistory(text)
 }

@@ -3,6 +3,7 @@ package dev.codenavi.app.feature.catalog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.codenavi.app.core.model.ErrorMapper
+import dev.codenavi.app.core.navigation.AppLinkConfig
 import dev.codenavi.app.core.network.ApiClient
 import dev.codenavi.app.core.network.ApiException
 import dev.codenavi.app.core.session.SessionManager
@@ -60,6 +61,7 @@ class DeepLinkViewModel(
     private val apiClient: ApiClient,
     private val sessionManager: SessionManager,
     private val activeDomainId: () -> String = { sessionManager.currentSession?.domainId ?: "default" },
+    private val allowedAppLinkHosts: Set<String> = AppLinkConfig.allowedHosts,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DeepLinkUiState>(DeepLinkUiState.Idle)
@@ -117,7 +119,11 @@ class DeepLinkViewModel(
     }
 
     private suspend fun resolveLinkInternal(rawLink: String, gen: Long): DeepLinkUiState {
-        val target = DeepLinkParser.parse(rawLink, activeDomain = activeDomainId())
+        val target = DeepLinkParser.parse(
+            rawLink,
+            activeDomain = activeDomainId(),
+            allowedAppLinkHosts = allowedAppLinkHosts,
+        )
         if (target !is DeepLinkTarget.Problem) {
             if (isCurrentLinkGeneration(gen)) emitFallback(SafeFallbackDestination.Catalog, "DEEP_LINK_INVALID")
             return _uiState.value

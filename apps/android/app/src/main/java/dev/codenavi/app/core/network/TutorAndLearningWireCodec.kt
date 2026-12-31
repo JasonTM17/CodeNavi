@@ -123,7 +123,9 @@ object TutorAndLearningWireCodec {
     val tutorAnswerModes: Set<String> = setOf("deepseek_rag", "static_fallback", "denied")
 
     private fun updatedAtOrNull(el: JsonElement?, field: String = "updatedAt"): String? {
-        if (el is JsonNull) return null
+        // Spring withholds `updatedAt` entirely for tombstones/first-write consent rows
+        // (`@JsonInclude(NON_NULL)`), and the schema allows JSON null for the same field.
+        if (el == null || el is JsonNull) return null
         val value = WireCodec.readStringNonNull(el, field)
         if (!WireCodec.isoOffsetRegex.matches(value)) throw ContractViolationException("INVALID_INSTANT", field)
         return value
@@ -235,16 +237,18 @@ object TutorAndLearningWireCodec {
 
     fun decodeTutorConsent(text: String): TutorConsentDto {
         val obj = WireCodec.requireObjectRoot(WireCodec.parseJson(text))
+        // `updatedAt` is an optional-nullable Spring field; the tenant-wide consent row
+        // (`problemId = 0`) is a first-class state, not a missing problem.
         WireCodec.checkRequiredInOrder(
             obj,
             listOf(
-                "domainId", "problemId", "consentState", "granted", "policyVersion", "updatedAt",
+                "domainId", "problemId", "consentState", "granted", "policyVersion",
                 "erasureInProgress", "hasDraftQuestion", "hasCodeSelectionOptIn",
             ),
         )
         return TutorConsentDto(
             domainId = WireCodec.readStringNonNull(obj["domainId"], "domainId", minLength = 1),
-            problemId = WireCodec.readIntNonNull(obj["problemId"], "problemId", min = 1),
+            problemId = WireCodec.readIntNonNull(obj["problemId"], "problemId", min = 0),
             consentState = WireCodec.readStringNonNull(obj["consentState"], "consentState", minLength = 1),
             granted = WireCodec.readBooleanNonNull(obj["granted"], "granted"),
             policyVersion = WireCodec.readStringNonNull(obj["policyVersion"], "policyVersion", minLength = 1),

@@ -12,6 +12,8 @@ import dev.codenavi.app.core.network.CanonicalHttpTransport
 import dev.codenavi.app.core.network.InMemoryCookieJar
 import dev.codenavi.app.core.network.OkHttpApiClient
 import dev.codenavi.app.core.network.OkHttpLearningAndTutorClient
+import dev.codenavi.app.core.network.OkHttpSubmissionClient
+import dev.codenavi.app.core.network.SubmissionClient
 import dev.codenavi.app.core.preferences.UserPreferencesRepository
 import dev.codenavi.app.core.preferences.userPreferencesDataStore
 import dev.codenavi.app.core.session.CacheCleaner
@@ -20,8 +22,10 @@ import dev.codenavi.app.core.session.SessionManager
 import dev.codenavi.app.core.session.TokenStore
 import dev.codenavi.app.core.session.WorkManagerCanceller
 import dev.codenavi.app.data.catalog.CatalogRepository
+import dev.codenavi.app.feature.auth.AuthViewModel
 import dev.codenavi.app.feature.catalog.CatalogViewModel
 import dev.codenavi.app.feature.catalog.DeepLinkViewModel
+import dev.codenavi.app.feature.history.SubmissionHistoryViewModel
 import dev.codenavi.app.feature.home.HomeViewModel
 import dev.codenavi.app.feature.problem.ProblemDetailViewModel
 import dev.codenavi.app.feature.settings.SettingsViewModel
@@ -60,7 +64,7 @@ class AppContainer(application: Application) {
 
     /** Single HTTP transport for the whole canonical API surface (cookie jar, CSRF, Bearer). */
     val httpTransport: CanonicalHttpTransport = CanonicalHttpTransport(
-        baseUrl = BuildConfigApiBaseUrl.value,
+        baseUrl = BuildConfig.API_BASE_URL,
         cookieJar = InMemoryCookieJar(),
     )
 
@@ -68,6 +72,9 @@ class AppContainer(application: Application) {
 
     /** Learning drafts/preferences and tutor consent/ask routes, sharing [httpTransport]. */
     val learningAndTutorClient: OkHttpLearningAndTutorClient = OkHttpLearningAndTutorClient(httpTransport)
+
+    /** Real judge submissions and history, sharing [httpTransport] with the auth/session surface. */
+    val submissionClient: SubmissionClient = OkHttpSubmissionClient(httpTransport)
 
     val sessionManager: SessionManager = SessionManager(
         apiClient = apiClient,
@@ -79,6 +86,7 @@ class AppContainer(application: Application) {
             database.draftDao().clearGuestDrafts()
             draftStore.clearInMemoryForAccount(oldAccountId)
         },
+        localSessionStateClearer = { httpTransport.clearLocalSessionState() },
     )
 
     val catalogRepository: CatalogRepository by lazy {
@@ -125,7 +133,13 @@ class AppContainer(application: Application) {
         mode = mode,
         problemTitle = problemTitle,
         problemStatement = problemStatement,
+        submissionClient = submissionClient,
     )
+
+    fun authViewModelFactory(): ViewModelProvider.Factory = AuthViewModel.factory(apiClient, sessionManager)
+
+    fun submissionHistoryViewModelFactory(problemId: Int? = null): ViewModelProvider.Factory =
+        SubmissionHistoryViewModel.factory(submissionClient, sessionManager, problemId)
 
     /**
      * Resolves the active Bearer token from the session token store for every client on the shared
@@ -135,8 +149,4 @@ class AppContainer(application: Application) {
     init {
         httpTransport.bindSessionTokenProvider { sessionManager.tokenStoreAccessTokenForCheck() }
     }
-}
-
-private object BuildConfigApiBaseUrl {
-    const val value = "https://codenavi.example.edu.vn"
 }

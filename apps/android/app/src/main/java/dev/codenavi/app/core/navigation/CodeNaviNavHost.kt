@@ -1,19 +1,12 @@
 package dev.codenavi.app.core.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,11 +30,15 @@ import dev.codenavi.app.AppContainer
 import dev.codenavi.app.R
 import dev.codenavi.app.core.designsystem.DesignTokens
 import dev.codenavi.app.core.preferences.UserPreferences
+import dev.codenavi.app.feature.auth.AuthScreen
+import dev.codenavi.app.feature.auth.AuthViewModel
 import dev.codenavi.app.feature.catalog.CatalogScreen
 import dev.codenavi.app.feature.catalog.CatalogViewModel
 import dev.codenavi.app.feature.catalog.DeepLinkUiEffect
 import dev.codenavi.app.feature.catalog.DeepLinkViewModel
 import dev.codenavi.app.feature.catalog.SafeFallbackDestination
+import dev.codenavi.app.feature.history.SubmissionHistoryScreen
+import dev.codenavi.app.feature.history.SubmissionHistoryViewModel
 import dev.codenavi.app.feature.home.HomeScreen
 import dev.codenavi.app.feature.home.HomeViewModel
 import dev.codenavi.app.feature.problem.ProblemDetailScreen
@@ -184,7 +181,20 @@ fun CodeNaviNavHost(
 
         composable(CodeNaviRoutes.SETTINGS) {
             val settingsVm: SettingsViewModel = viewModel(factory = container.settingsViewModelFactory())
-            SettingsScreen(viewModel = settingsVm)
+            SettingsScreen(
+                viewModel = settingsVm,
+                onSignIn = { navController.navigate(CodeNaviRoutes.AUTH) { launchSingleTop = true } },
+                onOpenHistory = { navController.navigate(CodeNaviRoutes.HISTORY_ALL) { launchSingleTop = true } },
+            )
+        }
+
+        composable(CodeNaviRoutes.AUTH) {
+            val authVm: AuthViewModel = viewModel(factory = container.authViewModelFactory())
+            AuthScreen(
+                viewModel = authVm,
+                onSignedIn = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
+                onShowMessage = onShowSnackbar,
+            )
         }
 
         composable(
@@ -199,8 +209,8 @@ fun CodeNaviNavHost(
             ProblemDetailScreen(
                 viewModel = detailVm,
                 onBack = { navController.popBackStack() },
-                onOpenWorkspace = { pid, revisionId, mode, _, _ ->
-                    navController.navigate(CodeNaviRoutes.workspace(pid, revisionId, mode)) {
+                onOpenWorkspace = { pid, revisionId, mode, title, statement ->
+                    navController.navigate(CodeNaviRoutes.workspace(pid, revisionId, mode, title, statement)) {
                         launchSingleTop = true
                     }
                 },
@@ -220,18 +230,30 @@ fun CodeNaviNavHost(
                     type = NavType.StringType
                     defaultValue = ""
                 },
+                navArgument(CodeNaviRoutes.ARG_TITLE) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument(CodeNaviRoutes.ARG_STATEMENT) {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
             ),
         ) { entry ->
             val problemId = entry.arguments?.getInt(CodeNaviRoutes.ARG_PROBLEM_ID) ?: 0
             val revisionId = entry.arguments?.getString(CodeNaviRoutes.ARG_REVISION_ID).orEmpty()
                 .ifBlank { "rev-$problemId" }
             val mode = entry.arguments?.getString(CodeNaviRoutes.ARG_MODE).orEmpty()
+            val problemTitle = entry.arguments?.getString(CodeNaviRoutes.ARG_TITLE).orEmpty()
+            val problemStatement = entry.arguments?.getString(CodeNaviRoutes.ARG_STATEMENT).orEmpty()
             val workspaceVm: WorkspaceViewModel = viewModel(
                 key = "workspace_${problemId}_${revisionId}_$mode",
                 factory = container.workspaceViewModelFactory(
                     problemId = problemId,
                     revisionId = revisionId,
                     mode = mode,
+                    problemTitle = problemTitle,
+                    problemStatement = problemStatement,
                 ),
             )
             WorkspaceScreen(
@@ -255,47 +277,27 @@ fun CodeNaviNavHost(
             arguments = listOf(navArgument(CodeNaviRoutes.ARG_PROBLEM_ID) { type = NavType.IntType }),
         ) { entry ->
             val problemId = entry.arguments?.getInt(CodeNaviRoutes.ARG_PROBLEM_ID) ?: 0
-            SubmissionHistoryDestinationScreen(
+            val historyVm: SubmissionHistoryViewModel = viewModel(
+                key = "history_$problemId",
+                factory = container.submissionHistoryViewModelFactory(problemId),
+            )
+            SubmissionHistoryScreen(
+                viewModel = historyVm,
                 problemId = problemId,
                 onBack = { navController.popBackStack() },
-                onBackToCatalog = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
             )
         }
-    }
-}
 
-@Composable
-private fun SubmissionHistoryDestinationScreen(
-    problemId: Int,
-    onBack: () -> Unit,
-    onBackToCatalog: () -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.history_title, problemId),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.testTag("history_title"),
+        composable(CodeNaviRoutes.HISTORY_ALL) {
+            val historyVm: SubmissionHistoryViewModel = viewModel(
+                key = "history_all",
+                factory = container.submissionHistoryViewModelFactory(null),
             )
-            Text(
-                text = stringResource(R.string.history_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
+            SubmissionHistoryScreen(
+                viewModel = historyVm,
+                problemId = null,
+                onBack = { navController.popBackStack() },
             )
-            OutlinedButton(
-                onClick = onBack,
-                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
-            ) {
-                Text(stringResource(R.string.nav_back))
-            }
-            Button(
-                onClick = onBackToCatalog,
-                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
-            ) {
-                Text(stringResource(R.string.nav_catalog))
-            }
         }
     }
 }

@@ -80,13 +80,20 @@ class PkceRfc7636Test {
     @Test
     fun authorizationUrlUsesRfc8252S256AndNeverWebViewAuth() {
         val pair = PkcePairFixture.pair
-        val url = AuthUrlBuilder.buildAuthorizationUriString(OAuthClientConfig(), pair)
-        assertTrue(url.startsWith("https://auth.codenavi.example.edu.vn/oauth/authorize?"))
+        // Endpoints are supplied explicitly by the deployment build; no placeholder AS is baked in.
+        val config = OAuthClientConfig(
+            authorizationEndpoint = "https://auth.example.test/oauth/authorize",
+            tokenEndpoint = "https://auth.example.test/oauth/token",
+            clientId = "codenavi-android",
+            redirectUri = "https://oj.example.test/auth/callback",
+        )
+        val url = AuthUrlBuilder.buildAuthorizationUriString(config, pair)
+        assertTrue(url.startsWith("https://auth.example.test/oauth/authorize?"))
         assertTrue(url.contains("response_type=code"))
         assertTrue(url.contains("code_challenge=${pair.challenge}"))
         assertTrue(url.contains("code_challenge_method=S256"))
         assertTrue(url.contains("state=${pair.state}"))
-        assertTrue(url.contains("redirect_uri=https%3A%2F%2Fcodenavi.example.edu.vn%2Fauth%2Fcallback"))
+        assertTrue(url.contains("redirect_uri=https%3A%2F%2Foj.example.test%2Fauth%2Fcallback"))
         assertFalse(url.contains("code_challenge_method=plain"))
 
         val webViewNeedle = "android.webkit." + "WebView"

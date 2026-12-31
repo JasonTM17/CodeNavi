@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import dev.codenavi.app.core.database.CodeNaviDatabase
 import dev.codenavi.app.core.database.DraftDao
 import dev.codenavi.app.core.database.DraftEntity
+import dev.codenavi.app.core.network.ApiException
+import dev.codenavi.app.core.network.SubmissionClient
 import dev.codenavi.app.core.session.SessionManager
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.channels.Channel
@@ -34,6 +36,7 @@ data class WorkspaceUiState(
     val problemTitle: String = "",
     val problemStatement: String = "",
     val errorMessage: String? = null,
+    val submitting: Boolean = false,
 )
 
 sealed interface WorkspaceUiEffect {
@@ -92,6 +95,8 @@ class WorkspaceViewModel(
     private val mode: String = "",
     private val problemTitle: String = "",
     private val problemStatement: String = "",
+    private val submissionClient: SubmissionClient? = null,
+    private val idempotencyKeyFactory: () -> String = { java.util.UUID.randomUUID().toString() },
 ) : ViewModel() {
     private val currentAccountId: String
         get() = sessionManager.currentSession?.accountId ?: GUEST_DRAFT_ACCOUNT
@@ -228,7 +233,61 @@ class WorkspaceViewModel(
         _effects.trySend(WorkspaceUiEffect.NavigateToHistory(problemId))
     }
 
+    /**
+     * Real submit: `POST /codenavi/api/v1/submissions`. Guards the empty draft, requires a signed-in
+     * session, sends the mode-appropriate canonical runtime and maps HTTP failures to UI copy keys.
+     */
+    fun submit() {
+        val state = _uiState.value
+        if (state.submitting) return
+        if (state.text.isBlank()) {
+            _effects.trySend(WorkspaceUiEffect.ShowMessage("error.generic"))
+            return
+        }
+        val client = submissionClient
+        if (client == null) {
+            _effects.trySend(WorkspaceUiEffect.ShowMessage("error.judge.paused"))
+            return
+        }
+        if (sessionManager.currentSession == null) {
+            _effects.trySend(WorkspaceUiEffect.ShowMessage("error.auth.required"))
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(submitting = true, errorMessage = null)
+            val result = runCatching {
+                client.submit(
+                    problemId = problemId,
+                    revisionId = revisionId,
+                    runtimeId = runtimeForMode(mode),
+                    source = state.text,
+                    idempotencyKey = idempotencyKeyFactory(),
+                )
+            }
+            _uiState.value = _uiState.value.copy(submitting = false)
+            result.fold(
+                onSuccess = { _effects.trySend(WorkspaceUiEffect.NavigateToHistory(it.problemId)) },
+                onFailure = { error ->
+                    val key = if (error is ApiException) {
+                        dev.codenavi.app.core.model.ErrorMapper.messageKeyFor(error.code)
+                    } else {
+                        "error.network.offline"
+                    }
+                    _effects.trySend(WorkspaceUiEffect.ShowMessage(key))
+                },
+            )
+        }
+    }
+
     companion object {
+        /** Canonical runtime per problem mode when the workspace has no language picker yet. */
+        fun runtimeForMode(mode: String): String = when (mode) {
+            "sql_query" -> "postgresql"
+            "design_pattern" -> "java"
+            "system_design" -> "sysdesign_sim"
+            else -> "python"
+        }
+
         const val HISTORY_ROUTE = "history"
         const val KEY_ACCOUNT_ID = "draft.accountId"
         const val KEY_PROBLEM_ID = "draft.problemId"
@@ -248,6 +307,8 @@ class WorkspaceViewModel(
             mode: String = "",
             problemTitle: String = "",
             problemStatement: String = "",
+            submissionClient: SubmissionClient? = null,
+            idempotencyKeyFactory: () -> String = { java.util.UUID.randomUUID().toString() },
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: androidx.lifecycle.viewmodel.CreationExtras): T {
@@ -263,6 +324,8 @@ class WorkspaceViewModel(
                     mode,
                     problemTitle,
                     problemStatement,
+                    submissionClient,
+                    idempotencyKeyFactory,
                 ) as T
             }
         }

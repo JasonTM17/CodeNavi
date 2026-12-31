@@ -235,7 +235,10 @@ internal object SubmissionWireCodec {
         var runKind: String? = null
         if (obj.containsKey("runKind")) {
             runKind = WireCodec.readStringNonNull(obj["runKind"], "runKind")
-            if (runKind !in setOf("samples", "custom")) throw ContractViolationException("UNKNOWN_ENUM_VALUE", "runKind")
+            // Spring records `sample` for sample runs; the locked Node projection says `samples`.
+            if (runKind !in setOf("samples", "sample", "custom")) {
+                throw ContractViolationException("UNKNOWN_ENUM_VALUE", "runKind")
+            }
         }
         var receiptToken: String? = null
         var hasReceiptToken = false

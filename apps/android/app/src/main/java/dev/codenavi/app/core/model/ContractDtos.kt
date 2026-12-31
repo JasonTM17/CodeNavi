@@ -145,3 +145,53 @@ data class SubmissionRequestDto(
     val input: JsonElement? = null,
     val hasInput: Boolean = false,
 )
+
+/**
+ * Spring `SubmissionAcceptedResponse` (`POST /submissions`, 202) normalized for the app.
+ *
+ * It is intentionally not [SubmissionRecordDto]: Spring omits the locked mobile-v1 keys
+ * (`mode`/`updatedAt`/`cleanupPending`) and emits a Double `timeMs`, UUID ids and a nullable
+ * `runKind` (`sample` for sample runs, `custom` for custom input runs).
+ */
+data class SubmissionAcceptedDto(
+    val recordId: String,
+    val problemId: Int,
+    val revisionId: String,
+    val purpose: String,
+    val runKind: String?,
+    val mode: String,
+    val runtimeId: String,
+    val lifecycle: String,
+    val verdict: Verdict?,
+    val generation: Int,
+    val sequence: Int,
+    val replayed: Boolean,
+    val createdAt: String,
+)
+
+/** One row of Spring `SubmissionSummaryView` in the learner's history. */
+data class SubmissionHistoryItemDto(
+    val recordId: String,
+    val problemId: Int,
+    val purpose: String,
+    val lifecycle: String,
+    val verdict: Verdict?,
+    val score: String?,
+    val stars: Int?,
+    val generation: Int,
+    val sequence: Int,
+    val runKind: String?,
+    val revisionId: String?,
+    val reasonCode: String?,
+    val timeMs: Long,
+    val createdAt: String,
+)
+
+/** Spring `SubmissionHistoryPage`, or the non-paged `GET /submissions` array normalized to one page. */
+data class SubmissionHistoryDto(
+    val items: List<SubmissionHistoryItemDto>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Int,
+    val hasMore: Boolean,
+)

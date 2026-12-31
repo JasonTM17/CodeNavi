@@ -47,6 +47,18 @@ class CodeNaviRoutesTest {
     }
 
     @Test
+    fun workspaceRouteCarriesProblemTitleAndStatementForTheWiredWorkspace() {
+        assertEquals(
+            "workspace/42?revisionId=rev-1&mode=sql_query&title=B%C3%A0i%20SQL&statement=SELECT%201",
+            CodeNaviRoutes.workspace(42, "rev-1", "sql_query", "Bài SQL", "SELECT 1"),
+        )
+        assertEquals("auth", CodeNaviRoutes.AUTH)
+        assertEquals("history", CodeNaviRoutes.HISTORY_ALL)
+        assertTrue(CodeNaviRoutes.WORKSPACE_PATTERN.contains("title={title}"))
+        assertTrue(CodeNaviRoutes.WORKSPACE_PATTERN.contains("statement={statement}"))
+    }
+
+    @Test
     fun effectiveThemeAndLanguageResolutionFollowLockedFourCombos() {
         assertFalse(resolveEffectiveDarkTheme(ThemeMode.LIGHT, systemInDarkTheme = true))
         assertTrue(resolveEffectiveDarkTheme(ThemeMode.DARK, systemInDarkTheme = false))

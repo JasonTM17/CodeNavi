@@ -2,9 +2,7 @@ package dev.codenavi.app.core.network
 
 import dev.codenavi.app.core.model.ProblemDetail
 import dev.codenavi.app.core.model.ProblemSummary
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.CookieJar
@@ -35,7 +33,6 @@ class OkHttpApiClient(
         cookieJar: CookieJar = InMemoryCookieJar(),
     ) : this(CanonicalHttpTransport(baseUrl, client, cookieJar))
 
-    private val json = Json { ignoreUnknownKeys = true }
     private val jsonMedia = "application/json".toMediaType()
 
     override fun bindSessionTokenProvider(provider: suspend () -> String?) {
@@ -88,21 +85,9 @@ class OkHttpApiClient(
     }
 
     override suspend fun refreshTokens(refreshToken: String): TokenBundle {
-        val body: JsonObject = buildJsonObject {
-            put("refreshToken", refreshToken)
-        }
-        val req = Request.Builder()
-            .url("${transport.origin}/oauth/token")
-            .post(body.toString().toRequestBody(jsonMedia))
-            .build()
-        val resp = transport.execute(req)
-        transport.throwIfHttpError(resp)
-        val parsed = json.parseToJsonElement(resp.body) as JsonObject
-        val access = (parsed["access_token"] as? JsonPrimitive)?.content
-            ?: throw ApiException("TOKEN_REFRESH_FAILED", 502)
-        val refresh = (parsed["refresh_token"] as? JsonPrimitive)?.content
-            ?: refreshToken
-        return TokenBundle(accessToken = access, refreshToken = refresh)
+        // Spring exposes no native refresh grant: the OAuth token exchange is not routed. Never
+        // invent an absent contract — a 401 Bearer session escalates to interactive re-authentication.
+        throw ApiException("REAUTH_REQUIRED", 401)
     }
 
     override suspend fun register(username: String, password: String, displayName: String?): AuthSession {
