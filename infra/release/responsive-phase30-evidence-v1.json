@@ -370,11 +370,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 341.39,
             "right": 406.41,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 205,
@@ -527,11 +527,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 534.3,
             "right": 599.31,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 398,
@@ -669,11 +669,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 713.02,
             "right": 778.03,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 577,
@@ -1144,11 +1144,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 341.39,
             "right": 406.41,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 205,
@@ -1301,11 +1301,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 534.3,
             "right": 599.31,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 398,
@@ -1443,11 +1443,11 @@
           "submitHorizontallyInViewport": true,
           "submitOk": true,
           "submitRect": {
-            "bottom": 464.8,
+            "bottom": 456.8,
             "height": 36,
             "left": 713.02,
             "right": 778.03,
-            "top": 428.8,
+            "top": 420.8,
             "width": 65.02
           },
           "tableClientWidth": 577,
@@ -2127,7 +2127,7 @@
       "actionBarMinWidthPx": 162,
       "actionClusterSingleRowPx": 144,
       "editorCode28ChPx": 217.53,
-      "editorToolbarMinContentPx": 134,
+      "editorToolbarMinContentPx": 130,
       "paneMinWidths": {
         "editor": 221.53,
         "results": 154.75,
@@ -2334,7 +2334,7 @@
       }
     ]
   },
-  "payloadSha256": "ce864898454625fab30a951d806de9bea4ef8c337ed59238ecc42675c211b6b9",
+  "payloadSha256": "257337ee2dc8fda5f2f0990cb6724a7657bb94cd2778586c7b174cd7a31cff7b",
   "phase": 30,
   "problems": [
     {
@@ -2371,7 +2371,7 @@
       "/src/styles/tokens.css",
       "/src/styles/layout.css"
     ],
-    "submitButtonBackgroundFromShippedWorkspaceCss": "rgb(4, 120, 87)",
+    "submitButtonBackgroundFromShippedWorkspaceCss": "rgb(27, 135, 63)",
     "tableWrapOverflowXFromShippedCatalogCss": "auto"
   },
   "statePreservation": {
@@ -2384,14 +2384,14 @@
     "finalScroll": {
       "editorScrollLeft": 36,
       "editorScrollTop": 120,
-      "statementScrollTop": 114
+      "statementScrollTop": 109
     },
     "initialActivePane": "statement",
     "initialDraftByteLength": 2409,
     "initialScroll": {
       "editorScrollLeft": 36,
       "editorScrollTop": 120,
-      "statementScrollTop": 114
+      "statementScrollTop": 109
     },
     "noDuplicatedEditorDomNodes": true,
     "pass": true,
@@ -2406,7 +2406,7 @@
         "label": "container-three-columns",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2419,7 +2419,7 @@
         "label": "container-two-columns",
         "layoutMode": "two-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 2,
         "visiblePaneCount": 3
@@ -2432,7 +2432,7 @@
         "label": "viewport-tabs-390x844",
         "layoutMode": "tabs",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 1,
         "visiblePaneCount": 1
@@ -2445,7 +2445,7 @@
         "label": "rotated-landscape-844x390",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2458,7 +2458,7 @@
         "label": "rotated-back-portrait-390x844",
         "layoutMode": "tabs",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 1,
         "visiblePaneCount": 1
@@ -2471,7 +2471,7 @@
         "label": "returned-three-columns-1440",
         "layoutMode": "three-columns",
         "noPageHorizontalOverflow": true,
-        "stmtScrollTopNow": 114,
+        "stmtScrollTopNow": 109,
         "storeSameReference": true,
         "topRowColumnCount": 3,
         "visiblePaneCount": 3
@@ -2619,11 +2619,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 464.8,
+          "bottom": 456.8,
           "height": 36,
           "left": 713.02,
           "right": 778.03,
-          "top": 428.8,
+          "top": 420.8,
           "width": 65.02
         },
         "tableClientWidth": 577,
@@ -2707,11 +2707,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 464.8,
+          "bottom": 456.8,
           "height": 36,
           "left": 534.3,
           "right": 599.31,
-          "top": 428.8,
+          "top": 420.8,
           "width": 65.02
         },
         "tableClientWidth": 398,
@@ -2795,11 +2795,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 454.39,
+          "bottom": 446.39,
           "height": 36,
           "left": 506.56,
           "right": 571.58,
-          "top": 418.39,
+          "top": 410.39,
           "width": 65.02
         },
         "tableClientWidth": 371,
@@ -2883,11 +2883,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 421.27,
+          "bottom": 413.27,
           "height": 36,
           "left": 423.98,
           "right": 489,
-          "top": 385.27,
+          "top": 377.27,
           "width": 65.02
         },
         "tableClientWidth": 288,
@@ -2971,11 +2971,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 403.98,
+          "bottom": 395.98,
           "height": 36,
           "left": 383.98,
           "right": 449,
-          "top": 367.98,
+          "top": 359.98,
           "width": 65.02
         },
         "tableClientWidth": 248,
@@ -3059,11 +3059,11 @@
         "submitHorizontallyInViewport": true,
         "submitOk": true,
         "submitRect": {
-          "bottom": 464.8,
+          "bottom": 456.8,
           "height": 36,
           "left": 341.39,
           "right": 406.41,
-          "top": 428.8,
+          "top": 420.8,
           "width": 65.02
         },
         "tableClientWidth": 205,
@@ -3610,7 +3610,7 @@
           "keyboardCoveredActionCount": 0,
           "noPageHorizontalOverflow": true,
           "pass": true,
-          "scrollY": 97,
+          "scrollY": 89,
           "submitAboveKeyboard": true,
           "submitBottomAtMostKeyboardTop": true,
           "submitHorizontallyInViewport": true,
@@ -3626,7 +3626,7 @@
             "height": 390,
             "offsetLeft": 0,
             "offsetTop": 0,
-            "pageTop": 97,
+            "pageTop": 89,
             "scale": 1,
             "width": 844
           }
@@ -3634,11 +3634,11 @@
         "afterBeforeReveal": {
           "scrollY": 0,
           "submitRect": {
-            "bottom": 294.8,
+            "bottom": 286.8,
             "height": 36,
             "left": 365.91,
             "right": 430.92,
-            "top": 258.8,
+            "top": 250.8,
             "width": 65.02
           }
         },
@@ -3739,11 +3739,11 @@
         "scrollWidth": 1280,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 908.78,
+          "bottom": 892.78,
           "height": 72,
           "left": 600.22,
           "right": 730.23,
-          "top": 836.78,
+          "top": 820.78,
           "width": 130.02
         },
         "visualViewport": {
@@ -3767,11 +3767,11 @@
         "scrollWidth": 768,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 1049.97,
+          "bottom": 1033.97,
           "height": 72,
           "left": 277.09,
           "right": 407.11,
-          "top": 977.97,
+          "top": 961.97,
           "width": 130.02
         },
         "visualViewport": {
@@ -3851,11 +3851,11 @@
         "scrollWidth": 1280,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 454.39,
+          "bottom": 446.39,
           "height": 36,
           "left": 506.56,
           "right": 571.58,
-          "top": 418.39,
+          "top": 410.39,
           "width": 65.02
         },
         "visualViewport": {
@@ -3879,11 +3879,11 @@
         "scrollWidth": 768,
         "submitHorizontallyInViewport": true,
         "submitRect": {
-          "bottom": 454.39,
+          "bottom": 446.39,
           "height": 36,
           "left": 341.39,
           "right": 406.41,
-          "top": 418.39,
+          "top": 410.39,
           "width": 65.02
         },
         "visualViewport": {
