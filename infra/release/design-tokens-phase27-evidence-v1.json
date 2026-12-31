@@ -3344,7 +3344,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 349,
+            "consumerSelectorCount": 365,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -3361,13 +3361,13 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 42,
+            "consumerSelectorCount": 46,
             "consumerSelectorsSample": [
               ".cn-actions .cn-palette-btn:hover",
+              ".cn-app .cn-actions #cn-account[data-signed-in='1']",
               ".cn-app .cn-author-editor-pane textarea.cn-input",
               ".cn-app .cn-modal",
-              ".cn-app .cn-nav",
-              ".cn-app .cn-palette-modal, .cn-palette-modal"
+              ".cn-app .cn-nav"
             ],
             "name": "--line-strong",
             "valueDark": "#6c6c78",
@@ -3420,7 +3420,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 148,
+            "consumerSelectorCount": 141,
             "consumerSelectorsSample": [
               ".cn-ac-progress",
               ".cn-app",
@@ -3507,13 +3507,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 18,
+            "consumerSelectorCount": 14,
             "consumerSelectorsSample": [
-              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
               ".cn-app .cn-game .cn-game-level-head .cn-game-level-kicker",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-hints .cn-game-hint[aria-expanded='true'], .cn-app .cn-game.cn-game-level-studio .cn-game-hints .cn-game-hint[aria-pressed='true'][aria-expanded='true']",
               ".cn-console-tab.active",
-              ".cn-contest-tabs .cn-track-tab.active"
+              ".cn-contest-tabs .cn-track-tab.active",
+              ".cn-game .cn-game-hint[aria-expanded='true'], .cn-game .cn-game-hint[aria-pressed='true'][aria-expanded='true']"
             ],
             "name": "--brand-gold",
             "valueDark": "#ffa116",
@@ -3533,7 +3533,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 174,
+            "consumerSelectorCount": 176,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk",
@@ -3581,12 +3581,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 4,
+            "consumerSelectorCount": 7,
             "consumerSelectorsSample": [
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-palette-groups",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-right-rail .cn-sd-inspector, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar",
-              ".cn-app .cn-scroll-fade-x"
+              ".cn-app .cn-scroll-fade-x",
+              ".cn-catalog .cn-track-tabs, .cn-track-tabs"
             ],
             "name": "--mask-opaque",
             "valueDark": "#000",
@@ -3597,13 +3598,13 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 265,
+            "consumerSelectorCount": 273,
             "consumerSelectorsSample": [
               ".cn-actions #cn-cmdk",
               ".cn-actions .cn-palette-btn",
               ".cn-actions select, .cn-actions button",
               ".cn-app #cn-run-submit-hint",
-              ".cn-app .cn-auth-hint"
+              ".cn-app .cn-actions #cn-locale"
             ],
             "name": "--muted",
             "valueDark": "#a1a1aa",
@@ -3700,7 +3701,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 164,
+            "consumerSelectorCount": 169,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions .cn-palette-btn:hover",
@@ -3715,13 +3716,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 68,
+            "consumerSelectorCount": 74,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
+              ".cn-app .cn-actions #cn-account[data-signed-in='1']",
               ".cn-app .cn-auth-mark",
-              ".cn-app .cn-history-legend-btn.is-active",
-              ".cn-app .cn-row-bookmark:hover"
+              ".cn-app .cn-history-legend-btn.is-active"
             ],
             "name": "--soft",
             "valueDark": "#1e1e24",
@@ -3791,7 +3792,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 197,
+            "consumerSelectorCount": 207,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3970,13 +3971,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 5,
+            "consumerSelectorCount": 6,
             "consumerSelectorsSample": [
               ".cn-app .cn-palette-modal, .cn-palette-modal",
               ".cn-drawer-panel",
+              ".cn-mnav-panel",
               ".cn-modal",
-              ".cn-toast",
-              ".cn-tour-card"
+              ".cn-toast"
             ],
             "name": "--shadow-3",
             "valueDark": "0 4px 12px rgb(0 0 0 / 0.5), 0 36px 72px -18px rgb(0 0 0 / 0.78)",
@@ -4083,7 +4084,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 25,
+            "consumerSelectorCount": 27,
             "consumerSelectorsSample": [
               ".cn-app .cn-contest-meta",
               ".cn-app .cn-game .cn-markdown code",
@@ -4098,7 +4099,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 87,
+            "consumerSelectorCount": 88,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
@@ -4113,7 +4114,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 54,
+            "consumerSelectorCount": 57,
             "consumerSelectorsSample": [
               ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
               ".cn-app .cn-difficulty, .cn-app .cn-difficulty.easy, .cn-app .cn-difficulty.medium, .cn-app .cn-difficulty.hard",
@@ -4128,13 +4129,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 100,
+            "consumerSelectorCount": 103,
             "consumerSelectorsSample": [
+              ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
               ".cn-app .cn-auth-section h3",
               ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
               ".cn-app .cn-campaign-card .cn-campaign-title",
-              ".cn-app .cn-empty h2",
-              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-meta > :first-child"
+              ".cn-app .cn-empty h2"
             ],
             "name": "--w-700",
             "valueDark": "600",
@@ -4554,13 +4555,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 24,
+            "consumerSelectorCount": 20,
             "consumerSelectorsSample": [
-              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache_queue",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-feedback.is-warn",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-badge.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-badge.is-cache_queue",
-              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node.is-load-warn"
+              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node.is-load-warn",
+              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node.is-orphan"
             ],
             "name": "--game-gold",
             "valueDark": "#f5b942",
@@ -4569,7 +4570,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 12,
+            "consumerSelectorCount": 11,
             "consumerSelectorsSample": [
               ".cn-game .cn-sd-star-zone.is-silver",
               ".cn-game-board .cn-sd-comp-icon.is-cache, .cn-game-board .cn-sd-comp-icon.is-cache_queue",
@@ -4593,7 +4594,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 13,
+            "consumerSelectorCount": 12,
             "consumerSelectorsSample": [
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache_queue",
               ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-feedback.is-warn",
@@ -4719,13 +4720,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 135,
+            "consumerSelectorCount": 137,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint",
+              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section",
               ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-toolbar",
-              ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable",
-              ".cn-app .cn-game .cn-game-badge-chip"
+              ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable"
             ],
             "name": "--game-line",
             "valueDark": "#232329",
@@ -4749,7 +4750,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 39,
+            "consumerSelectorCount": 37,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor:focus-visible",
               ".cn-app .cn-game .cn-game-world-status.unlocked",
@@ -4794,7 +4795,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 36,
+            "consumerSelectorCount": 37,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-code-workspace-link",
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary:hover",
@@ -4809,7 +4810,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 29,
+            "consumerSelectorCount": 27,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-weekly-you",
               ".cn-app .cn-game .cn-game-world-status.unlocked",
@@ -4824,13 +4825,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 119,
+            "consumerSelectorCount": 118,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-badge, .cn-app .cn-game .cn-game-arena-brief .cn-game-badge.muted, .cn-app .cn-game .cn-game-arena-brief .cn-game-topic",
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-code-panel .cn-game-pattern-section-title, .cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-panel .cn-game-arena-brief > .cn-game-pattern-section-title",
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note",
-              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section-title",
-              ".cn-app .cn-game .cn-game-level-kicker"
+              ".cn-app .cn-game .cn-game-level-kicker",
+              ".cn-app .cn-game .cn-game-panel-empty"
             ],
             "name": "--game-muted",
             "valueDark": "#a1a1aa",
@@ -5114,7 +5115,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 61,
+            "consumerSelectorCount": 63,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
               ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-toolbar",
@@ -5144,13 +5145,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 194,
+            "consumerSelectorCount": 195,
             "consumerSelectorsSample": [
               ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary",
+              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section-title",
               ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor",
               ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select",
-              ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable",
-              ".cn-app .cn-game .cn-game-badge-chip"
+              ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable"
             ],
             "name": "--game-text",
             "valueDark": "#f4f4f5",
@@ -5349,7 +5350,7 @@
             "consumerSelectorsSample": [
               ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet",
               ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay",
-              ".cn-drawer-overlay"
+              ".cn-drawer-overlay, .cn-mnav-overlay"
             ],
             "name": "--z-drawer",
             "valueDark": "50",
@@ -5446,13 +5447,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 9,
+            "consumerSelectorCount": 10,
             "consumerSelectorsSample": [
               ".cn-app .cn-skip",
               ".cn-drawer-panel",
               ".cn-game-hints-bar-fill",
-              ".cn-modal",
-              ".cn-sd-budget-fill"
+              ".cn-mnav-panel",
+              ".cn-modal"
             ],
             "name": "--dur-2",
             "valueDark": "200ms",
@@ -5473,7 +5474,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 39,
+            "consumerSelectorCount": 40,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
@@ -5624,7 +5625,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 70,
+            "consumerSelectorCount": 71,
             "consumerSelectorsSample": [
               ".cn-antd-heatmap-card",
               ".cn-app .cn-auth-card",
@@ -5639,7 +5640,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 80,
+            "consumerSelectorCount": 86,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk",
@@ -5669,7 +5670,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 85,
+            "consumerSelectorCount": 94,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions .cn-palette-btn",
@@ -5699,13 +5700,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 77,
+            "consumerSelectorCount": 73,
             "consumerSelectorsSample": [
               ".cn-app .cn-catalog .cn-plan-launch",
               ".cn-app .cn-difficulty",
-              ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
               ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
-              ".cn-app .cn-sample .cn-pre"
+              ".cn-app .cn-sample-btn",
+              ".cn-app .cn-sd-cat-pill"
             ],
             "name": "--radius-xs",
             "valueDark": "4px",
@@ -5722,13 +5723,13 @@
         "tokens": [
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 16,
+            "consumerSelectorCount": 18,
             "consumerSelectorsSample": [
+              ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
               ".cn-app .cn-empty h2",
               ".cn-app .cn-profile-strip .cn-profile-title strong",
               ".cn-app h1",
-              ".cn-app h2",
-              ".cn-app h3"
+              ".cn-app h2"
             ],
             "name": "--font-display",
             "valueDark": "\"Inter\", system-ui, \"Segoe UI\", sans-serif",
@@ -5901,7 +5902,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 38,
+            "consumerSelectorCount": 37,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.hard",
               ".cn-app .cn-toast.error",
@@ -5961,7 +5962,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 70,
+            "consumerSelectorCount": 69,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-hint.is-valid",
               ".cn-app .cn-auth-status.is-ok",
@@ -6006,7 +6007,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 62,
+            "consumerSelectorCount": 61,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-hint.is-invalid",
               ".cn-app .cn-auth-status.is-warn",
@@ -7513,8 +7514,6 @@
             "border",
             "border-bottom-color",
             "border-color",
-            "border-left",
-            "border-left-color",
             "box-shadow",
             "caret-color",
             "color",
@@ -7534,7 +7533,7 @@
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 148,
+          "selectorCount": 141,
           "selectors": [
             ".cn-ac-progress",
             ".cn-app",
@@ -7820,11 +7819,9 @@
         "consumers": {
           "cssProperties": [
             "background",
-            "border",
             "border-bottom",
             "border-bottom-color",
             "border-color",
-            "border-left",
             "box-shadow",
             "color",
             "stroke"
@@ -7837,20 +7834,20 @@
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 18,
+          "selectorCount": 14,
           "selectors": [
-            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-game .cn-game-level-head .cn-game-level-kicker",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-hints .cn-game-hint[aria-expanded='true'], .cn-app .cn-game.cn-game-level-studio .cn-game-hints .cn-game-hint[aria-pressed='true'][aria-expanded='true']",
             ".cn-console-tab.active",
             ".cn-contest-tabs .cn-track-tab.active",
             ".cn-game .cn-game-hint[aria-expanded='true'], .cn-game .cn-game-hint[aria-pressed='true'][aria-expanded='true']",
             ".cn-game-mode-tab.active",
-            ".cn-game-next-rec",
-            ".cn-game-next-rec-num",
-            ".cn-game-progress-fill",
             ".cn-left-tab.active",
-            ".cn-nav a[aria-current='page']::after"
+            ".cn-mnav-link[aria-current='page'] .cn-mnav-active-dot",
+            ".cn-nav a[aria-current='page']::after",
+            ".cn-plan-card.is-active",
+            ".cn-ps-seq-step.active",
+            ".cn-ps-uml-edge.active"
           ]
         },
         "group": "core-semantic-palette",
@@ -7955,7 +7952,7 @@
             "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 174,
+          "selectorCount": 176,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk",
@@ -8071,7 +8068,6 @@
             "background-color",
             "border",
             "border-color",
-            "border-left-color",
             "border-top",
             "box-shadow",
             "fill",
@@ -8083,7 +8079,7 @@
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 38,
+          "selectorCount": 37,
           "selectors": [
             ".cn-app .cn-difficulty.hard",
             ".cn-app .cn-toast.error",
@@ -8124,7 +8120,6 @@
         "consumers": {
           "cssProperties": [
             "border-color",
-            "border-left",
             "color"
           ],
           "files": [
@@ -8419,11 +8414,12 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 9,
+          "selectorCount": 10,
           "selectors": [
             ".cn-app .cn-skip",
             ".cn-drawer-panel",
             ".cn-game-hints-bar-fill",
+            ".cn-mnav-panel",
             ".cn-modal",
             ".cn-sd-budget-fill",
             ".cn-sd-hud-budget-fill",
@@ -8497,7 +8493,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 39,
+          "selectorCount": 40,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
@@ -8683,8 +8679,9 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 16,
+          "selectorCount": 18,
           "selectors": [
+            ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
             ".cn-app .cn-empty h2",
             ".cn-app .cn-profile-strip .cn-profile-title strong",
             ".cn-app h1",
@@ -8694,9 +8691,8 @@
             ".cn-campaign-title",
             ".cn-catalog .cn-kpi-card:last-child strong",
             ".cn-game-pattern-title",
-            ".cn-sd-node",
-            ".cn-tour-head strong",
-            ".cn-track-label"
+            ".cn-mnav-brand",
+            ".cn-sd-node"
           ]
         },
         "group": "skin-alias",
@@ -9958,7 +9954,6 @@
             "background",
             "border",
             "border-color",
-            "border-left",
             "color"
           ],
           "files": [
@@ -9967,9 +9962,8 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 24,
+          "selectorCount": 20,
           "selectors": [
-            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache_queue",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-feedback.is-warn",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-badge.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-badge.is-cache_queue",
@@ -9980,7 +9974,8 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-brief-extra .cn-sd-preflight-item.is-warn",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-hints .cn-game-hint-cost.is-cost",
             ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-sd-comp-icon.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-phone-sheet .cn-sd-comp-icon.is-cache_queue",
-            ".cn-game"
+            ".cn-game",
+            ".cn-game .cn-sd-star-bar-ticks .is-silver"
           ]
         },
         "group": "game-surface-variant",
@@ -10015,7 +10010,7 @@
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/game.css"
           ],
-          "selectorCount": 12,
+          "selectorCount": 11,
           "selectors": [
             ".cn-game .cn-sd-star-zone.is-silver",
             ".cn-game-board .cn-sd-comp-icon.is-cache, .cn-game-board .cn-sd-comp-icon.is-cache_queue",
@@ -10025,7 +10020,6 @@
             ".cn-game-diff-dots.is-medium .dot.on",
             ".cn-game-level-boss",
             ".cn-game-map-legend .cn-game-glyph",
-            ".cn-game-next-rec-num",
             ".cn-game-star.is-on",
             ".cn-game-stars",
             ".cn-sd-hud-budget-fill.silver"
@@ -10090,7 +10084,7 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 13,
+          "selectorCount": 12,
           "selectors": [
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-icon.is-cache_queue",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-feedback.is-warn",
@@ -10103,7 +10097,7 @@
             ".cn-game-brief-alert-chip.is-warn",
             ".cn-game-brief-diff.is-medium",
             ".cn-game-brief-extra .cn-sd-preflight-item.is-warn",
-            ".cn-game-next-rec-num"
+            ".cn-game-profile-unavailable, .cn-game-badge.cn-game-profile-unavailable"
           ]
         },
         "group": "game-surface-variant",
@@ -10486,9 +10480,10 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 135,
+          "selectorCount": 137,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint",
+            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-toolbar",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable",
@@ -10498,8 +10493,7 @@
             ".cn-app .cn-game .cn-game-rank-next",
             ".cn-app .cn-game .cn-game-stat",
             ".cn-app .cn-game .cn-game-stat + .cn-game-stat",
-            ".cn-app .cn-game .cn-game-world-status, .cn-app .cn-game .cn-game-world-status.unlocked",
-            ".cn-app .cn-game .cn-game-world-status.unlocked"
+            ".cn-app .cn-game .cn-game-world-status, .cn-app .cn-game .cn-game-world-status.unlocked"
           ]
         },
         "group": "game-surface-variant",
@@ -10588,8 +10582,6 @@
             "background",
             "border",
             "border-color",
-            "border-left",
-            "border-left-color",
             "box-shadow",
             "color",
             "fill",
@@ -10603,7 +10595,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 39,
+          "selectorCount": 37,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor:focus-visible",
             ".cn-app .cn-game .cn-game-world-status.unlocked",
@@ -10744,7 +10736,7 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 36,
+          "selectorCount": 37,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-code-workspace-link",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary:hover",
@@ -10794,7 +10786,7 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 29,
+          "selectorCount": 27,
           "selectors": [
             ".cn-app .cn-game .cn-game-weekly-you",
             ".cn-app .cn-game .cn-game-world-status.unlocked",
@@ -10844,12 +10836,11 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 119,
+          "selectorCount": 118,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-badge, .cn-app .cn-game .cn-game-arena-brief .cn-game-badge.muted, .cn-app .cn-game .cn-game-arena-brief .cn-game-topic",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-code-panel .cn-game-pattern-section-title, .cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-panel .cn-game-arena-brief > .cn-game-pattern-section-title",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note",
-            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section-title",
             ".cn-app .cn-game .cn-game-level-kicker",
             ".cn-app .cn-game .cn-game-panel-empty",
             ".cn-app .cn-game .cn-game-panel-meta",
@@ -10857,7 +10848,8 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock-toggle",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-meta .cn-sd-comp-spec",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-insp-head > div > .cn-result-meta",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-insp-node-id"
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-insp-node-id",
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-edge-list .cn-result-meta"
           ]
         },
         "group": "game-surface-variant",
@@ -11694,7 +11686,7 @@
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/game.css"
           ],
-          "selectorCount": 61,
+          "selectorCount": 63,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-toolbar",
@@ -11792,9 +11784,10 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 194,
+          "selectorCount": 195,
           "selectors": [
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-blueprint-summary",
+            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-section-title",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select",
             ".cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-unavailable",
@@ -11804,8 +11797,7 @@
             ".cn-app .cn-game .cn-game-rank-next",
             ".cn-app .cn-game .cn-game-rank-next-rank",
             ".cn-app .cn-game .cn-game-weekly-rank, .cn-app .cn-game .cn-game-weekly-num",
-            ".cn-app .cn-game .cn-markdown code",
-            ".cn-app .cn-game .cn-sd-comp-btn"
+            ".cn-app .cn-game .cn-markdown code"
           ]
         },
         "group": "game-surface-variant",
@@ -12238,7 +12230,7 @@
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 349,
+          "selectorCount": 365,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -12282,7 +12274,7 @@
             "background",
             "border",
             "border-color",
-            "border-left",
+            "box-shadow",
             "scrollbar-color",
             "stroke",
             "text-decoration"
@@ -12297,20 +12289,20 @@
             "apps/web/src/styles/design-system/tokens/skins.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 42,
+          "selectorCount": 46,
           "selectors": [
             ".cn-actions .cn-palette-btn:hover",
+            ".cn-app .cn-actions #cn-account[data-signed-in='1']",
             ".cn-app .cn-author-editor-pane textarea.cn-input",
             ".cn-app .cn-modal",
             ".cn-app .cn-nav",
             ".cn-app .cn-palette-modal, .cn-palette-modal",
-            ".cn-app .cn-sample .cn-pre",
             ".cn-app .cn-scroll-fade-x",
+            ".cn-app .cn-toast",
             ".cn-app input.cn-shortcut-search",
             ".cn-auth-card .cn-input",
             ".cn-auth-hint::before",
-            ".cn-auth-secondary-action:hover",
-            ".cn-auth-status::before"
+            ".cn-auth-secondary-action:hover"
           ]
         },
         "group": "border",
@@ -12341,15 +12333,21 @@
             "mask-image"
           ],
           "files": [
+            "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/features/contests-leaderboard.css",
+            "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 4,
+          "selectorCount": 7,
           "selectors": [
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-palette-groups",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-right-rail .cn-sd-inspector, .cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar",
-            ".cn-app .cn-scroll-fade-x"
+            ".cn-app .cn-scroll-fade-x",
+            ".cn-catalog .cn-track-tabs, .cn-track-tabs",
+            ".cn-game-mode-tabs, .cn-game-catalog .cn-game-mode-tabs",
+            ".cn-track-tabs.cn-contest-tabs"
           ]
         },
         "group": "core-semantic-palette",
@@ -12388,20 +12386,20 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 265,
+          "selectorCount": 273,
           "selectors": [
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select, .cn-actions button",
             ".cn-app #cn-run-submit-hint",
+            ".cn-app .cn-actions #cn-locale",
             ".cn-app .cn-auth-hint",
             ".cn-app .cn-auth-status",
             ".cn-app .cn-author-actions-hint",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
             ".cn-app .cn-contest-progress-text",
             ".cn-app .cn-contest-progress-wrap > .cn-result-meta",
-            ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
-            ".cn-app .cn-empty"
+            ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived"
           ]
         },
         "group": "core-semantic-palette",
@@ -12531,8 +12529,6 @@
             "background-color",
             "border",
             "border-color",
-            "border-left",
-            "border-left-color",
             "border-top",
             "box-shadow",
             "color",
@@ -12545,7 +12541,7 @@
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 70,
+          "selectorCount": 69,
           "selectors": [
             ".cn-app .cn-auth-hint.is-valid",
             ".cn-app .cn-auth-status.is-ok",
@@ -12930,7 +12926,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 164,
+          "selectorCount": 169,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions .cn-palette-btn:hover",
@@ -13347,7 +13343,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 70,
+          "selectorCount": 71,
           "selectors": [
             ".cn-antd-heatmap-card",
             ".cn-app .cn-auth-card",
@@ -13355,12 +13351,12 @@
             ".cn-app .cn-empty",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-game-result-dock",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node:not([data-node-shape='trapezoid']):not([data-node-shape='cylinder']):not([data-node-shape='hexagon'])",
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-zoom",
             ".cn-app .cn-modal.cn-contest-modal",
             ".cn-app .cn-palette-inputrow .cn-palette-input",
             ".cn-app .cn-palette-inputrow .cn-palette-input:focus-visible",
-            ".cn-app .cn-profile-strip",
-            ".cn-app .cn-skip"
+            ".cn-app .cn-profile-strip"
           ]
         },
         "group": "radius-scale",
@@ -13396,7 +13392,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 80,
+          "selectorCount": 86,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk",
@@ -13409,7 +13405,7 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-back",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-btn",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-live-hud",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar"
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-palette-search-wrap"
           ]
         },
         "group": "radius-scale",
@@ -13492,20 +13488,20 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 85,
+          "selectorCount": 94,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select, .cn-actions button",
             ".cn-app",
             ".cn-app .cn-auth-mark",
+            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-game .cn-game-pattern-toolbar :is(.cn-button, .cn-select)",
             ".cn-app .cn-game .cn-game-world-status, .cn-app .cn-game .cn-game-world-status.unlocked",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-cat-pill",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-insp-head-actions .cn-button.small",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-stepper",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-wire-actions .cn-button.small",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-json-actions .cn-button"
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-wire-actions .cn-button.small"
           ]
         },
         "group": "radius-scale",
@@ -13584,20 +13580,20 @@
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 77,
+          "selectorCount": 73,
           "selectors": [
             ".cn-app .cn-catalog .cn-plan-launch",
             ".cn-app .cn-difficulty",
-            ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
             ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
-            ".cn-app .cn-sample .cn-pre",
             ".cn-app .cn-sample-btn",
             ".cn-app .cn-sd-cat-pill",
             ".cn-app .cn-shortcut-clear",
             ".cn-app .cn-shortcut-group-count",
             ".cn-app .cn-shortcut-row",
             ".cn-app .cn-sort-btn",
-            ".cn-app .cn-table td .cn-inline-tags .cn-tag"
+            ".cn-app .cn-table td .cn-inline-tags .cn-tag",
+            ".cn-app .cn-workspace .cn-markdown code",
+            ".cn-campaign-icon"
           ]
         },
         "group": "radius-scale",
@@ -13751,10 +13747,11 @@
           "files": [
             "apps/web/src/styles/design-system/components/shell-auth.css"
           ],
-          "selectorCount": 5,
+          "selectorCount": 6,
           "selectors": [
             ".cn-app .cn-palette-modal, .cn-palette-modal",
             ".cn-drawer-panel",
+            ".cn-mnav-panel",
             ".cn-modal",
             ".cn-toast",
             ".cn-tour-card"
@@ -13912,20 +13909,20 @@
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 68,
+          "selectorCount": 74,
           "selectors": [
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
+            ".cn-app .cn-actions #cn-account[data-signed-in='1']",
             ".cn-app .cn-auth-mark",
             ".cn-app .cn-history-legend-btn.is-active",
+            ".cn-app .cn-nav-toggle:hover, .cn-app .cn-nav-toggle[aria-expanded='true']",
             ".cn-app .cn-row-bookmark:hover",
             ".cn-app .cn-sd-cat-pill.active",
             ".cn-app .cn-sort-btn:hover",
             ".cn-app .cn-table tbody tr:hover td, .cn-app .cn-contest-section .cn-table tbody tr:hover td, .cn-app .cn-leaderboard-section .cn-table tbody tr:hover td",
             ".cn-app button.cn-shortcut-filter[aria-pressed='true']",
-            ".cn-app button.cn-tag:hover, .cn-app button.cn-tag.is-active",
-            ".cn-author-actions .cn-author-save:not(.primary)",
-            ".cn-author-draft-status"
+            ".cn-app button.cn-tag:hover, .cn-app button.cn-tag.is-active"
           ]
         },
         "group": "core-semantic-palette",
@@ -14999,7 +14996,7 @@
             "apps/web/src/styles/design-system/tokens/themes.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 197,
+          "selectorCount": 207,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -15007,12 +15004,12 @@
             ".cn-actions .cn-palette-btn:hover",
             ".cn-actions select:hover, .cn-actions button:hover",
             ".cn-app",
+            ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
             ".cn-app .cn-auth-card .cn-button.primary:not(:disabled):hover",
             ".cn-app .cn-author-tabs .cn-button:hover, .cn-app .cn-author-tabs .cn-button.primary:hover",
             ".cn-app .cn-catalog .cn-table tbody tr:hover, .cn-app .cn-catalog .cn-table tbody tr:hover td",
             ".cn-app .cn-countdown",
-            ".cn-app .cn-editor",
-            ".cn-app .cn-editor.has-highlight"
+            ".cn-app .cn-editor"
           ]
         },
         "group": "core-semantic-palette",
@@ -15872,7 +15869,7 @@
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 25,
+          "selectorCount": 27,
           "selectors": [
             ".cn-app .cn-contest-meta",
             ".cn-app .cn-game .cn-markdown code",
@@ -15920,7 +15917,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 87,
+          "selectorCount": 88,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
@@ -15967,7 +15964,7 @@
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 54,
+          "selectorCount": 57,
           "selectors": [
             ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
             ".cn-app .cn-difficulty, .cn-app .cn-difficulty.easy, .cn-app .cn-difficulty.medium, .cn-app .cn-difficulty.hard",
@@ -16015,8 +16012,9 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 100,
+          "selectorCount": 103,
           "selectors": [
+            ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
             ".cn-app .cn-auth-section h3",
             ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
             ".cn-app .cn-campaign-card .cn-campaign-title",
@@ -16027,8 +16025,7 @@
             ".cn-app .cn-profile-stat strong",
             ".cn-app .cn-profile-strip .cn-profile-title strong",
             ".cn-app .cn-sample-chip, .cn-app .cn-sample-chip.is-pass, .cn-app .cn-sample-chip.is-fail, .cn-app .cn-sample-chip.is-unknown",
-            ".cn-app .cn-sample-head h3",
-            ".cn-app .cn-skip"
+            ".cn-app .cn-sample-head h3"
           ]
         },
         "group": "font-weight-scale",
@@ -16182,8 +16179,6 @@
             "background-color",
             "border",
             "border-color",
-            "border-left",
-            "border-left-color",
             "border-top",
             "box-shadow",
             "color",
@@ -16196,7 +16191,7 @@
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 62,
+          "selectorCount": 61,
           "selectors": [
             ".cn-app .cn-auth-hint.is-invalid",
             ".cn-app .cn-auth-status.is-warn",
@@ -16343,7 +16338,7 @@
           "selectors": [
             ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet",
             ".cn-app .cn-game.cn-game-level-studio .cn-phone-sheet-overlay",
-            ".cn-drawer-overlay"
+            ".cn-drawer-overlay, .cn-mnav-overlay"
           ]
         },
         "group": "layout-primitive",
