@@ -222,7 +222,7 @@ test('Phase 28: z-index primitive tokens are strictly ascending and replace raw 
 
     const overlays = read('apps/web/src/styles/design-system/components/shell-auth.css');
     assert.match(overlays, /\.cn-overlay\s*\{[^}]*z-index:\s*var\(--z-modal\);/s);
-    assert.match(overlays, /\.cn-drawer-overlay\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
+    assert.match(overlays, /\.cn-drawer-overlay(?:\s*,\s*[^{}]+)?\s*\{[^}]*z-index:\s*var\(--z-drawer\);/s);
     assert.match(overlays, /\.cn-tooltip\s*\{[^}]*z-index:\s*var\(--z-tooltip\);/s);
 
     const onboarding = read('apps/web/src/styles/design-system/components/shell-auth.css');

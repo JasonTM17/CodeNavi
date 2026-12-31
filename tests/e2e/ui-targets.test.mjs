@@ -52,9 +52,12 @@ test('an odd number of KPI cards spans the last mobile row', () => {
 });
 
 test('the mobile nav advertises horizontal overflow', () => {
-    const start = layoutCss.lastIndexOf('.cn-nav {');
-    assert.ok(start >= 0, '.cn-nav rule exists');
-    const rule = block(layoutCss.slice(start), '.cn-nav');
+    // The scrolling nav rule lives inside the ≤1000px shell media query; the bare `.cn-nav`
+    // rule is the desktop row, and from ≤740px the nav is replaced by the drawer (`display: none`).
+    const mediaStart = layoutCss.indexOf('@media (max-width: 1000px)');
+    assert.ok(mediaStart >= 0, 'the ≤1000px shell media query exists');
+    const media = layoutCss.slice(mediaStart, layoutCss.indexOf('@media (max-width: 740px)', mediaStart));
+    const rule = block(media, '.cn-app .cn-nav');
     assert.match(rule, /overflow-x:\s*auto/);
     assert.match(rule, /scrollbar-width:\s*thin/, 'a thin scrollbar replaces the hidden one');
     assert.ok(!/\.cn-nav::-webkit-scrollbar\s*\{\s*display:\s*none/.test(layoutCss), 'the hidden webkit scrollbar rule is gone');
