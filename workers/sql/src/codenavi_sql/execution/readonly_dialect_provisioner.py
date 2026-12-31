@@ -95,6 +95,21 @@ def _mysql_user_sql(job: ReadonlyJob) -> str:
     return f"'{job.role}'@'{job.user_host}'"
 
 
+def mysql_user_presence_sql(role: str) -> tuple[str, tuple[str, str, str]]:
+    """Statement and parameters counting `role` across both `mysql.user` hosts.
+
+    The `%` host wildcard is bound as a parameter, never written into the
+    template: PyMySQL formats every statement that carries arguments through
+    `query % escaped_args`, where a literal `%` is a format specifier and raises
+    ProgrammingError ("not enough arguments for format string"). Binding also
+    keeps the role out of the SQL text.
+    """
+    return (
+        "SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host IN (%s, %s)",
+        (role, "%", "localhost"),
+    )
+
+
 def pg_role_exists(admin, role: str) -> bool:
     """Report whether PostgreSQL still knows `role` (no implicit failure)."""
     row = admin.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
@@ -365,10 +380,8 @@ class _DialectProvisioner:
         schema_removed = False
         try:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    "SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host IN ('%', 'localhost')",
-                    (self.role,),
-                )
+                statement, params = mysql_user_presence_sql(self.role)
+                cursor.execute(statement, params)
                 if int(cursor.fetchone()[0]) > 0:
                     mysql_kill_sessions(cursor, user=self.role, database=self.schema)
                     drop_mysql_user(cursor, self.role)
