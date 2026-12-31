@@ -73,9 +73,10 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     // view, core/ui/element.mjs, core/ui/markdown.mjs, core/ui/confirm-modal.mjs,
     // components/support-ticket{,-modal}.mjs and their feature wiring).
     // the mobile-shell wave added components/mobile-nav-drawer.mjs thus +1 file and +9 edges
-    // (now 1147 edges / 373 files).
-    assert.equal(boundaries.internalImportEdges, 1147);
-    assert.equal(boundaries.sourceFiles, 373);
+    // the 200Lab chill-lounge wave added game-chill-guide.mjs, game-chill-lounge.mjs and
+    // game-juice.mjs plus their wiring (+3 files, +17 edges): now 1164 edges / 376 files.
+    assert.equal(boundaries.internalImportEdges, 1164);
+    assert.equal(boundaries.sourceFiles, 376);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 153);
     assert.equal(boundaries.trackedOrphans, 0);
@@ -237,8 +238,8 @@ test('ADR/doc sync closes facade, contract, README, snapshot-meta and indirect-d
     assert.equal(adr.syncedWithAdr, true);
 
     const graph = doc.summary.importGraph;
-    assert.equal(graph.filesScanned, 373);
-    assert.equal(graph.internalImportEdges, 1147);
+    assert.equal(graph.filesScanned, 376);
+    assert.equal(graph.internalImportEdges, 1164);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);

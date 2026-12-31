@@ -931,7 +931,7 @@
       ]
     },
     {
-      "consumerCount": 12,
+      "consumerCount": 13,
       "directTestReferences": [
         "tests/infra/editor-phase32.test.mjs",
         "tests/infra/folder-layout.test.mjs",
@@ -955,6 +955,7 @@
         "apps/web/src/core/interactions/tour.mjs",
         "apps/web/src/features/catalog/catalog-view.mjs",
         "apps/web/src/features/contests/contest-creation-modal.mjs",
+        "apps/web/src/features/game/game-chill-lounge.mjs",
         "apps/web/src/features/workspace/workspace-view.mjs",
         "apps/web/src/main.mjs"
       ],
@@ -2160,6 +2161,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/core/i18n/i18n.mjs",
+          "specifier": "../../core/i18n/i18n.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/i18n/strings/game.mjs",
           "specifier": "../../core/i18n/strings/game.mjs"
         },
@@ -2180,6 +2186,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/game/game-chill-lounge.mjs",
+          "specifier": "./game-chill-lounge.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/game/game-community.mjs",
           "specifier": "./game-community.mjs"
         },
@@ -2196,10 +2207,12 @@
       ],
       "internalDependencies": [
         "apps/web/src/core/http/api.mjs",
+        "apps/web/src/core/i18n/i18n.mjs",
         "apps/web/src/core/i18n/strings/game.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/navigation/route-state.mjs",
+        "apps/web/src/features/game/game-chill-lounge.mjs",
         "apps/web/src/features/game/game-community.mjs",
         "apps/web/src/features/game/game-map-cards.mjs",
         "apps/web/src/features/game/world-diagrams.mjs"
@@ -2364,6 +2377,16 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/game/game-chill-lounge.mjs",
+          "specifier": "./game-chill-lounge.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/game/game-juice.mjs",
+          "specifier": "./game-juice.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/game/hint-panel.mjs",
           "specifier": "./hint-panel.mjs"
         },
@@ -2404,6 +2427,8 @@
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/core/ui/icons.mjs",
+        "apps/web/src/features/game/game-chill-lounge.mjs",
+        "apps/web/src/features/game/game-juice.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
         "apps/web/src/features/game/level-arena-code.mjs",
         "apps/web/src/features/game/level-arena-pattern.mjs",
@@ -4755,7 +4780,7 @@
       "path": "apps/web/src/styles/design-system/features/contests-leaderboard.css",
       "publicExportCount": 0,
       "publicExports": [],
-      "publicSelectorCount": 227,
+      "publicSelectorCount": 230,
       "publicSelectors": [
         ".cn-ac-cell",
         ".cn-ac-progress",
@@ -4826,9 +4851,12 @@
         ".cn-contest-create > :not(summary)",
         ".cn-contest-create > :not(summary):last-child",
         ".cn-contest-create > summary",
+        ".cn-contest-create > summary::-webkit-details-marker",
+        ".cn-contest-create > summary::after",
         ".cn-contest-create > summary:hover",
         ".cn-contest-create summary",
         ".cn-contest-create[open] > summary",
+        ".cn-contest-create[open] > summary::after",
         ".cn-contest-description",
         ".cn-contest-form",
         ".cn-contest-form .cn-contest-description",
@@ -5648,7 +5676,7 @@
       "path": "apps/web/src/styles/design-system/features/studios.css",
       "publicExportCount": 0,
       "publicExports": [],
-      "publicSelectorCount": 590,
+      "publicSelectorCount": 592,
       "publicSelectors": [
         ".cn-app .cn-game .cn-sd-comp-btn",
         ".cn-app .cn-game .cn-sd-comp-btn:hover:not(:disabled)",
@@ -5659,6 +5687,7 @@
         ".cn-app .cn-sd-live-hud-btn",
         ".cn-app .cn-sd-palette-cats",
         ".cn-app .cn-sd-scrubber",
+        ".cn-app:not([data-theme='dark']) .cn-game-level-studio .cn-game-board .cn-sd-node",
         ".cn-game-board .cn-sd-stage",
         ".cn-game-level-studio .cn-game-board .cn-sd-stage",
         ".cn-ps-card",
@@ -6023,6 +6052,7 @@
         ".cn-sd-palette.is-collapsed > :is(.cn-sd-palette-search, .cn-sd-palette-search-wrap, .cn-sd-palette-cats, .cn-sd-palette-groups, .cn-sd-palette-empty, .cn-sd-palette-locked)",
         ".cn-sd-particle",
         ".cn-sd-particle.hot",
+        ".cn-sd-particle.is-ambient",
         ".cn-sd-particle.is-kind-async",
         ".cn-sd-particle.is-kind-fallback",
         ".cn-sd-particle.is-kind-read",
@@ -6738,7 +6768,9 @@
         "apps/web/src/core/ui/icons.mjs",
         "apps/web/src/domain/navigation/route-state.mjs",
         "apps/web/src/domain/sysdesign/catalog.mjs",
+        "apps/web/src/features/game/game-chill-lounge.mjs",
         "apps/web/src/features/game/game-community.mjs",
+        "apps/web/src/features/game/game-juice.mjs",
         "apps/web/src/features/game/game-map-cards.mjs",
         "apps/web/src/features/game/hint-panel.mjs",
         "apps/web/src/features/game/level-arena-code.mjs",

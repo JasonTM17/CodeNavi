@@ -1331,7 +1331,7 @@
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 46,
+        "internalDependencyCount": 48,
         "publicApiCount": 34,
         "regressionTestCount": 34,
         "rollbackStepCount": 4,
