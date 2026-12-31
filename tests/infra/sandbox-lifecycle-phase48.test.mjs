@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runAudit } from '../../infra/release/sandbox-lifecycle-phase48-audit.mjs';
+import { runAudit, raceRecordForPlatform } from '../../infra/release/sandbox-lifecycle-phase48-audit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -18,9 +18,25 @@ test('Phase 48 LifecycleRunner audit reproduces canonical evidence byte-for-byte
     const live = auditOnce();
     assert.match(live.goToolchain, /^1\.26\.\d+$/, 'live Go toolchain must be in the 1.26.x series');
     assert.match(committed.goToolchain, /^1\.26\.\d+$/, 'committed Go toolchain must be in the 1.26.x series');
+    // The sandbox suite is OS-tagged: the Windows Job Object tree-kill test cannot
+    // exist on Linux and the unix process-group test cannot exist on Windows, so no
+    // single race record can equal both hosts. Compare the record committed for the
+    // platform actually running, keep every other field byte-for-byte, and require
+    // both records so neither OS can silently drop out of the canonical evidence.
+    assert.equal(committed.fullPackageRaceTest.platform, 'win32', 'canonical race record stays the Windows host run');
     assert.deepEqual(
-        { ...live, goToolchain: '<normalized>' },
-        { ...committed, goToolchain: '<normalized>' },
+        Object.keys(committed.fullPackageRaceTestByPlatform ?? {}).sort(),
+        ['linux'],
+        'canonical evidence must also carry the Linux CI race record',
+    );
+    const committedRace = raceRecordForPlatform(committed);
+    assert.ok(committedRace, `no committed race record for platform ${process.platform}`);
+    const { fullPackageRaceTest: _committedRace, fullPackageRaceTestByPlatform: _byPlatform, ...committedRest } = committed;
+    const { fullPackageRaceTest: liveRace, ...liveRest } = live;
+    assert.deepEqual(liveRace, committedRace, `race record for ${process.platform} must match the committed one`);
+    assert.deepEqual(
+        { ...liveRest, goToolchain: '<normalized>' },
+        { ...committedRest, goToolchain: '<normalized>' },
     );
     assert.equal(live.goVetExitCode, 0);
     assert.equal(live.dataRaceDetected, false);
@@ -40,6 +56,26 @@ test('Phase 48 LifecycleRunner audit reproduces canonical evidence byte-for-byte
     assert.equal(live.fullPackageRaceTest.skipActions, allowedSkippedGoTests.length);
     assert.equal(live.fullPackageRaceTest.topLevelPassCount >= 14, true, 'expected >=14 top-level Go tests (TC-48 + Phase 48 extension) passing');
     assert.equal(live.allInvariantsPass, true);
+});
+
+test('Phase 48 race evidence is selected per platform instead of assuming the host OS', () => {
+    const canonical = JSON.parse(fs.readFileSync(path.join(rootDir, 'infra/release/sandbox-lifecycle-phase48-evidence-v1.json'), 'utf8'));
+    const win32 = raceRecordForPlatform(canonical, 'win32');
+    const linux = raceRecordForPlatform(canonical, 'linux');
+    assert.equal(win32.platform, 'win32');
+    assert.equal(linux.platform, 'linux');
+    assert.equal(win32, canonical.fullPackageRaceTest, 'win32 resolves to the canonical top-level record');
+    // The two hosts must not share one list: Windows runs the Job Object tree-kill
+    // test, Linux runs the process-group cgroup test and the symlink-privilege test.
+    assert.ok(win32.passedTests.includes('TestTimeoutKillsTheWholeDescendantTree'));
+    assert.ok(!linux.passedTests.includes('TestTimeoutKillsTheWholeDescendantTree'));
+    assert.ok(linux.passedTests.includes('TestKillProcessGroupWritesCgroupKill'));
+    assert.ok(linux.passedTests.includes('TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget'));
+    assert.equal(linux.topLevelPassCount, linux.passedTests.length);
+    assert.equal(linux.topLevelFailCount, 0);
+    assert.equal(linux.topLevelSkippedCount, 0);
+    // An unrecorded platform must resolve to null so the gate fails loudly.
+    assert.equal(raceRecordForPlatform(canonical, 'darwin'), null);
 });
 
 test('Phase 48 fault matrix, J6 codes, slot quarantine and verified return invariants hold on real child processes', () => {

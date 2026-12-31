@@ -8,6 +8,7 @@
   "dataRaceDetected": false,
   "fullPackageRaceTest": {
     "exitCode": 0,
+    "platform": "win32",
     "topLevelPassCount": 28,
     "topLevelFailCount": 0,
     "topLevelSkippedCount": 1,
@@ -47,6 +48,50 @@
       "TestWaitCommandKillsBackgroundOnErrWaitDelay",
       "TestWaitDelayHelperProcess"
     ]
+  },
+  "fullPackageRaceTestByPlatform": {
+    "linux": {
+      "exitCode": 0,
+      "platform": "linux",
+      "topLevelPassCount": 29,
+      "topLevelFailCount": 0,
+      "topLevelSkippedCount": 0,
+      "topLevelSkippedNamesSorted": [],
+      "passActions": 29,
+      "failActions": 0,
+      "skipActions": 0,
+      "passedTests": [
+        "TestC16RemoveWorkspaceWithRetryChmodsDirsAndFilesBeforeRemoveAll",
+        "TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget",
+        "TestC25bMemoryEventsOOMKillParser",
+        "TestCppHardeningFlagsAndHeaderNormalization",
+        "TestCppIncludeScannerBlocksHostIncludesAndInjection",
+        "TestCppPreprocessedOutputRejectsResidualDirectivesAndTokens",
+        "TestDiscoverCppSystemIncludes",
+        "TestKillProcessGroupWritesCgroupKill",
+        "TestLifecycleHelperProcess",
+        "TestLocalSandboxRunSurfacesErrWaitDelay",
+        "TestMinimalChildEnvScrubsWorkerToken",
+        "TestPhase48CompileErrorYieldsCEAndCompileOkThenRunAC",
+        "TestPhase48CreateAndCleanupFaultsJ6CodesAndSlotIsolation",
+        "TestPhase48DeterministicEvidenceSummary",
+        "TestPhase48ExternalCancelMidRunVsWallTimeoutDistinctCodesAndStates",
+        "TestPhase48InspectionTimeoutKeepsSlotQuarantined",
+        "TestPhase48OutputLimitExceededKillsProcessAndBoundsMemory",
+        "TestPhase48StructuredJournalRedactionAndVerifiedQuarantineReturn",
+        "TestTC48CleanupFaultQuarantineNeverReusedAndIsolation",
+        "TestTC48CleanupTimeoutQuarantine",
+        "TestTC48CreateFaultImageMissing",
+        "TestTC48FixedApprovedArgv",
+        "TestTC48HelperProcess",
+        "TestTC48NextAttemptNeverSeesPriorSentinelEvenSameID",
+        "TestTC48PathTraversalRejected",
+        "TestTC48RunTimeoutSandboxTimeout",
+        "TestWaitCommandDetectsQuietBackgroundChild",
+        "TestWaitCommandKillsBackgroundOnErrWaitDelay",
+        "TestWaitDelayHelperProcess"
+      ]
+    }
   },
   "summaryDeterminism": {
     "runs": 2,

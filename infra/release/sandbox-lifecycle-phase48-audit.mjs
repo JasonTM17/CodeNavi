@@ -136,6 +136,12 @@ export function runAudit(options = {}) {
             dataRaceDetected,
             fullPackageRaceTest: {
                 exitCode: fullRace.status,
+                // The sandbox suite is platform-tagged (Windows Job Object tests vs
+                // unix process-group tests), so a race record is only comparable
+                // with another run on the same OS. Scoping it explicitly is what
+                // lets one committed file hold canonical evidence for both CI
+                // (linux) and the developer host (win32).
+                platform: process.platform,
                 ...raceStats,
             },
             summaryDeterminism: {
@@ -159,6 +165,17 @@ export function runAudit(options = {}) {
 
 export function canonicalStringify(value) {
     return JSON.stringify(value, null, 2).replace(/\r\n/g, '\n') + '\n';
+}
+
+/**
+ * Pick the race record a given platform must reproduce. The committed evidence
+ * keeps the Windows host run as canonical (`fullPackageRaceTest`) and mirrors the
+ * Linux CI run under `fullPackageRaceTestByPlatform.linux`; a platform with no
+ * record returns null so the gate fails loudly instead of comparing the wrong OS.
+ */
+export function raceRecordForPlatform(evidence, platform = process.platform) {
+    if (evidence?.fullPackageRaceTest?.platform === platform) return evidence.fullPackageRaceTest;
+    return evidence?.fullPackageRaceTestByPlatform?.[platform] ?? null;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
