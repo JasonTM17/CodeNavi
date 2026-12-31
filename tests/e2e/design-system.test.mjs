@@ -243,6 +243,17 @@ test('Design System CSS hygiene: no outline resets, no !important outside base.c
         if (rel !== 'tokens/base.css') {
             assert.equal(/!important\b/.test(css), false, `${label} must not use !important outside base.css`);
         }
+        const sideStripes = [
+            ['border-left/right >= 2px', /(?:^|[;{\s])border-(?:left|right)(?:-width)?\s*:\s*(?:[2-9]|\d{2,})(?:\.\d+)?px\b/i],
+            ['inset side-stripe box-shadow', /box-shadow\s*:[^;{}]*inset\s+-?(?:[2-9]|\d{2,})(?:\.\d+)?px\s+0\b/i],
+        ];
+        for (const [name, pattern] of sideStripes) {
+            assert.equal(
+                pattern.test(css),
+                false,
+                `${label} must not use thick side-accent stripes (${name}); use uniform 1px full-perimeter borders`,
+            );
+        }
     }
 });
 

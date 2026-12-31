@@ -739,7 +739,7 @@ html[data-skin='sketch'] .cn-app .cn-work-spec-strip { border-style: solid; bord
 .cn-app .cn-sample-block-head strong { text-transform: none; letter-spacing: 0; font-family: var(--font-ui); font-size: var(--text-xs); font-weight: var(--w-650); color: var(--muted); }
 .cn-app .cn-sample-btn { border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--muted); box-shadow: none; min-height: 28px; padding: 2px 6px; font-size: var(--text-xs); }
 .cn-app .cn-sample-btn:hover { border-color: transparent; background: var(--code); color: var(--text); text-decoration: none; }
-.cn-app .cn-sample .cn-pre { margin: 4px 0 0; padding: 10px 14px; border: 0; border-left: 2px solid var(--line-strong); border-radius: var(--radius-xs); background: var(--code); }
+.cn-app .cn-sample .cn-pre { margin: 4px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--code); }
 html[data-skin='sketch'] .cn-app .cn-sample-block, html[data-skin='sketch'] .cn-app .cn-sample { border-style: solid; border-radius: 0; }
 html[data-skin='sketch'] .cn-app .cn-sample .cn-pre { border-style: dashed; border-radius: 3px; }
 .cn-app #cn-result-heading { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -160,7 +160,7 @@ export function createPatternArena({
         statementHeading.textContent = tg('game.pattern.statement');
         editorialNote.textContent = tg('game.pattern.editorialHintNote');
         blueprintSummary.textContent = tg('game.pattern.blueprint');
-        tabBriefBtn.textContent = getLocale() === 'en' ? 'Brief & UML' : 'Đề bài & Yêu cầu';
+        tabBriefBtn.textContent = getLocale() === 'en' ? 'Problem & Brief' : 'Đề bài & Yêu cầu';
         tabUmlBtn.textContent = getLocale() === 'en' ? 'UML & Call-Flow' : 'Sơ đồ UML & Call-Flow';
         runtimeText.textContent = tg('game.pattern.language');
         patternRuntimeSelect.setAttribute('aria-label', tg('game.pattern.language'));

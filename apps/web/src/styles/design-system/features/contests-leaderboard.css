@@ -47,7 +47,7 @@
 .cn-contest-problem:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--shadow-soft); transform: translateY(-1px); }
 .cn-contest-problem.unavailable { border-style: dashed; background: var(--code); color: var(--muted); cursor: default; }
 .cn-contest-problem.unavailable:hover { border-color: var(--line); color: var(--muted); box-shadow: none; transform: none; }
-.cn-contest-freeze { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--warn); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--warn); font-size: var(--text-md); font-weight: var(--w-600); overflow-wrap: anywhere; box-shadow: inset 3px 0 0 var(--warn); }
+.cn-contest-freeze { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--warn); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--warn); font-size: var(--text-md); font-weight: var(--w-600); overflow-wrap: anywhere; }
 .cn-countdown { display: inline-flex; align-items: center; padding: 2px var(--space-2); border: 1px solid var(--accent); border-radius: var(--radius-md); background: var(--soft); color: var(--accent-ink); font-size: var(--text-sm); font-weight: var(--w-700); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cn-clarifications { max-width: 100%; min-width: 0; margin-top: var(--space-5); }
 .cn-clarification-compose { display: grid; grid-template-columns: 1fr minmax(150px, 190px); gap: var(--space-3); margin-bottom: var(--space-3); }
@@ -59,7 +59,7 @@
 .cn-clarification-kind { padding: 2px var(--space-2); font-size: var(--text-xs); background: var(--soft); color: var(--accent); }
 .cn-clarification-kind.announcement { color: var(--warn); background: var(--warn-soft); }
 .cn-clarification-body { margin: var(--space-3) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cn-clarification-answer { margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--soft); color: var(--text); overflow-wrap: anywhere; }
+.cn-clarification-answer { margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--soft); color: var(--text); overflow-wrap: anywhere; }
 .cn-clarification-answer strong { color: var(--accent-ink); font-weight: var(--w-700); }
 .cn-clarification-answer p { margin: var(--space-1) 0 0; white-space: pre-wrap; }
 .cn-clarification-answer-form { display: grid; gap: var(--space-2); margin-top: var(--space-3); }

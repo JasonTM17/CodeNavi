@@ -393,9 +393,9 @@ html[data-skin='sketch'] .cn-tour-card, html[data-skin='sketch'] .cn-tour-btn { 
   from { background-position: 120% 0; }
   to { background-position: -120% 0; }
 }
-.cn-app .cn-toast { border-left-width: 3px; border-left-color: var(--accent); }
-.cn-app .cn-toast.success { border-left-color: var(--ok); color: var(--ok); }
-.cn-app .cn-toast.error { border-left-color: var(--danger); color: var(--danger-ink); }
+.cn-app .cn-toast { border: 1px solid var(--line-strong); }
+.cn-app .cn-toast.success { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); color: var(--ok); }
+.cn-app .cn-toast.error { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); color: var(--danger-ink); }
 html[data-skin='sketch'] .cn-app .cn-empty, html[data-skin='sketch'] .cn-app .cn-profile-strip, html[data-skin='sketch'] .cn-app .cn-profile-stat, html[data-skin='sketch'] .cn-app .cn-toast { border-style: dashed; border-radius: 3px; box-shadow: none; }
 html[data-skin='sketch'] .cn-app .cn-empty-mark { border-style: dashed; border-radius: 3px; }
 @media (max-width: 960px) {
@@ -460,11 +460,11 @@ html[data-skin='sketch'] .cn-app .cn-empty-mark { border-style: dashed; border-r
 .cn-submissions-table tbody tr.is-active { background: var(--soft); }
 .cn-submissions-table tbody td { padding: var(--space-2) var(--space-3); vertical-align: middle; }
 .cn-sub-check-col, .cn-sub-check-cell { width: 36px; text-align: center; }
-.cn-sub-verdict-cell { width: 122px; border-left: 3px solid var(--line); background: var(--code); text-align: center; }
-.cn-sub-verdict-cell.is-AC { border-left-color: var(--ok); background: var(--ok-soft); }
-.cn-sub-verdict-cell.is-WA, .cn-sub-verdict-cell.is-RE, .cn-sub-verdict-cell.is-CE, .cn-sub-verdict-cell.is-SE { border-left-color: var(--danger); background: var(--danger-soft); }
-.cn-sub-verdict-cell.is-TLE, .cn-sub-verdict-cell.is-MLE, .cn-sub-verdict-cell.is-OLE { border-left-color: var(--warn); background: var(--warn-soft); }
-.cn-sub-verdict-cell.is-pending { border-left-color: var(--accent); background: var(--soft); }
+.cn-sub-verdict-cell { width: 122px; background: var(--code); text-align: center; }
+.cn-sub-verdict-cell.is-AC { background: var(--ok-soft); }
+.cn-sub-verdict-cell.is-WA, .cn-sub-verdict-cell.is-RE, .cn-sub-verdict-cell.is-CE, .cn-sub-verdict-cell.is-SE { background: var(--danger-soft); }
+.cn-sub-verdict-cell.is-TLE, .cn-sub-verdict-cell.is-MLE, .cn-sub-verdict-cell.is-OLE { background: var(--warn-soft); }
+.cn-sub-verdict-cell.is-pending { background: var(--soft); }
 .cn-sub-verdict-top { display: flex; justify-content: center; }
 .cn-sub-verdict-cell .cn-verdict { background: transparent; padding: 0; }
 .cn-sub-verdict-lang { margin-top: 2px; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }

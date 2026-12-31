@@ -501,13 +501,13 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     renderUml();
 
     const explorer = el('div', { class: 'cn-ps-explorer' }, [
-        cardsRow,
         el('div', { class: 'cn-ps-uml-section' }, [
             umlHeading,
             umlBox,
             umlDetail,
         ]),
         seqContainer,
+        cardsRow,
     ]);
     // Preserve the element return shape used by workspace-view while exposing
     // explicit cleanup for callers that dispose tab content.
