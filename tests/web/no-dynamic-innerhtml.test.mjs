@@ -13,7 +13,7 @@
  * Three oracles:
  *  1. static: no web source may contain a string-to-HTML sink (the scanner is
  *     proven non-vacuous on a synthetic sample);
- *  2. the shared `el()` guard in `core/ui/dom.mjs` still refuses those keys;
+ *  2. the shared `el()` guard in `core/ui/element.mjs` still refuses those keys;
  *  3. the two legacy string serializers the pinned Phase 72/73 harness reads
  *     stay pure (they return markup text and never touch a DOM).
  */
@@ -35,8 +35,8 @@ const STRING_HTML_SINKS = [
     ['srcdoc assignment', /\.srcdoc\s*=/],
 ];
 
-/** The single allowed home of the sink names: the `el()` guard in dom.mjs. */
-const GUARD_FILE = 'apps/web/src/core/ui/dom.mjs';
+/** The single allowed home of the sink names: the `el()` guard in element.mjs. */
+const GUARD_FILE = 'apps/web/src/core/ui/element.mjs';
 const GUARD_MARKER = 'BLOCKED_EL_KEYS';
 
 function sourceFiles(dir = SRC, out = []) {
@@ -105,9 +105,9 @@ test('oracle is non-vacuous: the scanner flags every planted sink', () => {
 });
 
 test('the el() builder still refuses the string-to-HTML keys', () => {
-    const guard = readFileSync(join(SRC, 'core/ui/dom.mjs'), 'utf8');
+    const guard = readFileSync(join(SRC, 'core/ui/element.mjs'), 'utf8');
     const line = guard.split(/\r?\n/).find((candidate) => candidate.includes(GUARD_MARKER));
-    assert.ok(line, 'core/ui/dom.mjs must declare the BLOCKED_EL_KEYS guard');
+    assert.ok(line, 'core/ui/element.mjs must declare the BLOCKED_EL_KEYS guard');
     for (const key of ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc']) {
         assert.ok(line.includes(`'${key}'`), `guard must keep refusing ${key}`);
     }

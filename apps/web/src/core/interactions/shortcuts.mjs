@@ -18,6 +18,7 @@ import {
     fuzzyMatch,
     highlightSegments,
 } from './command-search.mjs';
+import { createHelpFocusScheduler } from './help-focus.mjs';
 
 const bindings = [];
 const modalKinds = new Set();
@@ -40,6 +41,11 @@ let inertHandle = null;
 let scrollLockHandle = null;
 let pendingGAt = 0;
 let mounted = null;
+
+// BUG-UI-07: one-frame-deferred entry focus, cancellable on close/dispose.
+const helpFocus = createHelpFocusScheduler({    isOpen: () => helpOpen && Boolean(host),
+    target: () => searchEl || modal,
+});
 
 const isMacPlatform =
     typeof navigator !== 'undefined' &&
@@ -325,6 +331,9 @@ function applyLabels() {
     if (helpOpen) renderHelp();
 }
 
+// BUG-UI-07: one-frame-deferred entry focus (seam: ./help-focus.mjs).
+export { scheduleHelpFocus, createHelpFocusScheduler, frameHelp, cancelHelpFrame } from './help-focus.mjs';
+
 function openHelp() {
     if (helpOpen) return;
     helpOpen = true;
@@ -342,10 +351,11 @@ function openHelp() {
     scrollLockHandle = lockBackgroundScroll();
     focusTrap?.activate();
     renderHelp();
-    (searchEl || modal)?.focus({ preventScroll: true });
+    helpFocus.schedule();
 }
 
 function closeHelp() {
+    helpFocus.cancel();
     if (!helpOpen) return;
     helpOpen = false;
     focusTrap?.deactivate();

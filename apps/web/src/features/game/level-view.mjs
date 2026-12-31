@@ -417,7 +417,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         class: `cn-game cn-game-level${isPattern ? ' cn-game-level-pattern' : isCode ? ' cn-game-level-code' : ' cn-game-level-studio'}`,
         role: 'region',
         'aria-label': problem.title || tg('game.levelFallback', { id: levelId }),
-    }, [...(isPattern ? [header, subBar, patternArena.panel, hintPanel.root, note] : isCode ? [header, subBar, codeArena.panel, note] : [header, boardHost, subBar, sysDesignArena.phoneBar, hintPanel.root, note].filter(Boolean)), tutorDrawer.drawerEl]);
+    }, [...(isPattern ? [header, subBar, patternArena.panel, hintPanel.root, note] : isCode ? [header, subBar, codeArena.panel, hintPanel.root, note] : [header, boardHost, subBar, sysDesignArena.phoneBar, hintPanel.root, note].filter(Boolean)), tutorDrawer.drawerEl]);
 
     function syncHintsBadge() {
         if (!sysDesignArena?.hintsBadge || !hintPanel) return;

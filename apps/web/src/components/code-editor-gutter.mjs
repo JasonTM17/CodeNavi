@@ -8,9 +8,9 @@
  * Node-safe: pure helpers can be imported without a browser DOM.
  */
 
-import { syntaxLanguageForRuntime, tokenizeCodeLine } from './code-editor-syntax.mjs';
+import { syntaxLanguageForRuntime, tokenizeCodeDocument, tokenizeCodeLine } from './code-editor-syntax.mjs';
 
-export { syntaxLanguageForRuntime, tokenizeCodeLine };
+export { syntaxLanguageForRuntime, tokenizeCodeDocument, tokenizeCodeLine };
 
 export const INDENT_UNIT = '    ';
 
@@ -142,12 +142,9 @@ export function applyAutoPair(text, selectionStart, selectionEnd, key) {
     const start = Math.max(0, Math.min(src.length, Number(selectionStart) || 0));
     const end = Math.max(start, Math.min(src.length, Number(selectionEnd) || start));
 
-    // Skip over an existing closing delimiter when caret is collapsed.
+    // Skip over an existing closing delimiter when caret is collapsed:
+    // typing `)`, `]`, `}`, `"` or `'` where that delimiter already sits.
     if (start === end && CLOSERS.has(key) && src[start] === key) {
-        // Avoid swallowing opening quote right after word char when typing a new quote.
-        if (key !== '"' && key !== "'") {
-            return { value: src, selectionStart: start + 1, selectionEnd: start + 1 };
-        }
         return { value: src, selectionStart: start + 1, selectionEnd: start + 1 };
     }
 
@@ -223,6 +220,92 @@ export function applyLineCommentToggle(text, selectionStart, selectionEnd, prefi
     };
 }
 
+/**
+ * Pure plan for an undo-preserving edit of `text` towards `next.value`.
+ * Locates the single changed region so the browser can replay it through
+ * `execCommand` / `setRangeText` and keep its native undo history.
+ * Returns { value, previous, caret: { start, end }, kind, edit } where
+ * `kind` is 'insert' | 'delete' | 'replace' and `edit` is the changed
+ * region { start, end, insert } in the previous text.
+ */
+export function planUndoableEdit(text, selectionStart, selectionEnd, next) {
+    const previous = String(text ?? '');
+    const value = String(next?.value ?? '');
+    const start = Number(next?.selectionStart ?? selectionStart) || 0;
+    const end = Number(next?.selectionEnd ?? selectionEnd ?? start) || 0;
+    const caretStart = Math.max(0, Math.min(value.length, start));
+    const caretEnd = Math.max(caretStart, Math.min(value.length, end));
+
+    const maxShared = Math.min(previous.length, value.length);
+    let prefix = 0;
+    while (prefix < maxShared && previous.charCodeAt(prefix) === value.charCodeAt(prefix)) prefix += 1;
+    // Cap the shared suffix so the prefix and suffix never overlap.
+    let suffix = 0;
+    while (
+        suffix < maxShared - prefix &&
+        previous.charCodeAt(previous.length - 1 - suffix) === value.charCodeAt(value.length - 1 - suffix)
+    ) {
+        suffix += 1;
+    }
+    const edit = {
+        start: prefix,
+        end: previous.length - suffix,
+        insert: value.slice(prefix, value.length - suffix),
+    };
+    const removed = edit.end > edit.start;
+    const inserted = edit.insert.length > 0;
+    const kind = removed && inserted ? 'replace' : removed ? 'delete' : 'insert';
+    return { value, previous, caret: { start: caretStart, end: caretEnd }, kind, edit };
+}
+
+/**
+ * Apply a planUndoableEdit() plan to a <textarea> without wiping its native
+ * undo/redo stack. Uses `document.execCommand` when available (and verifies the
+ * resulting value), then `setRangeText`, and only then direct `.value`
+ * assignment for environments without either (older browsers, node tests).
+ * Only the execCommand path keeps the browser undo stack; the fallbacks
+ * guarantee exact content, not an undo entry. Selection and scroll are
+ * restored like the previous `.value` implementation.
+ */
+export function applyUndoableEdit(textarea, plan, doc = globalThis.document) {
+    if (!textarea || !plan) return false;
+    const target = plan.value;
+    const scrollTop = textarea.scrollTop;
+    const scrollLeft = textarea.scrollLeft;
+
+    if (textarea.value !== target) {
+        const edit = plan.edit;
+        let native = false;
+        if (typeof doc?.execCommand === 'function' && typeof textarea.setSelectionRange === 'function') {
+            textarea.setSelectionRange(edit.start, edit.end);
+            try {
+                native = plan.kind === 'delete'
+                    ? Boolean(doc.execCommand('delete', false, ''))
+                    : Boolean(doc.execCommand('insertText', false, edit.insert));
+            } catch {
+                native = false;
+            }
+            // Trust the boolean only when the buffer actually matches the plan.
+            native = native && textarea.value === target;
+        }        if (!native && textarea.value !== target) {
+            // Content-correct fallback when execCommand is unavailable or refused.
+            // Put the buffer back first, then splice via setRangeText (preferred
+            // over wholesale `.value`; Chromium does not record an undo entry for
+            // it, so execCommand stays the primary undo-preserving path).
+            if (textarea.value !== plan.previous) textarea.value = plan.previous;
+            if (typeof textarea.setRangeText === 'function') {
+                textarea.setRangeText(edit.insert, edit.start, edit.end, 'end');
+            }
+        }
+        if (textarea.value !== target) textarea.value = target;
+    }
+
+    textarea.setSelectionRange?.(plan.caret.start, plan.caret.end);
+    textarea.scrollTop = scrollTop;
+    textarea.scrollLeft = scrollLeft;
+    return true;
+}
+
 /** Map a CodeNavi runtime id to its single-line comment token. */
 export function commentPrefixForRuntime(runtimeId) {
     if (runtimeId === 'python') return '#';
@@ -291,9 +374,9 @@ export function attachCodeEditorGutter({
         lastHighlightLang = lang;
         const frag = document.createDocumentFragment();
         const lines = text.split('\n');
+        const lineTokens = tokenizeCodeDocument(text, lang);
         for (let i = 0; i < lines.length; i++) {
-            const toks = tokenizeCodeLine(lines[i], lang);
-            for (const tok of toks) {
+            for (const tok of lineTokens[i] || []) {
                 if (tok.kind === 'plain') {
                     frag.append(document.createTextNode(tok.text));
                 } else {
@@ -346,9 +429,27 @@ export function attachCodeEditorGutter({
 
     function applyEdit(next) {
         if (!next) return false;
-        textarea.value = next.value;
-        textarea.setSelectionRange(next.selectionStart, next.selectionEnd);
-        onInput?.();
+        const plan = planUndoableEdit(
+            textarea.value,
+            textarea.selectionStart,
+            textarea.selectionEnd,
+            next,
+        );
+        // document.execCommand fires a native `input` event; the editor surface
+        // already forwards it to draft persistence. Mark it so `onInput` stays
+        // exactly once per applied edit, and always unbind even if the apply
+        // throws (a leaked listener would fire on every later keystroke).
+        let nativeInput = false;
+        const markNativeInput = () => {
+            nativeInput = true;
+        };
+        textarea.addEventListener('input', markNativeInput);
+        try {
+            applyUndoableEdit(textarea, plan);
+        } finally {
+            textarea.removeEventListener('input', markNativeInput);
+        }
+        if (!nativeInput) onInput?.();
         syncGutter();
         return true;
     }
@@ -410,16 +511,44 @@ export function attachCodeEditorGutter({
 
     // Native scrollbars reduce the textarea viewport. Match the overlay and
     // gutter so the last row and column stay aligned at maximum scroll.
-    const sizing = new ResizeObserver(() => {
-        if (!textarea.clientHeight) return;
+    // Size writes are coalesced into one animation frame: mutating gutter and
+    // overlay sizes synchronously inside the observer callback makes Chromium
+    // emit "ResizeObserver loop completed with undelivered notifications".
+    let frameId = null;
+    let disposed = false;
+    const scheduleFrame =
+        typeof globalThis.requestAnimationFrame === 'function'
+            ? globalThis.requestAnimationFrame.bind(globalThis)
+            : null;
+    const cancelFrame =
+        typeof globalThis.cancelAnimationFrame === 'function'
+            ? globalThis.cancelAnimationFrame.bind(globalThis)
+            : null;
+
+    function applySize() {
+        if (disposed || !textarea.clientHeight) return;
         gutter.style.height = textarea.clientHeight + 'px';
         if (useHighlight) {
             highlightEl.style.width = textarea.clientWidth + 'px';
             highlightEl.style.height = textarea.clientHeight + 'px';
         }
         onScroll();
-    });
-    sizing.observe(textarea);
+    }
+
+    const sizing = typeof globalThis.ResizeObserver === 'function'
+        ? new globalThis.ResizeObserver(() => {
+              if (disposed || frameId !== null) return;
+              if (!scheduleFrame) {
+                  applySize();
+                  return;
+              }
+              frameId = scheduleFrame(() => {
+                  frameId = null;
+                  applySize();
+              });
+          })
+        : null;
+    sizing?.observe(textarea);
 
     if (!textarea.hasAttribute('wrap')) textarea.setAttribute('wrap', 'off');
     textarea.addEventListener('input', syncGutter);
@@ -448,7 +577,10 @@ export function attachCodeEditorGutter({
             }
         },
         dispose() {
-            sizing.disconnect();
+            disposed = true;
+            if (frameId !== null) cancelFrame?.(frameId);
+            frameId = null;
+            sizing?.disconnect();
             textarea.removeEventListener('input', syncGutter);
             textarea.removeEventListener('click', syncGutter);
             textarea.removeEventListener('keyup', syncGutter);

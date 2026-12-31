@@ -1,80 +1,20 @@
 import { stringifyJson, starGlyphs, isTerminalLifecycle } from '../state/state.mjs';
 import { readStorageValue, writeStorageValue, removeStorageValue } from '../state/draft-store.mjs';
 import { t, getLocale } from '../i18n/i18n.mjs';
+import { el } from './element.mjs';
 
-export const SVG_NS = 'http://www.w3.org/2000/svg';
+// Phase 01 / BUG-UI-20: el()/svgEl() live in ./element.mjs (leaf, zero imports)
+// and markdown() in ./markdown.mjs. Both are re-exported below, so existing
+// `import { el, markdown, ... } from 'core/ui/dom.mjs'` call sites keep working
+// with the exact same names and signatures.
+export { el, svgEl, SVG_NS } from './element.mjs';
+export { markdown, MARKDOWN_ALLOWED } from './markdown.mjs';
 
 export const storage = {
     get: (key) => readStorageValue(key),
     set: (key, value) => writeStorageValue(key, value),
     remove: (key) => removeStorageValue(key),
 };
-
-const BLOCKED_EL_KEYS = new Set(['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc', 'style']);
-const BLOCKED_EL_LOOKUP = new Set([...BLOCKED_EL_KEYS].map((key) => key.toLowerCase()));
-const BLOCKED_TAGS = new Set(['script', 'style', 'foreignobject', 'object', 'embed', 'iframe', 'base', 'meta']);
-const URL_ATTR_KEYS = new Set(['href', 'xlink:href', 'src', 'srcset', 'action', 'formaction', 'data', 'poster']);
-const RASTER_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif);base64,/;
-
-function isSafeUrl(raw) {
-    const cleaned = String(raw ?? '').replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
-    if (!cleaned || cleaned.startsWith('#') || RASTER_DATA_URL.test(cleaned)) return true;
-    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) return true;
-    return cleaned.startsWith('/') && !cleaned.startsWith('//') && !cleaned.includes('\\');
-}
-
-function isUnsafeUrlAttr(key, value) {
-    const normalized = String(key).toLowerCase();
-    if (!URL_ATTR_KEYS.has(normalized)) return false;
-    if (normalized !== 'srcset') return !isSafeUrl(value);
-    return String(value ?? '').split(',').map((part) => part.trim()).filter(Boolean)
-        .some((part) => !isSafeUrl(part.split(/\s+/)[0]));
-}
-
-function assertSafeTag(tag) {
-    if (!BLOCKED_TAGS.has(String(tag ?? '').toLowerCase())) return;
-    throw Object.assign(new Error(`Unsafe tag blocked: ${tag}`), { code: 'UNSAFE_TAG' });
-}
-
-export function el(tag, props = {}, children = []) {
-    assertSafeTag(tag);
-    const n = document.createElement(tag);
-    const signal = props && typeof props === 'object' ? props.signal : undefined;
-    for (const [key, value] of Object.entries(props)) {
-        if (key === 'signal' || value === undefined || value === null) continue;
-        const normalizedKey = String(key).toLowerCase();
-        if (BLOCKED_EL_LOOKUP.has(normalizedKey)) continue;
-        if (key === 'text') n.textContent = value;
-        else if (key === 'class') n.className = value;
-        else if (normalizedKey.startsWith('on')) {
-            if (typeof value === 'function') n.addEventListener(normalizedKey.slice(2), value, signal ? { signal } : undefined);
-        } else if (isUnsafeUrlAttr(key, value)) continue;
-        else if (key in n && !normalizedKey.startsWith('aria')) n[key] = value;
-        else n.setAttribute(key, value);
-    }
-    const list = Array.isArray(children) ? children : [children];
-    n.append(...list.filter(Boolean));
-    return n;
-}
-
-export function svgEl(tag, attrs = {}, children = []) {
-    assertSafeTag(tag);
-    const n = document.createElementNS(SVG_NS, tag);
-    const signal = attrs && typeof attrs === 'object' ? attrs.signal : undefined;
-    for (const [k, v] of Object.entries(attrs)) {
-        if (k === 'signal' || v === undefined || v === null) continue;
-        const normalizedKey = String(k).toLowerCase();
-        if (BLOCKED_EL_LOOKUP.has(normalizedKey)) continue;
-        if (k === 'text') n.textContent = String(v);
-        else if (normalizedKey.startsWith('on')) {
-            if (typeof v === 'function') n.addEventListener(normalizedKey.slice(2), v, signal ? { signal } : undefined);
-        } else if (isUnsafeUrlAttr(k, v)) continue;
-        else n.setAttribute(k, String(v));
-    }
-    const list = Array.isArray(children) ? children : [children];
-    if (list.length) n.append(...list.filter(Boolean));
-    return n;
-}
 
 export const button = (text, action, primary = false) =>
     el('button', {
@@ -148,140 +88,6 @@ export function showTable(headers, rows, hiddenColumns = []) {
             el('tbody', {}, rows),
         ]),
     ]);
-}
-
-/**
- * Whitelist description for the markdown() renderer (consumed by the e2e worker).
- * Output is built exclusively with el()/textContent — no HTML string assignment.
- */
-export const MARKDOWN_ALLOWED =
-    'p, h3, ul, li, strong, code, pre, table.cn-table (thead/tr/th[scope=col], tbody/tr/td), ' +
-    'a[href^="https://"] with rel="noopener noreferrer" target="_blank"; ' +
-    'forbidden: script, img, svg, iframe, on* attributes, non-https URLs (javascript: etc.)';
-
-export function markdown(text) {
-    const container = el('div', { class: 'cn-copy cn-markdown' });
-    const inline = (target, line) => {
-        const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^\s)]+\))/g;
-        let offset = 0;
-        for (const match of line.matchAll(pattern)) {
-            target.append(document.createTextNode(line.slice(offset, match.index)));
-            const token = match[0];
-            if (token.startsWith('**')) {
-                target.append(el('strong', { text: token.slice(2, -2) }));
-            } else if (token.startsWith('`')) {
-                target.append(el('code', { text: token.slice(1, -1) }));
-            } else {
-                // https-only links; anything else (javascript:, http:, ...) stays literal text.
-                const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(token);
-                const anchor = el('a', { text: link[1] });
-                anchor.setAttribute('href', link[2]);
-                anchor.setAttribute('rel', 'noopener noreferrer');
-                anchor.setAttribute('target', '_blank');
-                target.append(anchor);
-            }
-            offset = match.index + token.length;
-        }
-        target.append(document.createTextNode(line.slice(offset)));
-        return target;
-    };
-    let paragraph = [];
-    let code = null;
-    let list = null;
-    let tableLines = null;
-    const parseRow = (line) =>
-        line
-            .trim()
-            .replace(/^\|/, '')
-            .replace(/\|$/, '')
-            .split('|')
-            .map((cell) => cell.trim());
-    const isSeparator = (cells) => cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
-    const flushTable = () => {
-        if (!tableLines) return;
-        const rows = tableLines.map(parseRow);
-        tableLines = null;
-        if (!rows.length) return;
-        const [header, ...rest] = rows;
-        const body = rest.length && isSeparator(rest[0]) ? rest.slice(1) : rest;
-        container.append(
-            el('div', { class: 'cn-table-wrap' }, [
-                el('table', { class: 'cn-table cn-md-table' }, [
-                    el('thead', {}, [
-                        el(
-                            'tr',
-                            {},
-                            header.map((cell) => inline(el('th', { scope: 'col' }), cell)),
-                        ),
-                    ]),
-                    el(
-                        'tbody',
-                        {},
-                        body.map((cells) => el('tr', {}, cells.map((cell) => inline(el('td'), cell)))),
-                    ),
-                ]),
-            ]),
-        );
-    };
-    const flushText = () => {
-        if (paragraph.length) {
-            container.append(inline(el('p'), paragraph.join(' ')));
-            paragraph = [];
-        }
-        list = null;
-    };
-    const flush = () => {
-        flushTable();
-        flushText();
-    };
-    for (const line of String(text || '').split('\n')) {
-        if (line.trim().startsWith('```')) {
-            flush();
-            if (code !== null) {
-                container.append(pre(code.join('\n')));
-                code = null;
-            } else {
-                code = [];
-            }
-            continue;
-        }
-        if (code !== null) {
-            code.push(line);
-            continue;
-        }
-        if (line.trim().startsWith('|')) {
-            flushText();
-            tableLines = tableLines || [];
-            tableLines.push(line);
-            continue;
-        }
-        flushTable();
-        const heading = /^(#{1,4})\s+(.+)$/.exec(line);
-        if (heading) {
-            flush();
-            container.append(inline(el('h3', { class: `cn-md-h${heading[1].length}` }), heading[2]));
-            continue;
-        }
-        const item = /^\s*[-*]\s+(.+)$/.exec(line);
-        if (item) {
-            if (paragraph.length) flush();
-            if (!list) {
-                list = el('ul');
-                container.append(list);
-            }
-            list.append(inline(el('li'), item[1]));
-            continue;
-        }
-        if (!line.trim()) {
-            flush();
-            continue;
-        }
-        if (list) list = null;
-        paragraph.push(line);
-    }
-    flush();
-    if (code !== null) container.append(pre(code.join('\n')));
-    return container;
 }
 
 /** Sticky global notice (errors). Now dismissible via a close button (S3). */

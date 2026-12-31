@@ -325,7 +325,7 @@ export function createWorkspaceResultPanel({
                     sampleChips(
                         samples.map((s, i) => ({
                             label: t(`Ví dụ ${i + 1}`, `Sample ${i + 1}`),
-                            state: current.verdict === 'AC' ? 'pass' : 'fail',
+                            state: current.verdict === 'AC' ? 'pass' : 'unknown',
                             title: String(current.verdict),
                         })),
                     ),

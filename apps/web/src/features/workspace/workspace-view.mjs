@@ -6,6 +6,7 @@ import { navigateTo } from '../../core/router/navigation.mjs';
 import { problemTrack } from '../../core/state/state.mjs';
 import { createDraftSyncClient } from '../../core/http/draft-sync-client.mjs';
 import { createDraftConflictModal } from '../../components/draft-conflict-modal.mjs';
+import { createConfirmGate } from './confirm-gate.mjs';
 import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 import { attachCodeEditorGutter, commentPrefixForRuntime } from '../../components/code-editor-gutter.mjs';
 import { fetchProblemCached } from '../../core/http/catalog-cache.mjs';
@@ -28,6 +29,7 @@ import {
 } from './workspace-run-controller.mjs';
 import { createWorkspaceHeader, tryMountMonacoEditor } from './workspace-header-nav.mjs';
 import { bindWorkspaceLifecycle } from './workspace-lifecycle.mjs';
+import { createSupportTicketModal, supportTicketTrigger } from '../../components/support-ticket-modal.mjs';
 
 export { WORKSPACE_IDE_CAPABILITIES, WORKSPACE_PILLAR_MODULES };
 
@@ -314,7 +316,13 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         }
         clientState.editor = editorFacade;
         textarea.addEventListener('input', () => draftSession?.saveDraft());
-        customInput.addEventListener('input', () => draftSession?.scheduleCustomInputSave());
+        customInput.addEventListener('input', () => {
+            if (supportsCustom && customInput.value.trim().length > 0 && runKind.value !== 'custom') {
+                runKind.value = 'custom';
+                setAvailability();
+            }
+            draftSession?.scheduleCustomInputSave();
+        });
         draftSession.restoreDraft();
 
         const resultHeading = el('h3', { id: 'cn-result-heading' });
@@ -373,10 +381,23 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             problem, base, isSqlQuery, supportsCustom, getRuntime: () => runtime, localized, copyText, runKind, customInput,
             getLayout: () => layout, getDraftSession: () => draftSession, setAvailability, syncQuickSampleActive, tx, attrTx, onRelabel,
         });
-        runtimeSelect.addEventListener('change', () => {
-            if (draftSession?.isDirty() && !confirm(t('Đổi ngôn ngữ? Bản nháp hiện tại đã được lưu riêng.', 'Switch language? The current draft is saved separately.'))) {
-                runtimeSelect.value = runtime;
-                return;
+        // The dialog mounts in the global #cn-overlay-root, so the view owns it:
+        // teardown closes it and `live()` is re-checked after every await.
+        const confirms = createConfirmGate(); onDispose(() => confirms.dispose());
+        runtimeSelect.addEventListener('change', async () => {
+            if (draftSession?.isDirty()) {
+                const switchLanguage = await confirms.ask({
+                    title: t('Đổi ngôn ngữ', 'Change language'),
+                    body: t('Đổi ngôn ngữ? Bản nháp hiện tại đã được lưu riêng.', 'Switch language? The current draft is saved separately.'),
+                    confirmLabel: t('Đổi', 'Switch'),
+                    cancelLabel: t('Ở lại', 'Stay'),
+                    returnFocusTo: runtimeSelect,
+                });
+                if (!live()) return;
+                if (!switchLanguage) {
+                    runtimeSelect.value = runtime;
+                    return;
+                }
             }
             draftSession?.flushDraft();
             draftSession?.flushCustomInput();
@@ -388,12 +409,19 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             clientState.editor?.setLanguage?.({ cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript', postgresql: 'sql', mysql: 'sql' }[runtime]);
         });
 
-        const reset = button('', () => {
-            if (confirm(t('Thay nội dung hiện tại bằng mã khởi đầu?', 'Replace the current draft with starter code?'))) {
-                clientState.editor?.setValue(starter());
-                editorGutter?.sync();
-                draftSession?.saveDraft();
-            }
+        const reset = button('', async () => {
+            const replaceDraft = await confirms.ask({
+                title: t('Đặt lại mã nguồn', 'Reset code'),
+                body: t('Thay nội dung hiện tại bằng mã khởi đầu?', 'Replace the current draft with starter code?'),
+                confirmLabel: t('Đặt lại', 'Reset'),
+                cancelLabel: t('Hủy', 'Cancel'),
+                danger: true,
+                returnFocusTo: reset,
+            });
+            if (!live() || !replaceDraft) return;
+            clientState.editor?.setValue(starter());
+            editorGutter?.sync();
+            draftSession?.saveDraft();
         });
         onRelabel(() => { reset.textContent = t('Đặt lại', 'Reset'); });
         reset.classList.add('small');
@@ -435,8 +463,24 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         timer = createWorkspaceTimer({ live, attrTx });
         onDispose(() => timer?.dispose());
+        // 07.6: learner-visible bug report bound to this problem and, when the
+        // workspace has them, the current revision and submission record. The
+        // modal reads the binding at submit time, so a report filed after a
+        // judgement carries that record's id.
+        const reportTicket = createSupportTicketModal({
+            getBinding: () => ({
+                problemId: problem.problemId,
+                revisionId: problem.revisionId ?? problem.revision?.id ?? null,
+                recordId: submissionSession?.getCurrent()?.recordId ?? null,
+            }),
+            apiFn: (path, body) => guardedApi(main, path, body),
+        });
+        onDispose(() => reportTicket.dispose());
+        const reportBtn = supportTicketTrigger(() => reportTicket.open());
+        onRelabel(() => { reportBtn.textContent = t('Báo lỗi đề', 'Report a problem'); });
         const { headerEl, problemDrawer, tutorDrawer, navigateRelative } = createWorkspaceHeader({
             main, base, pid, problem, isSysDesign, timer, live, tx, attrTx, onRelabel, onDispose,
+            actions: [reportBtn],
         });
 
         if (!live()) return;

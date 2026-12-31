@@ -86,18 +86,48 @@ export function syntaxLanguageForRuntime(runtimeId) {
     return 'plain';
 }
 
+const C_LIKE_LANGS = new Set(['javascript', 'cpp', 'java']);
+const TRIPLE_QUOTES = ['"""', "'''"];
+const TEMPLATE_LANGS = new Set(['javascript']);
+
 /**
  * Pure O(n) single-pass line tokenizer for the lightweight fallback editor.
  * Returns [{ kind: 'plain'|'kw'|'str'|'num'|'cmt'|'fn'|'type', text }].
+ * A single line can open/close its own `/* *\/` comment or Python `"""` /
+ * `'''` string; state that spans lines is carried by tokenizeCodeDocument().
  */
 export function tokenizeCodeLine(line, lang = 'plain') {
     const src = String(line ?? '');
     if (!src || lang === 'plain' || !Object.hasOwn(SYNTAX_KEYWORDS, lang)) {
         return src ? [{ kind: 'plain', text: src }] : [];
     }
+    return tokenizeStatefulLine(src, lang, { blockComment: false, tripleQuote: null, templateQuote: null });
+}
+
+/**
+ * Document tokenizer: tracks `/* ... *\/` block comments (C-like languages),
+ * Python `"""..."""` / `'''...'''` strings and JS template literals across
+ * lines. Returns one token array per line of `text.split('\n')` using the same
+ * kinds as tokenizeCodeLine().
+ */
+export function tokenizeCodeDocument(text, lang = 'plain') {
+    const src = String(text ?? '');
+    const lines = src.split('\n');
+    if (!Object.hasOwn(SYNTAX_KEYWORDS, lang)) {
+        return lines.map((line) => (line ? [{ kind: 'plain', text: line }] : []));
+    }
+    const state = { blockComment: false, tripleQuote: null, templateQuote: null };
+    return lines.map((line) => tokenizeStatefulLine(line, lang, state));
+}
+
+/** Tokenize one line, honoring and updating `state` for multi-line constructs. */
+function tokenizeStatefulLine(src, lang, state) {
     const keywords = SYNTAX_KEYWORDS[lang];
     const types = SYNTAX_TYPES[lang];
     const caseInsensitive = lang === 'sql';
+    const blockComments = C_LIKE_LANGS.has(lang);
+    const tripleQuotes = lang === 'python';
+    const templates = TEMPLATE_LANGS.has(lang);
     const tokens = [];
     const push = (kind, text) => {
         if (!text) return;
@@ -114,13 +144,86 @@ export function tokenizeCodeLine(line, lang = 'plain') {
     let i = 0;
     const n = src.length;
     while (i < n) {
+        // Continue a block comment opened on an earlier line.
+        if (state.blockComment) {
+            const close = src.indexOf('*/', i);
+            if (close === -1) {
+                push('cmt', src.slice(i));
+                break;
+            }
+            push('cmt', src.slice(i, close + 2));
+            state.blockComment = false;
+            i = close + 2;
+            continue;
+        }
+        // Continue a Python triple-quoted string opened on an earlier line.
+        if (state.tripleQuote) {
+            const close = src.indexOf(state.tripleQuote, i);
+            if (close === -1) {
+                push('str', src.slice(i));
+                break;
+            }
+            push('str', src.slice(i, close + 3));
+            state.tripleQuote = null;
+            i = close + 3;
+            continue;
+        }
+        // Continue a JS template literal opened on an earlier line.
+        if (state.templateQuote) {
+            const close = src.indexOf('`', i);
+            if (close === -1) {
+                push('str', src.slice(i));
+                break;
+            }
+            push('str', src.slice(i, close + 1));
+            state.templateQuote = null;
+            i = close + 1;
+            continue;
+        }
+
         const ch = src[i];
         const next = src[i + 1] || '';
 
+        if (blockComments && ch === '/' && next === '*') {
+            const close = src.indexOf('*/', i + 2);
+            if (close === -1) {
+                push('cmt', src.slice(i));
+                state.blockComment = true;
+                break;
+            }
+            push('cmt', src.slice(i, close + 2));
+            i = close + 2;
+            continue;
+        }
+        if (tripleQuotes) {
+            const triple = TRIPLE_QUOTES.find((quote) => src.startsWith(quote, i));
+            if (triple) {
+                const close = src.indexOf(triple, i + 3);
+                if (close === -1) {
+                    push('str', src.slice(i));
+                    state.tripleQuote = triple;
+                    break;
+                }
+                push('str', src.slice(i, close + 3));
+                i = close + 3;
+                continue;
+            }
+        }
+        if (templates && ch === '`') {
+            const close = src.indexOf('`', i + 1);
+            if (close === -1) {
+                push('str', src.slice(i));
+                state.templateQuote = '`';
+                break;
+            }
+            push('str', src.slice(i, close + 1));
+            i = close + 1;
+            continue;
+        }
         if (
             (lang === 'python' && ch === '#') ||
             (lang === 'sql' && ch === '-' && next === '-') ||
-            ((lang === 'javascript' || lang === 'cpp' || lang === 'java') && ch === '/' && next === '/')
+            (blockComments && ch === '/' && next === '/')
         ) {
             push('cmt', src.slice(i));
             break;

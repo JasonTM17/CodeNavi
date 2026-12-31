@@ -14,6 +14,14 @@ const pickText = (value, locale) => {
     if (!value || typeof value !== 'object') return '';
     return String(value[locale === 'en' ? 'en' : 'vi'] ?? value.vi ?? value.en ?? '');
 };
+// BUG-UI-08: the glyph lives in a decorative marker span so the browser's own
+// disc is the only bullet (no `• •` / `• +` / `• -` doubling), and the <li> text
+// node stays unprefixed for both first render and locale refresh.
+const markerContent = (glyph, text) => [
+    el('span', { class: 'cn-ps-marker', 'aria-hidden': 'true', text: glyph }),
+    text,
+];
+const markerItem = (glyph, text) => el('li', {}, markerContent(glyph, text));
 
 export function createPatternBlueprint(problem, getLocaleFn) {
     const dp = problem.designPattern || {};
@@ -47,16 +55,16 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     const smellSmell = el('p', { text: pickText(anti.smell, localeOf()) });
     const symptomSource = Array.isArray(anti.symptoms) ? anti.symptoms : [];
     const symptomList = symptomSource.length
-        ? el('ul', { class: 'cn-ps-list symptoms' }, symptomSource.map((s) => el('li', { text: `• ${pickText(s, localeOf())}` })))
+        ? el('ul', { class: 'cn-ps-list symptoms' }, symptomSource.map((s) => markerItem('•', pickText(s, localeOf()))))
         : null;
     const tradeoffTitle = el('h3', { text: t('Khi nào áp dụng & Đánh đổi', 'When to Use & Trade-offs') });
     const whenToUse = el('p', { text: pickText(tradeoffs.whenToUse, localeOf()) });
     if (!pickText(tradeoffs.whenToUse, localeOf())) whenToUse.hidden = true;
     const prosList = Array.isArray(tradeoffs.pros) && tradeoffs.pros.length
-        ? el('ul', { class: 'cn-ps-list pros' }, tradeoffs.pros.map((p) => el('li', { text: `+ ${pickText(p, localeOf())}` })))
+        ? el('ul', { class: 'cn-ps-list pros' }, tradeoffs.pros.map((p) => markerItem('+', pickText(p, localeOf()))))
         : null;
     const consList = Array.isArray(tradeoffs.cons) && tradeoffs.cons.length
-        ? el('ul', { class: 'cn-ps-list cons' }, tradeoffs.cons.map((c) => el('li', { text: `− ${pickText(c, localeOf())}` })))
+        ? el('ul', { class: 'cn-ps-list cons' }, tradeoffs.cons.map((c) => markerItem('−', pickText(c, localeOf()))))
         : null;
     const cardsRow = el('div', { class: 'cn-ps-cards' }, [
         el('div', { class: 'cn-ps-card smell' }, [
@@ -458,7 +466,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         smellSmell.textContent = pickText(anti.smell, localeOf());
         if (symptomList) {
             [...symptomList.children].forEach((node, index) => {
-                node.textContent = `• ${pickText(symptomSource[index], localeOf())}`;
+                node.replaceChildren(...markerContent('•', pickText(symptomSource[index], localeOf())));
             });
         }
         cleanBadge.textContent = `${pickText(dp.patternName, localeOf()) || t('Mẫu thiết kế', 'Pattern')} · ${familyText()}`;
@@ -470,7 +478,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
             const nextPros = Array.isArray(tradeoffs.pros) ? tradeoffs.pros : [];
             if (prosList.children.length === nextPros.length) {
                 [...prosList.children].forEach((node, index) => {
-                    node.textContent = `+ ${pickText(nextPros[index], localeOf())}`;
+                    node.replaceChildren(...markerContent('+', pickText(nextPros[index], localeOf())));
                 });
             }
         }
@@ -478,7 +486,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
             const nextCons = Array.isArray(tradeoffs.cons) ? tradeoffs.cons : [];
             if (consList.children.length === nextCons.length) {
                 [...consList.children].forEach((node, index) => {
-                    node.textContent = `− ${pickText(nextCons[index], localeOf())}`;
+                    node.replaceChildren(...markerContent('−', pickText(nextCons[index], localeOf())));
                 });
             }
         }

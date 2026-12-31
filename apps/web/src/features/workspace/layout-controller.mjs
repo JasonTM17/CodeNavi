@@ -215,7 +215,7 @@ export function createWorkspaceLayoutController({
         consoleTabResult?.setAttribute('aria-selected', String(resultActive));
         if (consoleTabTestcase) consoleTabTestcase.setAttribute('tabindex', testcaseActive ? '0' : '-1');
         if (consoleTabResult) consoleTabResult.setAttribute('tabindex', resultActive ? '0' : '-1');
-        const showCustom = testcaseActive && runKind.value === 'custom';
+        const showCustom = testcaseActive;
         if (quickSampleBar) quickSampleBar.hidden = !showCustom;
         customPanel.hidden = !showCustom;
         resultBox.hidden = !resultActive;
@@ -223,7 +223,6 @@ export function createWorkspaceLayoutController({
 
     function activateConsoleTab(tab, { focus = false } = {}) {
         activeConsoleTab = tab;
-        if (tab === 'testcase') runKind.value = 'custom';
         syncConsoleTabs();
         onAvailabilityChange();
         if (focus) (tab === 'testcase' ? consoleTabTestcase : consoleTabResult)?.focus();
@@ -468,7 +467,6 @@ export function createWorkspaceLayoutController({
 
     function setConsoleTabFromRunKind() {
         if (runKind.value === 'custom') activeConsoleTab = 'testcase';
-        else if (activeConsoleTab === 'testcase') activeConsoleTab = 'result';
         syncConsoleTabs();
     }
 

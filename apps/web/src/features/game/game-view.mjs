@@ -1,8 +1,8 @@
 import { el, button } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { api, base, clientState } from '../../core/http/api.mjs';
-import { tg, gameRankLabel, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
-import { buildWorldBannerSvg, gameGlyphSvg } from './world-diagrams.mjs';
+import { tg, gameRankLabel } from '../../core/i18n/strings/game.mjs';
+import { gameGlyphSvg } from './world-diagrams.mjs';
 import { projectShareableQuery, SHAREABLE_GAME_KEYS } from '../../domain/navigation/route-state.mjs';
 import {
     foldSearch,
@@ -13,7 +13,6 @@ import {
     deriveNextRecommendation,
     nextRecommendationBanner,
     statCard,
-    worldDisplayTitle,
     buildWorldCard,
 } from './game-map-cards.mjs';
 import { buildCommunitySection } from './game-community.mjs';
@@ -120,16 +119,6 @@ export async function renderGameMapView(main, ctx) {
     const nextRecNode = nextRec
         ? nextRecommendationBanner(nextRec, worldMeta.get(nextRec.worldId) || {})
         : null;
-    const heroPlayHref = nextRec
-        ? `${base}/game/level/${encodeURIComponent(nextRec.level.levelId)}`
-        : `${base}/game`;
-    const heroPlayLabel = totalStars > 0 || nextRec?.status === 'continue' ? tg('game.ctaContinue') : tg('game.ctaPlay');
-    const previewWorldId = nextRec?.worldId || worldIds[0] || 'world-1-surge';
-    const previewPillar = pillarByWorld.get(previewWorldId) || 'system_design';
-    const windowTitle = nextRec
-        ? `${displayGameLevelTitle(nextRec.level)} · ${worldDisplayTitle(nextRec.worldId, worldMeta.get(nextRec.worldId) || {})}`
-        : tg('game.mapAria');
-
     const worldEntries = worldIds.map((worldId) =>
         buildWorldCard({
             worldId,
@@ -296,67 +285,17 @@ export async function renderGameMapView(main, ctx) {
         'aria-label': tg('game.filter.aria'),
     }, modeTabButtons);
 
-    const factsList = el('div', { class: 'cn-game-facts' }, [
-        el('span', { class: 'cn-game-fact' }, [icon('checkCircle', { size: 16 }), el('span', { text: tg('game.factFree') })]),
-        el('span', { class: 'cn-game-fact' }, [icon('clock', { size: 16 }), el('span', { text: tg('game.factRuns', { limit: runLimit }) })]),
-        el('span', { class: 'cn-game-fact' }, [gameGlyphSvg('globe', 16), el('span', { text: tg('game.factLang') })]),
-        el('span', { class: 'cn-game-fact' }, [gameGlyphSvg('devices', 16), el('span', { text: tg('game.factDevice') })]),
-    ]);
-
-    const scrollToWorlds = (event) => {
-        event?.preventDefault?.();
-        const target = document.getElementById('cn-game-worlds');
-        if (!target) return;
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    };
-
     const node = el('section', { class: 'cn-game cn-game-map', role: 'region', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
             el('div', { class: 'cn-game-hero-in' }, [
                 el('div', { class: 'cn-game-hero-copy' }, [
-                    el('p', { class: 'cn-game-eyebrow' }, [
-                        el('span', { class: 'cn-game-eyebrow-dot', 'aria-hidden': 'true' }),
-                        el('span', { text: tg('game.eyebrow') }),
-                    ]),
-                    el('h1', { class: 'cn-game-title' }, [
-                        el('span', { class: 'cn-game-title-line', text: tg('game.title') }),
-                        el('span', { class: 'cn-game-title-line is-accent', text: tg('game.titleAccent', { count: levels.length }) }),
-                    ]),
-                    el('p', { class: 'cn-game-sub', text: tg('game.subtitle') }),
-                    el('div', { class: 'cn-game-ctas' }, [
-                        el('a', {
-                            class: 'cn-game-cta-primary',
-                            href: heroPlayHref,
-                            text: heroPlayLabel,
-                        }, [icon('play', { size: 16 })]),
-                        el('button', {
-                            type: 'button',
-                            class: 'cn-game-cta-secondary',
-                            text: tg('game.ctaExplore'),
-                            onclick: scrollToWorlds,
-                        }),
-                    ]),
-                    factsList,
-                    quotaBadge ? el('div', { class: 'cn-game-hero-badges' }, [quotaBadge]) : null,
+                    el('h1', { class: 'cn-game-title', text: tg('game.title') }),
+                    el('p', { class: 'cn-game-sub', text: tg('game.subtitle', { count: levels.length }) }),
+                    nextRecNode,
+                    quotaBadge,
                 ].filter(Boolean)),
                 el('div', { class: 'cn-game-window' }, [
-                    el('div', { class: 'cn-game-window-bar' }, [
-                        el('span', { class: 'cn-game-window-dots', 'aria-hidden': 'true' }, [
-                            el('span', { class: 'cn-game-window-dot' }),
-                            el('span', { class: 'cn-game-window-dot' }),
-                            el('span', { class: 'cn-game-window-dot' }),
-                        ]),
-                        el('span', { class: 'cn-game-window-title', text: windowTitle }),
-                        el('span', { class: 'cn-game-window-url', 'aria-hidden': 'true', text: 'codenavi/game' }),
-                    ]),
                     el('div', { class: 'cn-game-window-body' }, [
-                        el('div', { class: 'cn-game-window-preview' }, [
-                            el('div', { class: 'cn-game-window-art', 'aria-hidden': 'true' }, [
-                                buildWorldBannerSvg(previewWorldId, previewPillar),
-                            ]),
-                            nextRecNode,
-                        ].filter(Boolean)),
                         el('div', { class: 'cn-game-window-side' }, [
                             el('div', { class: 'cn-game-campaign-card' }, [
                                 el('div', { class: 'cn-game-campaign-head' }, [
@@ -392,11 +331,7 @@ export async function renderGameMapView(main, ctx) {
         el('section', { class: 'cn-game-catalog', 'aria-labelledby': 'cn-game-worlds-title' }, [
             el('div', { class: 'cn-game-worlds-intro', id: 'cn-game-worlds' }, [
                 el('div', { class: 'cn-game-worlds-intro-copy' }, [
-                    el('p', { class: 'cn-game-worlds-kicker', text: tg('game.worldsKicker', { worlds: worldIds.length }) }),
-                    el('h2', { class: 'cn-game-worlds-title', id: 'cn-game-worlds-title' }, [
-                        el('span', { class: 'cn-game-worlds-title-line', text: tg('game.worldsTitle') }),
-                        el('span', { class: 'cn-game-worlds-title-line is-soft', text: tg('game.worldsTitleSoft') }),
-                    ]),
+                    el('h2', { class: 'cn-game-worlds-title', id: 'cn-game-worlds-title', text: tg('game.worldsTitle', { worlds: worldIds.length }) }),
                     el('p', { class: 'cn-game-worlds-lead', text: tg('game.worldsLead') }),
                 ]),
             ]),

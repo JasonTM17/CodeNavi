@@ -186,9 +186,9 @@ const CONTEXT_NAMES = ['audit', 'authoring', 'catalog', 'contest', 'game', 'iden
 const WEB_CORE_LAYOUT = {
     state: ['draft-author.mjs', 'draft-storage.mjs', 'draft-store.mjs', 'state.mjs'],
     i18n: ['error-messages.mjs', 'i18n.mjs', 'strings/game.mjs', 'strings/problem-titles.mjs'],
-    ui: ['dom.mjs', 'icons.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
+    ui: ['dom.mjs', 'element.mjs', 'icons.mjs', 'markdown.mjs', 'overlay.mjs', 'skin.mjs', 'theme.mjs'],
     http: ['api.mjs', 'catalog-cache.mjs', 'draft-sync-client.mjs'],
-    interactions: ['command-search.mjs', 'palette-commands.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
+    interactions: ['command-search.mjs', 'help-focus.mjs', 'palette-commands.mjs', 'palette.mjs', 'shortcuts.mjs', 'tour.mjs'],
     router: ['navigation.mjs', 'scroll-restoration.mjs'],
 };
 

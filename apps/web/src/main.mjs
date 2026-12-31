@@ -64,7 +64,10 @@ function syncAccount() {
     if (!account) return;
     if (clientState.session?.user) {
         account.textContent = clientState.session.user.name;
-        account.href = `${base}/history`;
+        // BUG-UI-01: the signed-in name opens profile/settings (/account), not a
+        // duplicate of the "Bài nộp" nav tab. Single <a id="cn-account">, no extra
+        // topbar element (the 12-item tab order in catalog e2e stays pinned).
+        account.href = `${base}/account`;
     } else {
         account.href = guestAccountHref();
         const pair = SHELL_STRINGS['shell.account'];

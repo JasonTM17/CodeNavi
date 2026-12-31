@@ -33,6 +33,7 @@ export function createWorkspaceHeader({
     attrTx,
     onRelabel,
     onDispose,
+    actions = [],
 }) {
     let bookmarkBusy = false;
     const bookmark = button('★', async () => {
@@ -144,7 +145,7 @@ export function createWorkspaceHeader({
                 ]),
             ]),
         ]),
-        el('div', { class: 'cn-actions' }, [timer.timerBtn, timer.timerResetBtn, tutorDrawer.triggerBtn, bookmark, historyLink]),
+        el('div', { class: 'cn-actions' }, [timer.timerBtn, timer.timerResetBtn, tutorDrawer.triggerBtn, bookmark, historyLink, ...actions]),
         tutorDrawer.drawerEl,
     ]);
 

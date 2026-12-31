@@ -60,21 +60,25 @@ function renderHistorySidebarPanel({
         },
     });
 
-    const verdictSelect = el('select', {
-        class: 'cn-select cn-history-select cn-history-multi-select',
-        multiple: true,
+    const verdictSelect = el('div', {
+        class: 'cn-diff-pills cn-history-verdict-pills',
+        role: 'group',
         'aria-label': en ? 'Filter by verdict' : 'Lọc theo kết quả',
-        onchange: () => {
-            const selected = Array.from(verdictSelect.selectedOptions || []).map((opt) => opt.value);
-            onVerdictsChange?.(selected);
-        },
-    }, verdictOptions.map((opt) =>
-        el('option', {
-            value: opt.value,
+    }, verdictOptions.map((opt) => {
+        const active = verdictValues.includes(opt.value);
+        return el('button', {
+            type: 'button',
+            class: `cn-diff-pill${active ? ' active' : ''}`,
+            'aria-pressed': String(active),
             text: opt.label,
-            selected: verdictValues.includes(opt.value),
-        }),
-    ));
+            onclick: () => {
+                const next = active
+                    ? verdictValues.filter((v) => v !== opt.value)
+                    : [...verdictValues, opt.value];
+                onVerdictsChange?.(next);
+            },
+        });
+    }));
 
     const runtimeSelect = el('select', {
         class: 'cn-select cn-history-select',
