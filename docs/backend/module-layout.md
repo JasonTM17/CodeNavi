@@ -31,7 +31,7 @@ apps/server/
       worker/                      # InternalCertificationController, InternalJudgingWorkerController, JobV1WireCodec, JudgingRequeueScheduler, LocalJudgeWorkflow, OutboxDispatcher
     src/main/resources/
       application.yml              # datasource, Flyway, Actuator, compression; profile dev|test|local tách riêng
-      db/migration/V0001..V0017    # 17 migration Flyway bất biến
+      db/migration/V0001..V0030    # 30 migration Flyway bất biến
     src/integrationTest/kotlin/vn/codenavi/integration/  # Testcontainers postgres:17-alpine
   architecture-tests/              # ArchUnit: biên module/layer, cấm JPA/Hibernate/Mongo
   contract-tests/                  # WebMvcTest + MockMvc, fixture digest parity
@@ -95,8 +95,8 @@ flowchart LR
 
 ## 5. Hợp đồng database & migration
 
-- 13 schema (`identity`, `catalog`, `authoring`, `submission`, `judging`, `game`, `contest`, `leaderboard`, `audit`, `learning`, `support`, `tutor`, `platform`) và **46 bảng logic (51 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** tạo bởi **17 migration `V0001`–`V0017`**; khóa ngoại chỉ trong một schema.
-- Migration bất biến: không sửa file đã phát hành; thay đổi mới thêm `V0018__...sql`. Flyway chạy `validate-on-migrate=true`, `out-of-order=false`, `locations=classpath:db/migration`.
+- 13 schema (`identity`, `catalog`, `authoring`, `submission`, `judging`, `game`, `contest`, `leaderboard`, `audit`, `learning`, `support`, `tutor`, `platform`) và **48 bảng logic (53 đối tượng `CREATE TABLE` vật lý tính cả 5 partition của `audit.events`)** tạo bởi **30 migration `V0001`–`V0030`**; khóa ngoại chỉ trong một schema.
+- Migration bất biến: không sửa file đã phát hành; thay đổi mới thêm `V0031__...sql`. Flyway chạy `validate-on-migrate=true`, `out-of-order=false`, `locations=classpath:db/migration`.
 - Không dùng JPA/Hibernate/`ddl-auto`; không có trigger tự sinh schema ngoài Flyway. SQL tường minh trong repository; transaction qua `@Transactional` của Spring, khóa advisory chỉ `pg_advisory_xact_lock`.
 - Quyền DB theo V0013: `record_private_results` bị `REVOKE` khỏi role công khai, `audit.events` bị thu hồi `UPDATE/DELETE/TRUNCATE`.
 

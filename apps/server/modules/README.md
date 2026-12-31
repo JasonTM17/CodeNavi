@@ -1,6 +1,6 @@
 # Danh mục module backend (`apps/server/modules`)
 
-Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQL 17 (**13 schema**, **17 migration Flyway `V0001`–`V0017`**, **46 bảng logic / 51 đối tượng vật lý tính cả 5 partition của `audit.events`**). Mỗi module sở hữu trọn một schema và chỉ lộ hợp đồng qua gói `api`; wiring nằm ở `app`, shared kernel nằm ở `platform`. Kiến trúc tổng thể: [docs/backend/README.md](../../../docs/backend/README.md); khuôn thư mục & phụ thuộc: [docs/backend/module-layout.md](../../../docs/backend/module-layout.md); tổng quan server: [apps/server/README.md](../README.md).
+Index 12 module nghiệp vụ của modular monolith Spring Boot trên PostgreSQL 17 (**13 schema**, **30 migration Flyway `V0001`–`V0030`**, **48 bảng logic / 53 đối tượng vật lý tính cả 5 partition của `audit.events`**). Mỗi module sở hữu trọn một schema và chỉ lộ hợp đồng qua gói `api`; wiring nằm ở `app`, shared kernel nằm ở `platform`. Kiến trúc tổng thể: [docs/backend/README.md](../../../docs/backend/README.md); khuôn thư mục & phụ thuộc: [docs/backend/module-layout.md](../../../docs/backend/module-layout.md); tổng quan server: [apps/server/README.md](../README.md).
 
 | Module | Schema | API interface | Repository | Controller / service hiện có | Trách nhiệm chính | Phụ thuộc Gradle |
 |---|---|---|---|---|---|---|
