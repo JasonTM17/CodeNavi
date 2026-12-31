@@ -17,6 +17,7 @@
 - **Chạy** dùng màu nền nhẹ. **Nộp bài** dùng màu nhấn chính. Thanh thao tác nằm ngoài phần có thể thu gọn. Màn hình mô phỏng dùng chú giải riêng cho các mốc ngân sách.
 - Lịch sử, bảng xếp hạng, cuộc thi và bản đồ dùng chung khoảng cách trang. Biểu mẫu tài khoản và biên soạn dùng khung hẹp hơn để dễ đọc. Tiêu đề trang dùng `--page-heading`, mã và số liệu dùng `--font-mono`.
 - Kiểm tra tương tác trong Chrome bằng `tests/e2e/editor-layout.mjs` với Node 24 từ thư mục tạm độc lập, truyền đường dẫn tuyệt đối của script. Kiểm tra bao gồm cuộn đến dòng cuối, đổi cỡ chữ, thu gọn, chuyển tab, Zen và đổi giao diện.
+- Điểm vào, trạng thái rỗng và lối thoát của từng màn hình nằm ở [Screen inventory](screen-inventory.md), sinh từ router.
 
 ## Cascade contract
 
