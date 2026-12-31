@@ -69,8 +69,8 @@ body.cn-modal-open { overflow: hidden; }
 .cn-contest-modal-head { padding: 0; border-bottom: 0; margin-bottom: var(--space-4); }
 .cn-contest-progress { width: 100%; max-width: 100%; accent-color: var(--accent); }
 @media (max-width: 740px) {
-  .cn-track-tabs.cn-contest-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }
-  .cn-track-tabs.cn-contest-tabs .cn-track-tab { flex: 0 0 auto; min-width: 0; min-height: 38px; height: 38px; justify-content: center; padding: 0 10px; white-space: nowrap; font-size: 13px; }
+  .cn-track-tabs.cn-contest-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 0 24px 2px 0; -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 24px), transparent); mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 24px), transparent); }
+  .cn-track-tabs.cn-contest-tabs .cn-track-tab { flex: 0 0 auto; min-width: 0; min-height: 36px; height: 36px; justify-content: center; padding: 0 8px; white-space: nowrap; font-size: 12.5px; }
 }
 .cn-contest-create { margin: 0 0 var(--space-5); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); overflow: clip; }
 .cn-contest-create > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; padding: var(--space-2) var(--space-4); cursor: pointer; font-size: var(--text-md); font-weight: var(--w-600); color: var(--text); list-style-position: inside; }

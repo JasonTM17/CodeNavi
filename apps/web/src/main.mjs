@@ -59,17 +59,33 @@ function guestAccountHref() {
     return `${base}/account?next=${encodeURIComponent(current)}`;
 }
 
+function accountInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'U';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+}
+
 function syncAccount() {
     const account = document.querySelector('#cn-account');
     if (!account) return;
     if (clientState.session?.user) {
-        account.textContent = clientState.session.user.name;
+        const displayName = clientState.session.user.name;
+        account.textContent = displayName;
+        account.dataset.signedIn = '1';
+        account.dataset.initials = accountInitials(displayName);
+        account.setAttribute('aria-label', displayName);
+        account.setAttribute('title', displayName);
         // BUG-UI-01: the signed-in name opens profile/settings (/account), not a
         // duplicate of the "Bài nộp" nav tab. Single <a id="cn-account">, no extra
         // topbar element (the 12-item tab order in catalog e2e stays pinned).
         account.href = `${base}/account`;
     } else {
         account.href = guestAccountHref();
+        delete account.dataset.signedIn;
+        delete account.dataset.initials;
+        account.removeAttribute('aria-label');
+        account.removeAttribute('title');
         const pair = SHELL_STRINGS['shell.account'];
         if (pair) account.textContent = t(pair[0], pair[1]);
     }

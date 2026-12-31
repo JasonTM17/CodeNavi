@@ -250,7 +250,7 @@ textarea.cn-input { height: auto; padding: var(--space-2) var(--space-3); }
   .cn-app .cn-title-row { position: relative; padding-right: 36px; }
   .cn-app .cn-row-bookmark-mobile { position: absolute; top: -4px; right: 0; display: inline-grid; width: 34px; height: 34px; min-width: 34px; min-height: 34px; flex: 0 0 auto; }
 }
-.cn-app .cn-progress-glyph.is-unattempted { display: inline; width: auto; height: auto; border-radius: 0; background: transparent; border: 0; color: var(--muted); font-size: var(--text-sm); }
+.cn-app .cn-progress-glyph.is-unattempted { display: inline; width: auto; height: auto; border-radius: 0; background: transparent; border: 0; color: var(--muted); opacity: 0.45; font-size: var(--text-sm); }
 .cn-app .cn-catalog .cn-btn-filter, .cn-app .cn-catalog .cn-filter-btn { min-height: 34px; }
 html[data-skin='sketch'] .cn-app .cn-plan-card, html[data-skin='sketch'] .cn-app .cn-table-wrap, html[data-skin='sketch'] .cn-app .cn-kpi-card { border-style: dashed; border-radius: 3px; box-shadow: none; }
 html[data-skin='sketch'] .cn-app .cn-difficulty, html[data-skin='sketch'] .cn-app .cn-tag, html[data-skin='sketch'] .cn-app .cn-btn-filter { border-style: dashed; border-radius: 3px; }
@@ -828,7 +828,7 @@ html[data-skin='sketch'] .cn-sql-schema-card, html[data-skin='sketch'] .cn-sql-s
 }
 @media (max-width: 1000px) {
   .cn-study-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cn-catalog .cn-track-tabs, .cn-track-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 0 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cn-catalog .cn-track-tabs, .cn-track-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 0 28px 2px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent); mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent); }
   .cn-catalog .cn-track-tab, .cn-track-tab { flex: 0 0 auto; min-height: 36px; padding: 0 10px; white-space: nowrap; scroll-snap-align: start; font-size: 13px; }
   .cn-catalog .cn-track-icon { display: none; }
   .cn-side { display: none; }
@@ -864,7 +864,7 @@ html[data-skin='sketch'] .cn-sql-schema-card, html[data-skin='sketch'] .cn-sql-s
   .cn-topic-group-head { flex-wrap: wrap; gap: 6px; padding: 8px 12px; } .cn-topic-group-title { flex: 1 1 100%; flex-wrap: wrap; } .cn-topic-group-meta { width: 100%; justify-content: space-between; }
   .cn-catalog .cn-diff-controls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
   .cn-catalog .cn-diff-pills { flex-shrink: 0; }
-  .cn-catalog .cn-seg-wrap .cn-diff-pill { padding-inline: 9px; min-height: 30px; height: 30px; font-size: 12px; }
+  .cn-catalog .cn-seg-wrap .cn-diff-pill { padding-inline: 8px; min-height: 30px; height: 30px; font-size: 12px; }
   .cn-catalog { display: block; padding: 12px 12px 24px; }
   .cn-catalog-bar, .cn-catalog-bar.cn-arena-hero { grid-template-columns: minmax(0, 1fr); flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-3); }
   .cn-hero-engine-row { grid-template-columns: minmax(0, 1fr) auto 52px; gap: var(--space-2); }

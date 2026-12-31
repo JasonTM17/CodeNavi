@@ -76,18 +76,21 @@ html[data-skin='sketch'] .cn-app #cn-cmdk, html[data-skin='sketch'] .cn-app #cn-
   .cn-app .cn-nav a[aria-current='page']::after { left: var(--space-2); right: var(--space-2); bottom: 0; }
 }
 @media (max-width: 740px) {
-  .cn-app .cn-topbar { gap: 4px 8px; padding: 6px 12px 0; }
-  .cn-app .cn-brand { gap: 6px; font-size: 15px; letter-spacing: -0.025em; }
+  .cn-app .cn-topbar { gap: 0 8px; padding: 6px 12px 0; }
+  .cn-app .cn-brand { gap: 7px; font-size: 15.5px; letter-spacing: -0.025em; min-height: 36px; }
   .cn-app .cn-mark { width: 24px; height: 24px; }
-  .cn-app .cn-actions { flex: 1 1 0; flex-wrap: nowrap; gap: 4px; border-left: 0; padding-left: 0; }
-  .cn-app .cn-actions select, .cn-app .cn-actions button { min-width: 30px; min-height: 32px; height: 32px; font-size: var(--text-xs); }
+  .cn-app .cn-actions { flex: 1 1 0; flex-wrap: nowrap; gap: 4px; border-left: 0; padding-left: 0; min-height: 36px; }
+  .cn-app .cn-actions select, .cn-app .cn-actions button { min-width: 32px; min-height: 32px; height: 32px; font-size: var(--text-xs); border-color: transparent; background-color: transparent; }
   .cn-app .cn-actions select { padding: 0 15px 0 6px; background-position: right 4px center; background-size: 9px 9px; }
-  .cn-app .cn-actions #cn-skin { width: auto; max-width: 54px; }
-  .cn-app .cn-actions #cn-locale { width: auto; max-width: 42px; }
-  .cn-app .cn-actions #cn-cmdk { min-width: 32px; width: 32px; padding: 0; justify-content: center; }
-  .cn-app .cn-actions #cn-theme { min-width: 30px; width: 30px; }
-  .cn-app .cn-actions #cn-account { display: inline-block; line-height: 30px; height: 32px; min-height: 32px; min-width: 0; max-width: 94px; padding: 0 8px; font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cn-app .cn-nav { gap: 10px; justify-content: flex-start; font-size: 13px; padding-right: 0; }
+  .cn-app .cn-actions #cn-skin { display: none; }
+  .cn-app .cn-actions #cn-locale { width: auto; max-width: 44px; color: var(--muted); }
+  .cn-app .cn-actions #cn-cmdk { min-width: 32px; width: 32px; padding: 0; justify-content: center; border-color: transparent; background-color: transparent; }
+  .cn-app .cn-actions #cn-theme { min-width: 32px; width: 32px; }
+  .cn-app .cn-actions #cn-account { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-height: 30px; min-width: 0; max-width: 100px; padding: 0 10px; font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cn-app .cn-actions #cn-account[data-signed-in='1'] { position: relative; width: 30px; min-width: 30px; max-width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: var(--soft); border: 1px solid var(--line-strong); font-size: 0; line-height: 0; color: transparent; }
+  .cn-app .cn-actions #cn-account[data-signed-in='1']::before { content: attr(data-initials); font-family: var(--font-display, inherit); font-size: 11px; font-weight: var(--w-700); line-height: 1; letter-spacing: 0.02em; color: var(--text); }
+  .cn-app .cn-nav { gap: 4px; justify-content: space-between; font-size: 12px; letter-spacing: -0.015em; margin: 5px -12px 0; padding: 0 12px; border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); scrollbar-width: none; }
+  .cn-app .cn-nav::-webkit-scrollbar { display: none; }
   .cn-app .cn-nav a { min-height: 36px; padding: 0 2px; white-space: nowrap; }
   .cn-app .cn-nav a:first-child { padding-left: 0; }
   .cn-app .cn-nav a:last-child { padding-right: 0; }
@@ -95,12 +98,9 @@ html[data-skin='sketch'] .cn-app #cn-cmdk, html[data-skin='sketch'] .cn-app #cn-
 }
 @media (max-width: 420px) {
   .cn-app .cn-topbar { padding: 6px 10px 0; column-gap: 6px; }
-  .cn-app .cn-brand { gap: 5px; font-size: 14.5px; }
+  .cn-app .cn-brand { gap: 6px; font-size: 15px; }
   .cn-app .cn-mark { width: 22px; height: 22px; }
-  .cn-app .cn-actions #cn-cmdk { min-width: 30px; width: 30px; }
-  .cn-app .cn-actions #cn-locale { max-width: 40px; }
-  .cn-app .cn-actions #cn-skin { max-width: 50px; }
-  .cn-app .cn-actions #cn-account { max-width: 84px; padding: 0 6px; }
+  .cn-app .cn-nav { margin: 5px -10px 0; padding: 0 10px; font-size: 11.5px; gap: 3px; }
 }
 @media (max-width: 359px) {
   .cn-app .cn-brand > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -127,14 +127,14 @@ html[data-skin='sketch'] .cn-app #cn-cmdk, html[data-skin='sketch'] .cn-app #cn-
 }
 @media (max-width: 740px) {
   .cn-app { margin: 0; border: 0; border-radius: 0; }
-  .cn-topbar { flex-wrap: wrap; gap: 4px 8px; padding: 6px 12px 0; height: auto; }
-  .cn-brand { flex: 0 0 auto; font-size: 15px; }
+  .cn-topbar { flex-wrap: wrap; gap: 0 8px; padding: 6px 12px 0; height: auto; }
+  .cn-brand { flex: 0 0 auto; font-size: 15.5px; }
   .cn-actions { order: 2; flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; }
-  .cn-actions select, .cn-actions button { min-width: 30px; min-height: 32px; height: 32px; }
+  .cn-actions select, .cn-actions button { min-width: 32px; min-height: 32px; height: 32px; }
   .cn-actions #cn-cmdk { min-width: 32px; justify-content: center; }
   .cn-actions #cn-cmdk kbd { display: none; }
-  .cn-actions #cn-account { height: 32px; min-width: 32px; min-height: 32px; max-width: 92px; }
-  .cn-nav { order: 3; flex-basis: 100%; justify-content: flex-start; gap: 10px; font-size: 13px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+  .cn-actions #cn-account { height: 30px; min-width: 30px; min-height: 30px; max-width: 100px; }
+  .cn-nav { order: 3; flex-basis: 100%; justify-content: space-between; gap: 4px; font-size: 12px; overflow-x: auto; padding-bottom: 0; scrollbar-width: thin; }
   .cn-nav a { white-space: nowrap; padding: 0 2px; min-height: 36px; }
   .cn-hero { padding: var(--space-5) var(--space-3); }
   .cn-app h1 { font-size: 22px; }
@@ -405,7 +405,7 @@ html[data-skin='sketch'] .cn-app .cn-empty-mark { border-style: dashed; border-r
 @media (max-width: 560px) {
   .cn-app .cn-profile-strip { padding: 12px 14px; gap: 8px; }
   .cn-app .cn-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
-  .cn-app .cn-profile-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cn-app .cn-profile-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); }
   .cn-app .cn-profile-stat strong { font-size: 18px; }
   .cn-app .cn-empty { padding: var(--space-5) var(--space-4); margin: var(--space-3) 0; }
 }
@@ -521,9 +521,9 @@ html[data-skin='sketch'] .cn-history-card, html[data-skin='sketch'] .cn-submissi
 .cn-app .cn-profile-strip .cn-profile-stat:last-child { border-right: 0; }
 .cn-app .cn-profile-strip .cn-profile-stat strong { color: var(--text); font: var(--w-650) var(--text-2xl)/1.25 var(--font-mono); }
 .cn-app .cn-profile-strip .cn-profile-label { white-space: normal; overflow-wrap: anywhere; }
-.cn-app .cn-profile-badges .cn-badge { border: 0; }
-.cn-app .cn-profile-badges .cn-badge.is-gold { border: 0; background: var(--warn-soft); color: var(--warn); }
-.cn-app .cn-profile-badges .cn-badge.is-muted { border: 0; background: transparent; color: var(--muted); }
+.cn-app .cn-profile-badges .cn-badge { border: 1px solid var(--line); background: var(--code); border-radius: var(--radius-sm); padding: 3px 9px; }
+.cn-app .cn-profile-badges .cn-badge.is-gold { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); color: var(--warn); }
+.cn-app .cn-profile-badges .cn-badge.is-muted { border-color: var(--line); background: var(--code); color: var(--muted); }
 .cn-app .cn-toast { border: 1px solid var(--line); }
 .cn-app .cn-toast.success { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); border-left-width: 1px; }
 .cn-app .cn-toast.error { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); border-left-width: 1px; }

@@ -274,7 +274,7 @@ section.cn-app:has(.cn-game-level), .cn-app #cn-main:has(.cn-game-level) { backg
   .cn-game .cn-game-worlds-title { font-size: 19px; }
   .cn-game-worlds-lead { font-size: 13px; }
   .cn-game-map-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
-  .cn-game-mode-tabs, .cn-game-catalog .cn-game-mode-tabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  .cn-game-mode-tabs, .cn-game-catalog .cn-game-mode-tabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding-right: 28px; -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent); mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 28px), transparent); }
   .cn-game-catalog .cn-game-mode-tab { min-height: 36px; padding-inline: 8px; font-size: 12.5px; }
   .cn-game-search { width: 100%; min-height: 38px; }
   .cn-game-worlds { grid-template-columns: minmax(0, 1fr); gap: 14px; }
