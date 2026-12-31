@@ -12,6 +12,17 @@ export async function runIdeSuite(ctx) {
     } = ctx;
     let workspace;
 
+    // The workspace opens the design-system confirm gate when a runtime switch happens while
+    // the draft is dirty (BUG-UI-12: the dialog lives in #cn-overlay-root and the shell goes
+    // inert). Answer it when it appears so the editor is usable again; checks that do not switch
+    // on a dirty draft see no dialog and continue unchanged.
+    const answerDirtySwitchPrompt = async (page) => {
+        const gate = page.locator('#cn-overlay-root .cn-modal[aria-labelledby^="cn-confirm-title"]');
+        if ((await gate.count()) === 0) return;
+        await gate.locator('button.cn-button.primary').click();
+        await gate.waitFor({ state: 'detached', timeout: 5000 });
+    };
+
     await check('in-place locale switch refreshes workspace markdown and board chrome while preserving board state', async () => {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'vi-VN' });
         context.setDefaultTimeout(10000);
@@ -42,7 +53,7 @@ export async function runIdeSuite(ctx) {
         await attachInterceptor(context);
         try {
             const page = await openPage(context, '/problems/62');
-            await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+            await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript'); await answerDirtySwitchPrompt(page);
             const draft = '// locale refresh keeps this pattern draft\nclass Strategy { choose() { return 0; } }';
             await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill(draft);
             const viStatement = await page.locator('.cn-statement .cn-markdown').first().innerText();
@@ -73,18 +84,32 @@ export async function runIdeSuite(ctx) {
         }
     });
 
+    // BUG-UI-12: switching runtime while the draft is dirty opens the design-system confirm
+    // gate (a custom modal in #cn-overlay-root, not a native dialog) and marks the app shell
+    // inert, so the editor cannot be filled until the prompt is answered. The assertions below
+    // still require draft survival and a real run; this only answers the prompt.
+    const switchRuntimeAfterDirtyDraft = async (value) => {
+        const gate = workspace.locator('#cn-overlay-root .cn-modal[aria-labelledby^="cn-confirm-title"]');
+        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption(value);
+        await gate.waitFor({ state: 'visible', timeout: 5000 });
+        assert.equal(await gate.getAttribute('aria-modal'), 'true', 'language-change prompt is a modal dialog');
+        assert.equal(await gate.locator('.cn-modal-title').count(), 1, 'prompt carries a title');
+        await gate.locator('button.cn-button.primary').click();
+        await gate.waitFor({ state: 'detached', timeout: 5000 });
+    };
+
     await check('desktop editor preserves runtime drafts and runs real JS solution against backend', async () => {
         workspace = await openPage(desktop, '/problems/8');
         const editor = workspace.getByRole('textbox', { name: 'Mã nguồn lời giải' });
         assert.match(await editor.evaluate((node) => getComputedStyle(node).fontFamily), /monospace/i);
         workspace.on('dialog', (dialog) => dialog.accept());
-        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
+        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python'); await answerDirtySwitchPrompt(workspace);
         await editor.fill('# independent Python draft\n');
-        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await switchRuntimeAfterDirtyDraft('javascript');
         await editor.fill(algoManifest.referenceSolutions.javascript);
-        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
+        await switchRuntimeAfterDirtyDraft('python');
         assert.equal(await editor.inputValue(), '# independent Python draft\n');
-        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript'); await answerDirtySwitchPrompt(workspace);
 
         const before = state.posts.length;
         await workspace.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
@@ -176,7 +201,7 @@ export async function runIdeSuite(ctx) {
         const p8 = { problemId: 8, revisionId: '00000000-0000-4000-8000-000000000008', mode: algoManifest.mode };
         const oldKey = draftKey(s1, p8, 'python');
         const newKey = draftKey(s2, p8, 'python');
-        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
+        await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python'); await answerDirtySwitchPrompt(workspace);
         await workspace.evaluate(({ key, value }) => localStorage.setItem(key, value), { key: newKey, value: '# prior Bình draft\n' });
         state.sessionOverride = s2;
         const before = state.posts.length;
@@ -190,7 +215,7 @@ export async function runIdeSuite(ctx) {
             await snapshot(workspace, '1440-account-switch');
             await workspace.reload();
             await workspace.locator('#cn-account').filter({ hasText: 'Học viên Bình' }).waitFor();
-            await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python');
+            await workspace.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('python'); await answerDirtySwitchPrompt(workspace);
             assert.equal(await workspace.getByRole('textbox', { name: 'Mã nguồn lời giải' }).inputValue(), '# prior Bình draft\n');
         } finally {
             state.sessionOverride = null;
@@ -416,7 +441,7 @@ export async function runIdeSuite(ctx) {
             cancelHold = state.cancelDelay = responseDelay();
             await page.getByRole('button', { name: 'Hủy chấm', exact: true }).click();
             await waitForFixture(sessionHold.entered, 'cancel preflight session');
-            await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+            await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript'); await answerDirtySwitchPrompt(page);
             await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill('// newer record B\n');
             await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
             await page.locator('.cn-result-title .cn-result-meta').filter({ hasText: /^JavaScript · Run$/ }).waitFor();
@@ -590,7 +615,7 @@ export async function runIdeSuite(ctx) {
     await check('REAL Design Pattern Studio (#62) runs JS AST check on starter and real 3-Phase AC on Submit', async () => {
         const page = await openPage(desktop, '/problems/62');
         page.on('dialog', (d) => d.accept());
-        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript'); await answerDirtySwitchPrompt(page);
         await page.getByRole('button', { name: '▷ Chạy kiểm tra', exact: true }).click();
         await page.locator('.cn-ps-rule.fail[data-rule-id="no-tier-switch"]').waitFor();
 
@@ -709,7 +734,7 @@ export async function runIdeSuite(ctx) {
     await check('REAL Algorithm Submit (#8) records AC in /history and marks solved in catalog', async () => {
         const page = await openPage(desktop, '/problems/8');
         page.on('dialog', (d) => d.accept());
-        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript');
+        await page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' }).selectOption('javascript'); await answerDirtySwitchPrompt(page);
         await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill(algoManifest.referenceSolutions.javascript);
         await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
         await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
