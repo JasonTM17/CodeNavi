@@ -3,12 +3,15 @@
  */
 import { TRACKS, problemTrack } from '../../core/state/state.mjs';
 import { el } from '../../core/ui/dom.mjs';
-import { t, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
+import { t, getLocale, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
+import { getCatalogTopic, topicLabel } from '../../domain/catalog-topics.mjs';
 
 export function renderActiveFilterChips({
     activeFiltersBar,
     activeTrack,
     setActiveTrack,
+    selectedTopic,
+    setSelectedTopic,
     q,
     searchClearBtn,
     mode,
@@ -45,7 +48,7 @@ export function renderActiveFilterChips({
     if (activeTrack) {
         const trackMeta = TRACKS.find((tr) => tr.id === activeTrack);
         if (trackMeta) {
-            addChip(`${t('Chủ đề', 'Track')}: ${t(trackMeta.vi, trackMeta.en)}`, () => {
+            addChip(`${t('Mảng', 'Track')}: ${t(trackMeta.vi, trackMeta.en)}`, () => {
                 const removed = activeTrack;
                 setActiveTrack('');
                 if (mode.value && problemTrack(mode.value) === removed) {
@@ -57,6 +60,15 @@ export function renderActiveFilterChips({
                 onReload();
             });
         }
+    }
+    if (selectedTopic) {
+        const topicMeta = getCatalogTopic(selectedTopic);
+        const labelText = topicMeta ? topicLabel(topicMeta, getLocale()) : selectedTopic;
+        addChip(`${t('Chủ đề', 'Topic')}: ${labelText}`, () => {
+            setSelectedTopic?.('');
+            query.set('page', '1');
+            onReload();
+        });
     }
     if (q.value.trim()) {
         addChip(`${t('Từ khóa', 'Query')}: ${q.value.trim()}`, () => {

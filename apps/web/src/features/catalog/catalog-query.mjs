@@ -1,6 +1,7 @@
 import { problemTrack, filterCatalogItems } from '../../core/state/state.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { foldText } from '../../core/interactions/command-search.mjs';
+import { matchesCatalogTopic } from '../../domain/catalog-topics.mjs';
 
 /**
  * Pure catalog query, filtering, sorting, and snapshot aggregation helpers.
@@ -45,6 +46,7 @@ export function sortCatalogItems(items, sortKey = 'id', sortDir = 'asc') {
 export function filterCatalogSnapshot(items, filters = {}) {
     const savedOnly = Boolean(filters.savedOnly);
     const qText = filters.q ?? '';
+    const topic = filters.topic || '';
     return filterCatalogItems(items, {
         track: filters.track || '',
         mode: filters.mode || '',
@@ -52,7 +54,7 @@ export function filterCatalogSnapshot(items, filters = {}) {
         progress: filters.progress || '',
         runtime: filters.runtime || '',
         tag: filters.tag || '',
-    }).filter((p) => (!savedOnly || p.bookmarked) && matchesCatalogQuery(p, qText));
+    }).filter((p) => (!savedOnly || p.bookmarked) && matchesCatalogTopic(p, topic) && matchesCatalogQuery(p, qText));
 }
 
 export function computeCatalogTrackCounts(allItems) {

@@ -66,7 +66,7 @@ test('pure domain helper route-state.mjs has no DOM or node imports and computes
 
     assert.deepEqual(
         [...SHAREABLE_CATALOG_KEYS].sort(),
-        ['difficulty', 'mode', 'page', 'progress', 'q', 'runtime', 'saved', 'tag', 'track'],
+        ['difficulty', 'mode', 'page', 'progress', 'q', 'runtime', 'saved', 'tag', 'topic', 'track'],
     );
 
     const proj = projectShareableQuery('?track=sql&junk=hello&token=secret123&track=bogus');

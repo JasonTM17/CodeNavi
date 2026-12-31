@@ -11,6 +11,7 @@ export const DEFAULT_BASE = '/codenavi';
 /** Filter query keys written by the catalog filter view (track/mode/difficulty/q/page + more filters). */
 export const SHAREABLE_CATALOG_KEYS = Object.freeze([
     'track',
+    'topic',
     'mode',
     'difficulty',
     'q',

@@ -6,12 +6,15 @@ import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs'
 import { icon } from '../../core/ui/icons.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
 import { fetchAllProblems, getCatalogVersion, prefetchProblem, updateCatalogItem } from '../../core/http/catalog-cache.mjs';
+import { navigateTo } from '../../core/router/navigation.mjs';
 import { anyModalOpen, isEditableTarget } from '../../core/interactions/shortcuts.mjs';
 import { pickRandomProblem } from '../../components/problem-drawer.mjs';
 import { mountWidget } from '../../components/ui-widgets.mjs';
 import { buildActivityHeatmap, pickDailyChallenge } from '../../domain/engagement.mjs';
+import { matchesCatalogTopic } from '../../domain/catalog-topics.mjs';
 import { projectShareableQuery } from '../../domain/navigation/route-state.mjs';
 import { matchesCatalogQuery as matchesQuery, sortCatalogItems, filterCatalogSnapshot } from './catalog-query.mjs';
+import { populateTopicSelect, renderGroupedTopicsView } from './catalog-topic-view.mjs';
 import {
     worldLabel,
     buildStudyPlansProps,
@@ -54,6 +57,8 @@ export async function renderCatalogView(main, ctx) {
     let sortDir = 'asc';
     let savedOnly = query.get('saved') === '1';
     let selectedDifficulty = query.get('difficulty') || '';
+    let selectedTopic = query.get('topic') || '';
+    let viewMode = 'list';
     let catalogSnapshot = [];
     let catalogSnapshotLoaded = false;
     let snapshotVersion = -1;
@@ -164,6 +169,10 @@ export async function renderCatalogView(main, ctx) {
         class: 'cn-input cn-search', placeholder: t('Tìm tên bài, mã hoặc tag…', 'Search titles, IDs or tags…'), value: query.get('q') || '', 'aria-label': t('Tìm bài', 'Search problems'),
         oninput: () => { searchClearBtn.hidden = !q.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { query.set('page', '1'); load({ push: true }); }, SEARCH_DEBOUNCE_MS); },
     });
+    const topicSelect = el('select', {
+        class: 'cn-select cn-topic-select',
+        'aria-label': t('Chủ đề bài tập', 'Problem topic'),
+    }, [el('option', { value: '', text: t('Tất cả chủ đề', 'All topics') })]);
     const mode = select([['', t('Tất cả dạng bài', 'All modes')], ...Object.entries(MODE_LABELS)], query.get('mode') || '', t('Dạng bài', 'Mode'));
     let appliedMode = mode.value;
     const progress = select([['', t('Tiến độ', 'Progress')], ['unattempted', t('Chưa làm', 'Not started')], ['attempted', t('Đã thử', 'Attempted')], ['solved', t('Đã giải', 'Solved')]], query.get('progress') || '', t('Tiến độ', 'Progress'));
@@ -186,14 +195,46 @@ export async function renderCatalogView(main, ctx) {
             quickWidget?.update(getQuickProps());
         },
     }, [icon('sliders', { size: 13 }), el('span', { text: t('Lọc thêm', 'More') }), moreCountBadge]);
+    const syncTopicDropdown = (allItems = catalogSnapshot) => {
+        selectedTopic = populateTopicSelect(topicSelect, allItems, activeTrack, selectedTopic);
+    };
+    const listViewBtn = el('button', {
+        type: 'button', class: 'cn-view-toggle-btn active', 'aria-pressed': 'true',
+        text: t('Danh sách', 'List'),
+        onclick: () => { if (viewMode !== 'list') { viewMode = 'list'; syncViewToggle(); load({ push: false }); } },
+    });
+    const groupedViewBtn = el('button', {
+        type: 'button', class: 'cn-view-toggle-btn', 'aria-pressed': 'false',
+        text: t('Theo chủ đề', 'By topic'),
+        onclick: () => { if (viewMode !== 'grouped') { viewMode = 'grouped'; syncViewToggle(); load({ push: false }); } },
+    });
+    const viewToggle = el('div', { class: 'cn-view-toggle', role: 'group', 'aria-label': t('Chế độ hiển thị', 'View mode') }, [listViewBtn, groupedViewBtn]);
+    function syncViewToggle() {
+        listViewBtn.classList.toggle('active', viewMode === 'list');
+        listViewBtn.setAttribute('aria-pressed', String(viewMode === 'list'));
+        groupedViewBtn.classList.toggle('active', viewMode === 'grouped');
+        groupedViewBtn.setAttribute('aria-pressed', String(viewMode === 'grouped'));
+    }
     function syncMoreFiltersBtn() {
         const count = (runtimeFilter.value ? 1 : 0) + (tag.value.trim() ? 1 : 0);
         moreCountBadge.hidden = count === 0;
         moreCountBadge.textContent = String(count);
         moreFiltersBtn.classList.toggle('has-active', count > 0);
     }
-    runtimeFilter.addEventListener('change', syncMoreFiltersBtn);
-    tag.addEventListener('input', syncMoreFiltersBtn);
+    topicSelect.addEventListener('change', () => { selectedTopic = topicSelect.value; query.set('page', '1'); load({ push: true }); });
+    mode.addEventListener('change', () => {
+        if (mode.value) activeTrack = problemTrack(mode.value);
+        else if (appliedMode && activeTrack === problemTrack(appliedMode)) activeTrack = '';
+        appliedMode = mode.value;
+        syncTopicDropdown(); syncTabs(); query.set('page', '1'); load({ push: true });
+    });
+    progress.addEventListener('change', () => { query.set('page', '1'); load({ push: true }); });
+    runtimeFilter.addEventListener('change', () => { syncMoreFiltersBtn(); query.set('page', '1'); load({ push: true }); });
+    tag.addEventListener('input', () => {
+        syncMoreFiltersBtn();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => { query.set('page', '1'); load({ push: true }); }, SEARCH_DEBOUNCE_MS);
+    });
     syncMoreFiltersBtn();
 
     function selectTrack(tr) {
@@ -204,6 +245,7 @@ export async function renderCatalogView(main, ctx) {
         else if (tr.id === '') mode.value = '';
         else if (!['stdin_stdout', 'function', 'class_sequence'].includes(mode.value)) mode.value = '';
         appliedMode = mode.value;
+        syncTopicDropdown();
         query.set('page', '1');
         syncTabs();
         load({ push: true });
@@ -219,11 +261,11 @@ export async function renderCatalogView(main, ctx) {
         onclick: async () => {
             try {
                 const items = await requestSnapshot();
-                const filtered = filterCatalogItems(items, { track: activeTrack, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value, runtime: runtimeFilter.value, tag: tag.value }).filter((p) => matchesQuery(p, q.value));
+                const filtered = filterCatalogItems(items, { track: activeTrack, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value, runtime: runtimeFilter.value, tag: tag.value })
+                    .filter((p) => matchesCatalogTopic(p, selectedTopic) && matchesQuery(p, q.value));
                 const pick = pickRandomProblem(filtered.length ? filtered : items);
                 if (!pick) return;
-                history.pushState(null, '', `${base}/problems/${pick.problemId}`);
-                window.dispatchEvent(new PopStateEvent('popstate'));
+                navigateTo(`${base}/problems/${pick.problemId}`);
             } catch {
                 toast(t('Không tải được danh sách bài.', 'Could not load problems.'), { kind: 'error' });
             }
@@ -239,9 +281,9 @@ export async function renderCatalogView(main, ctx) {
         window.dispatchEvent(new Event('codenavi:locationchange'));
     };
     const clearAllFilters = () => {
-        activeTrack = ''; q.value = ''; searchClearBtn.hidden = true; mode.value = ''; appliedMode = '';
+        activeTrack = ''; selectedTopic = ''; topicSelect.value = ''; q.value = ''; searchClearBtn.hidden = true; mode.value = ''; appliedMode = '';
         selectedDifficulty = ''; progress.value = ''; runtimeFilter.value = ''; tag.value = ''; savedOnly = false;
-        syncMoreFiltersBtn(); syncQuickDiffPills(); query.set('page', '1'); syncTabs(); load({ push: true });
+        syncTopicDropdown(); syncMoreFiltersBtn(); syncQuickDiffPills(); query.set('page', '1'); syncTabs(); load({ push: true });
     };
     const form = el('form', {
         class: 'cn-filters',
@@ -251,18 +293,17 @@ export async function renderCatalogView(main, ctx) {
             if (mode.value) activeTrack = problemTrack(mode.value);
             else if (appliedMode && activeTrack === problemTrack(appliedMode)) activeTrack = '';
             appliedMode = mode.value;
-            syncMoreFiltersBtn(); syncTabs(); query.set('page', '1'); load({ push: true });
+            syncTopicDropdown(); syncMoreFiltersBtn(); syncTabs(); query.set('page', '1'); load({ push: true });
         },
     }, [
         el('div', { class: 'cn-filters-primary' }, [
             el('div', { class: 'cn-search-wrap' }, [el('span', { class: 'cn-search-icon' }, [icon('search', { size: 15 })]), q, searchClearBtn]),
-            mode, progress, moreFiltersBtn,
-            el('button', { class: 'cn-button cn-filter-submit', type: 'submit', text: t('Áp dụng', 'Apply') }),
+            topicSelect, mode, progress, moreFiltersBtn, viewToggle,
         ]),
         advancedFiltersRow,
     ]);
     const results = el('div', { id: 'cn-catalog-results', role: 'tabpanel', 'aria-labelledby': `cn-catalog-tab-${activeTrack || 'all'}` });
-    mainColumn.append(studyPlansHost, trackTabsHost, el('div', { class: 'cn-catalog-toolbar' }, [form, quickBar, activeFiltersBar]), results);
+    mainColumn.append(trackTabsHost, el('div', { class: 'cn-catalog-toolbar' }, [form, quickBar, activeFiltersBar]), results, studyPlansHost);
 
     studyPlansWidget = mountWidget(studyPlansHost, 'StudyPlansWidget', getStudyPlansProps());
     trackWidget = mountWidget(trackTabsHost, 'TrackPrepKit', getTrackProps());
@@ -284,7 +325,8 @@ export async function renderCatalogView(main, ctx) {
         sidebarWidget?.update(getSidebarProps());
     };
     const renderActiveFilters = () => renderActiveFilterChips({
-        activeFiltersBar, activeTrack, setActiveTrack: (v) => { activeTrack = v; },
+        activeFiltersBar, activeTrack, setActiveTrack: (v) => { activeTrack = v; syncTopicDropdown(); },
+        selectedTopic, setSelectedTopic: (v) => { selectedTopic = v; topicSelect.value = v; },
         q, searchClearBtn, mode, setAppliedMode: (v) => { appliedMode = v; },
         selectedDifficulty, setSelectedDifficulty: (v) => { selectedDifficulty = v; },
         progress, runtimeFilter, tag, savedOnly, setSavedOnly: (v) => { savedOnly = v; },
@@ -307,7 +349,7 @@ export async function renderCatalogView(main, ctx) {
     ]));
 
     const filterSnapshotItems = (items) => filterCatalogSnapshot(items, {
-        track: activeTrack, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value,
+        track: activeTrack, topic: selectedTopic, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value,
         runtime: runtimeFilter.value, tag: tag.value, savedOnly, q: q.value,
     });
     const setSnapshotBookmark = (problemId, value) => {
@@ -334,7 +376,7 @@ export async function renderCatalogView(main, ctx) {
                 if (override !== undefined) item.bookmarked = override;
             }
             catalogSnapshot = all; catalogSnapshotLoaded = true; snapshotVersion = startVersion;
-            syncTrackCounts(all); syncArenaMeta(all); renderTopTags(all);
+            syncTrackCounts(all); syncTopicDropdown(all); syncArenaMeta(all); renderTopTags(all);
             if (routeActive()) renderRecommendations();
             if (lastData) { const scope = filterSnapshotItems(all); renderKpis(scope, scope.length, { complete: true }); renderDifficultyProgress(scope); }
             return all;
@@ -344,7 +386,7 @@ export async function renderCatalogView(main, ctx) {
 
     async function load({ push = false } = {}) {
         if (!routeActive()) return;
-        for (const [key, value] of Object.entries({ track: activeTrack, q: q.value, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value, runtime: runtimeFilter.value, tag: tag.value, saved: savedOnly ? '1' : '' })) {
+        for (const [key, value] of Object.entries({ track: activeTrack, topic: selectedTopic, q: q.value, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value, runtime: runtimeFilter.value, tag: tag.value, saved: savedOnly ? '1' : '' })) {
             value ? query.set(key, value) : query.delete(key);
         }
         syncQuickDiffPills();
@@ -359,9 +401,10 @@ export async function renderCatalogView(main, ctx) {
             renderActiveFilters();
             const allItems = await requestSnapshot();
             if (requestId !== requestSeq || !routeActive()) return;
+            syncTopicDropdown(allItems);
             const filtered = sortCatalogItems(
                 filterCatalogItems(allItems, { track: activeTrack, mode: mode.value, difficulty: selectedDifficulty, progress: progress.value, runtime: runtimeFilter.value, tag: tag.value })
-                    .filter((p) => (!savedOnly || p.bookmarked) && matchesQuery(p, (q.value || '').trim())),
+                    .filter((p) => (!savedOnly || p.bookmarked) && matchesCatalogTopic(p, selectedTopic) && matchesQuery(p, (q.value || '').trim())),
                 sortKey, sortDir,
             );
             renderTopTags(allItems);
@@ -384,7 +427,7 @@ export async function renderCatalogView(main, ctx) {
                 return;
             }
             const currentTagLower = tag.value.trim().toLowerCase();
-            const rows = data.items.map((p) => {
+            const buildProblemRow = (p) => {
                 const subBadges = [];
                 if (p.mode === 'system_design') {
                     subBadges.push(el('span', { class: `cn-star-pill${p.bestStars > 0 ? ' earned' : ''}`, role: 'img', 'aria-label': t(`${Math.max(0, Math.min(3, Number(p.bestStars) || 0))}/3 sao đạt được`, `${Math.max(0, Math.min(3, Number(p.bestStars) || 0))}/3 stars earned`), title: t('Số sao đạt được', 'Earned stars'), text: starGlyphs(p.bestStars || 0) }));
@@ -393,11 +436,13 @@ export async function renderCatalogView(main, ctx) {
                 if (p.mode === 'design_pattern' && p.patternFamily) subBadges.push(el('span', { class: 'cn-tag accent', text: gameTopicLabel(p.patternFamily, getLocale()) }));
                 if (Array.isArray(p.runtimes) && p.runtimes.length) {
                     const runtimeText = p.runtimes.map((runtimeId) => RUNTIME_LABELS[runtimeId] || runtimeId).join(' · ');
-                    subBadges.push(el('span', { class: 'cn-tag', text: runtimeText, title: runtimeText, 'data-runtimes': p.runtimes.join(',') }));
+                    const compactRuntime = p.runtimes.length > 2 ? `${p.runtimes.length} ${t('ngôn ngữ', 'langs')}` : runtimeText;
+                    subBadges.push(el('span', { class: 'cn-tag', text: compactRuntime, title: runtimeText, 'data-runtimes': p.runtimes.join(',') }));
                 }
                 const progKey = p.progress || 'unattempted';
                 const meta = PROGRESS_META[progKey] || { glyph: '—', vi: String(progKey), en: String(progKey) };
-                const rowTags = el('div', { class: 'cn-tags cn-inline-tags' }, (p.tags || []).map((tagText) => {
+                const visibleTags = (p.tags || []).slice(0, 3);
+                const rowTags = el('div', { class: 'cn-tags cn-inline-tags' }, visibleTags.map((tagText) => {
                     const isActiveTag = String(tagText).toLowerCase() === currentTagLower;
                     return el('button', { type: 'button', class: `cn-tag${isActiveTag ? ' is-active' : ''}`, 'aria-pressed': String(isActiveTag), title: t(`Lọc theo nhãn ${tagText}`, `Filter by tag ${tagText}`), text: tagText, onclick: () => { tag.value = isActiveTag ? '' : String(tagText); query.set('page', '1'); load({ push: true }); } });
                 }));
@@ -464,13 +509,23 @@ export async function renderCatalogView(main, ctx) {
                             ]),
                             mobileBookmarkBtn,
                         ]),
-                        subBadges.length > 0 || (Array.isArray(p.tags) && p.tags.length > 0) ? el('div', { class: 'cn-title-sub' }, [...subBadges, rowTags]) : null,
+                        subBadges.length > 0 || visibleTags.length > 0 ? el('div', { class: 'cn-title-sub' }, [...subBadges, rowTags]) : null,
                     ])]),
                     el('td', {}, [difficulty(p.difficulty)]),
                     el('td', { class: 'cn-desktop-only' }, [el('span', { class: 'cn-mode-cell', 'data-pillar': rowPillar }, [el('span', { class: 'cn-pillar-dot', 'aria-hidden': 'true' }), el('span', { text: MODE_LABELS[p.mode] || p.mode })])]),
                     el('td', { class: 'cn-desktop-only' }, [bookmarkBtn]),
                 ]);
-            });
+            };
+            if (viewMode === 'grouped') {
+                results.replaceChildren(renderGroupedTopicsView({
+                    items: filtered,
+                    activeTrack,
+                    buildRow: buildProblemRow,
+                    onSelectTopic: (topicId) => { selectedTopic = topicId; topicSelect.value = topicId; viewMode = 'list'; syncViewToggle(); query.set('page', '1'); load({ push: true }); },
+                }));
+                return;
+            }
+            const rows = data.items.map(buildProblemRow);
             const pages = Math.max(1, Math.ceil(data.total / (data.pageSize || PAGE_SIZE)));
             const page = Math.min(Math.max(1, Number(data.page) || 1), pages);
             const sortArrow = (key) => (sortKey === key ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '');

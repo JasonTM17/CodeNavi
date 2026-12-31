@@ -17,12 +17,10 @@ export async function runCatalogSuite(ctx) {
         await snapshot(catalog, '1440-catalog-light');
 
         await catalog.getByRole('combobox', { name: 'Dạng bài', exact: true }).selectOption('sql_query');
-        await catalog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await catalog.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
         await catalog.locator('.cn-table tbody tr[data-mode="sql_query"]').first().waitFor();
 
         await catalog.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('missing-e2e-title');
-        await catalog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await catalog.getByRole('heading', { name: 'Chưa có bài phù hợp' }).waitFor();
         await catalog.close();
     });
@@ -76,13 +74,11 @@ export async function runCatalogSuite(ctx) {
 
         // Search is computed from the shared snapshot (multi-field, no refetch).
         await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('Tìm ngưỡng đầu tiên');
-        await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await page.waitForFunction(() => {
             const rows = [...document.querySelectorAll('.cn-table tbody tr')];
             return rows.length === 1 && rows[0].getAttribute('data-problem-id') === '8';
         });
         await page.getByRole('textbox', { name: 'Tìm bài', exact: true }).fill('');
-        await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
         await page.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
 
         // Sort toggles aria-sort and row order without a network round-trip.
