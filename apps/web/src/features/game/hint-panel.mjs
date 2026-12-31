@@ -402,8 +402,10 @@ export function createHintPanel({ initialTiers = [], engineStars = 0, onOpen, on
         if (disposed) return;
         titleNode.textContent = tg('game.hintsTitle');
         subtitleNode.textContent = tg('game.hintsSubtitle');
-        warning.textContent = warningError || (warningTier ? hintWarning(warningTier, stars) : '');
-        warning.classList.toggle('is-info', !warningError && warningTier !== null && warningTier !== 'solution');
+        const inlineErrorVisible = Boolean(errorTier && expanded.has(errorTier));
+        const bannerError = inlineErrorVisible ? '' : warningError;
+        warning.textContent = bannerError || (warningTier ? hintWarning(warningTier, stars) : '');
+        warning.classList.toggle('is-info', !bannerError && warningTier !== null && warningTier !== 'solution');
         const openedCount = [...opened].filter((tier) => HINT_TIERS.includes(tier)).length;
         const percent = Math.round((openedCount / HINT_TIERS.length) * 100);
         progressCount.textContent = `${openedCount}/${HINT_TIERS.length}`;

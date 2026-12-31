@@ -51,7 +51,7 @@
 .cn-game-board .cn-sd-node-badge.is-database, .cn-game-board .cn-sd-node-badge.is-storage { color: var(--game-mint); background: var(--game-surface-3); }
 .cn-game-board .cn-sd-node-badge.is-ai { color: var(--game-art-violet); background: var(--game-surface-3); }
 .cn-game-board .cn-sd-node-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--game-text); font-size: 11px; font-weight: 600; line-height: 1.2; }
-.cn-game-board .cn-sd-node-actions { top: -38px; right: 0; border: 1px solid var(--game-line-strong); border-radius: 999px; background: var(--game-surface); }
+.cn-game-board .cn-sd-node-actions { top: -44px; right: 0; border: 1px solid var(--game-line-strong); border-radius: var(--radius-sm); background: var(--game-surface); }
 .cn-game-board .cn-sd-node-act { color: var(--game-text); }
 .cn-game-board .cn-sd-node-meta { justify-content: flex-start; gap: 4px; font-size: 11px; line-height: 1.2; color: var(--game-muted); }
 .cn-game-board .cn-sd-node-tier { display: inline; color: var(--game-muted); font-weight: 600; }
@@ -117,7 +117,7 @@
 .cn-game .cn-sd-verdict-banner p { margin: 0; color: var(--game-muted); font-size: 13px; line-height: 1.5; }
 .cn-game .cn-sd-verdict-banner .cn-sd-crash-numbers { margin-top: 6px; color: var(--game-coral-text); font-size: 13.5px; font-weight: 600; line-height: 1.5; }
 .cn-game .cn-sd-crash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.cn-game .cn-sd-crash-actions .cn-button, .cn-game .cn-sd-crash-actions .cn-button.danger, .cn-game .cn-sd-crash-actions .cn-button.small.danger { min-height: 38px; padding: 0 14px; border: 1px solid var(--game-line-strong); border-radius: 999px; background: var(--game-surface-2); color: var(--game-text); font-size: 12px; font-weight: 600; }
+.cn-game .cn-sd-crash-actions .cn-button, .cn-game .cn-sd-crash-actions .cn-button.danger, .cn-game .cn-sd-crash-actions .cn-button.small.danger { min-height: 34px; padding: 0 12px; border: 1px solid var(--game-line-strong); border-radius: var(--radius-sm); background: var(--game-surface-2); color: var(--game-text); font-size: 12px; font-weight: 600; }
 .cn-game .cn-sd-crash-actions .cn-button[data-action='fix-design'] { background: var(--game-mint-soft); border-color: var(--game-mint-edge); color: var(--game-mint-hover); }
 .cn-game .cn-sd-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .cn-game .cn-sd-kpi { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--game-line); border-radius: 10px; background: var(--game-surface-2); color: var(--game-text); }
