@@ -52,7 +52,7 @@ test('WorkspaceScreen maps immutable WorkspaceUiState through lifecycle collecti
     const { composeScreen, uiState, oneShotEffects, wiring } = staticAudit;
 
     assert.equal(composeScreen.exists, true);
-    assert.equal(composeScreen.lineCount, 225);
+    assert.equal(composeScreen.lineCount, 310);
     assert.equal(composeScreen.composableWithViewModelParameter, true);
     assert.equal(composeScreen.statelessStateOverload, true);
     assert.equal(composeScreen.collectsStateWithLifecycle, true);

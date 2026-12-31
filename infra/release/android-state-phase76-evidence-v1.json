@@ -257,7 +257,7 @@
         "submit": true
       },
       "lifecycleImportPresent": true,
-      "lineCount": 225,
+      "lineCount": 310,
       "mappedUiStateFields": [
         "text",
         "cursorPosition",
@@ -412,7 +412,7 @@
       "Entities": 46,
       "FakeApiClient": 143,
       "Migrations": 44,
-      "WorkspaceScreen": 225,
+      "WorkspaceScreen": 310,
       "WorkspaceViewModel": 401
     },
     "sourceTests": {
