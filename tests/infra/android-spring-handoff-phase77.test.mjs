@@ -166,6 +166,7 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.equal(androidClient.fakeApiClientZeroSockets, true);
     assert.equal(androidClient.sessionManagerBindsTokenProvider, true);
     assert.equal(androidClient.inMemoryTokenStorePresent, true);
+    assert.equal(androidClient.inMemoryTokenStoreMainSourceClean, true);
 
     assert.deepStrictEqual(springCompatCodec.functions, [...EXPECTED_SPRING_COMPAT_FUNCTIONS].sort());
     assert.equal(springCompatCodec.functionCount, EXPECTED_SPRING_COMPAT_FUNCTIONS.length);
@@ -229,7 +230,9 @@ test('Android production client surface, dual-contract bridge and fake-server 4-
     assert.equal(androidLiveTestSource.usesProductionOkHttpApiClient, true);
     assert.equal(androidLiveTestSource.usesRawOkHttpClient, false);
     assert.equal(androidLiveTestSource.usesSessionManager, true);
+    // Live test still imports the test-only InMemoryTokenStore from src/test (never shipped in src/main).
     assert.equal(androidLiveTestSource.usesInMemoryTokenStore, true);
+    assert.equal(staticAudit.androidClient.inMemoryTokenStorePresent, true);
     assert.equal(androidLiveTestSource.usesCookieJar, true);
     assert.equal(androidLiveTestSource.coversAuthLifecycle, true);
     assert.equal(androidLiveTestSource.coversCatalogProblemSession, true);

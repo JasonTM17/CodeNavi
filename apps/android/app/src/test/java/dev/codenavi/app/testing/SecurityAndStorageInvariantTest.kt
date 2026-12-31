@@ -56,6 +56,9 @@ class SecurityAndStorageInvariantTest {
         assertTrue(tokenStoreSource.contains("\"AndroidKeyStore\""))
         assertTrue(tokenStoreSource.contains("AES/GCM/NoPadding"))
         assertTrue(tokenStoreSource.contains("setUserAuthenticationRequired(false)"))
+        assertTrue("key generation must be synchronized", tokenStoreSource.contains("@Synchronized"))
+        assertTrue("v2 envelope must bind accountId as GCM AAD", tokenStoreSource.contains("updateAAD"))
+        assertTrue(tokenStoreSource.contains("v2|"))
         assertFalse(tokenStoreSource.contains("getSharedPreferences("))
 
         val sessionManagerSource = File(
@@ -65,6 +68,68 @@ class SecurityAndStorageInvariantTest {
         assertTrue(sessionManagerSource.contains("refreshMutex"))
         assertTrue(sessionManagerSource.contains("Mutex"))
         assertTrue(sessionManagerSource.contains("workCanceller.cancelAllWorkByTag(oldAccountId)"))
+        assertTrue("cancelled generations must be pruned", sessionManagerSource.contains("cancelAndPruneScopes"))
+    }
+
+    @Test
+    fun testOnlyDatabasesTokenFakeAndReceiptHelperAreAbsentFromMainSources() {
+        val forbiddenDeclarations = listOf(
+            "class InMemoryTokenStore",
+            "abstract class MigrationDrillDatabase",
+            "abstract class DraftRecoveryDatabase",
+            "fun injectServerReceiptIntoStoreForTest",
+        )
+        for (file in TestPaths.mainKotlinFiles()) {
+            val text = file.readText()
+            for (declaration in forbiddenDeclarations) {
+                assertFalse(
+                    "Test double '$declaration' must not ship in src/main (${file.path})",
+                    text.contains(declaration),
+                )
+            }
+        }
+        val testFiles = listOf(
+            "src/test/java/dev/codenavi/app/core/session/InMemoryTokenStore.kt",
+            "src/test/java/dev/codenavi/app/core/persistence/MigrationSafetySupport.kt",
+            "src/test/java/dev/codenavi/app/core/sync/DraftRecoveryRoomStore.kt",
+            "src/test/java/dev/codenavi/app/feature/learning/OfflineIntentLedgerTestSupport.kt",
+        )
+        for (relative in testFiles) {
+            assertTrue("Expected test-only source $relative", File(TestPaths.moduleDir, relative).isFile)
+        }
+        val buildFile = File(TestPaths.moduleDir, "build.gradle.kts").readText()
+        assertTrue(buildFile.contains("kspTest(\"androidx.room:room-compiler:\$roomVersion\")"))
+    }
+
+    @Test
+    fun sessionExpiryGuardLookupIsSuspendAndMainSourcesNeverBlockWithRunBlocking() {
+        val guardSource = File(
+            TestPaths.moduleDir,
+            "src/main/java/dev/codenavi/app/core/session/SessionExpiryGuard.kt",
+        ).readText()
+        assertTrue(
+            guardSource.contains("suspend (accountId: String) -> TokenBundle?"),
+        )
+        val runBlockingCall = Regex("""\brunBlocking\s*\(""")
+        for (file in TestPaths.mainKotlinFiles()) {
+            assertFalse(
+                "Production source must not call runBlocking (${file.path})",
+                runBlockingCall.containsMatchIn(file.readText()),
+            )
+        }
+        val container = File(TestPaths.moduleDir, "src/main/java/dev/codenavi/app/AppContainer.kt").readText()
+        assertTrue(container.contains("database.draftDao().deleteByAccount(oldAccountId)"))
+        assertTrue(container.contains("draftStore.clearForAccount(oldAccountId)"))
+        assertTrue(container.contains("sessionExpiryGuard.restoreOnColdStart"))
+        assertFalse(runBlockingCall.containsMatchIn(container))
+        val workspace = File(
+            TestPaths.moduleDir,
+            "src/main/java/dev/codenavi/app/feature/workspace/WorkspaceViewModel.kt",
+        ).readText()
+        assertTrue(workspace.contains("accountLocks"))
+        assertTrue(workspace.contains("isCurrent(capturedGeneration"))
+        assertTrue(workspace.contains("currentSession == null"))
+        assertTrue(workspace.contains("Channel.CONFLATED"))
     }
 
     @Test

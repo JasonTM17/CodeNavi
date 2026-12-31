@@ -41,14 +41,40 @@ class OkHttpApiClient(
 
     override suspend fun getCatalog(accountId: String, domainId: String, accessToken: String?): List<ProblemSummary> {
         val bearer = transport.resolveBearer(accessToken)
-        val url = "${transport.origin}/codenavi/api/v1/catalog/problems?page=1&pageSize=100&limit=100"
-        val req = Request.Builder().url(url).get()
-            .header("X-CodeNavi-Client", "android/1")
-            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
-            .build()
-        val resp = transport.execute(req)
-        transport.throwIfHttpError(resp)
-        return SpringCompatCodec.decodeDualCatalogPage(resp.body).first
+        val items = mutableListOf<ProblemSummary>()
+        val seenCursors = mutableSetOf<Pair<Int, Int>>()
+        var afterSortKey: Int? = null
+        var afterDocId: Int? = null
+        var pagesFetched = 0
+        while (pagesFetched < MAX_CATALOG_PAGES) {
+            pagesFetched += 1
+            val query = buildString {
+                append("page=1&pageSize=100&limit=100")
+                if (afterSortKey != null && afterDocId != null) {
+                    append("&afterSortKey=$afterSortKey&afterDocId=$afterDocId")
+                }
+            }
+            val url = "${transport.origin}/codenavi/api/v1/catalog/problems?$query"
+            val req = Request.Builder().url(url).get()
+                .header("X-CodeNavi-Client", "android/1")
+                .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
+                .build()
+            val resp = transport.execute(req)
+            transport.throwIfHttpError(resp)
+            val page = SpringCompatCodec.decodeDualCatalogPageWithCursor(resp.body)
+            items.addAll(page.items)
+            val nextSortKey = page.nextSortKey
+            val nextDocId = page.nextDocId
+            if (nextSortKey == null || nextDocId == null || page.items.isEmpty()) break
+            if (!seenCursors.add(nextSortKey to nextDocId)) break
+            afterSortKey = nextSortKey
+            afterDocId = nextDocId
+        }
+        return items
+    }
+
+    private companion object {
+        const val MAX_CATALOG_PAGES = 1_000
     }
 
     override suspend fun getProblem(problemId: Int, domainId: String, accessToken: String?): ProblemDetail {

@@ -49,7 +49,7 @@ class ModeScopedDraftIsolationTest {
             workCanceller = WorkCanceller { },
             cacheCleaner = CacheCleaner { },
         )
-        draftStore = WorkspaceDraftStore(db)
+        draftStore = WorkspaceDraftStore(db, sessionManager)
     }
 
     @After
@@ -103,7 +103,7 @@ class ModeScopedDraftIsolationTest {
 
         // Process-death style fresh store: each mode restores only its own draft, cursor, and selection.
         draftStore.clearAllMemory()
-        val freshStore = WorkspaceDraftStore(db)
+        val freshStore = WorkspaceDraftStore(db, sessionManager)
         val algorithmFactory = WorkspaceViewModel.factory(
             sessionManager = sessionManager,
             draftStore = freshStore,

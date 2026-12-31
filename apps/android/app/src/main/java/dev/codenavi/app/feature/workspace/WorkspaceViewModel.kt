@@ -50,32 +50,75 @@ sealed interface WorkspaceUiEffect {
 /**
  * Write-through Room draft store with a small in-memory mirror for rotation safety before fsync.
  * Process death drops memoryDrafts -> fresh ViewModel must read Room, keyed by current session accountId.
+ *
+ * One Mutex per accountId serializes both the conditional save path and logout cleanup for that
+ * account, so a save that passed its session check can never interleave with or resurrect a row
+ * after `deleteByAccount`.
  */
-class WorkspaceDraftStore(private val database: CodeNaviDatabase) {
+class WorkspaceDraftStore(
+    private val database: CodeNaviDatabase,
+    private val sessionManager: SessionManager,
+    private val beforeSaveWrite: suspend (DraftEntity) -> Unit = {},
+) {
     private val draftDao = database.draftDao()
     private val memoryDrafts = ConcurrentHashMap<String, DraftEntity>()
-    private val lock = Mutex()
+    private val accountLocks = ConcurrentHashMap<String, Mutex>()
 
     private fun key(accountId: String, mode: String, problemId: Int, revisionId: String) =
         "$accountId|$mode|$problemId|$revisionId"
+
+    private fun lockFor(accountId: String): Mutex =
+        accountLocks.computeIfAbsent(accountId) { Mutex() }
 
     suspend fun loadForAccount(
         accountId: String,
         problemId: Int,
         revisionId: String,
         mode: String = "",
-    ): Pair<DraftEntity?, Boolean> = lock.withLock {
+    ): Pair<DraftEntity?, Boolean> = lockFor(accountId).withLock {
         val key = key(accountId, mode, problemId, revisionId)
         val mem = memoryDrafts[key]
         if (mem != null) mem to false else draftDao.getDraft(accountId, problemId, revisionId, mode) to true
     }
 
-    suspend fun save(draft: DraftEntity): Unit = lock.withLock {
+    /**
+     * Saves only when the captured session is still current, verified inside the account Mutex:
+     * logged-in drafts require `isCurrent(capturedGeneration, accountId)`; guest drafts require
+     * no active signed-in session. Returns false when the in-flight save is stale.
+     */
+    suspend fun saveIfCurrent(
+        draft: DraftEntity,
+        capturedGeneration: Long,
+        isGuest: Boolean,
+    ): Boolean = lockFor(draft.accountId).withLock {
+        val stillCurrent = if (isGuest) {
+            sessionManager.currentSession == null
+        } else {
+            sessionManager.isCurrent(capturedGeneration, draft.accountId)
+        }
+        if (!stillCurrent) return@withLock false
+        beforeSaveWrite(draft)
         memoryDrafts[key(draft.accountId, draft.mode, draft.problemId, draft.revisionId)] = draft
         draftDao.upsertDraft(draft)
+        true
     }
 
-    fun clearInMemoryForAccount(accountId: String) {
+    /** Logout/account-switch cleanup: deletes every Room row and RAM mirror under the account Mutex. */
+    suspend fun clearForAccount(accountId: String) {
+        lockFor(accountId).withLock {
+            draftDao.deleteByAccount(accountId)
+            clearInMemoryForAccount(accountId)
+        }
+    }
+
+    suspend fun clearGuestDrafts() {
+        lockFor(DraftDao.GUEST_DRAFT_ACCOUNT_KEY).withLock {
+            draftDao.clearGuestDrafts()
+            clearInMemoryForAccount(DraftDao.GUEST_DRAFT_ACCOUNT_KEY)
+        }
+    }
+
+    private fun clearInMemoryForAccount(accountId: String) {
         val prefix = "$accountId|"
         memoryDrafts.keys.filter { it.startsWith(prefix) }.forEach { memoryDrafts.remove(it) }
     }
@@ -101,11 +144,18 @@ class WorkspaceViewModel(
     private val currentAccountId: String
         get() = sessionManager.currentSession?.accountId ?: GUEST_DRAFT_ACCOUNT
 
+    private val initialAccountId: String = currentAccountId
+    private val capturedGeneration: Long = sessionManager.currentGeneration
+
     private val _uiState: MutableStateFlow<WorkspaceUiState>
     val uiState: StateFlow<WorkspaceUiState>
 
     private val _effects = Channel<WorkspaceUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
+
+    /** Conflated save requests: one writer coroutine always persists the latest UI state. */
+    private val saveRequests = Channel<Unit>(Channel.CONFLATED)
+    private val saveMutex = Mutex()
 
     private var initialized = false
 
@@ -115,7 +165,7 @@ class WorkspaceViewModel(
         val handleRevision = savedStateHandle.get<String>(KEY_REVISION_ID)
         val handleMode = savedStateHandle.get<String>(KEY_MODE) ?: ""
         // Security: only reuse handle key identifiers if they match the current session account and target.
-        val sameKey = handleAccount == currentAccountId &&
+        val sameKey = handleAccount == initialAccountId &&
             handleProblem == problemId &&
             handleRevision == revisionId &&
             handleMode == mode
@@ -125,7 +175,7 @@ class WorkspaceViewModel(
 
         _uiState = MutableStateFlow(
             WorkspaceUiState(
-                accountId = currentAccountId,
+                accountId = initialAccountId,
                 problemId = problemId,
                 revisionId = revisionId,
                 text = "",
@@ -141,14 +191,14 @@ class WorkspaceViewModel(
         )
         uiState = _uiState.asStateFlow()
 
-        savedStateHandle[KEY_ACCOUNT_ID] = currentAccountId
+        savedStateHandle[KEY_ACCOUNT_ID] = initialAccountId
         savedStateHandle[KEY_PROBLEM_ID] = problemId
         savedStateHandle[KEY_REVISION_ID] = revisionId
         savedStateHandle[KEY_MODE] = mode
 
         // Text is NEVER sourced from SavedStateHandle. Load from memory mirror (rotation) or Room (process death).
         viewModelScope.launch {
-            val (draft, fromRoom) = draftStore.loadForAccount(currentAccountId, problemId, revisionId, mode)
+            val (draft, fromRoom) = draftStore.loadForAccount(initialAccountId, problemId, revisionId, mode)
             if (!initialized) {
                 if (draft != null && !_uiState.value.dirty) {
                     val restoredCursor = draft.cursorPosition.coerceIn(0, draft.sourceText.length)
@@ -165,6 +215,13 @@ class WorkspaceViewModel(
                 }
             }
             initialized = true
+        }
+
+        // Single writer: conflated requests coalesce while a save is in flight, then re-read latest state.
+        viewModelScope.launch {
+            for (ignored in saveRequests) {
+                saveNow()
+            }
         }
     }
 
@@ -187,8 +244,14 @@ class WorkspaceViewModel(
     fun onCursorMoved(cursorPosition: Int) {
         val s = _uiState.value
         val clamped = cursorPosition.coerceIn(0, s.text.length)
-        _uiState.value = s.copy(cursorPosition = clamped, selectionEnd = clamped)
+        _uiState.value = s.copy(
+            cursorPosition = clamped,
+            selectionEnd = clamped,
+            dirty = true,
+            pendingSave = true,
+        )
         savedStateHandle[KEY_CURSOR] = clamped
+        savedStateHandle[KEY_PENDING_SAVE] = true
         persistNow()
     }
 
@@ -201,31 +264,36 @@ class WorkspaceViewModel(
     }
 
     fun persistNow() {
-        viewModelScope.launch { saveNow() }
+        saveRequests.trySend(Unit)
     }
 
     suspend fun saveNow() {
-        val s = _uiState.value
-        if (!s.dirty && !s.pendingSave) return
-        val entity = DraftEntity(
-            accountId = s.accountId,
-            problemId = s.problemId,
-            revisionId = s.revisionId,
-            sourceText = s.text,
-            cursorPosition = s.cursorPosition,
-            baseVersion = revisionId,
-            updatedAtEpochMs = clock(),
-            selectionEnd = s.selectionEnd,
-            mode = s.mode,
-        )
-        draftStore.save(entity)
-        if (_uiState.value.text == entity.sourceText &&
-            _uiState.value.cursorPosition == entity.cursorPosition &&
-            _uiState.value.selectionEnd == entity.selectionEnd
-        ) {
-            _uiState.value = _uiState.value.copy(dirty = false, pendingSave = false)
+        saveMutex.withLock {
+            val s = _uiState.value
+            if (!s.dirty && !s.pendingSave) return@withLock
+            val entity = DraftEntity(
+                accountId = s.accountId,
+                problemId = s.problemId,
+                revisionId = s.revisionId,
+                sourceText = s.text,
+                cursorPosition = s.cursorPosition,
+                baseVersion = revisionId,
+                updatedAtEpochMs = clock(),
+                selectionEnd = s.selectionEnd,
+                mode = s.mode,
+            )
+            val isGuest = s.accountId == GUEST_DRAFT_ACCOUNT
+            val saved = draftStore.saveIfCurrent(entity, capturedGeneration, isGuest)
+            if (saved) {
+                if (_uiState.value.text == entity.sourceText &&
+                    _uiState.value.cursorPosition == entity.cursorPosition &&
+                    _uiState.value.selectionEnd == entity.selectionEnd
+                ) {
+                    _uiState.value = _uiState.value.copy(dirty = false, pendingSave = false)
+                }
+                savedStateHandle[KEY_PENDING_SAVE] = false
+            }
         }
-        savedStateHandle[KEY_PENDING_SAVE] = false
     }
 
     fun onSubmitSucceededNavigateToHistory() {

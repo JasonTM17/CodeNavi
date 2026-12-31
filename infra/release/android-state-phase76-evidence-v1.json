@@ -254,10 +254,10 @@
       "invokesViewModel": {
         "onTextChanged": true,
         "persistNow": true,
-        "submitNavigateToHistory": true
+        "submit": true
       },
       "lifecycleImportPresent": true,
-      "lineCount": 224,
+      "lineCount": 225,
       "mappedUiStateFields": [
         "text",
         "cursorPosition",
@@ -268,7 +268,8 @@
         "mode",
         "problemTitle",
         "problemStatement",
-        "errorMessage"
+        "errorMessage",
+        "submitting"
       ],
       "statelessStateOverload": true,
       "stringKeysUsed": [
@@ -332,9 +333,9 @@
       "exposedAsStateFlow": true,
       "receiveAsFlow": true,
       "sealedInterfacePresent": true,
-      "trySendCallCount": 1,
+      "trySendCallCount": 6,
       "trySendInInit": false,
-      "trySendOnlyInUserAction": true,
+      "trySendOnlyInUserActions": true,
       "variants": [
         "NavigateToProblem",
         "NavigateToHistory",
@@ -411,8 +412,8 @@
       "Entities": 46,
       "FakeApiClient": 143,
       "Migrations": 44,
-      "WorkspaceScreen": 224,
-      "WorkspaceViewModel": 270
+      "WorkspaceScreen": 225,
+      "WorkspaceViewModel": 401
     },
     "sourceTests": {
       "draftRecoveryAssertsNoEffectReplay": true,
@@ -437,15 +438,15 @@
       "exactKeyParity": true,
       "localeParityTestAsserts15Keys": false,
       "placeholderParity": true,
-      "valuesEnKeyCount": 46,
-      "valuesKeyCount": 46,
+      "valuesEnKeyCount": 60,
+      "valuesKeyCount": 60,
       "workspaceKeyCount": 6,
       "workspaceKeysParity": true
     },
     "uiState": {
       "dataClassDeclared": true,
       "effectOrChannelFieldInsideState": false,
-      "fieldCount": 14,
+      "fieldCount": 15,
       "fields": [
         "accountId",
         "problemId",
@@ -460,7 +461,8 @@
         "mode",
         "problemTitle",
         "problemStatement",
-        "errorMessage"
+        "errorMessage",
+        "submitting"
       ],
       "immutableValsOnly": true,
       "separateErrorBannerState": true

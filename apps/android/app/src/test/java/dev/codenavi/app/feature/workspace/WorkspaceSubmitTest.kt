@@ -108,7 +108,7 @@ class WorkspaceSubmitTest {
             workCanceller = WorkCanceller { },
             cacheCleaner = CacheCleaner { },
         )
-        draftStore = WorkspaceDraftStore(db)
+        draftStore = WorkspaceDraftStore(db, sessionManager)
         submissionClient = RecordingSubmissionClient()
     }
 

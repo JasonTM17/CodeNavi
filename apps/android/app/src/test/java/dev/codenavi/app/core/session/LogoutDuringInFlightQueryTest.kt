@@ -152,7 +152,7 @@ class LogoutDuringInFlightQueryTest {
         // TC-11 step 1: logout while query is in flight.
         sessionManager.logout()
         assertFalse("A session scope must be cancelled on logout", sessionManager.isSessionScopeActive(genA))
-        assertEquals(false, sessionManager.sessionScopesActive.value[genA])
+        assertFalse("Cancelled generation must be pruned from scopesByGeneration map", sessionManager.sessionScopesActive.value.containsKey(genA))
         assertTrue("TokenStore must clear A tokens", tokenStore.clearedAccounts.contains("account-A"))
         assertNull(tokenStore.getTokens("account-A"))
         assertTrue("WorkManager old accountId tag must be cancelled", workCanceller.tags.contains("account-A"))

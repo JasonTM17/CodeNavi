@@ -127,7 +127,7 @@ sealed interface SessionAuthDecision {
 
 class SessionExpiryGuard(
     private val metadataStore: SessionExpiryMetadataStore,
-    private val tokenLookup: (accountId: String) -> TokenBundle?,
+    private val tokenLookup: suspend (accountId: String) -> TokenBundle?,
 ) {
     var autoRefreshAttemptsBlocked: Int = 0
         private set
@@ -141,7 +141,7 @@ class SessionExpiryGuard(
      * Authorize for a specific account ONLY when it matches the persisted active account pointer:
      * a valid session of account B can never be borrowed by a guard operating under expired account A.
      */
-    fun authorizeForAccount(accountId: String, nowMs: Long): SessionAuthDecision {
+    suspend fun authorizeForAccount(accountId: String, nowMs: Long): SessionAuthDecision {
         val active = metadataStore.getActiveAccountId()
         if (active != accountId) {
             return SessionAuthDecision.DeniedActiveAccountMismatch(
@@ -167,19 +167,25 @@ class SessionExpiryGuard(
         return SessionAuthDecision.Authorized(accountId, tokens.accessToken)
     }
 
-    fun authorizeActive(nowMs: Long): SessionAuthDecision {
+    suspend fun authorizeActive(nowMs: Long): SessionAuthDecision {
         val active = metadataStore.getActiveAccountId() ?: return SessionAuthDecision.NoActiveSession
         return authorizeForAccount(active, nowMs)
     }
 
     /**
+     * Cold-start restore entry point. Callers must invoke this asynchronously on an IO coroutine
+     * (for example `applicationScope.launch`), never via `runBlocking` on the main thread.
+     */
+    suspend fun restoreOnColdStart(nowMs: Long): SessionAuthDecision = authorizeActive(nowMs)
+
+    /**
      * Automatic refresh on app reopen / background resume: strictly refuses when expiresAt <= now.
      * Returns true only when a refresh actually executed for a non-expired session.
      */
-    fun refreshAutomatically(
+    suspend fun refreshAutomatically(
         nowMs: Long,
         refreshedExpiresAtMs: Long = nowMs + 60_000L,
-        refreshCall: (String) -> TokenBundle,
+        refreshCall: suspend (String) -> TokenBundle,
     ): Boolean {
         val active = metadataStore.getActiveAccountId() ?: return false
         val meta = metadataStore.getMetadata(active) ?: return false
@@ -203,9 +209,9 @@ class SessionExpiryGuard(
      * Runs the network block ONLY with a non-expired token belonging to the active account.
      * Returns true iff the authenticated request was dispatched.
      */
-    fun performAuthenticatedRequest(
+    suspend fun performAuthenticatedRequest(
         nowMs: Long,
-        block: (accountId: String, accessToken: String) -> Unit,
+        block: suspend (accountId: String, accessToken: String) -> Unit,
     ): Boolean {
         val decision = authorizeActive(nowMs)
         if (decision !is SessionAuthDecision.Authorized) return false

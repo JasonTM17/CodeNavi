@@ -55,6 +55,9 @@ export const WIRE_CODEC_IMPL_REL =
 // shared canonical transport, which is the file that really implements them.
 export const CANONICAL_TRANSPORT_REL =
     'apps/android/app/src/main/java/dev/codenavi/app/core/network/CanonicalHttpTransport.kt';
+// InMemoryTokenStore is test-only support code after the Phase 6 test-double cleanup.
+export const IN_MEMORY_TOKEN_STORE_TEST_REL =
+    'apps/android/app/src/test/java/dev/codenavi/app/core/session/InMemoryTokenStore.kt';
 export const FOCUSED_TEST_CLASSES = Object.freeze([
     EXPECTED_ANDROID_TEST_CLASS,
     EXPECTED_OFFLINE_COMPAT_TEST_CLASS,
@@ -304,6 +307,7 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
     const cookieJar = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/network/InMemoryCookieJar.kt');
     const sessionManagerText = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/SessionManager.kt');
     const tokenStore = readText(rootDir, 'apps/android/app/src/main/java/dev/codenavi/app/core/session/TokenStore.kt');
+    const inMemoryTokenStoreTest = readText(rootDir, IN_MEMORY_TOKEN_STORE_TEST_REL);
     // FakeApiClient is test-only support code and lives in the unit-test source set.
     const fakeApi = readText(rootDir, 'apps/android/app/src/test/java/dev/codenavi/app/core/testing/FakeApiClient.kt');
     const wireCodecImpl = readText(rootDir, WIRE_CODEC_IMPL_REL);
@@ -464,7 +468,8 @@ export function runStaticAudit(rootDir = DEFAULT_REPO_ROOT) {
                 /suspend\s+fun\s+tokenStoreAccessTokenForCheck\s*\(/.test(sessionManagerText),
             sessionManagerBindsTokenProvider:
                 /SessionTokenBinding/.test(sessionManagerText) && /bindSessionTokenProvider/.test(sessionManagerText),
-            inMemoryTokenStorePresent: /class\s+InMemoryTokenStore\s*:\s*TokenStore/.test(tokenStore),
+            inMemoryTokenStorePresent: /class\s+InMemoryTokenStore\s*:\s*TokenStore/.test(inMemoryTokenStoreTest),
+            inMemoryTokenStoreMainSourceClean: !/class\s+InMemoryTokenStore\b/.test(tokenStore),
         },
         wireCodec: {
             sessionRequiredKeys,
@@ -875,7 +880,8 @@ export function computeInvariants(evidence) {
             android.sessionManagerHasLogin === true &&
             android.sessionManagerHasTokenStoreAccessTokenForCheck === true &&
             android.sessionManagerBindsTokenProvider === true &&
-            android.inMemoryTokenStorePresent === true,
+            android.inMemoryTokenStorePresent === true &&
+            android.inMemoryTokenStoreMainSourceClean === true,
         fakeServerFourTargetTableProven:
             targets.navCountsMarkerPresent === true &&
             targets.navCountsMarker === EXPECTED_NAV_COUNTS_MARKER &&

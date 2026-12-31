@@ -19,6 +19,7 @@ import kotlinx.serialization.json.longOrNull
  * Node submission services are NOT_RUN in this phase (real business rerun belongs to Phase 13).
  */
 const val OFFLINE_LEDGER_CONTRACT_LABEL: String = "fake-transport-contract"
+const val DEFAULT_LOCAL_ACCOUNT_ID: String = "local"
 
 enum class LedgerStatus(val wire: String) {
     LOCAL_QUEUED("local_queued"),
@@ -26,9 +27,12 @@ enum class LedgerStatus(val wire: String) {
     UNKNOWN_PENDING_RECONCILE("unknown_pending_reconcile"),
     ACCEPTED("accepted"),
     TERMINAL("terminal"),
-    EXPIRED_NOT_SUBMITTED("expired_not_submitted");
+    EXPIRED_NOT_SUBMITTED("expired_not_submitted"),
+    REJECTED_TERMINAL("rejected_terminal");
 
     val isConfirmed: Boolean get() = this == ACCEPTED || this == TERMINAL
+    val isTerminalOutcome: Boolean
+        get() = isConfirmed || this == EXPIRED_NOT_SUBMITTED || this == REJECTED_TERMINAL
 }
 
 data class StoredReceipt(
@@ -41,14 +45,18 @@ data class StoredReceipt(
 
 data class PendingIntentRecord(
     val idempotencyKey: String,
+    val accountId: String = DEFAULT_LOCAL_ACCOUNT_ID,
     val codeSnapshot: String,
     val contestId: String?,
     val deadlineServerMs: Long?,
     val status: LedgerStatus,
+    val finalize: Boolean = true,
     val receiptId: String? = null,
     val finalizedReceipt: Boolean = false,
     val uiConfirmedCount: Int = 0,
     val sendAttempts: Int = 0,
+    val lastAttemptMonotonicMs: Long = 0L,
+    val rejectionCode: String? = null,
     val permissionBlocked: Boolean = false,
 )
 
@@ -107,7 +115,11 @@ sealed class TransportSendResult {
     data class Success(val receipt: StoredReceipt) : TransportSendResult()
     data object NetworkFailure : TransportSendResult()
     data object PermissionDenied : TransportSendResult()
-    data class Rejected(val code: String) : TransportSendResult()
+    data class Rejected(
+        val code: String,
+        val httpStatus: Int? = null,
+        val retryable: Boolean = false,
+    ) : TransportSendResult()
 }
 
 sealed class ReceiptLookupResult {
@@ -156,18 +168,31 @@ data class ReconcileSummary(
     val permissionBlocked: Int,
 )
 
+/**
+ * Offline intent state machine on the `fake-transport-contract` boundary.
+ *
+ * Production wiring is intentionally NOT connected to AppContainer or WorkManager yet: doing so
+ * requires a Room DAO partitioned by accountId and a real SubmissionClient-backed
+ * IntentSubmitTransport. Never wire InMemoryDiskIntentStore or InMemorySubmitTransport into runtime.
+ */
 class OfflineIntentLedger(
     private val store: IntentStore,
     private val transport: IntentSubmitTransport,
     private val clock: LearningClock,
     private val localOnlyMode: Boolean = true,
     val eventLog: MutableList<String> = mutableListOf(),
+    private val maxAttempts: Int = 5,
+    private val backoffBaseMs: Long = 1_000L,
+    private val backoffMaxMs: Long = 60_000L,
 ) {
+    init {
+        require(maxAttempts > 0) { "maxAttempts must be positive" }
+        require(backoffBaseMs >= 0L) { "backoffBaseMs must not be negative" }
+        require(backoffMaxMs >= backoffBaseMs) { "backoffMaxMs must be >= backoffBaseMs" }
+    }
+
     private val records: LinkedHashMap<String, PendingIntentRecord> = linkedMapOf()
     private val receiptsCache: MutableMap<String, StoredReceipt> = linkedMapOf()
-    val finalizeIntent: Boolean get() = defaultFinalize
-
-    private var defaultFinalize: Boolean = true
     var lastActivityMonotonicMs: Long = clock.elapsedMonotonicMs()
         private set
 
@@ -199,23 +224,31 @@ class OfflineIntentLedger(
         deadlineServerMs: Long? = null,
         contestId: String? = null,
         finalize: Boolean = true,
+        accountId: String = DEFAULT_LOCAL_ACCOUNT_ID,
     ): SubmitOutcome {
+        require(accountId.isNotBlank()) { "accountId must not be blank" }
         val existing = records[idempotencyKey]
         if (existing != null) {
-            if (existing.status.isConfirmed) {
-                return SubmitOutcome.Confirmed(existing, duplicateTapIgnored = true)
+            when (existing.status) {
+                LedgerStatus.ACCEPTED, LedgerStatus.TERMINAL ->
+                    return SubmitOutcome.Confirmed(existing, duplicateTapIgnored = true)
+                LedgerStatus.EXPIRED_NOT_SUBMITTED -> return SubmitOutcome.ExpiredNotSubmitted(existing)
+                LedgerStatus.REJECTED_TERMINAL ->
+                    return SubmitOutcome.Rejected(existing, existing.rejectionCode ?: "REJECTED_TERMINAL")
+                else -> Unit
             }
             // Same intent key pressed again: reconcile path (lookup before retry), never blind resend.
-            return reconcileSingle(existing.idempotencyKey, finalize)
+            return reconcileSingle(existing.idempotencyKey)
         }
 
-        defaultFinalize = finalize
         val created = PendingIntentRecord(
             idempotencyKey = idempotencyKey,
+            accountId = accountId,
             codeSnapshot = code,
             contestId = contestId,
             deadlineServerMs = deadlineServerMs,
             status = LedgerStatus.LOCAL_QUEUED,
+            finalize = finalize,
         )
         persistRecord(created, logPersistIntent = true)
 
@@ -230,8 +263,7 @@ class OfflineIntentLedger(
 
     fun retryByUser(idempotencyKey: String): SubmitOutcome {
         val rec = records[idempotencyKey] ?: return SubmitOutcome.Rejected(null, "NOT_FOUND")
-        if (rec.status.isConfirmed) return SubmitOutcome.Confirmed(rec, duplicateTapIgnored = true)
-        return reconcileSingle(idempotencyKey, defaultFinalize)
+        return reconcileSingle(idempotencyKey)
     }
 
     fun reconcile(): ReconcileSummary {
@@ -251,9 +283,10 @@ class OfflineIntentLedger(
         var blocked = 0
         val snapshot = records.values.toList()
         for (rec in snapshot) {
-            if (rec.status.isConfirmed) continue
+            // Terminal outcomes (confirmed, expired, permanent 4xx) are never retried or re-queried.
+            if (rec.status.isTerminalOutcome) continue
             val beforeSends = countEvents("network_send")
-            val outcome = reconcileSingle(rec.idempotencyKey, defaultFinalize, knownServerNowMs = serverNow)
+            val outcome = reconcileSingle(rec.idempotencyKey, knownServerNowMs = serverNow)
             val afterSends = countEvents("network_send")
             when (outcome) {
                 is SubmitOutcome.Confirmed -> recovered += 1
@@ -274,11 +307,17 @@ class OfflineIntentLedger(
 
     private fun reconcileSingle(
         idempotencyKey: String,
-        finalize: Boolean,
         knownServerNowMs: Long? = null,
     ): SubmitOutcome {
         val current = records[idempotencyKey] ?: return SubmitOutcome.Rejected(null, "NOT_FOUND")
-        if (current.status.isConfirmed) return SubmitOutcome.Confirmed(current, duplicateTapIgnored = true)
+        when (current.status) {
+            LedgerStatus.ACCEPTED, LedgerStatus.TERMINAL ->
+                return SubmitOutcome.Confirmed(current, duplicateTapIgnored = true)
+            LedgerStatus.EXPIRED_NOT_SUBMITTED -> return SubmitOutcome.ExpiredNotSubmitted(current)
+            LedgerStatus.REJECTED_TERMINAL ->
+                return SubmitOutcome.Rejected(current, current.rejectionCode ?: "REJECTED_TERMINAL")
+            else -> Unit
+        }
         if (transport.offline) return SubmitOutcome.QueuedOffline(current)
 
         val serverNow = knownServerNowMs ?: transport.queryServerNowMs()
@@ -316,13 +355,33 @@ class OfflineIntentLedger(
             return SubmitOutcome.ExpiredNotSubmitted(expiredRec)
         }
 
-        return performNetworkSend(current.copy(permissionBlocked = false), isRetry = true, finalize)
+        // Bounded automatic retries: cap total attempts and honor exponential backoff before resend.
+        if (current.sendAttempts >= maxAttempts) {
+            eventLog.add("retry_max_attempts_reached:$idempotencyKey")
+            return SubmitOutcome.PendingUnknown(current)
+        }
+        val backoffMs = backoffDelayMs(current.sendAttempts)
+        val elapsedSinceAttempt = clock.elapsedMonotonicMs() - current.lastAttemptMonotonicMs
+        if (current.sendAttempts > 0 && current.lastAttemptMonotonicMs > 0L &&
+            elapsedSinceAttempt >= 0L && elapsedSinceAttempt < backoffMs
+        ) {
+            eventLog.add("retry_backoff_active:$idempotencyKey")
+            return SubmitOutcome.PendingUnknown(current)
+        }
+
+        return performNetworkSend(current.copy(permissionBlocked = false), isRetry = true)
+    }
+
+    private fun backoffDelayMs(sendAttemptsSoFar: Int): Long {
+        if (sendAttemptsSoFar <= 0 || backoffBaseMs <= 0L) return 0L
+        val exponent = (sendAttemptsSoFar - 1).coerceIn(0, 20)
+        val delay = backoffBaseMs shl exponent
+        return if (delay <= 0L) backoffMaxMs else minOf(backoffMaxMs, delay)
     }
 
     private fun performNetworkSend(
         rec: PendingIntentRecord,
         isRetry: Boolean,
-        finalize: Boolean = defaultFinalize,
     ): SubmitOutcome {
         if (isRetry) {
             // Mechanical invariant: a retry send must be preceded by query_receipt_before_retry.
@@ -334,10 +393,11 @@ class OfflineIntentLedger(
         val inFlight = rec.copy(
             status = LedgerStatus.IN_FLIGHT_UNKNOWN,
             sendAttempts = rec.sendAttempts + 1,
+            lastAttemptMonotonicMs = clock.elapsedMonotonicMs(),
         )
         persistRecord(inFlight, logPersistIntent = false)
         eventLog.add("network_send:${rec.idempotencyKey}#${inFlight.sendAttempts}")
-        return when (val result = transport.submit(rec.idempotencyKey, rec.codeSnapshot, finalize, rec.deadlineServerMs)) {
+        return when (val result = transport.submit(rec.idempotencyKey, rec.codeSnapshot, rec.finalize, rec.deadlineServerMs)) {
             is TransportSendResult.NetworkFailure -> {
                 val unknown = inFlight.copy(status = LedgerStatus.UNKNOWN_PENDING_RECONCILE)
                 persistRecord(unknown, logPersistIntent = false)
@@ -350,14 +410,29 @@ class OfflineIntentLedger(
                 SubmitOutcome.PermissionBlocked(blocked)
             }
             is TransportSendResult.Rejected -> {
-                val status = if (result.code == "CONTEST_CLOSED") LedgerStatus.EXPIRED_NOT_SUBMITTED else LedgerStatus.UNKNOWN_PENDING_RECONCILE
-                val rejected = inFlight.copy(status = status)
+                val status = rejectionStatus(result)
+                val rejected = inFlight.copy(
+                    status = status,
+                    rejectionCode = if (status == LedgerStatus.REJECTED_TERMINAL) result.code else null,
+                )
                 persistRecord(rejected, logPersistIntent = false)
-                if (result.code == "CONTEST_CLOSED") SubmitOutcome.ExpiredNotSubmitted(rejected)
+                if (status == LedgerStatus.EXPIRED_NOT_SUBMITTED) SubmitOutcome.ExpiredNotSubmitted(rejected)
                 else SubmitOutcome.Rejected(rejected, result.code)
             }
             is TransportSendResult.Success -> acceptReceipt(inFlight, result.receipt)
         }
+    }
+
+    private fun rejectionStatus(result: TransportSendResult.Rejected): LedgerStatus {
+        if (result.code == "CONTEST_CLOSED") return LedgerStatus.EXPIRED_NOT_SUBMITTED
+        if (result.retryable) return LedgerStatus.UNKNOWN_PENDING_RECONCILE
+        val http = result.httpStatus
+        if (http != null && (http == 408 || http == 429 || http >= 500)) {
+            return LedgerStatus.UNKNOWN_PENDING_RECONCILE
+        }
+        // Permanent 4xx (or an unqualified rejection) must stop auto-retry immediately.
+        if (http == null || http in 400..499) return LedgerStatus.REJECTED_TERMINAL
+        return LedgerStatus.UNKNOWN_PENDING_RECONCILE
     }
 
     private fun acceptReceipt(current: PendingIntentRecord, receipt: StoredReceipt): SubmitOutcome {
@@ -390,10 +465,6 @@ class OfflineIntentLedger(
         persistRecord(confirmed, logPersistIntent = false)
         eventLog.add("ui_mark_confirmed:${current.idempotencyKey}")
         return SubmitOutcome.Confirmed(confirmed)
-    }
-
-    fun injectServerReceiptIntoStoreForTest(receipt: StoredReceipt) {
-        store.write("$RECEIPT_PREFIX${receipt.idempotencyKey}", encodeReceipt(receipt).toByteArray(Charsets.UTF_8))
     }
 
     /** Local-only draft storage: two independent local stores never overwrite each other remotely. */
@@ -440,14 +511,18 @@ class OfflineIntentLedger(
 
         private fun encodeRecord(rec: PendingIntentRecord): String = buildJsonObject {
             put("idempotencyKey", JsonPrimitive(rec.idempotencyKey))
+            put("accountId", JsonPrimitive(rec.accountId))
             put("codeSnapshot", JsonPrimitive(rec.codeSnapshot))
             put("contestId", rec.contestId?.let { JsonPrimitive(it) } ?: JsonNull)
             put("deadlineServerMs", rec.deadlineServerMs?.let { JsonPrimitive(it) } ?: JsonNull)
             put("status", JsonPrimitive(rec.status.wire))
+            put("finalize", JsonPrimitive(rec.finalize))
             put("receiptId", rec.receiptId?.let { JsonPrimitive(it) } ?: JsonNull)
             put("finalizedReceipt", JsonPrimitive(rec.finalizedReceipt))
             put("uiConfirmedCount", JsonPrimitive(rec.uiConfirmedCount))
             put("sendAttempts", JsonPrimitive(rec.sendAttempts))
+            put("lastAttemptMonotonicMs", JsonPrimitive(rec.lastAttemptMonotonicMs))
+            put("rejectionCode", rec.rejectionCode?.let { JsonPrimitive(it) } ?: JsonNull)
             put("permissionBlocked", JsonPrimitive(rec.permissionBlocked))
         }.toString()
 
@@ -457,14 +532,18 @@ class OfflineIntentLedger(
             val status = LedgerStatus.entries.first { it.wire == statusWire }
             return PendingIntentRecord(
                 idempotencyKey = obj.getValue("idempotencyKey").jsonPrimitive.content,
+                accountId = (obj["accountId"] as? JsonPrimitive)?.contentOrNull ?: DEFAULT_LOCAL_ACCOUNT_ID,
                 codeSnapshot = obj.getValue("codeSnapshot").jsonPrimitive.content,
                 contestId = (obj["contestId"] as? JsonPrimitive)?.contentOrNull,
                 deadlineServerMs = (obj["deadlineServerMs"] as? JsonPrimitive)?.longOrNull,
                 status = status,
+                finalize = obj["finalize"]?.jsonPrimitive?.booleanOrNull ?: true,
                 receiptId = (obj["receiptId"] as? JsonPrimitive)?.contentOrNull,
                 finalizedReceipt = obj["finalizedReceipt"]?.jsonPrimitive?.booleanOrNull ?: false,
                 uiConfirmedCount = obj["uiConfirmedCount"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
                 sendAttempts = obj["sendAttempts"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                lastAttemptMonotonicMs = obj["lastAttemptMonotonicMs"]?.jsonPrimitive?.longOrNull ?: 0L,
+                rejectionCode = (obj["rejectionCode"] as? JsonPrimitive)?.contentOrNull,
                 permissionBlocked = obj["permissionBlocked"]?.jsonPrimitive?.booleanOrNull ?: false,
             )
         }

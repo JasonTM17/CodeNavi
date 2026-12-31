@@ -352,10 +352,34 @@ function auditStatic(rootDir) {
         ? [...effectBlockMatch[1].matchAll(/data class\s+(\w+)\s*\(/g)].map((m) => m[1])
         : [];
     const stateHasEffectField = stateFields.some((field) => /effect/i.test(field));
-    const trySendCount = countMatches(vm, /_effects\.trySend\(/g);
-    const userActionMatch = vm.match(/fun onSubmitSucceededNavigateToHistory\(\)\s*\{([\s\S]*?)\n    \}/);
-    const userActionBlock = userActionMatch ? userActionMatch[0] : '';
+    const trySendMatches = [...vm.matchAll(/_effects\.trySend\(/g)];
+    const trySendCount = trySendMatches.length;
     const initBlock = (vm.match(/\n    init \{([\s\S]*?)\n    \}/) ?? ['', ''])[1];
+    // A one-shot effect may only be emitted from explicit user-triggered actions
+    // (submit / validated navigation), never from init or persistent save paths.
+    const functionRange = (name) => {
+        const match = new RegExp(`\\bfun\\s+${name}\\s*\\(`).exec(vm);
+        if (!match) return null;
+        let index = vm.indexOf('{', match.index);
+        if (index === -1) return null;
+        let depth = 0;
+        for (; index < vm.length; index += 1) {
+            if (vm[index] === '{') depth += 1;
+            else if (vm[index] === '}') {
+                depth -= 1;
+                if (depth === 0) return [match.index, index + 1];
+            }
+        }
+        return null;
+    };
+    const userActionRanges = ['onSubmitSucceededNavigateToHistory', 'submit']
+        .map(functionRange)
+        .filter(Boolean);
+    const trySendOnlyInUserActions =
+        trySendCount > 0 &&
+        trySendMatches.every((match) =>
+            userActionRanges.some(([start, end]) => match.index >= start && match.index < end),
+        );
 
     // --- Compose screen mapping ---
     const screenStringKeys = uniqueSorted([...screen.matchAll(/R\.string\.(\w+)/g)].map((m) => m[1]));
@@ -492,7 +516,7 @@ function auditStatic(rootDir) {
         invokesViewModel: {
             onTextChanged: screen.includes('viewModel.onTextChanged('),
             persistNow: screen.includes('viewModel::persistNow'),
-            submitNavigateToHistory: screen.includes('viewModel::onSubmitSucceededNavigateToHistory'),
+            submit: screen.includes('viewModel::submit'),
         },
         mappedUiStateFields: stateMappedFields,
         uiStateFieldsNotRendered: stateFieldsNotRendered,
@@ -516,8 +540,7 @@ function auditStatic(rootDir) {
         receiveAsFlow: vm.includes('val effects = _effects.receiveAsFlow()'),
         exposedAsStateFlow: /val uiState: StateFlow<WorkspaceUiState>/.test(vm),
         trySendCallCount: trySendCount,
-        trySendOnlyInUserAction:
-            trySendCount === 1 && userActionBlock.includes('_effects.trySend('),
+        trySendOnlyInUserActions,
         trySendInInit: initBlock.includes('_effects.trySend('),
     };
 
@@ -621,7 +644,7 @@ function auditStatic(rootDir) {
         !uiState.effectOrChannelFieldInsideState &&
         oneShotEffects.channelBacked &&
         oneShotEffects.receiveAsFlow &&
-        oneShotEffects.trySendOnlyInUserAction &&
+        oneShotEffects.trySendOnlyInUserActions &&
         !oneShotEffects.trySendInInit &&
         roomV3.databaseVersion === 3 &&
         roomV3.schemaV3MatchesEntityKey &&

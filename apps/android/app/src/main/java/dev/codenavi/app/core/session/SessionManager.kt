@@ -81,6 +81,15 @@ class SessionManager(
         _sessionScopesActive.value = scopesByGeneration.mapValues { it.value.active }
     }
 
+    /** Cancels every previous generation's scope and removes it so cancelled scopes cannot leak. */
+    private fun cancelAndPruneScopes() {
+        for (generation in scopesByGeneration.keys.toList()) {
+            val entry = scopesByGeneration.remove(generation) ?: continue
+            entry.active = false
+            entry.scope.cancel()
+        }
+    }
+
     fun isSessionScopeActive(generation: Long): Boolean =
         scopesByGeneration[generation]?.active == true && scopesByGeneration[generation]?.scope?.isActive == true
 
@@ -95,10 +104,7 @@ class SessionManager(
         val newGen: Long
         stateLock.withLock {
             newGen = nextGeneration()
-            scopesByGeneration.values.filter { it.active }.forEach {
-                it.active = false
-                it.scope.cancel()
-            }
+            cancelAndPruneScopes()
             val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             scopesByGeneration[newGen] = ScopeEntry(newScope, active = true)
             publishScopeMap()
@@ -132,10 +138,7 @@ class SessionManager(
         runCatching { localSessionStateClearer() }
         stateLock.withLock {
             nextGeneration() // invalidate all in-flight requests and refreshes immediately
-            scopesByGeneration.values.filter { it.active }.forEach {
-                it.active = false
-                it.scope.cancel()
-            }
+            cancelAndPruneScopes()
             publishScopeMap()
             _session.value = null
         }

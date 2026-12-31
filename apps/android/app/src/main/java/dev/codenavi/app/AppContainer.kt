@@ -18,6 +18,8 @@ import dev.codenavi.app.core.preferences.UserPreferencesRepository
 import dev.codenavi.app.core.preferences.userPreferencesDataStore
 import dev.codenavi.app.core.session.CacheCleaner
 import dev.codenavi.app.core.session.KeystoreTokenStore
+import dev.codenavi.app.core.session.SessionExpiryGuard
+import dev.codenavi.app.core.session.SessionExpiryMetadataStore
 import dev.codenavi.app.core.session.SessionManager
 import dev.codenavi.app.core.session.TokenStore
 import dev.codenavi.app.core.session.WorkManagerCanceller
@@ -31,9 +33,11 @@ import dev.codenavi.app.feature.problem.ProblemDetailViewModel
 import dev.codenavi.app.feature.settings.SettingsViewModel
 import dev.codenavi.app.feature.workspace.WorkspaceDraftStore
 import dev.codenavi.app.feature.workspace.WorkspaceViewModel
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Manual dependency injection container (Hilt deferred: NOT_IMPLEMENTED for foundation wave to keep
@@ -62,6 +66,15 @@ class AppContainer(application: Application) {
 
     val tokenStore: TokenStore = KeystoreTokenStore(application)
 
+    /** Non-secret expiry metadata; tokens remain exclusively in [tokenStore]. */
+    private val sessionExpiryMetadataStore: SessionExpiryMetadataStore by lazy {
+        SessionExpiryMetadataStore(File(application.filesDir, "codenavi-session-expiry.properties"))
+    }
+
+    val sessionExpiryGuard: SessionExpiryGuard by lazy {
+        SessionExpiryGuard(sessionExpiryMetadataStore) { accountId -> tokenStore.getTokens(accountId) }
+    }
+
     /** Single HTTP transport for the whole canonical API surface (cookie jar, CSRF, Bearer). */
     val httpTransport: CanonicalHttpTransport = CanonicalHttpTransport(
         baseUrl = BuildConfig.API_BASE_URL,
@@ -83,8 +96,9 @@ class AppContainer(application: Application) {
         cacheCleaner = CacheCleaner { _ -> /* OkHttp cache disabled for session JSON (no-store policy) */ },
         onAccountDataCleared = { oldAccountId ->
             database.catalogDao().deleteByAccount(oldAccountId)
-            database.draftDao().clearGuestDrafts()
-            draftStore.clearInMemoryForAccount(oldAccountId)
+            database.draftDao().deleteByAccount(oldAccountId)
+            draftStore.clearForAccount(oldAccountId)
+            draftStore.clearGuestDrafts()
         },
         localSessionStateClearer = { httpTransport.clearLocalSessionState() },
     )
@@ -93,7 +107,7 @@ class AppContainer(application: Application) {
         CatalogRepository(database, apiClient, sessionManager, applicationScope)
     }
 
-    val draftStore: WorkspaceDraftStore by lazy { WorkspaceDraftStore(database) }
+    val draftStore: WorkspaceDraftStore by lazy { WorkspaceDraftStore(database, sessionManager) }
 
     fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -148,5 +162,9 @@ class AppContainer(application: Application) {
      */
     init {
         httpTransport.bindSessionTokenProvider { sessionManager.tokenStoreAccessTokenForCheck() }
+        // Cold-start restore runs asynchronously on applicationScope's IO dispatcher (never runBlocking main).
+        applicationScope.launch {
+            runCatching { sessionExpiryGuard.restoreOnColdStart(System.currentTimeMillis()) }
+        }
     }
 }

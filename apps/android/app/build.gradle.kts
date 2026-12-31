@@ -94,6 +94,7 @@ dependencies {
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
+    kspTest("androidx.room:room-compiler:$roomVersion")
     testImplementation("androidx.room:room-testing:$roomVersion")
 
     implementation("androidx.work:work-runtime-ktx:2.12.0")
@@ -120,6 +121,10 @@ val mainSourcePurityRules: List<Pair<Regex, String>> = listOf(
     Regex("""\bcore\.testing\b""") to "core.testing test package",
     Regex("""\bfindRepoFile\b""") to "findRepoFile host-repository walker",
     Regex("""\buser\.dir\b""") to "System.getProperty(\"user.dir\") host-path probe",
+    Regex("""\bclass\s+InMemoryTokenStore\b""") to "InMemoryTokenStore test double",
+    Regex("""\babstract\s+class\s+MigrationDrillDatabase\b""") to "MigrationDrillDatabase test database",
+    Regex("""\babstract\s+class\s+DraftRecoveryDatabase\b""") to "DraftRecoveryDatabase test database",
+    Regex("""\bfun\s+injectServerReceiptIntoStoreForTest\b""") to "injectServerReceiptIntoStoreForTest test helper",
 )
 
 val mainSourcePurityScan = fileTree("src/main") { include("**/*.kt", "**/*.java") }

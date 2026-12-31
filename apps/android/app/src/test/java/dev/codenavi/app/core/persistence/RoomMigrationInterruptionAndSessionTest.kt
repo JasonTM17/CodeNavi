@@ -29,6 +29,7 @@ import java.io.File
 import java.net.URLClassLoader
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -369,39 +370,39 @@ class RoomMigrationInterruptionAndSessionTest {
 
         // --- Reopen session guard from persisted metadata file: expired A never reused or auto-refreshed ---
         val tokenStore = InMemoryTokenStore()
-        runBlocking {
+        val metaStoreAfter = SessionExpiryMetadataStore(sessionMetaFile)
+        runBlocking(Dispatchers.IO) {
             tokenStore.saveTokens("account-A", TokenBundle("expired-access-A", "expired-refresh-A"))
             tokenStore.saveTokens("account-B", TokenBundle("valid-access-B", "valid-refresh-B"))
+            val guardA = SessionExpiryGuard(metaStoreAfter) { acc -> tokenStore.getTokens(acc) }
+
+            val decisionA = guardA.authorizeActive(nowMs)
+            assertTrue(decisionA is SessionAuthDecision.ReAuthRequired)
+            assertEquals("SESSION_EXPIRED", (decisionA as SessionAuthDecision.ReAuthRequired).reasonCode)
+            assertEquals("account-A", decisionA.accountId)
+
+            // B's non-expired session is never leaked to A.
+            val cross = guardA.authorizeForAccount("account-B", nowMs)
+            assertTrue(cross is SessionAuthDecision.DeniedActiveAccountMismatch)
+
+            var expiredTokenSentCount = 0
+            val dispatched = guardA.performAuthenticatedRequest(nowMs) { _, token ->
+                if (token == "expired-access-A") expiredTokenSentCount++
+            }
+            assertFalse(dispatched)
+            assertEquals(0, guardA.authenticatedRequestExecutions)
+            assertEquals("0 authenticated requests made with expired token", 0, expiredTokenSentCount)
+
+            var autoRefreshNetworkCalls = 0
+            val refreshed = guardA.refreshAutomatically(nowMs) { _ ->
+                autoRefreshNetworkCalls++
+                TokenBundle("should-never-happen", "should-never-happen")
+            }
+            assertFalse("Expired session must never be auto-refreshed after reopen", refreshed)
+            assertEquals("0 refresh HTTP calls for expired session", 0, autoRefreshNetworkCalls)
+            assertEquals(1, guardA.autoRefreshAttemptsBlocked)
+            assertEquals("expired-access-A", tokenStore.getTokens("account-A")!!.accessToken)
         }
-        val metaStoreAfter = SessionExpiryMetadataStore(sessionMetaFile)
-        val guardA = SessionExpiryGuard(metaStoreAfter) { acc -> runBlocking { tokenStore.getTokens(acc) } }
-
-        val decisionA = guardA.authorizeActive(nowMs)
-        assertTrue(decisionA is SessionAuthDecision.ReAuthRequired)
-        assertEquals("SESSION_EXPIRED", (decisionA as SessionAuthDecision.ReAuthRequired).reasonCode)
-        assertEquals("account-A", decisionA.accountId)
-
-        // B's non-expired session is never leaked to A.
-        val cross = guardA.authorizeForAccount("account-B", nowMs)
-        assertTrue(cross is SessionAuthDecision.DeniedActiveAccountMismatch)
-
-        var expiredTokenSentCount = 0
-        val dispatched = guardA.performAuthenticatedRequest(nowMs) { _, token ->
-            if (token == "expired-access-A") expiredTokenSentCount++
-        }
-        assertFalse(dispatched)
-        assertEquals(0, guardA.authenticatedRequestExecutions)
-        assertEquals("0 authenticated requests made with expired token", 0, expiredTokenSentCount)
-
-        var autoRefreshNetworkCalls = 0
-        val refreshed = guardA.refreshAutomatically(nowMs) { _ ->
-            autoRefreshNetworkCalls++
-            TokenBundle("should-never-happen", "should-never-happen")
-        }
-        assertFalse("Expired session must never be auto-refreshed after reopen", refreshed)
-        assertEquals("0 refresh HTTP calls for expired session", 0, autoRefreshNetworkCalls)
-        assertEquals(1, guardA.autoRefreshAttemptsBlocked)
-        assertEquals("expired-access-A", runBlocking { tokenStore.getTokens("account-A") }!!.accessToken)
 
         metaStoreAfter.close()
         val metaStoreVerify = SessionExpiryMetadataStore(sessionMetaFile)
@@ -410,11 +411,13 @@ class RoomMigrationInterruptionAndSessionTest {
 
         // Explicit user switch to non-expired account B CAN use B's own healthy session.
         metaStoreVerify.setActiveAccount("account-B")
-        val guardB = SessionExpiryGuard(metaStoreVerify) { acc -> runBlocking { tokenStore.getTokens(acc) } }
-        assertEquals(
-            SessionAuthDecision.Authorized("account-B", "valid-access-B"),
-            guardB.authorizeActive(nowMs),
-        )
+        val guardB = SessionExpiryGuard(metaStoreVerify) { acc -> tokenStore.getTokens(acc) }
+        runBlocking(Dispatchers.IO) {
+            assertEquals(
+                SessionAuthDecision.Authorized("account-B", "valid-access-B"),
+                guardB.authorizeActive(nowMs),
+            )
+        }
         metaStoreVerify.close()
 
         assertFalse("No leftover child process alive at test end", proc.isAlive)

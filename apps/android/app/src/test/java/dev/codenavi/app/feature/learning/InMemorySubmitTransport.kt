@@ -21,9 +21,11 @@ class InMemorySubmitTransport : IntentSubmitTransport {
     var failureMode: TransportFailureMode = TransportFailureMode.NONE
     override var submitPermissionGranted: Boolean = true
     var serverNowMs: Long = 1_000_000L
+    var rejection: TransportSendResult.Rejected? = null
 
     val serverReceipts: MutableMap<String, StoredReceipt> = linkedMapOf()
     val attemptCountChargedByKey: MutableMap<String, Int> = linkedMapOf()
+    val submitFinalizeByKey: MutableMap<String, Boolean> = linkedMapOf()
     val serverEventLog: MutableList<String> = mutableListOf()
 
     var totalAttemptCharged: Int = 0
@@ -40,6 +42,11 @@ class InMemorySubmitTransport : IntentSubmitTransport {
             return TransportSendResult.NetworkFailure
         }
         if (!submitPermissionGranted) return TransportSendResult.PermissionDenied
+        submitFinalizeByKey[idempotencyKey] = finalize
+        rejection?.let { rejected ->
+            serverEventLog.add("server_reject:$idempotencyKey")
+            return rejected
+        }
 
         serverEventLog.add("server_receive:$idempotencyKey")
         val existing = serverReceipts[idempotencyKey]

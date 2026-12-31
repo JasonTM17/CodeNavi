@@ -8,12 +8,16 @@ data class PkcePair(
     val verifier: String,
     val challenge: String,
     val state: String,
+    val nonce: String? = null,
 )
 
 class AuthCallbackException(val code: String) : Exception(code)
 
 object Pkce {
     private const val VERIFIER_REGEX = "^[A-Za-z0-9._~-]{43,128}$"
+
+    /** Minimum state/nonce entropy characters (32 random bytes -> 43 base64url chars). */
+    const val MIN_STATE_LENGTH: Int = 32
 
     fun generateVerifier(random: SecureRandom = SecureRandom(), byteLength: Int = 32): String {
         require(byteLength >= 32) { "Verifier entropy must be at least 32 bytes" }
@@ -36,19 +40,51 @@ object Pkce {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
+    fun generateNonce(random: SecureRandom = SecureRandom()): String {
+        val bytes = ByteArray(32)
+        random.nextBytes(bytes)
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    }
+
     fun generate(random: SecureRandom = SecureRandom()): PkcePair {
         val verifier = generateVerifier(random)
-        return PkcePair(verifier = verifier, challenge = challengeS256(verifier), state = generateState(random))
+        return PkcePair(
+            verifier = verifier,
+            challenge = challengeS256(verifier),
+            state = generateState(random),
+            nonce = generateNonce(random),
+        )
     }
 
     fun isValidVerifier(verifier: String): Boolean = verifier.matches(VERIFIER_REGEX.toRegex())
 
-    fun validateCallback(expectedState: String, returnedState: String?, code: String?, error: String? = null): String {
+    fun validateCallback(
+        expectedState: String,
+        returnedState: String?,
+        code: String?,
+        error: String? = null,
+        expectedNonce: String? = null,
+        returnedNonce: String? = null,
+    ): String {
         if (error != null) throw AuthCallbackException("AUTH_CALLBACK_PROVIDER_ERROR")
+        // Reject an empty/short expected state before constant-time compare: isEqual(empty, empty) is true.
+        if (expectedState.length < MIN_STATE_LENGTH || returnedState == null) {
+            throw AuthCallbackException("AUTH_STATE_MISMATCH")
+        }
         val expectedBytes = expectedState.toByteArray(Charsets.US_ASCII)
-        val returnedBytes = returnedState?.toByteArray(Charsets.US_ASCII) ?: ByteArray(0)
+        val returnedBytes = returnedState.toByteArray(Charsets.US_ASCII)
         if (!MessageDigest.isEqual(expectedBytes, returnedBytes)) {
             throw AuthCallbackException("AUTH_STATE_MISMATCH")
+        }
+        if (expectedNonce != null) {
+            if (expectedNonce.length < MIN_STATE_LENGTH || returnedNonce == null) {
+                throw AuthCallbackException("AUTH_NONCE_MISMATCH")
+            }
+            val expectedNonceBytes = expectedNonce.toByteArray(Charsets.US_ASCII)
+            val returnedNonceBytes = returnedNonce.toByteArray(Charsets.US_ASCII)
+            if (!MessageDigest.isEqual(expectedNonceBytes, returnedNonceBytes)) {
+                throw AuthCallbackException("AUTH_NONCE_MISMATCH")
+            }
         }
         if (code.isNullOrBlank()) throw AuthCallbackException("AUTH_CODE_MISSING")
         return code
@@ -83,14 +119,15 @@ object AuthUrlBuilder {
     }
 
     fun buildAuthorizationUriString(config: OAuthClientConfig, pkce: PkcePair): String {
-        val params = listOf(
-            "response_type" to "code",
-            "client_id" to config.clientId,
-            "redirect_uri" to config.redirectUri,
-            "code_challenge" to pkce.challenge,
-            "code_challenge_method" to "S256",
-            "state" to pkce.state,
-        )
+        val params = buildList {
+            add("response_type" to "code")
+            add("client_id" to config.clientId)
+            add("redirect_uri" to config.redirectUri)
+            add("code_challenge" to pkce.challenge)
+            add("code_challenge_method" to "S256")
+            add("state" to pkce.state)
+            if (!pkce.nonce.isNullOrBlank()) add("nonce" to pkce.nonce)
+        }
         val query = params.joinToString("&") { (k, v) -> "${percentEncode(k)}=${percentEncode(v)}" }
         val sep = if (config.authorizationEndpoint.contains('?')) "&" else "?"
         return config.authorizationEndpoint + sep + query

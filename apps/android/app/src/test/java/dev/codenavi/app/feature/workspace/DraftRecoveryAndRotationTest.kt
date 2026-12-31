@@ -62,7 +62,7 @@ class DraftRecoveryAndRotationTest {
             workCanceller = WorkCanceller { },
             cacheCleaner = CacheCleaner { },
         )
-        draftStore = WorkspaceDraftStore(db)
+        draftStore = WorkspaceDraftStore(db, sessionManager)
     }
 
     @After
@@ -155,7 +155,7 @@ class DraftRecoveryAndRotationTest {
 
         // --- 4. Process death: brand-new VM, brand-new store (empty memory mirror), fresh handle with ONLY keys ---
         draftStore.clearAllMemory()
-        val freshProcessStore = WorkspaceDraftStore(db) // fresh instance shares zero memory with pre-death store
+        val freshProcessStore = WorkspaceDraftStore(db, sessionManager) // fresh instance shares zero memory with pre-death store
         val freshHandleOnlyKeys = SavedStateHandle(
             initialState = mapOf(
                 WorkspaceViewModel.KEY_ACCOUNT_ID to "account-A",
@@ -189,7 +189,7 @@ class DraftRecoveryAndRotationTest {
 
         // --- 5. Account B on same device opens same problemId: sees 0 text/cursor from A ---
         sessionManager.login("account-B", tokens = TokenBundle("tok-B", "rt-B"))
-        val storeB = WorkspaceDraftStore(db)
+        val storeB = WorkspaceDraftStore(db, sessionManager)
         val handleB = SavedStateHandle(
             initialState = mapOf(
                 WorkspaceViewModel.KEY_ACCOUNT_ID to "account-B",
@@ -213,7 +213,7 @@ class DraftRecoveryAndRotationTest {
         vmB.onTextChanged("val bOnly = 1", 9)
         vmB.saveNow()
         sessionManager.login("account-A", tokens = TokenBundle("tok-A-2", "rt-A-2"))
-        val vmA2 = createVm(SavedStateHandle(), WorkspaceDraftStore(db))
+        val vmA2 = createVm(SavedStateHandle(), WorkspaceDraftStore(db, sessionManager))
         val stateA2 = awaitLoaded(vmA2)
         assertEquals(source2, stateA2.text)
         assertEquals(cursorP2, stateA2.cursorPosition)
@@ -241,7 +241,7 @@ class DraftRecoveryAndRotationTest {
         assertNull("A's in-flight draft text must never land under B's accountId", db.draftDao().getDraft("account-B", 101, "rev-1"))
         assertEquals(textA, db.draftDao().getDraft("account-A", 101, "rev-1")?.sourceText)
 
-        val vmB = createVm(SavedStateHandle(), WorkspaceDraftStore(db))
+        val vmB = createVm(SavedStateHandle(), WorkspaceDraftStore(db, sessionManager))
         assertEquals("", awaitLoaded(vmB).text)
     }
 

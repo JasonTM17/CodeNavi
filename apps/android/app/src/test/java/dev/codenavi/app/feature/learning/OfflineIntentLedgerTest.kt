@@ -50,6 +50,8 @@ class OfflineIntentLedgerTest {
             val ledger2 = OfflineIntentLedger(store2, transport, clock, eventLog = sharedEventLog)
             assertEquals("Client keeps draft after process kill", draft, ledger2.draftText("key-before"))
             assertEquals(LedgerStatus.UNKNOWN_PENDING_RECONCILE, ledger2.recordFor("key-before")!!.status)
+            // Exponential backoff: first retry is eligible only after backoffBaseMs (default 1000 ms).
+            clock.monotonicMs += 1_000L
             val summary = ledger2.reconcile()
             assertEquals(1, summary.retriedSends)
 
@@ -241,7 +243,7 @@ class OfflineIntentLedgerTest {
 
         // Simulate a different receipt persisted locally by another writer for same idempotency key.
         val otherReceipt = serverReceipt.copy(receiptId = "rcpt-already-on-disk")
-        ledger.injectServerReceiptIntoStoreForTest(otherReceipt)
+        injectServerReceiptIntoStoreForTest(store, otherReceipt)
         transport.failureMode = TransportFailureMode.NONE
         val reconcileResult = ledger.reconcile()
         // Receipt from server (rcpt-k-rc) conflicts with persisted receipt (rcpt-already-on-disk).
@@ -274,5 +276,107 @@ class OfflineIntentLedgerTest {
         assertFalse(l1.applyRemoteDraftWrite("b1", "ghi tu xa de"))
         assertEquals("nhap may 1", l1.readLocalDraft("b1"))
         assertEquals("nhap may 2", l2.readLocalDraft("b1"))
+    }
+
+    @Test
+    fun permanent4xxStopsAtRejectedTerminalSkipsReconcileAndKeepsAccountAndFinalizePerRecord() {
+        val clock = MutableTestClock()
+        val transport = InMemorySubmitTransport().apply { serverNowMs = 10_000L }
+        val backing = InMemoryDiskBacking()
+        val store = InMemoryDiskIntentStore(backing)
+        val ledger = OfflineIntentLedger(store, transport, clock)
+
+        transport.rejection = TransportSendResult.Rejected("VALIDATION_FAILED", httpStatus = 422)
+        val rejectedOutcome = ledger.actionSubmit(
+            idempotencyKey = "key-4xx",
+            code = "invalid code",
+            deadlineServerMs = 999_999L,
+            finalize = true,
+            accountId = "account-A",
+        )
+        assertTrue(rejectedOutcome is SubmitOutcome.Rejected)
+        val rejected = ledger.recordFor("key-4xx")!!
+        assertEquals(LedgerStatus.REJECTED_TERMINAL, rejected.status)
+        assertEquals("account-A", rejected.accountId)
+        assertEquals("VALIDATION_FAILED", rejected.rejectionCode)
+
+        // Persisted accountId survives process death and reconcile never retries or re-queries terminal 4xx.
+        val reopened = OfflineIntentLedger(reopenStore(store, backing), transport, clock)
+        assertEquals("account-A", reopened.recordFor("key-4xx")!!.accountId)
+        val sendsBefore = transport.serverEventLog.count { it.startsWith("server_reject:key-4xx") }
+        val summary = reopened.reconcile()
+        assertEquals(0, summary.retriedSends)
+        assertEquals(sendsBefore, transport.serverEventLog.count { it.startsWith("server_reject:key-4xx") })
+        assertEquals(0, transport.serverEventLog.count { it == "server_lookup:key-4xx" })
+        val manualRetry = reopened.retryByUser("key-4xx")
+        assertTrue(manualRetry is SubmitOutcome.Rejected)
+        assertEquals(0, transport.serverEventLog.count { it == "server_receive:key-4xx" })
+        assertEquals("account-A", reopened.persistedRecordFor("key-4xx")!!.accountId)
+        assertEquals(LedgerStatus.REJECTED_TERMINAL, reopened.persistedRecordFor("key-4xx")!!.status)
+
+        // Per-record finalize: one non-finalized intent and one finalized intent keep their own flag.
+        transport.rejection = null
+        transport.offline = true
+        reopened.actionSubmit("key-not-final", "draft text", deadlineServerMs = 999_999L, finalize = false, accountId = "account-B")
+        transport.offline = false
+        val sentFinal = reopened.actionSubmit("key-final", "final text", deadlineServerMs = 999_999L, finalize = true, accountId = "account-B")
+        assertTrue(sentFinal is SubmitOutcome.Confirmed)
+        assertEquals(LedgerStatus.TERMINAL, reopened.recordFor("key-final")!!.status)
+        val reconciled = reopened.reconcile()
+        assertEquals(1, reconciled.retriedSends)
+        assertEquals(false, transport.submitFinalizeByKey["key-not-final"])
+        assertEquals(true, transport.submitFinalizeByKey["key-final"])
+        assertEquals(LedgerStatus.ACCEPTED, reopened.recordFor("key-not-final")!!.status)
+        assertEquals("account-B", reopened.recordFor("key-not-final")!!.accountId)
+        assertEquals(false, reopened.recordFor("key-not-final")!!.finalize)
+        assertEquals(true, reopened.recordFor("key-final")!!.finalize)
+    }
+
+    @Test
+    fun exponentialBackoffAndMaxAttemptsBoundRetryStorm() {
+        val clock = MutableTestClock()
+        val transport = InMemorySubmitTransport().apply {
+            serverNowMs = 10_000L
+            failureMode = TransportFailureMode.FAIL_BEFORE_SEND
+        }
+        val store = InMemoryDiskIntentStore(InMemoryDiskBacking())
+        val ledger = OfflineIntentLedger(
+            store = store,
+            transport = transport,
+            clock = clock,
+            maxAttempts = 3,
+            backoffBaseMs = 1_000L,
+            backoffMaxMs = 10_000L,
+        )
+        val first = ledger.actionSubmit("key-backoff", "draft", deadlineServerMs = 999_999L, accountId = "account-A")
+        assertTrue(first is SubmitOutcome.PendingUnknown)
+        assertEquals(1, ledger.recordFor("key-backoff")!!.sendAttempts)
+
+        // Attempt 1 -> wait 1000 ms: immediate reconcile is suppressed by backoff.
+        var summary = ledger.reconcile()
+        assertEquals(0, summary.retriedSends)
+        assertEquals(1, ledger.recordFor("key-backoff")!!.sendAttempts)
+        assertTrue(ledger.eventLog.any { it == "retry_backoff_active:key-backoff" })
+
+        clock.monotonicMs += 1_000L
+        summary = ledger.reconcile()
+        assertEquals(1, summary.retriedSends)
+        assertEquals(2, ledger.recordFor("key-backoff")!!.sendAttempts)
+
+        // Attempt 2 -> wait 2000 ms (exponential), not 1000 ms.
+        clock.monotonicMs += 1_000L
+        assertEquals(0, ledger.reconcile().retriedSends)
+        clock.monotonicMs += 1_000L
+        summary = ledger.reconcile()
+        assertEquals(1, summary.retriedSends)
+        assertEquals(3, ledger.recordFor("key-backoff")!!.sendAttempts)
+
+        // maxAttempts=3 reached: even after long wait, reconcile performs zero additional sends.
+        clock.monotonicMs += 1_000_000L
+        summary = ledger.reconcile()
+        assertEquals(0, summary.retriedSends)
+        assertEquals(3, ledger.recordFor("key-backoff")!!.sendAttempts)
+        assertEquals(3, transport.serverEventLog.count { it == "transport_drop_before_server:key-backoff" })
+        assertTrue(ledger.eventLog.any { it == "retry_max_attempts_reached:key-backoff" })
     }
 }

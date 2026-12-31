@@ -98,6 +98,7 @@ class CatalogRepository(
     private val catalogDao = database.catalogDao()
     private val filter = MutableStateFlow(CatalogFilter())
     private val refreshStatus = MutableStateFlow<FetchOutcome>(FetchOutcome.Idle)
+    @Volatile
     private var activeFetchJob: Job? = null
 
     private val _staleDropEvents = kotlinx.coroutines.flow.MutableStateFlow(0)
@@ -136,7 +137,16 @@ class CatalogRepository(
     }
 
     suspend fun refreshNow() {
-        runFetch(sessionManager.currentSession)
+        activeFetchJob?.cancel()
+        val session = sessionManager.currentSession
+        val job = scope.launch { runFetch(session) }
+        activeFetchJob = job
+        try {
+            job.join()
+        } catch (ce: CancellationException) {
+            job.cancel()
+            throw ce
+        }
     }
 
     suspend fun getCachedProblem(problemId: Int): ProblemSummary? {

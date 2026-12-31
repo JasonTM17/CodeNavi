@@ -52,7 +52,7 @@ test('WorkspaceScreen maps immutable WorkspaceUiState through lifecycle collecti
     const { composeScreen, uiState, oneShotEffects, wiring } = staticAudit;
 
     assert.equal(composeScreen.exists, true);
-    assert.equal(composeScreen.lineCount, 224);
+    assert.equal(composeScreen.lineCount, 225);
     assert.equal(composeScreen.composableWithViewModelParameter, true);
     assert.equal(composeScreen.statelessStateOverload, true);
     assert.equal(composeScreen.collectsStateWithLifecycle, true);
@@ -61,9 +61,9 @@ test('WorkspaceScreen maps immutable WorkspaceUiState through lifecycle collecti
     assert.deepStrictEqual(composeScreen.invokesViewModel, {
         onTextChanged: true,
         persistNow: true,
-        submitNavigateToHistory: true,
+        submit: true,
     });
-    for (const field of ['text', 'cursorPosition', 'selectionEnd', 'pendingSave', 'dirty', 'loaded', 'mode', 'problemTitle', 'problemStatement', 'errorMessage']) {
+    for (const field of ['text', 'cursorPosition', 'selectionEnd', 'pendingSave', 'dirty', 'loaded', 'mode', 'problemTitle', 'problemStatement', 'errorMessage', 'submitting']) {
         assert.ok(composeScreen.mappedUiStateFields.includes(field), `screen must map state.${field}`);
     }
     assert.deepStrictEqual(composeScreen.uiStateFieldsNotRendered, ['accountId', 'problemId', 'revisionId', 'restoredFromRoom']);
@@ -81,16 +81,17 @@ test('WorkspaceScreen maps immutable WorkspaceUiState through lifecycle collecti
 
     assert.equal(uiState.dataClassDeclared, true);
     assert.equal(uiState.immutableValsOnly, true);
-    assert.equal(uiState.fieldCount, 14);
+    assert.equal(uiState.fieldCount, 15);
     assert.equal(uiState.effectOrChannelFieldInsideState, false);
+    assert.equal(uiState.fields.includes('submitting'), true);
 
     assert.equal(oneShotEffects.sealedInterfacePresent, true);
     assert.deepStrictEqual(oneShotEffects.variants, ['NavigateToProblem', 'NavigateToHistory', 'ShowMessage']);
     assert.equal(oneShotEffects.channelBacked, true);
     assert.equal(oneShotEffects.receiveAsFlow, true);
     assert.equal(oneShotEffects.exposedAsStateFlow, true);
-    assert.equal(oneShotEffects.trySendCallCount, 1);
-    assert.equal(oneShotEffects.trySendOnlyInUserAction, true);
+    assert.equal(oneShotEffects.trySendCallCount, 6);
+    assert.equal(oneShotEffects.trySendOnlyInUserActions, true);
     assert.equal(oneShotEffects.trySendInInit, false);
 
     // Honest gap: Compose screen compiles in main sources but is not yet hosted by MainActivity/NavHost.
@@ -148,8 +149,8 @@ test('FakeApiClient implements every ApiClient method with zero sockets and Phas
     assert.equal(fakeServer09.phase09MobileV1ManifestPresent, true);
     assert.equal(fakeServer09.mobileV1FixtureTestFileCount, 4);
 
-    assert.equal(stringsParity.valuesKeyCount, 46);
-    assert.equal(stringsParity.valuesEnKeyCount, 46);
+    assert.equal(stringsParity.valuesKeyCount, 60);
+    assert.equal(stringsParity.valuesEnKeyCount, 60);
     assert.equal(stringsParity.exactKeyParity, true);
     assert.equal(stringsParity.placeholderParity, true);
     assert.equal(stringsParity.workspaceKeyCount, 6);

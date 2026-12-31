@@ -78,6 +78,76 @@ class PkceRfc7636Test {
     }
 
     @Test
+    fun callbackRejectsEmptyAndShortExpectedStateBecauseEmptyEqualsEmptyInConstantTimeCompare() {
+        for (shortState in listOf("", "a", "a".repeat(31))) {
+            try {
+                Pkce.validateCallback(expectedState = shortState, returnedState = shortState, code = "auth-code-123")
+                fail("Expected AUTH_STATE_MISMATCH for expectedState length ${shortState.length}")
+            } catch (e: AuthCallbackException) {
+                assertEquals("AUTH_STATE_MISMATCH", e.code)
+            }
+        }
+        assertEquals(
+            "auth-code-123",
+            Pkce.validateCallback(expectedState = "a".repeat(32), returnedState = "a".repeat(32), code = "auth-code-123"),
+        )
+    }
+
+    @Test
+    fun callbackNonceValidationIsDefensiveAndGeneratedPairCarriesNonce() {
+        val pair = Pkce.generate()
+        assertTrue((pair.nonce ?: "").length >= Pkce.MIN_STATE_LENGTH)
+        assertEquals(
+            "auth-code-123",
+            Pkce.validateCallback(
+                expectedState = pair.state,
+                returnedState = pair.state,
+                code = "auth-code-123",
+                expectedNonce = pair.nonce,
+                returnedNonce = pair.nonce,
+            ),
+        )
+        try {
+            Pkce.validateCallback(
+                expectedState = pair.state,
+                returnedState = pair.state,
+                code = "auth-code-123",
+                expectedNonce = pair.nonce,
+                returnedNonce = Pkce.generateNonce(),
+            )
+            fail("Expected AUTH_NONCE_MISMATCH for wrong nonce")
+        } catch (e: AuthCallbackException) {
+            assertEquals("AUTH_NONCE_MISMATCH", e.code)
+        }
+        try {
+            Pkce.validateCallback(
+                expectedState = pair.state,
+                returnedState = pair.state,
+                code = "auth-code-123",
+                expectedNonce = pair.nonce,
+                returnedNonce = null,
+            )
+            fail("Expected AUTH_NONCE_MISMATCH for missing nonce")
+        } catch (e: AuthCallbackException) {
+            assertEquals("AUTH_NONCE_MISMATCH", e.code)
+        }
+        try {
+            Pkce.validateCallback(
+                expectedState = pair.state,
+                returnedState = pair.state,
+                code = "auth-code-123",
+                expectedNonce = "short",
+                returnedNonce = "short",
+            )
+            fail("Expected AUTH_NONCE_MISMATCH for short expected nonce")
+        } catch (e: AuthCallbackException) {
+            assertEquals("AUTH_NONCE_MISMATCH", e.code)
+        }
+        val manifest = File(TestPaths.moduleDir, "src/main/AndroidManifest.xml").readText()
+        assertFalse("Dead /auth/callback intent filter must not be added", manifest.contains("/auth/callback"))
+    }
+
+    @Test
     fun authorizationUrlUsesRfc8252S256AndNeverWebViewAuth() {
         val pair = PkcePairFixture.pair
         // Endpoints are supplied explicitly by the deployment build; no placeholder AS is baked in.
@@ -93,6 +163,7 @@ class PkceRfc7636Test {
         assertTrue(url.contains("code_challenge=${pair.challenge}"))
         assertTrue(url.contains("code_challenge_method=S256"))
         assertTrue(url.contains("state=${pair.state}"))
+        assertTrue(url.contains("nonce=${pair.nonce}"))
         assertTrue(url.contains("redirect_uri=https%3A%2F%2Foj.example.test%2Fauth%2Fcallback"))
         assertFalse(url.contains("code_challenge_method=plain"))
 

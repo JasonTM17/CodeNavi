@@ -182,12 +182,27 @@ object SpringCompatCodec {
         }
     }
 
+    data class DecodedCatalogPage(
+        val items: List<ProblemSummary>,
+        val total: Int,
+        val page: Int,
+        val pageSize: Int,
+        val nextSortKey: Int?,
+        val nextDocId: Int?,
+    )
+
     /**
      * Decodes either the locked Node catalog page (`items,total,page,pageSize`) or the Spring
      * `CatalogPage` (`items,nextDocId,nextSortKey`). In compat mode an absent `total` defaults to
      * `items.size`, absent `page` to 1 and absent `pageSize` to the non-empty item count (capped 1..100).
      */
     fun decodeDualCatalogPage(text: String): Pair<List<ProblemSummary>, Triple<Int, Int, Int>> {
+        val decoded = decodeDualCatalogPageWithCursor(text)
+        return decoded.items to Triple(decoded.total, decoded.page, decoded.pageSize)
+    }
+
+    /** Cursor-aware variant used by [OkHttpApiClient.getCatalog] to walk past the 100-item page cap. */
+    fun decodeDualCatalogPageWithCursor(text: String): DecodedCatalogPage {
         val obj = requireObject(parseJson(text))
         requirePresence(obj, "items")
         val itemsEl = obj["items"] as? JsonArray ?: throw ContractViolationException("INVALID_FIELD_TYPE", "items")
@@ -207,7 +222,29 @@ object SpringCompatCodec {
         } else {
             items.size.coerceIn(1, 100)
         }
-        return items to Triple(total, page, pageSize)
+        val nextSortKey = if (obj.containsKey("nextSortKey") && obj["nextSortKey"] !is JsonNull) {
+            readIntNonNull(
+                obj["nextSortKey"],
+                "nextSortKey",
+                min = Int.MIN_VALUE.toLong(),
+                max = Int.MAX_VALUE.toLong(),
+            )
+        } else {
+            null
+        }
+        val nextDocId = if (obj.containsKey("nextDocId") && obj["nextDocId"] !is JsonNull) {
+            readIntNonNull(obj["nextDocId"], "nextDocId", min = 1)
+        } else {
+            null
+        }
+        return DecodedCatalogPage(
+            items = items,
+            total = total,
+            page = page,
+            pageSize = pageSize,
+            nextSortKey = nextSortKey,
+            nextDocId = nextDocId,
+        )
     }
 
     private fun decodeStatement(obj: JsonObject): String {
