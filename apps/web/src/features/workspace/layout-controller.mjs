@@ -2,13 +2,29 @@ import { el, button, storage as defaultStorage } from '../../core/ui/dom.mjs';
 import { t } from '../../core/i18n/i18n.mjs';
 import { createSplitPane } from '../../components/split-pane.mjs';
 import { clampInt } from './workspace-utils.mjs';
+import { createTestcasePanel } from './testcase-panel.mjs';
 
 const CONSOLE_SPLIT_KEY = 'codenavi.consoleSplit';
+
+/**
+ * ONE run button, labelled by *run intent* (BUG-UI-11), never by the visible
+ * console tab: 'samples' runs every public sample, 'custom' the selected case.
+ * Wording is overridable through `runIntentLabels` to keep browser-suite strings.
+ */
+export const RUN_INTENT_LABELS = Object.freeze({
+    samples: ['▷ Chạy mẫu', '▷ Run samples'],
+    custom: ['▷ Chạy tùy chọn', '▷ Run custom input'],
+});
 
 /**
  * Workspace layout controller: owns left tabs, vertical console split/collapse,
  * console tabs, mobile pane switching, and horizontal split pane lifecycle.
  * All owned listeners are torn down idempotently through one AbortController.
+ * Testcase insertion point (BUG-UI-02): pass a built `testcasePanel`
+ * (`createTestcasePanel`) or a `testcase` spec
+ * (`{ problem, scope, textarea, onChange, onIntentChange }`); the controller
+ * then mounts it as the `Testcase` pane instead of the legacy `customPanel`,
+ * and intent flows panel -> controller -> `runKind.value` + `runButton` label.
  */
 export function createWorkspaceLayoutController({
     isSysDesign,
@@ -25,6 +41,12 @@ export function createWorkspaceLayoutController({
     resultStatus,
     quickSampleButtons,
     loadSampleIntoCustom,
+    testcasePanel = null,
+    testcase = null,
+    runButton = null,
+    runIntentLabels = null,
+    onRunIntentChange = () => {},
+    showRunKindSelect = false,
     onHistoryTabActivated = () => {},
     onAvailabilityChange = () => {},
     onEditorLayout = () => {},
@@ -38,6 +60,14 @@ export function createWorkspaceLayoutController({
     const { signal } = listenerController;
     let disposed = false;
     let split = null;
+
+    // ------------------------------------------------------------ Testcase pane
+    // One Testcase content: the injected/built panel wins, the legacy
+    // `customPanel` stays the fallback so an un-wired caller keeps working.
+    const resolvedTestcasePanel = testcasePanel
+        || (supportsCustom && testcase ? createTestcasePanel({ problem, ...testcase }) : null);
+    const testcaseContent = resolvedTestcasePanel?.element || customPanel;
+    let runIntent = Object.freeze({ mode: 'samples', caseId: null });
 
     // ---------------------------------------------------------------- Left tabs
     const leftTabsMeta = [
@@ -187,7 +217,7 @@ export function createWorkspaceLayoutController({
     let consoleTabTestcase = null;
     let consoleTabResult = null;
     const quickSampleBar =
-        supportsCustom && Array.isArray(problem.samples) && problem.samples.length > 0
+        !resolvedTestcasePanel && supportsCustom && Array.isArray(problem.samples) && problem.samples.length > 0
             ? el(
                   'div',
                   { id: 'cn-console-samples', class: 'cn-sample-quick', hidden: true },
@@ -217,7 +247,7 @@ export function createWorkspaceLayoutController({
         if (consoleTabResult) consoleTabResult.setAttribute('tabindex', resultActive ? '0' : '-1');
         const showCustom = testcaseActive;
         if (quickSampleBar) quickSampleBar.hidden = !showCustom;
-        customPanel.hidden = !showCustom;
+        if (testcaseContent) testcaseContent.hidden = !showCustom;
         resultBox.hidden = !resultActive;
     }
 
@@ -244,7 +274,7 @@ export function createWorkspaceLayoutController({
               role: 'tab',
               id: 'cn-console-tab-testcase',
               class: 'cn-console-tab',
-              'aria-controls': 'cn-console-testcase cn-console-samples',
+              'aria-controls': quickSampleBar ? 'cn-console-testcase cn-console-samples' : 'cn-console-testcase',
               'aria-selected': 'false',
               tabindex: '-1',
               onclick: () => activateConsoleTab('testcase'),
@@ -282,14 +312,16 @@ export function createWorkspaceLayoutController({
     const consoleHead = supportsCustom
         ? el('div', { class: 'cn-console-head' }, [
               consoleTabsEl,
-              el('div', { class: 'cn-run-input-select' }, [runKind]),
-          ])
+              showRunKindSelect && runKind && !resolvedTestcasePanel
+                  ? el('div', { class: 'cn-run-input-select' }, [runKind])
+                  : null,
+          ].filter(Boolean))
         : null;
     consoleEl.append(
         ...[
             consoleHead,
             quickSampleBar,
-            supportsCustom ? customPanel : null,
+            supportsCustom ? testcaseContent : null,
             resultBox,
             resultStatus,
         ].filter(Boolean),
@@ -465,10 +497,57 @@ export function createWorkspaceLayoutController({
         syncConsoleTabs();
     }
 
-    function setConsoleTabFromRunKind() {
-        if (runKind.value === 'custom') activeConsoleTab = 'testcase';
-        syncConsoleTabs();
+    // ------------------------------------------------------------- run intent
+    function getRunIntent() {
+        return runIntent;
     }
+
+    function intentLabel() {
+        const pair = (runIntentLabels && runIntentLabels[runIntent.mode]) || RUN_INTENT_LABELS[runIntent.mode];
+        return t(pair[0], pair[1]);
+    }
+
+    /**
+     * The single source of the run label. Tab changes never call it, so
+     * `Testcase` <-> `Kết quả` cannot trap the button in a "tùy chọn" state.
+     */
+    function applyRunIntent(next) {
+        const mode = next?.mode === 'custom' ? 'custom' : 'samples';
+        const caseId = mode === 'custom' ? (next?.caseId ?? null) : null;
+        const changed = mode !== runIntent.mode || caseId !== runIntent.caseId;
+        runIntent = Object.freeze({ mode, caseId });
+        if (runKind && runKind.value !== mode) runKind.value = mode;
+        if (runButton) runButton.textContent = intentLabel();
+        if (!changed) return runIntent;
+        const panelIntent = resolvedTestcasePanel?.getIntent?.();
+        if (resolvedTestcasePanel?.setRunIntent
+            && (panelIntent?.mode !== runIntent.mode || panelIntent?.caseId !== runIntent.caseId)) {
+            resolvedTestcasePanel.setRunIntent(runIntent);
+        }
+        onRunIntentChange(runIntent);
+        onAvailabilityChange();
+        return runIntent;
+    }
+
+    function setRunIntent(next) {
+        return applyRunIntent(next);
+    }
+
+    /**
+     * Compatibility shim for the legacy `runKind` `<select>` change listener:
+     * value -> intent only, never `activeConsoleTab` (the old version jumped to
+     * `testcase` and kicked the learner out of the tab they were reading).
+     */
+    function setConsoleTabFromRunKind() {
+        if (!runKind) return getRunIntent();
+        return setRunIntent({ mode: runKind.value === 'custom' ? 'custom' : 'samples' });
+    }
+
+    // Boot from whatever case the panel opens on; a legacy caller stays 'samples'.
+    const bootIntent = resolvedTestcasePanel?.getIntent?.();
+    applyRunIntent({ mode: bootIntent?.mode ?? 'samples', caseId: bootIntent?.caseId ?? null });
+    if (runIntent.mode === 'custom') onAvailabilityChange();
+    resolvedTestcasePanel?.setIntentListener?.((intent) => setRunIntent(intent));
 
     function dispose() {
         if (disposed) return;
@@ -496,6 +575,11 @@ export function createWorkspaceLayoutController({
         applyConsoleHeight,
         setConsoleTabFromRunKind,
         showConsoleResult,
+        setRunIntent,
+        getRunIntent,
+        getRunLabel: intentLabel,
+        getTestcasePanel: () => resolvedTestcasePanel,
+        getTestcaseElement: () => testcaseContent,
         setMobilePanel,
         attachWorkspacePanels,
         mountSplitPane,

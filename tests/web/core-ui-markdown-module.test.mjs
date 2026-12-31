@@ -164,8 +164,8 @@ test('a representative markdown sample still renders the safe tree', async () =>
         );
 
         const heading1 = byClass(root, 'cn-md-h1');
-        assert.equal(heading1.length, 1, 'level-1 heading rendered as h3.cn-md-h1');
-        assert.equal(heading1[0].tagName, 'H3');
+        assert.equal(heading1.length, 1, 'level-1 heading rendered as h2.cn-md-h1');
+        assert.equal(heading1[0].tagName, 'H2', 'Phase 2 gives each heading its semantic level');
         assert.equal(textOf(heading1[0]), 'Tiêu đề lớn');
 
         const heading2 = byClass(root, 'cn-md-h2');

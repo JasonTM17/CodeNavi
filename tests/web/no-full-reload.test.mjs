@@ -118,7 +118,7 @@ test('the ten verified navigation sites now call navigateTo / restartSession', (
         'core/http/api.mjs': ['navigateTo('],
         'features/auth/auth-view.mjs': ['navigateTo('],
         'features/auth/auth-forms.mjs': ['navigateTo('],
-        'features/workspace/workspace-view.mjs': ['navigateTo('],
+        'features/workspace/session-invalid-view.mjs': ['navigateTo('],
         'features/authoring/author-view.mjs': ['navigateTo('],
         'features/contests/contest-view.mjs': ['navigateTo('],
     };
@@ -128,13 +128,13 @@ test('the ten verified navigation sites now call navigateTo / restartSession', (
     }
     // The session-re-boot path (logout, password change, reset, verify, account
     // change) is the SPA equivalent of a reload and has to stay explicit.
-    const restartCallers = ['core/http/api.mjs', 'features/auth/auth-view.mjs', 'features/auth/auth-forms.mjs', 'features/workspace/workspace-view.mjs']
+    const restartCallers = ['core/http/api.mjs', 'features/auth/auth-view.mjs', 'features/auth/auth-forms.mjs', 'features/workspace/session-invalid-view.mjs']
         .filter((file) => /restartSession:\s*true/.test(read(file)));
     assert.deepEqual(restartCallers, [
         'core/http/api.mjs',
         'features/auth/auth-view.mjs',
         'features/auth/auth-forms.mjs',
-        'features/workspace/workspace-view.mjs',
+        'features/workspace/session-invalid-view.mjs',
     ], 'every replaced reload must request an explicit session re-boot');
 });
 

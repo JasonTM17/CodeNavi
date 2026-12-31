@@ -9,6 +9,7 @@ import { loadSettings, saveSettings, FONT_SIZE_MIN, FONT_SIZE_MAX } from '../../
 import { HISTORY_LAYERS, MAX_SNAPSHOT_BYTES } from '../../domain/ide-history.mjs';
 import { mapDiagnostics, ceSummary, isStale } from '../../domain/compile-diagnostics.mjs';
 import { createList, addCase, inputBytes } from '../../domain/custom-tests.mjs';
+import { createTestcasePanel } from './testcase-panel.mjs';
 import { formatElapsed, clampInt } from './workspace-utils.mjs';
 
 export const WORKSPACE_IDE_CAPABILITIES = Object.freeze({
@@ -21,6 +22,41 @@ export const WORKSPACE_IDE_CAPABILITIES = Object.freeze({
     addCustomTestCase: addCase,
     customInputBytes: inputBytes,
 });
+
+/**
+ * Console Testcase mount point (BUG-UI-02 / BUG-UI-11).
+ *
+ * The controller mounts `panel.element` as the console `Testcase` pane and
+ * drives the single run button through
+ * `createWorkspaceLayoutController({ testcasePanel, runButton })`.
+ * Pass the pane's existing `customInput` textarea as `textarea` so the
+ * `.cn-custom-input` / `#cn-custom-input` draft contract keeps pointing at one
+ * element (the active case), instead of creating a second one.
+ *
+ * Wiring (all inside the workspace view, no other module touched):
+ *   const testcase = createWorkspaceTestcasePanel({ problem, scope, textarea: customInput, ... });
+ *   layout = createWorkspaceLayoutController({ ..., testcasePanel: testcase, runButton: run });
+ */
+export function createWorkspaceTestcasePanel({
+    problem,
+    scope,
+    textarea = null,
+    list = null,
+    onChange,
+    onIntentChange,
+    onRelabel = null,
+    signal,
+} = {}) {
+    const panel = createTestcasePanel({ problem, scope, textarea, list, onChange, onIntentChange, onRelabel, signal });
+    return {
+        ...panel,
+        /** Insert the panel into a console host; returns the panel element. */
+        mount: (host) => {
+            if (host) host.append(panel.element);
+            return panel.element;
+        },
+    };
+}
 
 export function createWorkspaceEditorToolbar({
     app,

@@ -1,3 +1,4 @@
 /* Ordered Design System façade; keep imports in cascade order and add no rules here. */
 @import './design-system/components/shell-auth.css' layer(components);
 @import './design-system/components/catalog-workspace.css' layer(components);
+@import './design-system/components/workspace-ide.css' layer(components);

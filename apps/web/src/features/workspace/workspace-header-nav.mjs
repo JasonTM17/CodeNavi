@@ -3,9 +3,17 @@
  * bookmark toggle, and optional Monaco editor loader.
  * Split from ./workspace-view.mjs (P10 / OVL-07).
  */
-import { el, button, difficulty, notice, toast } from '../../core/ui/dom.mjs';
+/**
+ * Single-row workspace IDE bar (`.cn-work-header`): problem drawer + prev/next/
+ * random navigation, timer, tutor trigger, bookmark, history link and the
+ * controller-supplied action slot (run / submit / cancel / report).
+ * The problem title, difficulty and progress pills live in the statement pane
+ * identity block (./workspace-statement-pane.mjs), so this bar never has to
+ * ellipsize a long Vietnamese title and stays 48px tall (BUG-UI-16).
+ * Split from ./workspace-view.mjs (P10 / OVL-07).
+ */
+import { el, button, notice, toast } from '../../core/ui/dom.mjs';
 import { t } from '../../core/i18n/i18n.mjs';
-import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { starGlyphs } from '../../core/state/state.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { clientState, guardedApi } from '../../core/http/api.mjs';
@@ -69,16 +77,6 @@ export function createWorkspaceHeader({
     bookmark.disabled = !clientState.session?.user;
 
     const historyLink = tx(el('a', { href: `${base}/history?problemId=${pid}`, class: 'cn-button small' }), 'Lịch sử', 'History');
-    const backLink = tx(el('a', { href: base, class: 'cn-back cn-work-back' }), '← Ngân hàng bài tập', '← Problem catalog');
-    const difficultyNode = difficulty(problem.difficulty);
-    onRelabel(() => {
-        difficultyNode.textContent = { easy: t('Cơ bản', 'Easy'), medium: t('Trung bình', 'Medium'), hard: t('Nâng cao', 'Hard') }[problem.difficulty] || problem.difficulty;
-    });
-    const statusProg = problem.progress || 'unattempted';
-    const statusNode = statusProg === 'solved' || statusProg === 'attempted'
-        ? el('span', { class: `cn-pill ${statusProg === 'solved' ? 'is-ok' : 'is-warn'}`, text: statusProg === 'solved' ? t('✓ Đã giải', '✓ Solved') : t('◔ Đã thử', '◔ Attempted') })
-        : null;
-    if (statusNode) onRelabel(() => { statusNode.textContent = statusProg === 'solved' ? t('✓ Đã giải', '✓ Solved') : t('◔ Đã thử', '◔ Attempted'); });
 
     const problemDrawer = createProblemDrawer({
         currentProblemId: problem.problemId,
@@ -124,28 +122,24 @@ export function createWorkspaceHeader({
     const nextBtn = makeNavBtn('next-problem', 'chevronRight', 'Bài tiếp theo', 'Next problem', 'next', true);
     const randomBtn = makeNavBtn('random-problem', 'shuffle', 'Bài ngẫu nhiên', 'Random problem', 'random');
 
-    const titleEl = el('h1', { text: `${problem.problemId}. ${displayProblemTitle(problem.title)}` });
-    onRelabel(() => { titleEl.textContent = `${problem.problemId}. ${displayProblemTitle(problem.title)}`; });
-
     const tutorDrawer = createTutorDrawer({ problem, mode: 'practice' });
     onDispose(() => tutorDrawer.dispose());
 
-    const headerEl = el('header', { class: 'cn-work-header' }, [
-        el('div', { class: 'cn-work-left' }, [
-            el('div', { class: 'cn-work-nav-group' }, [drawerBtn, prevBtn, nextBtn, randomBtn]),
-            el('div', { class: 'cn-work-title-wrap' }, [
-                backLink,
-                el('div', { class: 'cn-title-row' }, [
-                    titleEl,
-                    el('div', { class: 'cn-work-meta-pills' }, [
-                        difficultyNode,
-                        statusNode,
-                        isSysDesign && problem.bestStars > 0 ? el('span', { class: 'cn-star-pill earned', text: starGlyphs(problem.bestStars) }) : null,
-                    ]),
-                ]),
-            ]),
-        ]),
-        el('div', { class: 'cn-actions' }, [timer.timerBtn, timer.timerResetBtn, tutorDrawer.triggerBtn, bookmark, historyLink, ...actions]),
+    const starPill = isSysDesign && problem.bestStars > 0
+        ? el('span', { class: 'cn-star-pill earned', text: starGlyphs(problem.bestStars) })
+        : null;
+
+    // A `div`, not a `header`: in the single-row IDE shell this bar is mounted
+    // inside the global `<header class="cn-topbar">`, and HTML forbids nesting a
+    // `header` inside another one. The problem title now lives in the statement
+    // pane, so this element is a toolbar group, not a banner landmark.
+    const headerEl = el('div', { class: 'cn-work-header' }, [
+        el('div', { class: 'cn-work-nav-group cn-ide-nav' }, [drawerBtn, prevBtn, nextBtn, randomBtn, starPill].filter(Boolean)),
+        el(
+            'div',
+            { class: 'cn-actions cn-ide-actions' },
+            [timer.timerBtn, timer.timerResetBtn, tutorDrawer.triggerBtn, bookmark, historyLink, ...actions].filter(Boolean),
+        ),
         tutorDrawer.drawerEl,
     ]);
 

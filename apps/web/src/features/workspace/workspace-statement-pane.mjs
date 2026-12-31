@@ -1,11 +1,16 @@
 /**
- * Workspace problem statement pane: description, metadata spec strip, constraints,
- * SQL schema, and sample blocks with copy / load-into-custom actions.
+ * Workspace problem statement pane: LeetCode-style identity block (title,
+ * difficulty, solved state, topic tags, bookmark slot), metadata spec strip,
+ * description, constraints as compact monospaced bullets, SQL schema, and
+ * sample blocks with copy / load-into-custom actions.
+ * The identity block scrolls with the statement so the 48px IDE bar above it
+ * never has to ellipsize a long localized title (BUG-UI-16).
  * Split from ./workspace-view.mjs (P10 / OVL-07).
  */
 import { stringifyJson } from '../../core/state/state.mjs';
-import { el, pre, tags, markdown, toast } from '../../core/ui/dom.mjs';
+import { el, pre, markdown, toast, difficulty } from '../../core/ui/dom.mjs';
 import { t, getLocale, MODE_LABELS } from '../../core/i18n/i18n.mjs';
+import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
 import { buildWorkspaceSpecStrip } from './workspace-metadata.mjs';
 import {
     formatSqlSampleExpectedText,
@@ -37,6 +42,14 @@ export function formatCompactSampleValue(value, depth = 0) {
     return `{\n${entries.join(',\n')}\n${indent}}`;
 }
 
+/** Split a free-form constraints string into compact bullet lines. */
+function constraintLines(text) {
+    return String(text ?? '')
+        .split(/\r?\n|•/)
+        .map((line) => line.replace(/^\s*[-*]\s+/, '').trim())
+        .filter(Boolean);
+}
+
 export function createWorkspaceStatementPane({
     problem,
     base,
@@ -54,6 +67,8 @@ export function createWorkspaceStatementPane({
     tx,
     attrTx,
     onRelabel,
+    onTagClick = null,
+    bookmarkSlot = null,
 }) {
     const sqlSampleRenderers = [];
     const renderAllSqlSamples = () => {
@@ -65,6 +80,57 @@ export function createWorkspaceStatementPane({
     onRelabel(() => {
         statementMarkdown.replaceChildren(markdown(localized(problem.statement)));
     });
+
+    // Identity block: `1. Two Sum` + difficulty + solved state + topic tags.
+    const statementTitle = el('h1', { class: 'cn-statement-title' });
+    const syncTitle = () => {
+        statementTitle.textContent = `${problem.problemId}. ${displayProblemTitle(problem.title)}`;
+    };
+    syncTitle();
+    onRelabel(syncTitle);
+
+    const difficultyPill = difficulty(problem.difficulty);
+    onRelabel(() => {
+        difficultyPill.textContent = {
+            easy: t('Cơ bản', 'Easy'),
+            medium: t('Trung bình', 'Medium'),
+            hard: t('Nâng cao', 'Hard'),
+        }[problem.difficulty] || problem.difficulty;
+    });
+
+    const statusProg = problem.progress || 'unattempted';
+    const statusPill = statusProg === 'solved' || statusProg === 'attempted'
+        ? el('span', { class: `cn-pill ${statusProg === 'solved' ? 'is-ok' : 'is-warn'}` })
+        : null;
+    const syncStatus = () => {
+        if (statusPill) statusPill.textContent = statusProg === 'solved' ? t('✓ Đã giải', '✓ Solved') : t('◔ Đã thử', '◔ Attempted');
+    };
+    syncStatus();
+    onRelabel(syncStatus);
+
+    const tagRow = el('div', { class: 'cn-tags' });
+    const syncTags = () => {
+        const chips = [el('span', { class: 'cn-tag', text: MODE_LABELS[problem.mode] || problem.mode })];
+        for (const tag of problem.tags || []) {
+            if (!onTagClick) {
+                chips.push(el('span', { class: 'cn-tag', text: tag }));
+                continue;
+            }
+            const chip = el('button', { type: 'button', class: 'cn-tag', 'data-tag': tag, text: tag, onclick: () => onTagClick(tag) });
+            attrTx(chip, 'aria-label', `Lọc bài theo chủ đề ${tag}`, `Filter problems by topic ${tag}`);
+            chips.push(chip);
+        }
+        tagRow.replaceChildren(...chips);
+    };
+    onRelabel(syncTags);
+
+    const statementMeta = el(
+        'div',
+        { class: 'cn-statement-meta' },
+        [difficultyPill, statusPill, bookmarkSlot].filter(Boolean),
+    );
+    const statementHead = el('div', { class: 'cn-statement-head' }, [statementTitle, statementMeta, tagRow]);
+
     const specStripSlot = el('div', { class: 'cn-work-spec-host' });
     const syncSpecStrip = () => {
         specStripSlot.replaceChildren(
@@ -87,7 +153,7 @@ export function createWorkspaceStatementPane({
             'aria-labelledby': 'cn-left-tab-problem',
         },
         [
-            tags([MODE_LABELS[problem.mode] || problem.mode, ...(problem.tags || [])]),
+            statementHead,
             specStripSlot,
             problemDescriptionHeading,
             statementMarkdown,
@@ -96,16 +162,17 @@ export function createWorkspaceStatementPane({
 
     if (problem.constraints) {
         const constraintsHeading = tx(el('h3'), 'Giới hạn', 'Constraints');
-        const constraintsBody = el('div', { class: 'cn-copy' });
+        const constraintsList = el('ul', { class: 'cn-copy' });
         const syncConstraints = () => {
-            constraintsBody.textContent =
+            const text =
                 getLocale() === 'en' && problem.constraints === SQL_CONSTRAINTS_VI
                     ? SQL_CONSTRAINTS_EN
                     : problem.constraints;
+            constraintsList.replaceChildren(...constraintLines(text).map((line) => el('li', { text: line })));
         };
         syncConstraints();
         onRelabel(syncConstraints);
-        tabProblemContent.append(constraintsHeading, constraintsBody);
+        tabProblemContent.append(constraintsHeading, constraintsList);
     }
 
     if (problem.sqlSchema) {
@@ -138,7 +205,12 @@ export function createWorkspaceStatementPane({
         if (!supportsCustom) return;
         const index =
             sampleIndex >= 0 ? sampleIndex : (Array.isArray(problem.samples) ? problem.samples.indexOf(sample) : -1);
-        runKind.value = 'custom';
+        // BUG-UI-11: the run label comes from the layout controller's single
+        // intent source, so this path must move the intent instead of writing the
+        // transport flag behind its back (`runKind.value` alone left the button
+        // saying "Chạy mẫu" while the request carried custom input).
+        if (getLayout()?.setRunIntent) getLayout().setRunIntent({ mode: 'custom' });
+        else runKind.value = 'custom';
         customInput.value = formatSampleInput(sample);
         syncQuickSampleActive(index);
         getLayout()?.activateConsoleTab('testcase');

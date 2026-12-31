@@ -15,6 +15,16 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { invalidateProfileStrip } from '../../components/profile-strip.mjs';
 import { createWorkspaceDraftSession } from './draft-session.mjs';
 import { createWorkspaceResultPanel } from './result-panel.mjs';
+import { createDiagnosticsPanel } from './diagnostics-panel.mjs';
+import { createTestcasePanel } from './testcase-panel.mjs';
+import { createWorkspaceIdeCluster } from './workspace-ide-cluster.mjs';
+import { renderSessionInvalidView } from './session-invalid-view.mjs';
+import { createResetControl } from './workspace-reset.mjs';
+import { mountIdeBar } from './workspace-shell-class.mjs';
+import { publishWorkspaceActions } from './workspace-debug-bridge.mjs';
+import { createSampleRerun } from './sample-rerun.mjs';
+import { revealLineInTextarea, applyEditorTabSize } from '../../components/code-editor-viewport.mjs';
+import { createWorkspaceRunControls } from './workspace-run-controls.mjs';
 import { createWorkspaceSubmissionSession } from './submission-session.mjs';
 import { createWorkspaceLayoutController } from './layout-controller.mjs';
 import {
@@ -30,35 +40,9 @@ import {
 import { createWorkspaceHeader, tryMountMonacoEditor } from './workspace-header-nav.mjs';
 import { bindWorkspaceLifecycle } from './workspace-lifecycle.mjs';
 import { createSupportTicketModal, supportTicketTrigger } from '../../components/support-ticket-modal.mjs';
+import { copyText } from '../../components/copy-text.mjs';
 
 export { WORKSPACE_IDE_CAPABILITIES, WORKSPACE_PILLAR_MODULES };
-
-async function copyText(text, okVi = 'Đã sao chép', okEn = 'Copied') {
-    const str = String(text ?? '');
-    try {
-        if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(str);
-            toast(t(okVi, okEn), { kind: 'success', timeout: 2200 });
-            return true;
-        }
-    } catch {}
-    try {
-        const helper = document.createElement('textarea');
-        helper.value = str;
-        helper.setAttribute('readonly', '');
-        helper.className = 'cn-hidden-copy';
-        document.body.append(helper);
-        helper.select();
-        const ok = document.execCommand('copy');
-        helper.remove();
-        if (ok) {
-            toast(t(okVi, okEn), { kind: 'success', timeout: 2200 });
-            return true;
-        }
-    } catch {}
-    toast(t('Không thể sao chép tự động.', 'Unable to copy automatically.'), { kind: 'error', timeout: 2800 });
-    return false;
-}
 
 export async function renderWorkspaceView(main, app, pid, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
@@ -85,21 +69,12 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
     let editorFacade = null;
     let editorGutter = null;
     let timer = null;
+    let sampleRerun = null;
+    let ideCluster = null;
 
     async function boot() {
         if (!live()) return;
-        const renderSessionInvalid = () => {
-            main.removeAttribute('aria-busy');
-            main.replaceChildren(
-                empty(
-                    t('Phiên làm việc đã thay đổi', 'Session changed'),
-                    t('Tài khoản đã thay đổi hoặc phiên đăng nhập không còn hợp lệ. Hãy tải lại trang để tiếp tục.', 'Your account changed or your session is no longer valid. Reload the page to continue.'),
-                ),
-                button(t('Mở lại trang', 'Open the page'), () =>
-                    navigateTo(location.href, { restartSession: true }),
-                ),
-            );
-        };
+        const renderSessionInvalid = () => renderSessionInvalidView(main);
         // S6: the draft-sync caller issues requests with no DOM host, so this
         // view owns the account-change notice. Without it a switch detected
         // while an editor draft was syncing invalidated the session and
@@ -184,27 +159,21 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         const customInput = el('textarea', { class: 'cn-input cn-custom-input', spellcheck: false, 'aria-label': t('Dữ liệu tùy chọn', 'Custom input') });
         customInput.id = 'cn-custom-input';
         attrTx(customInput, 'aria-label', 'Dữ liệu tùy chọn', 'Custom input');
-        const customPanelLabel = el('label', { htmlFor: 'cn-custom-input' });
-        onRelabel(() => { customPanelLabel.textContent = t('Dữ liệu tùy chọn', 'Custom input'); });
-        const customPanelHint = el('p', { class: 'cn-result-meta' });
-        onRelabel(() => {
-            const hint = problem.mode === 'stdin_stdout'
-                ? t('Nhập nội dung gửi vào stdin.', 'Enter the text to send to stdin.')
-                : problem.mode === 'function'
-                  ? t('Nhập mảng đối số dạng JSON, theo cấu trúc của ví dụ.', 'Enter a JSON argument array using the sample format.')
-                  : t('Nhập JSON có operations và arguments, theo cấu trúc của ví dụ.', 'Enter JSON with operations and arguments using the sample format.');
-            customPanelHint.textContent = `${hint} ${t('Tối đa 64 KiB. Kết quả chạy này chưa được kiểm tra đúng/sai.', 'Up to 64 KiB. This execution does not check correctness.')}`;
-        });
-        const customPanel = el(
-            'div',
-            {
-                id: 'cn-console-testcase',
-                class: 'cn-custom-panel',
-                hidden: true,
-                ...(supportsCustom ? { role: 'tabpanel', 'aria-labelledby': 'cn-console-tab-testcase' } : {}),
-            },
-            [customPanelLabel, customPanelHint, customInput],
-        );
+        // BUG-UI-02/11: the multi-case panel (samples + custom + byte budget +
+        // explicit run intent) replaces the raw textarea; intent drives the run label.
+        // `runReady` gates the intent callback: adopting a restored draft can emit
+        // one before the run controls (and their `run` const) exist.
+        let runReady = false;
+        let testcase = supportsCustom
+            ? createTestcasePanel({
+                  problem, textarea: customInput, onRelabel,
+                  scope: { problemId: Number(problem.problemId) || 1, revisionId: String(problem.revisionId ?? problem.revision?.id ?? 'r1'), runtimeId: runtime, language: runtime },
+                  onIntentChange: () => { if (runReady) setAvailability(); },
+              })
+            : null;
+        const customPanel = testcase?.element
+            || el('div', { id: 'cn-console-testcase', class: 'cn-custom-panel', hidden: true }, [customInput]);
+        onDispose(() => { testcase?.dispose(); testcase = null; });
 
         const starter = () => problem.starterCode?.[runtime] || '';
         let sdWorkbench = null;
@@ -271,7 +240,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             getStarter: starter,
             syncGutter: () => editorGutter?.sync(),
             resetQuickSample: () => syncQuickSampleActive(-1),
-            onStatusChange: (nextState) => { draftStatusState = nextState; applyDraftStatus(); },
+            onStatusChange: (nextState) => { draftStatusState = nextState; applyDraftStatus(); ideCluster?.noteEdit(); },
             draftSync: draftSyncClient && Number(problem.problemId) > 0
                 ? {
                     client: draftSyncClient,
@@ -312,50 +281,36 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             onDispose(() => sdWorkbench.dispose());
             editorFacade = { getValue: () => sdWorkbench.getValue(), setValue: (v) => sdWorkbench.setValue(v), layout: () => sdWorkbench.layout() };
         } else {
-            editorFacade = { getValue: () => textarea.value, setValue: (v) => { textarea.value = v; } };
+            editorFacade = {
+                getValue: () => textarea.value,
+                setValue: (v) => { textarea.value = v; },
+                revealLine: (line, column) => revealLineInTextarea(textarea, line, column),
+                setTabSize: (size) => applyEditorTabSize(textarea, size),
+            };
         }
         clientState.editor = editorFacade;
-        textarea.addEventListener('input', () => draftSession?.saveDraft());
-        customInput.addEventListener('input', () => {
-            if (supportsCustom && customInput.value.trim().length > 0 && runKind.value !== 'custom') {
-                runKind.value = 'custom';
-                setAvailability();
-            }
-            draftSession?.scheduleCustomInputSave();
+        const diagnostics = createDiagnosticsPanel({
+            getSource: () => editorFacade?.getValue?.() ?? '',
+            revealLine: (line, column) => editorFacade?.revealLine?.(line, column) ?? revealLineInTextarea(textarea, line, column),
         });
+        textarea.addEventListener('input', () => { draftSession?.saveDraft(); diagnostics?.markStale(); });
+        customInput.addEventListener('input', () => { draftSession?.scheduleCustomInputSave(); diagnostics?.markStale(); });
         draftSession.restoreDraft();
+        if (testcase && customInput.value.trim()) testcase.adoptDraft(customInput.value);
 
-        const resultHeading = el('h3', { id: 'cn-result-heading' });
-        onRelabel(() => { resultHeading.textContent = t('Kết quả', 'Results'); });
-        const resultHint = el('p', { id: 'cn-run-submit-hint', class: 'cn-result-meta' });
-        onRelabel(() => {
-            resultHint.textContent = isSysDesign
-                ? t('Chạy mô phỏng kiểm tra sóng tải công khai. Nộp bài chấm cả ẩn tải & tính sao.', 'Run simulates public waves. Submit grades hidden chaos waves and awards stars.')
-                : isPattern
-                  ? t('Chạy kiểm tra kiểm định AST + Phase A/B. Nộp bài kích hoạt thêm Phase C (OCP Probe).', 'Run checks AST structure + Phase A/B. Submit additionally runs Phase C (OCP Probe).')
-                  : t('Run kiểm tra mẫu. Submit chấm toàn bộ bộ test.', 'Run checks samples. Submit grades the full test suite.');
+        const { resultBox, resultBody, resultStatus, run, submitButton, cancel } = createWorkspaceRunControls({
+            isSysDesign, isPattern, supportsCustom, onRelabel,
+            getSubmission: () => submissionSession,
         });
-        const resultStatus = el('p', { id: 'cn-result-status', class: 'cn-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
-        const resultBody = el('div', { class: 'cn-result-body' });
-        const resultBox = el('div', { id: 'cn-console-result', class: 'cn-results', role: 'tabpanel', 'aria-labelledby': supportsCustom ? 'cn-console-tab-result' : 'cn-result-heading' }, [resultHeading, resultHint, resultBody]);
-
-        const defaultRunLabel = () => isSysDesign ? t('▷ Chạy mô phỏng', '▷ Run simulation') : isPattern ? t('▷ Chạy kiểm tra', '▷ Run checks') : t('▷ Chạy mẫu', '▷ Run samples');
-        const run = button(defaultRunLabel(), () => submissionSession?.submit('run'));
-        const submitButton = button('', () => submissionSession?.submit('submit'), true);
-        onRelabel(() => { submitButton.textContent = t('Nộp bài →', 'Submit →'); });
-        run.setAttribute('aria-describedby', 'cn-run-submit-hint');
-        submitButton.setAttribute('aria-describedby', 'cn-run-submit-hint');
-        run.dataset.action = 'run';
-        submitButton.dataset.action = 'submit';
-        const cancel = button('', () => submissionSession?.cancel());
-        cancel.dataset.action = 'cancel';
-        onRelabel(() => { cancel.textContent = t('Hủy chấm', 'Cancel judging'); });
-        cancel.hidden = true;
+        runReady = true;
 
         const resultPanel = createWorkspaceResultPanel({
             problem, pid, isSysDesign, isPattern, resultBox, resultBody, resultStatus, cancelButton: cancel, live,
             getCurrent: () => submissionSession?.getCurrent() ?? null,
             getSdWorkbench: () => sdWorkbench,
+            diagnosticsPanel: diagnostics,
+            // BUG-UI-06: "Kiểm tra từng ví dụ" reruns each public sample through the custom runner.
+            runSample: (index) => sampleRerun?.runSample(index),
         });
         const capability = () => clientState.capabilities.find((c) => c.mode === problem.mode && c.runtimeId === runtime);
         const available = () => !clientState.sessionInvalid && clientState.session?.user && capability()?.available;
@@ -365,7 +320,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             const busy = submissionSession?.isSending() ?? false;
             run.disabled = busy || !runAvailable();
             submitButton.disabled = busy || !available();
-            run.textContent = runKind.value === 'custom' ? t('▷ Chạy tùy chọn', '▷ Run custom input') : defaultRunLabel();
+            // BUG-UI-11: the run label has exactly one source of truth — the layout
+            // controller's run intent (which also sets it on creation/change). The
+            // pre-layout boot call must not stamp a different label in between.
+            if (layout) run.textContent = layout.getRunLabel();
             availability.textContent = !clientState.session?.user
                 ? t('Đăng nhập để chạy và nộp bài.', 'Sign in to run and submit.')
                 : !available()
@@ -380,6 +338,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
         const statementPane = createWorkspaceStatementPane({
             problem, base, isSqlQuery, supportsCustom, getRuntime: () => runtime, localized, copyText, runKind, customInput,
             getLayout: () => layout, getDraftSession: () => draftSession, setAvailability, syncQuickSampleActive, tx, attrTx, onRelabel,
+            // Topic chips filter the catalog (BUG-UI-02): statement owns identity, catalog owns `?tag=`.
+            onTagClick: (tag) => navigateTo(`${base}?tag=${encodeURIComponent(tag)}`),
         });
         // The dialog mounts in the global #cn-overlay-root, so the view owns it:
         // teardown closes it and `live()` is re-checked after every await.
@@ -402,30 +362,46 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             draftSession?.flushDraft();
             draftSession?.flushCustomInput();
             runtime = runtimeSelect.value;
+            ideCluster?.setScope();
             draftSession?.restoreDraft();
+            if (testcase && customInput.value.trim()) testcase.adoptDraft(customInput.value);
             editorGutter?.sync();
             if (isSqlQuery) statementPane.renderAllSqlSamples();
             setAvailability();
             clientState.editor?.setLanguage?.({ cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript', postgresql: 'sql', mysql: 'sql' }[runtime]);
         });
 
-        const reset = button('', async () => {
-            const replaceDraft = await confirms.ask({
-                title: t('Đặt lại mã nguồn', 'Reset code'),
-                body: t('Thay nội dung hiện tại bằng mã khởi đầu?', 'Replace the current draft with starter code?'),
-                confirmLabel: t('Đặt lại', 'Reset'),
+        const reset = createResetControl({
+            confirms, live, getStarter: starter, onRelabel,
+            onReset: (source) => {
+                clientState.editor?.setValue(source);
+                editorGutter?.sync();
+                draftSession?.saveDraft();
+            },
+        });
+
+        const editorOwnerKey = clientState.session?.user?.id ? `${clientState.session.domainId || 'default'}:user:${clientState.session.user.id}` : 'guest';
+        ideCluster = createWorkspaceIdeCluster({
+            isSysDesign, problem, ownerKey: editorOwnerKey, live, onRelabel, attrTx, tx,
+            getRuntime: () => runtime,
+            getSource: () => editorFacade?.getValue?.() ?? '',
+            getDraftStatus: () => (draftStatusState === 'unavailable' ? 'local' : draftStatusState === 'saved' ? 'synced' : 'saving'),
+            getMonacoRef: () => monacoRef, getEditorGutter: () => editorGutter, getTextarea: () => textarea,
+            confirmRestore: () => confirms.ask({
+                title: t('Khôi phục bản nháp', 'Restore draft'),
+                body: t('Thay nội dung hiện tại bằng phiên bản đã chọn?', 'Replace the current content with the selected version?'),
+                confirmLabel: t('Khôi phục', 'Restore'),
                 cancelLabel: t('Hủy', 'Cancel'),
                 danger: true,
-                returnFocusTo: reset,
-            });
-            if (!live() || !replaceDraft) return;
-            clientState.editor?.setValue(starter());
-            editorGutter?.sync();
-            draftSession?.saveDraft();
+                returnFocusTo: ideCluster?.trigger?.(),
+            }),
+            applyRestore: (source) => {
+                clientState.editor?.setValue(source ?? '');
+                editorGutter?.sync();
+                draftSession?.saveDraft();
+            },
         });
-        onRelabel(() => { reset.textContent = t('Đặt lại', 'Reset'); });
-        reset.classList.add('small');
-        reset.dataset.action = 'reset';
+        onDispose(() => { ideCluster?.dispose(); ideCluster = null; });
 
         const editorToolbar = createWorkspaceEditorToolbar({
             app, clientState, isSysDesign, textarea, getMonacoRef: () => monacoRef, getEditorGutter: () => editorGutter,
@@ -442,6 +418,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             tabEditorialContent: secondaryTabs.tabEditorialContent,
             tabHistoryContent: secondaryTabs.tabHistoryContent,
             runKind, customPanel, resultBox, resultStatus, quickSampleButtons,
+            // BUG-UI-02/11: the real multi-case panel owns the Testcase pane and
+            // the single run label; the legacy `<select>` and quick-sample bar
+            // are no longer mounted (`showRunKindSelect` stays false).
+            testcasePanel: testcase, runButton: run,
+            // Modes keep their own "Run" wording (simulation / checks) instead of the
+            // generic samples label; custom wording stays the shared default.
+            runIntentLabels: isSysDesign ? { samples: ['▷ Chạy mô phỏng', '▷ Run simulation'] } : isPattern ? { samples: ['▷ Chạy kiểm tra', '▷ Run checks'] } : null,
+            onRunIntentChange: () => setAvailability(),
             loadSampleIntoCustom: statementPane.loadSampleIntoCustom,
             onHistoryTabActivated: () => { if (!secondaryTabs.isHistoryLoaded()) secondaryTabs.loadInlineHistory(); },
             onAvailabilityChange: setAvailability,
@@ -459,6 +443,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             layout.consoleEl,
         ]);
         attrTx(editorColumn, 'aria-label', 'Trình soạn thảo', 'Editor');
+        // Popovers hang off the toolbar row (not `.cn-editor-toolgroup`, whose `overflow: hidden` clips them).
+        ideCluster?.mount(editorColumn.querySelector('.cn-editor-toolbar'));
         const { panels, mobileTabs } = layout.attachWorkspacePanels(editorColumn);
 
         timer = createWorkspaceTimer({ live, attrTx });
@@ -482,10 +468,18 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             main, base, pid, problem, isSysDesign, timer, live, tx, attrTx, onRelabel, onDispose,
             actions: [reportBtn],
         });
+        // Phase 2 / BUG-UI-16: one 48px IDE row. The bar shares the global
+        // topbar row (the topbar outlives this view, so teardown must remove it
+        // again) and `.cn-ide-shell` collapses the shell on this route only. Run
+        // / submit / cancel deliberately stay in `.cn-runbar` because
+        // `#cn-main [data-action="run"]` and `.cn-runbar [data-action]` are
+        // pinned browser contracts.
+        const ideBar = mountIdeBar({ app, bar: headerEl });
+        onDispose(() => ideBar.dispose());
 
         if (!live()) return;
         if (clientState.sessionInvalid) { renderSessionInvalid(); return; }
-        main.replaceChildren(headerEl, mobileTabs, panels);
+        main.replaceChildren(...(ideBar.mounted ? [] : [headerEl]), mobileTabs, panels);
         main.removeAttribute('aria-busy');
 
         refreshView = () => {
@@ -495,6 +489,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             editorGutter?.sync();
             problemDrawer?.refresh();
             tutorDrawer?.refresh();
+            ideCluster?.refresh();
             setAvailability();
             if (secondaryTabs.isHistoryLoaded() && secondaryTabs.hasInlineHistoryData()) secondaryTabs.renderInlineHistory();
             else if (layout?.getActiveLeftTab() === 'history' && !clientState.session?.user) secondaryTabs.renderInlineHistory();
@@ -515,10 +510,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             next: () => navigateRelative('next'),
             random: () => navigateRelative('random'),
         };
-        window.__codenavi = { ...(window.__codenavi || {}), workspace: workspaceActions };
-        onDispose(() => {
-            if (window.__codenavi && window.__codenavi.workspace === workspaceActions) delete window.__codenavi.workspace;
-        });
+        onDispose(publishWorkspaceActions(window, workspaceActions));
 
         const lifecycle = bindWorkspaceLifecycle({
             win: window, doc: document, live,
@@ -547,7 +539,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             await tryMountMonacoEditor({
                 app, monacoHost, textarea, runtime, editorToolbar, editorGutter, fallbackFacade: editorFacade,
                 live, getDraftSession: () => draftSession, getSubmissionSession: () => submissionSession,
-                onMounted: (ref, facade) => { monacoRef = ref; editorFacade = facade; clientState.editor = facade; },
+                onMounted: (ref, facade) => { monacoRef = ref; editorFacade = facade; clientState.editor = facade; ideCluster?.prefs?.applyAll?.(); },
             });
         }
 
@@ -562,7 +554,8 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             setCancelDisabled: (disabled) => { cancel.disabled = disabled; },
             setAvailability,
             onInvalidateSubmit: (problemId) => { invalidateCatalog(); invalidateProfileStrip(); resultPanel.invalidateRecommendations(problemId); },
-            onAfterSubmit: () => {
+            onAfterSubmit: (record) => {
+                ideCluster?.noteSubmitted(record);
                 secondaryTabs.invalidateHistory();
                 layout?.showConsoleResult();
                 if (layout?.getActiveLeftTab() === 'history') secondaryTabs.loadInlineHistory().catch(() => {});
@@ -570,6 +563,14 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             onResume: () => { secondaryTabs.invalidateHistory(); },
             onRenderResult: (record) => resultPanel.renderResult(record),
         });
+        sampleRerun = createSampleRerun({
+            count: Array.isArray(problem.samples) ? problem.samples.length : 0,
+            loadSample: (index) => statementPane.loadSampleIntoCustom(problem.samples[index], index),
+            submit: () => submissionSession?.submit('run'),
+            getCurrent: () => submissionSession?.getCurrent() ?? null,
+            live,
+        });
+        onDispose(() => { sampleRerun = null; });
         submissionSession.resumePendingSubmission();
     }
 

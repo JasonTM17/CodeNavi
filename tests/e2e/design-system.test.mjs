@@ -18,6 +18,7 @@ const FACADES = {
     'layout.css': [
         './design-system/components/shell-auth.css',
         './design-system/components/catalog-workspace.css',
+        './design-system/components/workspace-ide.css',
     ],
     'studios.css': [
         './design-system/features/studios.css',
@@ -388,7 +389,7 @@ test('overlays mount inside #cn-overlay-root / token scope, never directly on do
     // Hidden copy helper is position:fixed, opacity:0 and token-independent.
     const BODY_APPEND_ALLOWLIST = [
         {
-            file: 'features/workspace/workspace-view.mjs',
+            file: 'components/copy-text.mjs',
             call: 'document.body.append(helper)',
             reason: 'hidden copy textarea helper (.cn-hidden-copy) used for clipboard fallback',
         },

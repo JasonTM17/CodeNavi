@@ -16,6 +16,31 @@ export async function runIdeSuite(ctx) {
     // the draft is dirty (BUG-UI-12: the dialog lives in #cn-overlay-root and the shell goes
     // inert). Answer it when it appears so the editor is usable again; checks that do not switch
     // on a dirty draft see no dialog and continue unchanged.
+    // Phase 2 / BUG-UI-11: the `Dữ liệu để chạy` select is gone — the Testcase
+    // panel owns sample/custom tabs. Driving custom input means opening the
+    // Testcase console tab and adding (or re-selecting) a custom case; the shared
+    // `#cn-custom-input` textarea is only editable for a custom case.
+    const openCustomCase = async (page) => {
+        await page.waitForSelector('.cn-workspace', { timeout: 20000 });
+        const testcaseTab = page.locator('#cn-console-tab-testcase');
+        await testcaseTab.waitFor({ state: 'visible', timeout: 20000 });
+        await testcaseTab.click();
+        await page.waitForSelector('#cn-console-testcase:not([hidden])', { timeout: 10000 });
+        const customTab = page.locator('.cn-case-tab[data-case-kind="custom"]').first();
+        if (await customTab.count()) await customTab.click();
+        else await page.locator('.cn-case-add').click();
+        return page.locator('#cn-custom-input');
+    };
+    const selectSampleCase = async (page, index = 0) => {
+        await page.waitForSelector('.cn-workspace', { timeout: 20000 });
+        const testcaseTab = page.locator('#cn-console-tab-testcase');
+        await testcaseTab.waitFor({ state: 'visible', timeout: 20000 });
+        await testcaseTab.click();
+        const tab = page.locator(`#cn-testcase-tab-sample-${index}`);
+        await tab.waitFor({ state: 'visible', timeout: 10000 });
+        await tab.click();
+    };
+
     const answerDirtySwitchPrompt = async (page) => {
         const gate = page.locator('#cn-overlay-root .cn-modal[aria-labelledby^="cn-confirm-title"]');
         if ((await gate.count()) === 0) return;
@@ -129,7 +154,7 @@ export async function runIdeSuite(ctx) {
         try {
             const page = await openPage(desktop, '/problems/21');
             assert.equal(await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).count(), 0);
-            assert.equal(await page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true }).count(), 0);
+            assert.equal(await page.locator('#cn-custom-input').count(), 0);
             await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
             const table = page.locator('.cn-results table');
             await table.waitFor();
@@ -290,9 +315,9 @@ export async function runIdeSuite(ctx) {
         state.customXssFixtureMode = true;
         const page = await openPage(desktop, '/problems/8');
         try {
-            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
+            const field = await openCustomCase(page);
             const input = '[{"$int64":"9007199254740993"},-0.0,null]';
-            await page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true }).fill(input);
+            await field.fill(input);
             const before = state.posts.length;
             await page.getByRole('button', { name: '▷ Chạy tùy chọn', exact: true }).click();
             await page.locator('.cn-verdict').filter({ hasText: /^Đã chạy — chưa kiểm tra đúng\/sai$/ }).waitFor();
@@ -318,8 +343,8 @@ export async function runIdeSuite(ctx) {
         state.algoSuccessMockMode = true;
         const page = await openPage(desktop, '/problems/8');
         try {
-            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
-            await page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true }).fill('[{"$int64":"1"},]');
+            const field = await openCustomCase(page);
+            await field.fill('[{"$int64":"1"},]');
             const before = state.posts.length;
             await page.getByRole('button', { name: '▷ Chạy tùy chọn', exact: true }).click();
             await page.locator('#cn-notice').filter({ hasText: 'Dữ liệu tùy chọn chưa đúng cú pháp JSON.' }).waitFor();
@@ -340,17 +365,16 @@ export async function runIdeSuite(ctx) {
         state.algoSuccessMockMode = true;
         try {
             const page = await openPage(desktop, '/problems/8');
-            const choice = page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true });
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             assert.equal(await page.getByRole('button', { name: '▷ Chạy tùy chọn', exact: true }).isDisabled(), true);
             assert.equal(await page.getByRole('button', { name: 'Nộp bài →', exact: true }).isDisabled(), false);
             await page.getByText('Máy chấm chưa sẵn sàng cho dữ liệu tùy chọn. Bạn vẫn có thể lưu bản nháp.', { exact: true }).waitFor();
-            await choice.selectOption('samples');
+            await selectSampleCase(page, 0);
             const before = state.posts.length;
             await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
             await page.locator('.cn-verdict').filter({ hasText: /^AC$/ }).waitFor();
             assert.equal(state.posts.length, before + 1);
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
             await page.locator('.cn-result-title .cn-result-meta').filter({ hasText: /Submit/ }).waitFor();
             assert.equal(state.posts.length, before + 2);
@@ -376,11 +400,10 @@ export async function runIdeSuite(ctx) {
         const accountBDraft = '["Bình prior input",null]\n';
         try {
             const page = await openPage(context, '/problems/8');
-            const choice = page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true });
-            const input = page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true });
+            const input = page.locator('#cn-custom-input');
             const runtime = page.getByRole('combobox', { name: 'Ngôn ngữ hoặc hệ SQL' });
             await runtime.selectOption('python');
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             await input.fill(pythonDraft);
             const pythonKey = customInputDraftKey(accountA, p1, 'python');
             const cppKey = customInputDraftKey(accountA, p1, 'javascript');
@@ -393,13 +416,13 @@ export async function runIdeSuite(ctx) {
             const nextRevisionKey = customInputDraftKey(accountA, p2, 'python');
             await page.reload();
             await runtime.selectOption('python');
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             assert.notEqual(await input.inputValue(), pythonDraft);
             await input.fill(nextRevisionDraft);
             state.problem8RevisionOverride = null;
             await page.reload();
             await runtime.selectOption('python');
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             assert.equal(await input.inputValue(), pythonDraft);
             const accountBKey = customInputDraftKey(accountB, p1, 'python');
             await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key: accountBKey, value: accountBDraft });
@@ -419,7 +442,7 @@ export async function runIdeSuite(ctx) {
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Học viên Bình' }).waitFor();
             await runtime.selectOption('python');
-            await choice.selectOption('custom');
+            await openCustomCase(page);
             assert.equal(await input.inputValue(), accountBDraft);
         } finally {
             state.customXssFixtureMode = false;
@@ -435,6 +458,9 @@ export async function runIdeSuite(ctx) {
         page.on('dialog', (dialog) => dialog.accept());
         let sessionHold, cancelHold;
         try {
+            // The previous scenario left a custom-input draft in this shared
+            // context; this run must be a samples run, so pick the sample case.
+            await selectSampleCase(page, 0);
             await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).fill('# first pending record A\n');
             await page.getByRole('button', { name: '▷ Chạy mẫu', exact: true }).click();
             await page.locator('.cn-verdict').filter({ hasText: /^running$/ }).waitFor();
@@ -994,8 +1020,7 @@ export async function runIdeSuite(ctx) {
         state.customDiffFixtureMode = true;
         const page = await openPage(desktop, '/problems/8');
         try {
-            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
-            const input = page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true });
+            const input = await openCustomCase(page);
             await input.fill(stringifyJson(algoManifest.samples[0].input));
             await page.getByRole('button', { name: '▷ Chạy tùy chọn', exact: true }).click();
             const diff = page.locator('.cn-diff');

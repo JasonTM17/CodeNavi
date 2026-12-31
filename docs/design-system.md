@@ -31,6 +31,7 @@
 2. `styles/layout.css`
    1. `design-system/components/shell-auth.css`
    2. `design-system/components/catalog-workspace.css`
+   3. `design-system/components/workspace-ide.css`
 3. `styles/studios.css`
    1. `design-system/features/studios.css`
    2. `design-system/features/tutor.css`
@@ -86,7 +87,8 @@ Primitive token không được import component/feature rule. Component dùng t
 
 ## LeetCode-inspired IDE và điều hướng học tập
 
-- Workspace dùng shell full-viewport (`.cn-app:has(.cn-workspace)`) với header compact, drawer danh sách bài (`components/problem-drawer.mjs`, focus-trapped, cache catalog bounded 4 trang), điều hướng bài trước/sau/ngẫu nhiên, stopwatch, copy sample, custom testcase và console splitter có persist (`codenavi.consoleSplit`).
+- Workspace dùng shell full-viewport (`.cn-app:has(.cn-workspace)`), drawer danh sách bài (`components/problem-drawer.mjs`, focus-trapped, cache catalog bounded 4 trang), điều hướng bài trước/sau/ngẫu nhiên, stopwatch, copy sample, custom testcase và console splitter có persist (`codenavi.consoleSplit`).
+- Trạng thái shell IDE (owner duy nhất: `styles/design-system/components/workspace-ide.css`): `features/workspace/workspace-shell-class.mjs` gắn `cn-ide-shell` lên `.cn-app` trong lúc ở route Workspace; CSS gộp thanh toàn cục và thanh điều hướng bài thành **một hàng 48px** (chỉ ẩn 6 link nav toàn cục, giữ `#cn-account` và `#cn-run-submit-hint` hiển thị thật), rơi về hai hàng gọn ở `<=1120px`, và giữ nguyên topbar 12 mục trên mọi route khác vì class chỉ tồn tại trong Workspace nên các route còn lại không bao giờ thấy nó. Tiêu đề bài, badge độ khó, `✓ Đã giải`, tag chủ đề bấm lọc và bookmark slot nằm ở đầu panel Đề bài (không còn trong thanh trên).
 - Fallback editor dùng `components/code-editor-gutter.mjs`: gutter số dòng đồng bộ scroll, `Tab`/`Shift+Tab` indent 4 space, trạng thái `Ln/Col` và runtime; khi Monaco mount thì wrapper được giữ đồng bộ và dispose đúng vòng đời view.
 - Catalog có progress bar Easy/Medium/Hard theo track, filter chips có thể xoá, sort cột có `aria-sort`, bookmark toggle optimistic có rollback, topic tag clickable và Pick-one; History có cột Runtime/Memory, Copy code, line-numbered diff; Contest list có KPI tổng quan; Leaderboard có podium top 3, highlight người dùng hiện tại và progress AC; Auth dùng layout split intro/form.
 - Bộ icon SVG đồng nhất (`core/ui/icons.mjs`, nét 1.8px, `currentColor`, `aria-hidden`) dùng cho search/clock/copy/play/list/theme/layers… thay cho glyph rời rạc; pagination có numbered page pills (`aria-current="page"`) bên cạnh prev/next.

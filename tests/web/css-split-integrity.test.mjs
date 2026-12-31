@@ -102,8 +102,9 @@ test('token budget: selectorsGe3 stays inside the 20-token ceiling', () => {
     assert.ok(report.length > 1000, `expected the full .cn-* token inventory, got ${report.length}`);
     assert.ok(ge3.length <= SELECTORS_GE3_MAX, `selectorsGe3 ${ge3.length} > ${SELECTORS_GE3_MAX}: ${ge3.map((row) => row.token).join(' ')}`);
     // The manifest is the source of truth for cascade coverage; the token report
-    // must see the same 18 stylesheets the gate walks.
-    assert.equal(cssFiles().length, 18, 'stylesheet count is pinned by check.mjs (<= 22) and the phase-27 evidence');
+    // must see the same 19 stylesheets the gate walks (18 before the phase-2
+    // workspace-ide.css module; check.mjs still caps the count at 22).
+    assert.equal(cssFiles().length, 19, 'stylesheet count is pinned by check.mjs (<= 22) and the phase-27 evidence');
 });
 
 test('objective: every stylesheet <= 600 LOC with an empty CSS_SPLIT_PENDING ratchet', { todo: 'BLOCKED by tests/e2e/design-system.test.mjs facade pins + selectorsGe3 growth under any split (see wave2-css-report.md)' }, () => {
