@@ -1324,7 +1324,7 @@
         "id": "u16-a-router-lifecycle",
         "internalDependencyCount": 29,
         "publicApiCount": 63,
-        "regressionTestCount": 45,
+        "regressionTestCount": 46,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
@@ -1351,7 +1351,7 @@
         "id": "u16-d-catalog-authoring-contest",
         "internalDependencyCount": 30,
         "publicApiCount": 9,
-        "regressionTestCount": 17,
+        "regressionTestCount": 18,
         "rollbackStepCount": 3,
         "wave": "U16.D"
       },

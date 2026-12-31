@@ -98,11 +98,11 @@
       "exemptionsDeclared": 0,
       "exitCode": 0,
       "importCycles": 0,
-      "internalImportEdges": 1106,
+      "internalImportEdges": 1108,
       "inventoryDocRows": 24,
       "orphansDeclared": 0,
       "outputLines": [
-        "Boundary gate passed: 1106 internal import edges across 363 source files honour ADR 0009.",
+        "Boundary gate passed: 1108 internal import edges across 363 source files honour ADR 0009.",
         "Import-cycle gate passed: 0 dependency cycles across 363 source modules.",
         "Reachability gate passed: 153 API modules, every one reachable from a production entrypoint except 0 tracked orphan(s).",
         "Data-ownership gate passed: 24 collections opened by a context, each by exactly one owner (24 declared in DATA_OWNERSHIP).",
@@ -119,7 +119,7 @@
         "collections": 24,
         "cycles": 0,
         "docRows": 24,
-        "edges": 1106,
+        "edges": 1108,
         "exempted": 0,
         "failures": 0,
         "files": 363,
@@ -672,7 +672,7 @@
       "forbiddenImportEdges": [],
       "importCycles": 0,
       "indirectDataAccessConstraintHolds": true,
-      "internalImportEdges": 1106
+      "internalImportEdges": 1108
     },
     "negativeControls": {
       "allDetected": true,

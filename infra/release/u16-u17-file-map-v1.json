@@ -739,6 +739,7 @@
         "tests/web/api-http.test.mjs",
         "tests/web/contest-submit.test.mjs",
         "tests/web/no-full-reload.test.mjs",
+        "tests/web/no-raw-error-text.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs"
       ],
@@ -837,6 +838,7 @@
         "tests/web/api-http.test.mjs",
         "tests/web/contest-submit.test.mjs",
         "tests/web/no-full-reload.test.mjs",
+        "tests/web/no-raw-error-text.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs"
       ]
@@ -1856,6 +1858,7 @@
       "directTestReferences": [
         "tests/e2e/catalog-mobile.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
+        "tests/web/catalog-bookmark-session.test.mjs",
         "tests/web/phase05-web-contracts.test.mjs"
       ],
       "existsAtHead": true,
@@ -1978,6 +1981,7 @@
         "tests/e2e/recommendations.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
+        "tests/web/catalog-bookmark-session.test.mjs",
         "tests/web/phase05-web-contracts.test.mjs"
       ]
     },
@@ -6513,6 +6517,7 @@
         "tests/web/hashed-assets.test.mjs",
         "tests/web/history-contract.test.mjs",
         "tests/web/no-full-reload.test.mjs",
+        "tests/web/no-raw-error-text.test.mjs",
         "tests/web/phase05-web-contracts.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
@@ -6893,6 +6898,7 @@
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/web/auth-oidc-gating.test.mjs",
+        "tests/web/catalog-bookmark-session.test.mjs",
         "tests/web/contest-submit.test.mjs",
         "tests/web/no-full-reload.test.mjs",
         "tests/web/phase05-web-contracts.test.mjs",

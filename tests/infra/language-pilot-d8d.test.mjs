@@ -67,8 +67,9 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     // router/scroll-restoration.mjs, core/http/draft-sync-client.mjs, sql-learning codecs,
     // sysdesign labs modules, go-runner/internal/algorithm/templates/runner.cjs); the
     // contest-entry wave added features/contests/contest-submit.mjs (+1 file, +8 edges);
-    // Phase 5 added features/workspace/workspace-lifecycle.mjs (+2 files, +4 edges).
-    assert.equal(boundaries.internalImportEdges, 1106);
+    // Phase 5 added features/workspace/workspace-lifecycle.mjs (+2 files, +4 edges);
+    // the web error/i18n wave added 2 edges (level-session -> i18n, catalog-query -> command-search).
+    assert.equal(boundaries.internalImportEdges, 1108);
     assert.equal(boundaries.sourceFiles, 363);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 153);
@@ -232,7 +233,7 @@ test('ADR/doc sync closes facade, contract, README, snapshot-meta and indirect-d
 
     const graph = doc.summary.importGraph;
     assert.equal(graph.filesScanned, 363);
-    assert.equal(graph.internalImportEdges, 1106);
+    assert.equal(graph.internalImportEdges, 1108);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);
