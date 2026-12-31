@@ -580,6 +580,17 @@ def campaign_sql_level_ids() -> dict:
 
 
 class AuditSlot:
+    """Docker-mode stand-in for codenavi_sql.execution.slots.Slot.
+
+    The product drivers, not this audit, define the accepted slot contract:
+    provision() reads port, database, admin_user, admin_password, author_role
+    and candidate_role, and _connect() reads port before any socket/TCP fallback.
+    Exposing only tcp_port/password therefore raised AttributeError inside
+    wait_ready, which swallows it and later reports a misleading
+    ENGINE_START_TIMEOUT. Mirror the real docker-backend Slot values exactly so
+    the audited driver takes its supported path.
+    """
+
     def __init__(self, dialect: str, port: int, admin_password: str):
         self.dialect = dialect
         self.tcp_port = port
@@ -589,6 +600,15 @@ class AuditSlot:
         self.socket_path = Path("/nonexistent-tc52live-socket")
         self.id = "tc52live-" + dialect
         self.container_id = None
+        # Same fields and values Slot.__init__ assigns for the docker backend.
+        self.host = "127.0.0.1"
+        self.port = None
+        self.database = "codenavi"
+        self.admin_user = admin_user(dialect)
+        self.admin_password = admin_password
+        self.author_role = "codenavi_author"
+        self.candidate_role = "codenavi_candidate"
+        self.preflight_ms = self.ready_ms = self.seed_ms = 0.0
 
     def was_oom_killed(self):
         return False

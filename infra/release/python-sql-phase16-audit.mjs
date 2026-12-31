@@ -329,6 +329,17 @@ def all_container_ids():
 
 
 class DisposableSlot:
+    """Docker-mode stand-in for codenavi_sql.execution.slots.Slot.
+
+    The product drivers define the accepted slot contract: _connect() reads
+    port, database and the admin credentials, and provision() also reads
+    author_role/candidate_role. Exposing only tcp_port/password raised
+    AttributeError inside wait_ready, which swallows it and burns the whole
+    readiness deadline before reporting a misleading ENGINE_START_TIMEOUT.
+    Mirror the real docker-backend Slot values exactly so the audited driver
+    takes its supported path.
+    """
+
     def __init__(self, dialect, cid, port):
         self.dialect = dialect
         self.container_id = cid
@@ -336,6 +347,16 @@ class DisposableSlot:
         self.password = secrets.token_urlsafe(32)
         self.author_password = secrets.token_urlsafe(32)
         self.candidate_password = secrets.token_urlsafe(32)
+        self.socket_path = Path("/nonexistent-tc16sql-socket")
+        # Same fields and values Slot.__init__ assigns for the docker backend.
+        self.host = "127.0.0.1"
+        self.port = None
+        self.database = "codenavi"
+        self.admin_user = "codenavi_bootstrap" if dialect == "postgresql" else "root"
+        self.admin_password = self.password
+        self.author_role = "codenavi_author"
+        self.candidate_role = "codenavi_candidate"
+        self.preflight_ms = self.ready_ms = self.seed_ms = 0.0
 
     def was_oom_killed(self):
         out = docker(["inspect", "--format", "{{.State.OOMKilled}}", self.container_id], timeout=10, check=False)
@@ -643,19 +664,62 @@ if failures or leftover_prefixed:
 function parseUnitOutput(combined, exitCode) {
     const normalized = combined.replace(/\r\n/g, '\n');
     const suites = new Map();
-    const linePattern = /^test_\S+ \((test_[A-Za-z0-9_]+)\.[^)]*\) \.\.\. (ok|skipped|FAIL|ERROR|expected failure|unexpected success)(?:\s|$)/;
-    for (const rawLine of normalized.split('\n')) {
-        const match = linePattern.exec(rawLine.trim());
-        if (!match) continue;
-        const moduleName = match[1];
-        const status = match[2];
+    // `unittest -v` writes `str(test) ... result`, but two real row shapes split
+    // that tail away from the description line:
+    //   1. a test docstring, because TextTestResult.getDescription joins
+    //      `str(test)` and the docstring's first line with "\n";
+    //   2. any library that logs to the same stream, which lands between
+    //      unittest's " ... " and its result.
+    // Both keep their result as a standalone status token on a later line, so
+    // rows are parsed as bounded blocks instead of single matched lines.
+    const STATUS_TOKENS = ['ok', 'skipped', 'FAIL', 'ERROR', 'expected failure', 'unexpected success'];
+    const descriptionPattern = /^(test_\S+) \((test_[A-Za-z0-9_]+)\.[^)]*\)/;
+    const inlineResult = /^(.+?) \.\.\. (.+)$/;
+    const MAX_CONTINUATION_LINES = 20;
+    const resultToken = (text) => {
+        for (const token of STATUS_TOKENS) {
+            if (new RegExp(`^${token}(?:\\s+'(?:[^']*)'|\\s+\\(.*\\))?$`).test(text)) return token;
+        }
+        return null;
+    };
+    const statusToken = (text) => {
+        const inline = inlineResult.exec(text);
+        if (inline) {
+            const token = resultToken(inline[2].trim());
+            if (token) return token;
+        }
+        return resultToken(text);
+    };
+    const recordRow = (moduleName, status) => {
         if (!suites.has(moduleName)) suites.set(moduleName, { module: moduleName, ran: 0, passed: 0, skipped: 0, failed: 0 });
         const row = suites.get(moduleName);
         row.ran += 1;
         if (status === 'ok' || status === 'expected failure') row.passed += 1;
         else if (status === 'skipped') row.skipped += 1;
         else row.failed += 1;
+    };
+    let pending = null;
+    for (const rawLine of normalized.split('\n')) {
+        const text = rawLine.trim();
+        if (!text) continue;
+        const description = descriptionPattern.exec(text);
+        if (description) {
+            if (pending) throw new Error(`Unable to parse Python unittest summary deterministically: ${description[1]} started before ${pending.testId} reported a status (${pending.module})`);
+            const status = statusToken(text);
+            if (status) recordRow(description[2], status);
+            else pending = { module: description[2], testId: description[1], continuation: 0 };
+            continue;
+        }
+        if (!pending) continue;
+        const status = statusToken(text);
+        if (status) {
+            recordRow(pending.module, status);
+            pending = null;
+        } else if (++pending.continuation > MAX_CONTINUATION_LINES) {
+            throw new Error(`Unable to parse Python unittest summary deterministically: no status within ${MAX_CONTINUATION_LINES} lines after ${pending.testId} (${pending.module})`);
+        }
     }
+    if (pending) throw new Error(`Unable to parse Python unittest summary deterministically: ${pending.testId} (${pending.module}) never reported a status`);
     const ranMatch = /Ran (\d+) tests? in /.exec(normalized);
     const ran = ranMatch ? Number(ranMatch[1]) : -1;
     const okMatch = /^OK(?: \(skipped=(\d+)\))?$/m.exec(normalized);
