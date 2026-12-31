@@ -1100,9 +1100,9 @@
         "colorsInJson": 132,
         "combination": "dark-vi",
         "focusedButtonSample": {
-          "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
+          "boxShadow": "rgb(244, 244, 245) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
-          "outlineColor": "rgb(4, 23, 15)",
+          "outlineColor": "rgb(9, 9, 11)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
@@ -1295,7 +1295,7 @@
           "composeJsonValue": "#00000000",
           "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
           "token": "--focus-ring",
-          "webRawComputed": "0 0 0 2px color-mix(in srgb, #6ee7b7 32%, transparent)"
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #f4f4f5 32%, transparent)"
         },
         "theme": "dark"
       },
@@ -1305,9 +1305,9 @@
         "colorsInJson": 132,
         "combination": "dark-en",
         "focusedButtonSample": {
-          "boxShadow": "rgb(110, 231, 183) 0px 0px 0px 2px",
+          "boxShadow": "rgb(244, 244, 245) 0px 0px 0px 2px",
           "focusVisibleMatches": true,
-          "outlineColor": "rgb(4, 23, 15)",
+          "outlineColor": "rgb(9, 9, 11)",
           "outlineStyle": "solid",
           "outlineWidth": "2px"
         },
@@ -1500,7 +1500,7 @@
           "composeJsonValue": "#00000000",
           "noteVi": "Web --focus-ring là box-shadow color-mix 2px; JSON Compose ghi #00000000. Phải kiểm focus thật trên Compose ở Phase 11, không suy từ placeholder màu trong suốt.",
           "token": "--focus-ring",
-          "webRawComputed": "0 0 0 2px color-mix(in srgb, #6ee7b7 32%, transparent)"
+          "webRawComputed": "0 0 0 2px color-mix(in srgb, #f4f4f5 32%, transparent)"
         },
         "theme": "dark"
       }
@@ -1528,9 +1528,9 @@
     "kotlinHexTokenChecks": [
       {
         "cssToken": "--bg",
-        "darkJsonHex": "#FF0C0F12",
+        "darkJsonHex": "#FF09090B",
         "darkKotlinConst": "DARK_HEX_BG",
-        "darkKotlinHex": "#FF0C0F12",
+        "darkKotlinHex": "#FF09090B",
         "darkMatch": true,
         "label": "bg",
         "lightJsonHex": "#FFF4F6F7",
@@ -1540,9 +1540,9 @@
       },
       {
         "cssToken": "--panel",
-        "darkJsonHex": "#FF13171C",
+        "darkJsonHex": "#FF111114",
         "darkKotlinConst": "DARK_HEX_PANEL",
-        "darkKotlinHex": "#FF13171C",
+        "darkKotlinHex": "#FF111114",
         "darkMatch": true,
         "label": "panel",
         "lightJsonHex": "#FFFFFFFF",
@@ -1552,9 +1552,9 @@
       },
       {
         "cssToken": "--text",
-        "darkJsonHex": "#FFE8EDF2",
+        "darkJsonHex": "#FFF4F4F5",
         "darkKotlinConst": "DARK_HEX_TEXT",
-        "darkKotlinHex": "#FFE8EDF2",
+        "darkKotlinHex": "#FFF4F4F5",
         "darkMatch": true,
         "label": "text",
         "lightJsonHex": "#FF141B18",
@@ -1564,9 +1564,9 @@
       },
       {
         "cssToken": "--muted",
-        "darkJsonHex": "#FFA3ADBA",
+        "darkJsonHex": "#FFA1A1AA",
         "darkKotlinConst": "DARK_HEX_TEXT_MUTED",
-        "darkKotlinHex": "#FFA3ADBA",
+        "darkKotlinHex": "#FFA1A1AA",
         "darkMatch": true,
         "label": "muted",
         "lightJsonHex": "#FF535F59",
@@ -1576,9 +1576,9 @@
       },
       {
         "cssToken": "--accent",
-        "darkJsonHex": "#FF6EE7B7",
+        "darkJsonHex": "#FFF4F4F5",
         "darkKotlinConst": "DARK_HEX_ACCENT",
-        "darkKotlinHex": "#FF6EE7B7",
+        "darkKotlinHex": "#FFF4F4F5",
         "darkMatch": true,
         "label": "accent",
         "lightJsonHex": "#FF047857",
@@ -1588,9 +1588,9 @@
       },
       {
         "cssToken": "--on-accent",
-        "darkJsonHex": "#FF04170F",
+        "darkJsonHex": "#FF09090B",
         "darkKotlinConst": "DARK_HEX_ON_ACCENT",
-        "darkKotlinHex": "#FF04170F",
+        "darkKotlinHex": "#FF09090B",
         "darkMatch": true,
         "label": "on_accent",
         "lightJsonHex": "#FFFFFFFF",
@@ -1600,9 +1600,9 @@
       },
       {
         "cssToken": "--accent-2",
-        "darkJsonHex": "#FF5EEAD4",
+        "darkJsonHex": "#FFD4D4D8",
         "darkKotlinConst": "DARK_HEX_ACCENT_2",
-        "darkKotlinHex": "#FF5EEAD4",
+        "darkKotlinHex": "#FFD4D4D8",
         "darkMatch": true,
         "label": "accent_2",
         "lightJsonHex": "#FF0F766E",
@@ -1612,9 +1612,9 @@
       },
       {
         "cssToken": "--soft",
-        "darkJsonHex": "#FF122A21",
+        "darkJsonHex": "#FF1E1E24",
         "darkKotlinConst": "DARK_HEX_SOFT",
-        "darkKotlinHex": "#FF122A21",
+        "darkKotlinHex": "#FF1E1E24",
         "darkMatch": true,
         "label": "soft",
         "lightJsonHex": "#FFE6F5EE",
@@ -1624,9 +1624,9 @@
       },
       {
         "cssToken": "--line",
-        "darkJsonHex": "#FF252B33",
+        "darkJsonHex": "#FF232329",
         "darkKotlinConst": "DARK_HEX_LINE",
-        "darkKotlinHex": "#FF252B33",
+        "darkKotlinHex": "#FF232329",
         "darkMatch": true,
         "label": "line",
         "lightJsonHex": "#FFE2E7E5",
@@ -1636,9 +1636,9 @@
       },
       {
         "cssToken": "--line-strong",
-        "darkJsonHex": "#FF6D7889",
+        "darkJsonHex": "#FF6C6C78",
         "darkKotlinConst": "DARK_HEX_LINE_STRONG",
-        "darkKotlinHex": "#FF6D7889",
+        "darkKotlinHex": "#FF6C6C78",
         "darkMatch": true,
         "label": "line_strong",
         "lightJsonHex": "#FF737F79",
@@ -1648,9 +1648,9 @@
       },
       {
         "cssToken": "--danger",
-        "darkJsonHex": "#FFFFB4AB",
+        "darkJsonHex": "#FFF87171",
         "darkKotlinConst": "DARK_HEX_DANGER",
-        "darkKotlinHex": "#FFFFB4AB",
+        "darkKotlinHex": "#FFF87171",
         "darkMatch": true,
         "label": "danger",
         "lightJsonHex": "#FFC81E3F",
@@ -1660,9 +1660,9 @@
       },
       {
         "cssToken": "--on-danger",
-        "darkJsonHex": "#FF3A0910",
+        "darkJsonHex": "#FF1C0709",
         "darkKotlinConst": "DARK_HEX_ON_DANGER",
-        "darkKotlinHex": "#FF3A0910",
+        "darkKotlinHex": "#FF1C0709",
         "darkMatch": true,
         "label": "on_danger",
         "lightJsonHex": "#FFFFFFFF",
@@ -1770,7 +1770,7 @@
         "minimumRequired": 4.5,
         "name": "text_on_background",
         "passesWcagAa": true,
-        "ratio": 16.31,
+        "ratio": 18.1,
         "theme": "dark"
       },
       {
@@ -1779,7 +1779,7 @@
         "minimumRequired": 4.5,
         "name": "text_on_panel",
         "passesWcagAa": true,
-        "ratio": 15.28,
+        "ratio": 17.15,
         "theme": "dark"
       },
       {
@@ -1788,7 +1788,7 @@
         "minimumRequired": 4.5,
         "name": "muted_on_background",
         "passesWcagAa": true,
-        "ratio": 8.46,
+        "ratio": 7.76,
         "theme": "dark"
       },
       {
@@ -1797,7 +1797,7 @@
         "minimumRequired": 4.5,
         "name": "muted_on_panel",
         "passesWcagAa": true,
-        "ratio": 7.92,
+        "ratio": 7.35,
         "theme": "dark"
       },
       {
@@ -1806,7 +1806,7 @@
         "minimumRequired": 4.5,
         "name": "onAccent_on_accent",
         "passesWcagAa": true,
-        "ratio": 12.14,
+        "ratio": 18.1,
         "theme": "dark"
       },
       {
@@ -1815,7 +1815,7 @@
         "minimumRequired": 4.5,
         "name": "accent_on_panel",
         "passesWcagAa": true,
-        "ratio": 11.81,
+        "ratio": 17.15,
         "theme": "dark"
       }
     ],
@@ -1839,7 +1839,7 @@
     "protocolModel": "normative-protocol-model-from-plan-phase-25-34-and-u15",
     "screenReaderAssistiveTechConclusion": "NOT_RUN"
   },
-  "payloadSha256": "5f11f60907f3e558066b799485e2f0d37deaeba90ed476daa6a16b7427ac19a4",
+  "payloadSha256": "dc580cb3bb9b332efeece142dcec27cf0422da126b6eb77185adffcd33d96e36",
   "protocol": {
     "abandonInactivityLimitMs": 300000,
     "deviceClasses": [
