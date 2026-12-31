@@ -8,14 +8,25 @@
   "dataRaceDetected": false,
   "fullPackageRaceTest": {
     "exitCode": 0,
-    "topLevelPassCount": 16,
+    "topLevelPassCount": 28,
     "topLevelFailCount": 0,
-    "topLevelSkippedCount": 0,
-    "passActions": 16,
+    "topLevelSkippedCount": 1,
+    "topLevelSkippedNamesSorted": [
+      "TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget"
+    ],
+    "passActions": 28,
     "failActions": 0,
-    "skipActions": 0,
+    "skipActions": 1,
     "passedTests": [
+      "TestC16RemoveWorkspaceWithRetryChmodsDirsAndFilesBeforeRemoveAll",
+      "TestC25bMemoryEventsOOMKillParser",
+      "TestCppHardeningFlagsAndHeaderNormalization",
+      "TestCppIncludeScannerBlocksHostIncludesAndInjection",
+      "TestCppPreprocessedOutputRejectsResidualDirectivesAndTokens",
+      "TestDiscoverCppSystemIncludes",
       "TestLifecycleHelperProcess",
+      "TestLocalSandboxRunSurfacesErrWaitDelay",
+      "TestMinimalChildEnvScrubsWorkerToken",
       "TestPhase48CompileErrorYieldsCEAndCompileOkThenRunAC",
       "TestPhase48CreateAndCleanupFaultsJ6CodesAndSlotIsolation",
       "TestPhase48DeterministicEvidenceSummary",
@@ -30,7 +41,11 @@
       "TestTC48HelperProcess",
       "TestTC48NextAttemptNeverSeesPriorSentinelEvenSameID",
       "TestTC48PathTraversalRejected",
-      "TestTC48RunTimeoutSandboxTimeout"
+      "TestTC48RunTimeoutSandboxTimeout",
+      "TestTimeoutKillsTheWholeDescendantTree",
+      "TestWaitCommandDetectsQuietBackgroundChild",
+      "TestWaitCommandKillsBackgroundOnErrWaitDelay",
+      "TestWaitDelayHelperProcess"
     ]
   },
   "summaryDeterminism": {

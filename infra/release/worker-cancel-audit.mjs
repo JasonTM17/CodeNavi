@@ -1156,7 +1156,26 @@ export function runGoSuiteVerification(repoRoot, { goCacheDir } = {}) {
             codecFixtureParity: codec,
         };
     } finally {
-        fs.rmSync(workTmp, { recursive: true, force: true, maxRetries: 3 });
+        removeWorkTmp(workTmp);
+    }
+}
+
+// Windows keeps handles on GOTMPDIR files for a moment after `go` exits, so a single
+// rmSync can throw EPERM/EBUSY even though the audit itself finished. Cleanup is
+// best-effort: it retries briefly and never masks the real audit result.
+function removeWorkTmp(dir) {
+    const sleeper = new Int32Array(new SharedArrayBuffer(4));
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        try {
+            fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+            return;
+        } catch (error) {
+            if (attempt === 4) {
+                process.stderr.write(`warning: could not remove ${dir}: ${error?.code || error?.message}\n`);
+                return;
+            }
+            Atomics.wait(sleeper, 0, 0, 200);
+        }
     }
 }
 

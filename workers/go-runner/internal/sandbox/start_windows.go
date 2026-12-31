@@ -4,9 +4,11 @@ package sandbox
 
 import (
 	"errors"
+	"fmt"
 	"os/exec"
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -133,15 +135,41 @@ func startCommand(cmd *exec.Cmd) error {
 }
 
 // waitCommand waits for the child then closes the job handle: the
-// KILL_ON_JOB_CLOSE limit terminates every descendant still alive.
+// KILL_ON_JOB_CLOSE limit terminates every descendant still alive. If the job
+// still had active processes after the root exited, surface exec.ErrWaitDelay
+// so callers classify the learner-caused leak as RE/PROCESS_LEAK.
 func waitCommand(cmd *exec.Cmd) error {
 	err := cmd.Wait()
+	survivors := false
 	if value, ok := jobHandles.LoadAndDelete(cmd); ok {
 		if job, ok := value.(syscall.Handle); ok {
+			survivors = waitForJobQuiescence(job, 150*time.Millisecond)
 			closeJob(job)
 		}
 	}
+	if survivors && !errors.Is(err, exec.ErrWaitDelay) {
+		return fmt.Errorf("%w: background descendant survived parent exit", exec.ErrWaitDelay)
+	}
 	return err
+}
+
+// waitForJobQuiescence gives Windows job accounting a short bounded window to
+// drop the just-reaped root process before deciding a descendant is still
+// alive. Without this settle window QueryInformationJobObject can
+// intermittently report ActiveProcesses=1 after cmd.Wait returns, producing a
+// false RE/PROCESS_LEAK for a clean learner run. A real quiet descendant stays
+// active past the grace period and is still reported as a leak.
+func waitForJobQuiescence(job syscall.Handle, grace time.Duration) bool {
+	deadline := time.Now().Add(grace)
+	for {
+		if !jobHasActiveProcesses(job) {
+			return false
+		}
+		if !time.Now().Before(deadline) {
+			return true
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 // killCommandTree terminates the whole job when it exists, otherwise the single

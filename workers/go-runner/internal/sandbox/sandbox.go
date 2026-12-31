@@ -121,7 +121,12 @@ func (l *LocalSandbox) Run(ctx context.Context, workspace string, approvedArgv [
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	err := cmd.Run()
+	var err error
+	if startErr := StartCommand(cmd); startErr != nil {
+		err = startErr
+	} else {
+		err = WaitCommand(cmd)
+	}
 	res := RunResult{Stdout: stdout.String(), Stderr: stderr.String(), ExitCode: 0}
 	if err != nil {
 		var exitErr *exec.ExitError
@@ -196,7 +201,11 @@ func minimalChildEnv() []string {
 		if eq <= 0 {
 			continue
 		}
-		if allow[strings.ToUpper(entry[:eq])] {
+		key := strings.ToUpper(entry[:eq])
+		if key == "CODENAVI_WORKER_TOKEN" || key == "CODENAVI_WORKER_TOKEN_FILE" {
+			continue
+		}
+		if allow[key] {
 			out = append(out, entry)
 		}
 	}

@@ -113,11 +113,12 @@ type Result struct {
 }
 
 type Toolchain struct {
-	GPP    string
-	Python string
-	Node   string
-	Javac  string
-	Java   string
+	GPP         string
+	Python      string
+	Node        string
+	Javac       string
+	Java        string
+	CppIncludes []string
 }
 
 // DetectHostToolchain resolves the approved executables. g++/python/node are
@@ -125,9 +126,17 @@ type Toolchain struct {
 // host without a JDK can still serve the other approved runtimes (a missing JDK
 // surfaces as SE/CAPABILITY_UNAVAILABLE only for java jobs).
 func DetectHostToolchain() (*Toolchain, error) {
+	return detectHostToolchain("")
+}
+
+func detectHostToolchain(workspaceRoot string) (*Toolchain, error) {
 	gpp, err := exec.LookPath("g++")
 	if err != nil {
 		return nil, fmt.Errorf("%w: g++", ErrMissingToolchain)
+	}
+	cppIncludes, err := sandbox.DiscoverCppSystemIncludes(gpp, workspaceRoot)
+	if err != nil {
+		return nil, fmt.Errorf("%w: g++ includes: %v", ErrMissingToolchain, err)
 	}
 	python, err := lookupFirst("python", "python3")
 	if err != nil {
@@ -138,7 +147,7 @@ func DetectHostToolchain() (*Toolchain, error) {
 		return nil, fmt.Errorf("%w: node", ErrMissingToolchain)
 	}
 	javac, java := sandbox.ResolveJavaToolchain()
-	return &Toolchain{GPP: gpp, Python: python, Node: node, Javac: javac, Java: java}, nil
+	return &Toolchain{GPP: gpp, Python: python, Node: node, Javac: javac, Java: java, CppIncludes: cppIncludes}, nil
 }
 
 func lookupFirst(names ...string) (string, error) {
@@ -160,7 +169,7 @@ func NewRunner(workspaceRoot string) (*Runner, error) {
 	if err != nil {
 		return nil, err
 	}
-	tc, err := DetectHostToolchain()
+	tc, err := detectHostToolchain(wm.Root)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +192,11 @@ func copyEnvWithPythonNoBytecode() []string {
 		if eq <= 0 {
 			continue
 		}
-		if allow[strings.ToUpper(entry[:eq])] {
+		key := strings.ToUpper(entry[:eq])
+		if key == "CODENAVI_WORKER_TOKEN" || key == "CODENAVI_WORKER_TOKEN_FILE" {
+			continue
+		}
+		if allow[key] {
 			out = append(out, entry)
 		}
 	}
@@ -198,70 +211,11 @@ type phaseOutcome struct {
 	OutputLimitExceeded bool
 	TimedOut            bool
 	Cancelled           bool
+	ProcessLeak         bool
+	OOMKilled           bool
 	ChildProcessExited  bool
 	SpawnErr            error
 	State               *os.ProcessState
-}
-
-func runPhase(parent context.Context, ws string, argv []string, stdin string, timeout time.Duration, maxOutputBytes int64) phaseOutcome {
-	if timeout <= 0 {
-		timeout = DefaultWallTimeout
-	}
-	if maxOutputBytes <= 0 {
-		maxOutputBytes = DefaultMaxOutputBytes
-	}
-	ctx, cancel := context.WithTimeout(parent, timeout)
-	defer cancel()
-
-	budget := sandbox.NewSharedOutputBudget(maxOutputBytes, cancel)
-	outBuf := budget.NewWriter()
-	errBuf := budget.NewWriter()
-
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir = ws
-	cmd.Env = copyEnvWithPythonNoBytecode()
-	cmd.Stdin = strings.NewReader(stdin)
-	cmd.Stdout = outBuf
-	cmd.Stderr = errBuf
-	limits := sandbox.DefaultLimitsForMode("stdin_stdout")
-	sandbox.ConfigureProcessGroup(cmd, &limits)
-
-	var runErr error
-	if startErr := sandbox.StartCommand(cmd); startErr != nil {
-		runErr = startErr
-	} else {
-		runErr = sandbox.WaitCommand(cmd)
-	}
-	exited := cmd.ProcessState != nil
-	cancelled := !budget.Exceeded() && parent.Err() != nil
-	timedOut := !budget.Exceeded() && !cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded)
-
-	code := 0
-	if cmd.ProcessState != nil {
-		code = cmd.ProcessState.ExitCode()
-	} else if runErr != nil {
-		code = -1
-	}
-
-	var spawnErr error
-	if runErr != nil && !timedOut && !cancelled && !budget.Exceeded() {
-		var exitErr *exec.ExitError
-		if !errors.As(runErr, &exitErr) {
-			spawnErr = runErr
-		}
-	}
-
-	return phaseOutcome{
-		ExitCode:            code,
-		Stdout:              outBuf.String(),
-		Stderr:              errBuf.String(),
-		OutputLimitExceeded: budget.Exceeded(),
-		TimedOut:            timedOut,
-		Cancelled:           cancelled,
-		ChildProcessExited:  exited,
-		SpawnErr:            spawnErr,
-		State:               cmd.ProcessState,
-	}
 }
 
 func validateJob(job JobSpec) error {
@@ -386,7 +340,22 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		out.CleanupConfirmed = out.WorkspaceRemoved && leftover == 0
 	}()
 
-	if err := os.WriteFile(filepath.Join(ws, sourceFile), []byte(job.Source), 0o600); err != nil {
+	binDir, err := prepareHarnessDir(ws)
+	if err != nil {
+		out.Verdict = "SE"
+		out.ReasonCode = "IMAGE_MISSING"
+		return out, nil
+	}
+	source := job.Source
+	if job.RuntimeID == "cpp" {
+		source = sandbox.NormalizeCppHeaders(source)
+		if guardErr := sandbox.ValidateCppSource(source); guardErr != nil {
+			out.Verdict = "CE"
+			out.ReasonCode = "COMPILE_ERROR"
+			return out, nil
+		}
+	}
+	if err := os.WriteFile(filepath.Join(binDir, sourceFile), []byte(source), 0o600); err != nil {
 		out.Verdict = "SE"
 		out.ReasonCode = "IMAGE_MISSING"
 		return out, nil
@@ -405,14 +374,14 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 	// fixed no-bytecode syntax check so CE is distinguishable from RE.
 	if len(compileArgv) > 0 {
 		out.CompileAttempted = true
-		hostArgv, terr := r.TranslateApprovedArgv(compileArgv, ws)
+		hostArgv, terr := r.TranslateApprovedArgv(compileArgv, binDir)
 		if terr != nil {
 			out.Verdict = "SE"
 			out.ReasonCode = "CAPABILITY_UNAVAILABLE"
 			return out, nil
 		}
 		out.HostCompileArgv = append([]string(nil), compileArgv...)
-		comp := runPhase(parent, ws, hostArgv, "", compileTimeout, maxOutput)
+		comp := runCompilePhase(parent, binDir, hostArgv, "", compileTimeout, maxOutput)
 		switch {
 		case comp.OutputLimitExceeded:
 			out.Verdict = "OLE"
@@ -426,6 +395,10 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
 			return out, nil
+		case comp.ProcessLeak:
+			out.Verdict = "CE"
+			out.ReasonCode = "COMPILE_ERROR"
+			return out, nil
 		case comp.SpawnErr != nil:
 			out.Verdict = "SE"
 			out.ReasonCode = "GOJUDGE_UNAVAILABLE"
@@ -433,14 +406,18 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		case comp.ExitCode != 0:
 			out.Verdict = "CE"
 			out.ReasonCode = "COMPILE_ERROR"
-			out.CompileStderr = redactCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			if job.RuntimeID == "cpp" {
+				out.CompileStderr = sanitizeCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			} else {
+				out.CompileStderr = redactCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			}
 			return out, nil
 		}
 	} else {
 		syntaxArgv := r.syntaxCheckArgv(job.RuntimeID)
 		if len(syntaxArgv) > 0 {
 			out.SyntaxChecked = true
-			chk := runPhase(parent, ws, syntaxArgv, "", compileTimeout, maxOutput)
+			chk := runCompilePhase(parent, binDir, syntaxArgv, "", compileTimeout, maxOutput)
 			switch {
 			case chk.OutputLimitExceeded:
 				out.Verdict = "OLE"
@@ -453,6 +430,10 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			case chk.TimedOut:
 				out.Verdict = "TLE"
 				out.ReasonCode = "COMPILE_TIME_LIMIT"
+				return out, nil
+			case chk.ProcessLeak:
+				out.Verdict = "CE"
+				out.ReasonCode = "COMPILE_ERROR"
 				return out, nil
 			case chk.SpawnErr != nil:
 				out.Verdict = "SE"
@@ -467,7 +448,12 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		}
 	}
 
-	hostRunArgv, terr := r.TranslateApprovedArgv(runArgv, ws)
+	if err := lockHarnessDir(binDir); err != nil {
+		out.Verdict = "SE"
+		out.ReasonCode = "IMAGE_MISSING"
+		return out, nil
+	}
+	hostRunArgv, terr := r.TranslateApprovedArgv(runArgv, binDir)
 	if terr != nil {
 		out.Verdict = "SE"
 		out.ReasonCode = "CAPABILITY_UNAVAILABLE"
@@ -486,12 +472,18 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 	out.Total = len(job.Testcases)
 	out.Cases = make([]CaseResult, 0, len(job.Testcases))
 
-	for _, tc := range job.Testcases {
+	for index, tc := range job.Testcases {
 		caseID := tc.ID
 		if caseID == "" {
 			caseID = fmt.Sprintf("case-%02d", len(out.Cases)+1)
 		}
-		phase := runPhase(parent, ws, hostRunArgv, tc.Input, wallTimeout, maxOutput)
+		caseDir, dirErr := prepareCaseDir(ws, fmt.Sprintf("case-%02d", index+1))
+		if dirErr != nil {
+			out.Verdict = "SE"
+			out.ReasonCode = "IMAGE_MISSING"
+			return out, nil
+		}
+		phase := runPhase(parent, caseDir, hostRunArgv, tc.Input, wallTimeout, maxOutput)
 		expectedOut := tc.Expected
 		actualOut := boundedActual(phase.Stdout)
 		if tc.Hidden {
@@ -516,11 +508,14 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		case phase.TimedOut:
 			cr.Verdict = "TLE"
 			cr.ReasonCode = "TIME_LIMIT_EXCEEDED"
+		case phase.ProcessLeak:
+			cr.Verdict = "RE"
+			cr.ReasonCode = "PROCESS_LEAK"
 		case phase.SpawnErr != nil:
 			cr.Verdict = "SE"
 			cr.ReasonCode = "GOJUDGE_UNAVAILABLE"
 		case phase.ExitCode != 0:
-			if exhaustedMemory(phase.Stderr) {
+			if memoryExhaustedForRuntime(job.RuntimeID, phase) {
 				cr.Verdict = "MLE"
 				cr.ReasonCode = "MEMORY_LIMIT_EXCEEDED"
 			} else {

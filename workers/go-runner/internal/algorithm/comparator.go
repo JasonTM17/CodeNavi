@@ -26,6 +26,27 @@ func redactCompileStderr(stderr, ws, root string) string {
 	return s
 }
 
+// filterCompileStderrPaths keeps only compiler diagnostic lines anchored to
+// the learner source (submission.cpp/main.cpp). Lines from headers or host
+// files (for example a blocked include attempt) can never leak into
+// compileStderr.
+func filterCompileStderrPaths(stderr string) string {
+	s := strings.ReplaceAll(stderr, "\r\n", "\n")
+	var kept []string
+	for _, line := range strings.Split(s, "\n") {
+		if strings.Contains(line, "submission.cpp:") || strings.Contains(line, "main.cpp:") {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
+// sanitizeCompileStderr filters compile diagnostics to submission/main.cpp
+// lines before workspace/root redaction and bounding.
+func sanitizeCompileStderr(stderr, ws, root string) string {
+	return redactCompileStderr(filterCompileStderrPaths(stderr), ws, root)
+}
+
 func boundedActual(s string) string {
 	const limit = 256
 	if len(s) <= limit {
@@ -42,26 +63,6 @@ func boundedCustom(s string) string {
 		return s
 	}
 	return s[:limit]
-}
-
-// memoryExhaustionSignatures are the exact stderr markers emitted by an
-// approved runtime when a heap/allocator budget is exhausted. Anything else is
-// reported as RE so an ordinary crash can never be excused as MLE.
-var memoryExhaustionSignatures = []string{
-	"java.lang.OutOfMemoryError",
-	"std::bad_alloc",
-	"MemoryError",
-	"Cannot allocate memory",
-	"JavaScript heap out of memory",
-}
-
-func exhaustedMemory(stderr string) bool {
-	for _, sig := range memoryExhaustionSignatures {
-		if strings.Contains(stderr, sig) {
-			return true
-		}
-	}
-	return false
 }
 
 var numericTokenRE = regexp.MustCompile(`^[-+]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$`)

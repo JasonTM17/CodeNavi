@@ -10,7 +10,8 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
+import java.lang.reflect.Array;
+import java.util.*;
 
 public class Driver {
     interface Check {
@@ -32,6 +33,48 @@ __PHASE_A_DECL__
 __PHASE_B_DECL__
 __PHASE_C_DECL__
 __PHASE_C_METHOD__
+    private static boolean deepEq(Object a, Object b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        if (a instanceof Number && b instanceof Number) {
+            if (a instanceof Double || a instanceof Float || b instanceof Double || b instanceof Float) {
+                double da = ((Number) a).doubleValue();
+                double db = ((Number) b).doubleValue();
+                return da == db || (Double.isNaN(da) && Double.isNaN(db));
+            }
+            return ((Number) a).longValue() == ((Number) b).longValue();
+        }
+        if (a.getClass() != b.getClass()) return false;
+        if (a.getClass().isArray()) {
+            int len = Array.getLength(a);
+            if (len != Array.getLength(b)) return false;
+            for (int i = 0; i < len; i++) {
+                if (!deepEq(Array.get(a, i), Array.get(b, i))) return false;
+            }
+            return true;
+        }
+        if (a instanceof List) {
+            List<?> la = (List<?>) a;
+            List<?> lb = (List<?>) b;
+            if (la.size() != lb.size()) return false;
+            for (int i = 0; i < la.size(); i++) {
+                if (!deepEq(la.get(i), lb.get(i))) return false;
+            }
+            return true;
+        }
+        if (a instanceof Map) {
+            Map<?, ?> ma = (Map<?, ?>) a;
+            Map<?, ?> mb = (Map<?, ?>) b;
+            if (ma.size() != mb.size()) return false;
+            for (Map.Entry<?, ?> entry : ma.entrySet()) {
+                Object key = entry.getKey();
+                if (!mb.containsKey(key) || !deepEq(entry.getValue(), mb.get(key))) return false;
+            }
+            return true;
+        }
+        return a.equals(b);
+    }
+
     private static void begin() {
         passed = 0;
         total = 0;
@@ -42,7 +85,7 @@ __PHASE_C_METHOD__
         };
         assertEq = (actual, expected) -> {
             total++;
-            if (Objects.equals(actual, expected) || String.valueOf(actual).equals(String.valueOf(expected))) passed++;
+            if (deepEq(actual, expected)) passed++;
         };
     }
 

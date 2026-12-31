@@ -62,12 +62,14 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     const boundaries = doc.summary.boundaries;
     assert.equal(boundaries.exitCode, 0);
     assert.equal(boundaries.passed, true);
-    // 1094 edges / 360 files: 344 files and 1051 edges before the SPA router + draft-sync
+    // 1106 edges / 363 files: 344 files and 1051 edges before the SPA router + draft-sync
     // + simulation-labs wave added 16 web/worker modules (router/navigation.mjs,
     // router/scroll-restoration.mjs, core/http/draft-sync-client.mjs, sql-learning codecs,
-    // sysdesign labs modules, go-runner/internal/algorithm/templates/runner.cjs).
-    assert.equal(boundaries.internalImportEdges, 1094);
-    assert.equal(boundaries.sourceFiles, 360);
+    // sysdesign labs modules, go-runner/internal/algorithm/templates/runner.cjs); the
+    // contest-entry wave added features/contests/contest-submit.mjs (+1 file, +8 edges);
+    // Phase 5 added features/workspace/workspace-lifecycle.mjs (+2 files, +4 edges).
+    assert.equal(boundaries.internalImportEdges, 1106);
+    assert.equal(boundaries.sourceFiles, 363);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 153);
     assert.equal(boundaries.trackedOrphans, 0);
@@ -229,8 +231,8 @@ test('ADR/doc sync closes facade, contract, README, snapshot-meta and indirect-d
     assert.equal(adr.syncedWithAdr, true);
 
     const graph = doc.summary.importGraph;
-    assert.equal(graph.filesScanned, 360);
-    assert.equal(graph.internalImportEdges, 1094);
+    assert.equal(graph.filesScanned, 363);
+    assert.equal(graph.internalImportEdges, 1106);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);

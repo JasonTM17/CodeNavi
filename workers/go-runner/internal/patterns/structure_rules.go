@@ -62,136 +62,6 @@ func escapeRegex(s string) string {
 	return regexp.QuoteMeta(s)
 }
 
-func isTypeDispatchCondition(cond string, discriminators []string, forbidInstanceof bool) bool {
-	if strings.Contains(cond, `"__STR__"`) || strings.Contains(cond, `'__STR__'`) {
-		return true
-	}
-	if forbidInstanceof && regexp.MustCompile(`\b(isinstance|instanceof|typeof|dynamic_cast|typeid|getClass)\b`).MatchString(cond) {
-		return true
-	}
-	if len(discriminators) == 0 {
-		discriminators = defaultDiscriminators
-	}
-	parts := make([]string, len(discriminators))
-	for i, d := range discriminators {
-		parts[i] = escapeRegex(d)
-	}
-	re := regexp.MustCompile(`(?i)\b(` + strings.Join(parts, "|") + `)\b.*(===?|!==?|\.equals)`)
-	return re.MatchString(cond)
-}
-
-func detectTypeDispatchInBody(body, runtime string, rule StructuralRule) string {
-	discriminators := rule.Discriminators
-	if len(discriminators) == 0 {
-		discriminators = defaultDiscriminators
-	}
-	forbidInstanceof := boolDefault(rule.ForbidInstanceof, true)
-	if runtime != "python" {
-		reSwitch := regexp.MustCompile(`\bswitch\s*\(([^)]+)\)\s*\{`)
-		locs := reSwitch.FindAllStringSubmatchIndex(body, -1)
-		for _, loc := range locs {
-			cond := body[loc[2]:loc[3]]
-			openIdx := loc[1] - 1
-			closeIdx := findMatchingBrace(body, openIdx)
-			switchBody := body[openIdx+1 : closeIdx]
-			caseCount := len(regexp.MustCompile(`\bcase\b`).FindAllStringIndex(switchBody, -1))
-			if caseCount >= 2 || (caseCount >= 1 && isTypeDispatchCondition(cond, discriminators, forbidInstanceof)) {
-				return "Forbidden switch-based type dispatch (" + itoa(caseCount) + " cases)"
-			}
-		}
-	} else {
-		reMatch := regexp.MustCompile(`(?m)^\s*match\s+([^:\n]+):`)
-		locs := reMatch.FindAllStringSubmatchIndex(body, -1)
-		for _, loc := range locs {
-			start := loc[1]
-			end := start + 600
-			if end > len(body) {
-				end = len(body)
-			}
-			tail := body[start:end]
-			caseCount := len(regexp.MustCompile(`(?m)^\s*case\s+`).FindAllStringIndex(tail, -1))
-			if caseCount >= 2 {
-				return "Forbidden match-based type dispatch (" + itoa(caseCount) + " cases)"
-			}
-		}
-	}
-
-	if runtime == "python" {
-		reIf := regexp.MustCompile(`^\s*(if|elif)\s+([^:\n]+):`)
-		chainBranches := 0
-		dispatchBranches := 0
-		standaloneStringIfs := 0
-		for _, line := range strings.Split(body, "\n") {
-			m := reIf.FindStringSubmatch(line)
-			if m == nil {
-				continue
-			}
-			kw := m[1]
-			cond := m[2]
-			isDispatch := isTypeDispatchCondition(cond, discriminators, forbidInstanceof)
-			if kw == "if" {
-				if chainBranches >= 2 && dispatchBranches >= 2 {
-					return "Forbidden elif type-dispatch chain (" + itoa(dispatchBranches) + " branches)"
-				}
-				chainBranches = 1
-				if isDispatch {
-					dispatchBranches = 1
-				} else {
-					dispatchBranches = 0
-				}
-				if strings.Contains(cond, `"__STR__"`) || strings.Contains(cond, `'__STR__'`) || regexp.MustCompile(`\bisinstance\s*\(`).MatchString(cond) {
-					standaloneStringIfs++
-				}
-			} else {
-				chainBranches++
-				if isDispatch {
-					dispatchBranches++
-				}
-			}
-		}
-		if chainBranches >= 2 && dispatchBranches >= 2 {
-			return "Forbidden elif type-dispatch chain (" + itoa(dispatchBranches) + " branches)"
-		}
-		if standaloneStringIfs >= 2 {
-			return "Forbidden sequential type-dispatch if statements (" + itoa(standaloneStringIfs) + " branches)"
-		}
-	} else {
-		reIf := regexp.MustCompile(`\b(else\s+)?if\s*\(`)
-		locs := reIf.FindAllStringSubmatchIndex(body, -1)
-		chainDispatch := 0
-		standaloneDispatch := 0
-		for _, loc := range locs {
-			isElse := loc[2] >= 0
-			openParen := loc[1] - 1
-			closeParen := findMatchingParen(body, openParen)
-			cond := body[openParen+1 : closeParen]
-			isDispatch := isTypeDispatchCondition(cond, discriminators, forbidInstanceof)
-			if isElse {
-				if isDispatch {
-					chainDispatch++
-				}
-				if chainDispatch >= 2 {
-					return "Forbidden else-if type-dispatch chain (" + itoa(chainDispatch) + " branches)"
-				}
-			} else {
-				if isDispatch {
-					chainDispatch = 1
-				} else {
-					chainDispatch = 0
-				}
-				if strings.Contains(cond, `"__STR__"`) || strings.Contains(cond, `'__STR__'`) ||
-					(forbidInstanceof && regexp.MustCompile(`\b(isinstance|instanceof|typeof|dynamic_cast|typeid|getClass)\b`).MatchString(cond)) {
-					standaloneDispatch++
-				}
-			}
-		}
-		if standaloneDispatch >= 2 {
-			return "Forbidden sequential type-dispatch if statements (" + itoa(standaloneDispatch) + " branches)"
-		}
-	}
-	return ""
-}
-
 func checkRequireDeclarations(rule StructuralRule, symbols parsedSymbols) StructuralCheckOutcome {
 	reasonCode := rule.ReasonCode
 	if reasonCode == "" {
@@ -420,7 +290,7 @@ func checkRequireDelegation(rule StructuralRule, symbols parsedSymbols, stripped
 			switch runtime {
 			case "cpp", "java":
 				alt := strings.Join(mapRegex(rule.CollaboratorTypes), "|")
-				if !regexp.MustCompile(`\b(`+alt+`)\b`).MatchString(combined) {
+				if !regexp.MustCompile(`\b(` + alt + `)\b`).MatchString(combined) {
 					return StructuralCheckOutcome{RuleID: rule.ID, Kind: rule.Kind, Passed: false, ReasonCode: reasonCode,
 						Message: strings.Join(rule.FromClasses, "/") + " must hold or accept collaborator type (" + strings.Join(rule.CollaboratorTypes, ", ") + ")"}
 				}
@@ -556,19 +426,8 @@ func checkRequireEncapsulation(rule StructuralRule, symbols parsedSymbols, runti
 					Message: sym.Name + " must encapsulate its internal state in private/protected members"}
 			}
 		default:
-			braceDepth := 0
-			for _, rawLine := range strings.Split(sym.Body, "\n") {
-				line := strings.TrimSpace(rawLine)
-				if braceDepth == 0 && line != "" && !strings.Contains(line, "(") && regexp.MustCompile(`;\s*$`).MatchString(line) && !strings.HasPrefix(line, "@") {
-					if regexp.MustCompile(`\bpublic\b`).MatchString(line) && !regexp.MustCompile(`\bstatic\s+final\b`).MatchString(line) {
-						return StructuralCheckOutcome{RuleID: rule.ID, Kind: rule.Kind, Passed: false, ReasonCode: reasonCode,
-							Message: sym.Name + " exposes public mutable field"}
-					}
-				}
-				braceDepth += strings.Count(line, "{") - strings.Count(line, "}")
-				if braceDepth < 0 {
-					braceDepth = 0
-				}
+			if bad := checkEncapsulationJava(sym, rule, reasonCode); bad != nil {
+				return *bad
 			}
 		}
 	}

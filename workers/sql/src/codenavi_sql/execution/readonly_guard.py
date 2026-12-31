@@ -200,7 +200,7 @@ class ReadonlyGuard(_DialectProvisioner):
             total_bytes = 0
             observed_rows = 0
             with conn.cursor(name="codenavi_ro_result") as cursor:
-                cursor.itersize = 1
+                cursor.itersize = 256
                 cursor.execute(source)
                 description = cursor.description or ()
                 if not description:

@@ -112,10 +112,35 @@ func firstExistingFile(paths []string) string {
 // runtimes keep file handles open while the OS reaps the process group) can
 // still pin the directory for a few dozen milliseconds. It never reports a
 // successful removal that did not happen: the caller still re-stats the path.
+func chmodTreeWritable(dir string) {
+	_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			if path != dir {
+				_ = os.Chmod(path, 0o700)
+			}
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		info, infoErr := d.Info()
+		if infoErr != nil {
+			return nil
+		}
+		if d.IsDir() {
+			_ = os.Chmod(path, info.Mode().Perm()|0o700)
+			return nil
+		}
+		_ = os.Chmod(path, info.Mode().Perm()|0o600)
+		return nil
+	})
+}
+
 func RemoveWorkspaceWithRetry(dir string) error {
 	const attempts = 6
 	var lastErr error
 	for i := 0; i < attempts; i++ {
+		chmodTreeWritable(dir)
 		removeErr := os.RemoveAll(dir)
 		_, statErr := os.Stat(dir)
 		if removeErr == nil && os.IsNotExist(statErr) {

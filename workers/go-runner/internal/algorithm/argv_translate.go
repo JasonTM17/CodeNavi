@@ -49,17 +49,19 @@ func (r *Runner) TranslateApprovedArgv(approvedArgv []string, workspace string) 
 	case "python3":
 		out := make([]string, 0, len(approvedArgv)+1)
 		out = append(out, r.Toolchain.Python, "-B")
-		out = append(out, approvedArgv[1:]...)
+		out = append(out, resolveWorkspaceArg(approvedArgv[1:], workspace, "main.py")...)
 		return out, nil
 	case "node":
 		out := make([]string, 0, len(approvedArgv))
 		out = append(out, r.Toolchain.Node)
-		out = append(out, approvedArgv[1:]...)
+		out = append(out, resolveWorkspaceArg(approvedArgv[1:], workspace, "main.js")...)
 		return out, nil
 	case "g++":
-		out := make([]string, 0, len(approvedArgv))
+		flags := sandbox.CppStrictCompileFlags(r.Toolchain.CppIncludes)
+		out := make([]string, 0, len(approvedArgv)+len(flags))
 		out = append(out, r.Toolchain.GPP)
 		out = append(out, approvedArgv[1:]...)
+		out = append(out, flags...)
 		return out, nil
 	case "javac":
 		if r.Toolchain.Javac == "" {
@@ -73,18 +75,32 @@ func (r *Runner) TranslateApprovedArgv(approvedArgv []string, workspace string) 
 		if r.Toolchain.Java == "" {
 			return nil, fmt.Errorf("%w: java", ErrMissingToolchain)
 		}
-		out := make([]string, 0, len(approvedArgv))
+		if len(approvedArgv) < 2 {
+			return nil, errors.New("malformed approved java argv")
+		}
+		out := make([]string, 0, len(approvedArgv)+3)
 		out = append(out, r.Toolchain.Java)
-		out = append(out, approvedArgv[1:]...)
+		out = append(out, approvedArgv[1:len(approvedArgv)-1]...)
+		out = append(out, "-cp", workspace, approvedArgv[len(approvedArgv)-1])
 		return out, nil
 	case "./main":
 		if _, err := os.Stat(filepath.Join(workspace, "main.exe")); err == nil {
-			return []string{"./main.exe"}, nil
+			return []string{filepath.Join(workspace, "main.exe")}, nil
 		}
-		return []string{"./main"}, nil
+		return []string{filepath.Join(workspace, "main")}, nil
 	default:
 		return nil, fmt.Errorf("unapproved argv head %q", approvedArgv[0])
 	}
+}
+
+func resolveWorkspaceArg(args []string, workspace, sourceLiteral string) []string {
+	out := append([]string(nil), args...)
+	for i, arg := range out {
+		if arg == sourceLiteral {
+			out[i] = filepath.Join(workspace, sourceLiteral)
+		}
+	}
+	return out
 }
 
 func (r *Runner) syntaxCheckArgv(runtimeID string) []string {

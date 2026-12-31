@@ -9,12 +9,20 @@ import pymysql
 from pymysql.constants import CLIENT, FIELD_TYPE
 
 from ...contracts.codec import collect, driver_cell, Table
-from ...contracts.payload import Column, SqlSpec
+from ...contracts.payload import Column, SqlSpec, SEMANTIC_TYPES
 from ...contracts.errors import JudgeError
 from ..slots import Slot
-from .common import final_socket_ready, guarded, wait_ready
+from .common import declared_column, final_socket_ready, guarded, wait_ready
 
-TYPES = {FIELD_TYPE.TINY: "integer", FIELD_TYPE.SHORT: "integer", FIELD_TYPE.LONG: "integer", FIELD_TYPE.INT24: "integer", FIELD_TYPE.LONGLONG: "integer", FIELD_TYPE.DECIMAL: "decimal", FIELD_TYPE.NEWDECIMAL: "decimal", FIELD_TYPE.FLOAT: "float", FIELD_TYPE.DOUBLE: "float", FIELD_TYPE.STRING: "text", FIELD_TYPE.VAR_STRING: "text", FIELD_TYPE.VARCHAR: "text", FIELD_TYPE.BLOB: "text", FIELD_TYPE.TINY_BLOB: "text", FIELD_TYPE.MEDIUM_BLOB: "text", FIELD_TYPE.LONG_BLOB: "text", FIELD_TYPE.DATE: "date", FIELD_TYPE.DATETIME: "timestamp", FIELD_TYPE.TIMESTAMP: "instant"}
+TYPES = {FIELD_TYPE.TINY: "integer", FIELD_TYPE.SHORT: "integer", FIELD_TYPE.LONG: "integer", FIELD_TYPE.INT24: "integer", FIELD_TYPE.LONGLONG: "integer", FIELD_TYPE.DECIMAL: "decimal", FIELD_TYPE.NEWDECIMAL: "decimal", FIELD_TYPE.FLOAT: "float", FIELD_TYPE.DOUBLE: "float", FIELD_TYPE.STRING: "text", FIELD_TYPE.VAR_STRING: "text", FIELD_TYPE.VARCHAR: "text", FIELD_TYPE.BLOB: "text", FIELD_TYPE.TINY_BLOB: "text", FIELD_TYPE.MEDIUM_BLOB: "text", FIELD_TYPE.LONG_BLOB: "text", FIELD_TYPE.DATE: "date", FIELD_TYPE.DATETIME: "timestamp", FIELD_TYPE.TIMESTAMP: "instant", FIELD_TYPE.NULL: "text"}
+# Bounded per-session/global limits for disposable candidate servers. MySQL
+# limits cte_max_recursion_depth to 1000 by default; 32 preserves normal
+# curriculum recursion depth (< 10) while stopping runaway recursive CTEs.
+MYSQL_CTE_MAX_RECURSION_DEPTH = 32
+MYSQL_MAX_ALLOWED_PACKET = 8 * 1024 * 1024
+MYSQL_TEMPTABLE_MAX_RAM = 32 * 1024 * 1024
+MYSQL_TMP_TABLE_SIZE = 16 * 1024 * 1024
+MYSQL_MAX_HEAP_TABLE_SIZE = 16 * 1024 * 1024
 
 
 def _read_timeout_seconds(limit_ms: int) -> float:
@@ -60,13 +68,21 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
             with admin.cursor() as cursor:
                 cursor.execute("SELECT VERSION()")
                 server_version = cursor.fetchone()[0]
+                # max_allowed_packet's session value is read-only and
+                # temptable_max_ram is global-only; set both before any
+                # candidate/author connection is opened on this disposable server.
+                cursor.execute("SET GLOBAL max_allowed_packet = %s", (MYSQL_MAX_ALLOWED_PACKET,))
+                cursor.execute("SET GLOBAL temptable_max_ram = %s", (MYSQL_TEMPTABLE_MAX_RAM,))
                 cursor.execute(f"CREATE USER '{author_role}'@'{param_host}' IDENTIFIED BY %s", (slot.author_password,))
                 cursor.execute(f"CREATE USER '{candidate_role}'@'{param_host}' IDENTIFIED BY %s", (slot.candidate_password,))
                 cursor.execute(f"GRANT CREATE, INSERT, SELECT, REFERENCES ON `{slot.database}`.* TO '{author_role}'@'{user_host}'")
             with _connect(slot, author_role, slot.author_password, read_timeout) as author:
                 with author.cursor() as cursor:
+                    cursor.execute("SET SESSION cte_max_recursion_depth = %s", (MYSQL_CTE_MAX_RECURSION_DEPTH,))
                     cursor.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                     cursor.execute("SET SESSION innodb_lock_wait_timeout = 1")
+                    cursor.execute("SET SESSION tmp_table_size = %s", (MYSQL_TMP_TABLE_SIZE,))
+                    cursor.execute("SET SESSION max_heap_table_size = %s", (MYSQL_MAX_HEAP_TABLE_SIZE,))
                     seed_start = time.perf_counter()
                     for statement in dataset["schema"] + dataset["seed"]:
                         if cancel.is_set():
@@ -88,8 +104,11 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
         try:
             with connection.cursor() as control:
                 control.execute("SET SESSION time_zone = '+00:00'")
+                control.execute("SET SESSION cte_max_recursion_depth = %s", (MYSQL_CTE_MAX_RECURSION_DEPTH,))
                 control.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                 control.execute("SET SESSION innodb_lock_wait_timeout = 1")
+                control.execute("SET SESSION tmp_table_size = %s", (MYSQL_TMP_TABLE_SIZE,))
+                control.execute("SET SESSION max_heap_table_size = %s", (MYSQL_MAX_HEAP_TABLE_SIZE,))
                 control.execute("SET SESSION TRANSACTION READ ONLY")
                 control.execute("START TRANSACTION READ ONLY")
             with connection.cursor(pymysql.cursors.SSCursor) as cursor:
@@ -97,11 +116,14 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
                 columns = []
                 for index, field in enumerate(cursor._result.fields):
                     kind = TYPES.get(field.type_code)
-                    if kind is None or (kind == "text" and field.charsetnr == 63):
+                    declared = declared_column(spec, index, field.name)
+                    if field.type_code == FIELD_TYPE.NULL:
+                        kind = declared.type if declared is not None and declared.type in SEMANTIC_TYPES else "text"
+                    elif kind is None or (kind == "text" and field.charsetnr == 63):
                         raise JudgeError("UNSUPPORTED_RESULT_TYPE", "RE")
                     # MySQL BOOLEAN is represented by integer physical types.
                     # Only an explicit semantic boolean column enables 0/1 mapping.
-                    if kind == "integer" and index < len(spec.columns) and spec.columns[index].type == "boolean":
+                    elif kind == "integer" and declared is not None and declared.type == "boolean":
                         kind = "boolean"
                     columns.append(Column(field.name, kind))
                 if not columns:

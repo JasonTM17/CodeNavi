@@ -9,6 +9,7 @@ import importlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import threading
@@ -25,7 +26,7 @@ Identifier Column Star Alias Distinct Where Group Having Order Ordered Limit
 Offset Window WindowSpec Paren Tuple Literal Null Boolean EQ NEQ GT GTE LT LTE
 And Or Not Is In Between Like ILike Add Sub Mul Div IntDiv Mod Neg Exists Case If
 Coalesce Nullif Count Sum Avg Min Max Abs Round Floor Ceil Cast DataType DataTypeParam
-Upper Lower Length CharacterLength Substring Concat ConcatWs Trim LTrim RTrim
+Upper Lower Length Substring Concat ConcatWs Replace Trim DPipe
 RowNumber Rank DenseRank Lag Lead FirstValue LastValue NthValue Ntile
 DateTrunc TimestampTrunc Extract DateAdd DateSub DateDiff Interval Var
 """.split())
@@ -43,6 +44,18 @@ DATE_UNITS = {"YEAR", "QUARTER", "MONTH", "WEEK", "DAY", "HOUR", "MINUTE", "SECO
 RESERVED_TABLE_PREFIXES = ("pg_", "sqlite_", "information_schema", "performance_schema", "mysql", "sys")
 VALIDATION_CACHE_MAX_ENTRIES = 256
 VALIDATION_CACHE_MAX_BYTES = 4 * 1024 * 1024
+# A literal LIKE/ILIKE pattern may contain at most this many '%' wildcards.
+# Normal prefix/infix/contains predicates use one or two; larger patterns are
+# rejected to bound case-insensitive backtracking before native execution.
+MAX_LIKE_WILDCARD_COUNT = 4
+_RECURSIVE_STRING_AMPLIFICATION_NODES = frozenset({
+    "DPipe", "Concat", "ConcatWs", "Replace", "Repeat", "Pad", "Space",
+    "Translate", "Overlay", "GroupConcat", "StringAgg", "ToChar", "Format",
+})
+_RECURSIVE_STRING_AMPLIFICATION_FUNCTIONS = frozenset({
+    "CONCAT", "CONCAT_WS", "REPLACE", "REPEAT", "LPAD", "RPAD", "SPACE",
+    "TRANSLATE", "OVERLAY", "GROUP_CONCAT", "STRING_AGG", "TO_CHAR", "FORMAT",
+})
 _VALIDATION_CACHE = OrderedDict()
 _VALIDATION_CACHE_BYTES = 0
 _VALIDATION_CACHE_LOCK = threading.Lock()
@@ -89,11 +102,135 @@ def _validation_cache_put(payload: str, output: dict) -> None:
             _VALIDATION_CACHE_BYTES += size
 
 
+def _unwrap_query_branch(node, exp):
+    while isinstance(node, (exp.Paren, exp.Subquery)):
+        inner = node.this if isinstance(node.this, exp.Expression) else None
+        if not isinstance(inner, (exp.Select, exp.Union, exp.Except, exp.Intersect, exp.Subquery, exp.Paren)):
+            break
+        node = inner
+    return node
+
+
+def _count_self_references(node, name: str, exp) -> int:
+    return sum(1 for table in node.find_all(exp.Table) if table.name.lower() == name)
+
+
+def _is_string_amplification(node, exp) -> bool:
+    if type(node).__name__ in _RECURSIVE_STRING_AMPLIFICATION_NODES:
+        return True
+    if isinstance(node, exp.Anonymous):
+        function_name = getattr(node, "name", None) or str(node.this or "")
+        return str(function_name).upper() in _RECURSIVE_STRING_AMPLIFICATION_FUNCTIONS
+    return False
+
+
+def _validate_recursive_and_like_nodes(root, exp) -> None:
+    for cte in root.find_all(exp.CTE):
+        name = (cte.alias_or_name or "").lower()
+        if not name or _count_self_references(cte.this, name, exp) == 0:
+            continue
+        body = _unwrap_query_branch(cte.this, exp)
+        if not isinstance(body, exp.Union) or body.this is None or body.expression is None:
+            raise PolicyError("SQL_RECURSIVE_CTE_NON_LINEAR")
+        anchor, recursive = body.this, body.expression
+        if isinstance(_unwrap_query_branch(anchor, exp), (exp.Union, exp.Except, exp.Intersect)):
+            raise PolicyError("SQL_RECURSIVE_CTE_NON_LINEAR")
+        if isinstance(_unwrap_query_branch(recursive, exp), (exp.Union, exp.Except, exp.Intersect)):
+            raise PolicyError("SQL_RECURSIVE_CTE_NON_LINEAR")
+        if _count_self_references(anchor, name, exp) != 0 or _count_self_references(recursive, name, exp) != 1:
+            raise PolicyError("SQL_RECURSIVE_CTE_NON_LINEAR")
+        for node in recursive.walk():
+            if _is_string_amplification(node, exp):
+                raise PolicyError("SQL_RECURSIVE_CTE_STRING_AMPLIFICATION")
+    for node in root.walk():
+        if isinstance(node, (exp.Like, exp.ILike)):
+            pattern = node.expression
+            if not isinstance(pattern, exp.Literal) or not pattern.is_string:
+                raise PolicyError("SQL_LIKE_WILDCARD_LIMIT")
+            if str(pattern.this).count("%") > MAX_LIKE_WILDCARD_COUNT:
+                raise PolicyError("SQL_LIKE_WILDCARD_LIMIT")
+
+
+def _skip_quoted(source: str, index: int, quote: str, *, backslash: bool) -> int:
+    i = index + 1
+    length = len(source)
+    while i < length:
+        char = source[i]
+        if backslash and char == "\\":
+            i += 2
+            continue
+        if char == quote:
+            if i + 1 < length and source[i + 1] == quote:
+                i += 2
+                continue
+            return i + 1
+        i += 1
+    return length
+
+
+def _reject_executable_comments(source: str, dialect: str) -> None:
+    """Scan raw SQL outside string literals/comments for ``/*+`` and ``/*!``."""
+    i = 0
+    length = len(source)
+    while i < length:
+        char = source[i]
+        following = source[i + 1] if i + 1 < length else ""
+        if char == "'":
+            backslash = dialect == "mysql"
+            if dialect == "postgresql" and i > 0 and source[i - 1] in "eE":
+                if i < 2 or not (source[i - 2].isalnum() or source[i - 2] in "_$"):
+                    backslash = True
+            i = _skip_quoted(source, i, "'", backslash=backslash)
+            continue
+        if char == '"':
+            i = _skip_quoted(source, i, '"', backslash=(dialect == "mysql"))
+            continue
+        if char == "`" and dialect == "mysql":
+            i = _skip_quoted(source, i, "`", backslash=False)
+            continue
+        if char == "$" and dialect == "postgresql":
+            match = re.match(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$", source[i:])
+            if match:
+                delimiter = match.group(0)
+                closing = source.find(delimiter, i + len(delimiter))
+                if closing == -1:
+                    i = length
+                    continue
+                i = closing + len(delimiter)
+                continue
+        if char == "-" and following == "-":
+            if dialect == "postgresql" or i + 2 >= length or source[i + 2].isspace() or ord(source[i + 2]) < 32:
+                newline = source.find("\n", i + 2)
+                i = length if newline == -1 else newline + 1
+                continue
+        if char == "#" and dialect == "mysql":
+            newline = source.find("\n", i + 1)
+            i = length if newline == -1 else newline + 1
+            continue
+        if char == "/" and following == "*":
+            if i + 2 < length and source[i + 2] in "+!":
+                raise PolicyError("SQL_EXECUTABLE_COMMENT")
+            depth = 1
+            i += 2
+            while i < length and depth:
+                if dialect == "postgresql" and source.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif source.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            continue
+        i += 1
+
+
 def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpose: str = "query") -> dict:
     import sqlglot
     from sqlglot import exp
     from sqlglot.errors import ErrorLevel, ParseError, TokenError
     read = "postgres" if dialect == "postgresql" else "mysql"
+    _reject_executable_comments(source, dialect)
     try:
         tokenizer = sqlglot.Dialect.get_or_raise(read).tokenizer()
         tokens = tokenizer.tokenize(source)
@@ -101,11 +238,17 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
             for i, token in enumerate(tokens):
                 if token.token_type.name == "VAR" and token.text.upper() == "IFNULL" and i + 1 < len(tokens) and tokens[i+1].token_type.name == "L_PAREN":
                     raise PolicyError("SQL_FUNCTION_DIALECT_UNSUPPORTED")
-        if any(comment.lstrip().startswith(("!", "+")) for token in tokens for comment in token.comments):
-            raise PolicyError("SQL_EXECUTABLE_COMMENT")
         statements = sqlglot.parse(source, read=read, error_level=ErrorLevel.RAISE)
     except (ParseError, TokenError, RecursionError, ValueError):
         raise JudgeError("SQL_SYNTAX_ERROR", "RE") from None
+    # A comment after a trailing semicolon can leave an empty None/Semicolon
+    # statement entry in the list; it is not a second statement.
+    while statements and statements[-1] is None:
+        statements.pop()
+    while statements and isinstance(statements[-1], exp.Semicolon):
+        statements.pop()
+    while statements and statements[-1] is None:
+        statements.pop()
     if len(statements) != 1 or statements[0] is None:
         raise PolicyError("SQL_SINGLE_STATEMENT_REQUIRED")
     root = statements[0]
@@ -125,7 +268,17 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
         allowed = AUTHOR_NODES - {"Create"}
     else:
         raise PolicyError()
-    ctes = {cte.alias_or_name for cte in root.find_all(exp.CTE)}
+    ctes = set()
+    for cte in root.find_all(exp.CTE):
+        alias = cte.args.get("alias")
+        identifier = alias.this if isinstance(alias, exp.TableAlias) else None
+        if isinstance(identifier, exp.Identifier):
+            cte_name = identifier.name
+            if dialect == "postgresql" and not identifier.quoted:
+                cte_name = cte_name.lower()
+        else:
+            cte_name = cte.alias_or_name
+        ctes.add(cte_name)
     if any(name.lower().startswith(RESERVED_TABLE_PREFIXES) for name in ctes):
         raise PolicyError("SQL_TABLE_NOT_ALLOWED")
     declared = set(tables) | ctes
@@ -142,7 +295,12 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
         if name not in allowed:
             raise PolicyError("SQL_AST_NODE_NOT_ALLOWED")
         if isinstance(node, exp.Table):
-            if node.catalog or node.db or node.name not in declared or not isinstance(node.this, exp.Identifier):
+            if not isinstance(node.this, exp.Identifier):
+                raise PolicyError("SQL_TABLE_NOT_ALLOWED")
+            table_name = node.name
+            if dialect == "postgresql" and not node.this.quoted:
+                table_name = table_name.lower()
+            if node.catalog or node.db or table_name not in declared:
                 raise PolicyError("SQL_TABLE_NOT_ALLOWED")
         if isinstance(node, exp.Column) and (node.catalog or node.db):
             raise PolicyError("SQL_COLUMN_SCOPE_NOT_ALLOWED")
@@ -155,6 +313,7 @@ def _inspect(source: str, dialect: str, tables: list[str], limits: Limits, purpo
         if isinstance(node, exp.Identifier) and len(node.name.encode()) > 128:
             raise PolicyError("SQL_IDENTIFIER_LIMIT")
         stack.extend((child, depth+1) for child in node.iter_expressions())
+    _validate_recursive_and_like_nodes(root, exp)
     return {"nodeCount": nodes, "depth": max_depth, "parserVersion": sqlglot.__version__}
 
 

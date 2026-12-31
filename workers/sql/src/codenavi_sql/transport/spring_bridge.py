@@ -297,6 +297,7 @@ def map_sql_result_to_result_v1(job: dict[str, Any], sql_result: dict[str, Any])
         "schemaVersion": SCHEMA_VERSION_V1,
         "jobId": validated_job["jobId"],
         "recordId": validated_job["recordId"],
+        "domainId": validated_job["domainId"],
         "attemptId": validated_job["attemptId"],
         "generation": validated_job["generation"],
         "leaseToken": validated_job["leaseToken"],

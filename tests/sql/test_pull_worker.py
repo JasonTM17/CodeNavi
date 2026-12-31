@@ -168,6 +168,7 @@ class PullWorkerLifecycleTest(unittest.TestCase):
         self.assertEqual(worker.executed, 0)
         self.assertEqual(client.reports[-1]["verdict"], "SE")
         self.assertEqual(client.reports[-1]["infraErrorCode"], "SQL_WORKER_UNAVAILABLE")
+        self.assertEqual(client.reports[-1]["domainId"], "sandbox")
         self.assertNotIn("passed", client.reports[-1])
 
     def test_stale_lease_never_executes_or_reports(self):
@@ -217,6 +218,18 @@ class PullWorkerLifecycleTest(unittest.TestCase):
 
 
 class PullWorkerCompositionTest(unittest.TestCase):
+    def test_spring_revision_includes_normalized_external_editorial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = b'{"sql":{}}'
+            (root / "manifest.json").write_bytes(raw)
+            (root / "editorial.md").write_bytes(b"one\r\ntwo\r")
+            digest = hashlib.sha256(raw + b"\n--editorial.md--\none\ntwo\n").hexdigest()
+            self.assertEqual(find_manifest(root, digest), {"sql": {}})
+            (root / "editorial.md").write_bytes(b"changed")
+            with self.assertRaises(ManifestLookupError):
+                find_manifest(root, digest)
+
     def test_find_manifest_is_digest_bound_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

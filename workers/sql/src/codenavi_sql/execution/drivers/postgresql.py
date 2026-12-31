@@ -1,6 +1,7 @@
 """PostgreSQL native driver, restricted fixture author and nonowner candidate."""
 from __future__ import annotations
 
+import json
 import threading
 import time
 
@@ -8,13 +9,22 @@ import psycopg
 from psycopg import sql
 
 from ...contracts.codec import collect, driver_cell, Table
-from ...contracts.payload import Column, SqlSpec
+from ...contracts.payload import Column, SqlSpec, SEMANTIC_TYPES
 from ...contracts.errors import JudgeError
 from ..slots import Slot
-from .common import final_socket_ready, guarded, wait_ready
+from .common import declared_column, final_socket_ready, guarded, wait_ready
 
-TYPES = {16: "boolean", 20: "integer", 21: "integer", 23: "integer", 25: "text", 1042: "text", 1043: "text", 700: "float", 701: "float", 1700: "decimal", 1082: "date", 1114: "timestamp", 1184: "instant"}
+TYPES = {16: "boolean", 20: "integer", 21: "integer", 23: "integer", 25: "text", 705: "text", 1042: "text", 1043: "text", 700: "float", 701: "float", 1700: "decimal", 1082: "date", 1114: "timestamp", 1184: "instant"}
+CURSOR_ITERSIZE = 256
 SAFE_FUNCTIONS = "abs ceil ceiling floor round sum avg min max count rank row_number dense_rank lag lead ntile first_value last_value nth_value lower upper length char_length character_length substring btrim ltrim rtrim concat concat_ws date_trunc extract date_part int2 int4 int8 numeric float4 float8 text varchar bpchar date timestamp timestamptz".split()
+POSTGRES_ROLE_WORK_MEM = "4MB"
+POSTGRES_ROLE_TEMP_FILE_LIMIT = "32MB"
+POSTGRES_ROLE_MAX_PARALLEL_WORKERS_PER_GATHER = 0
+# Recursive CTE plans above either estimate are rejected before execution.
+# Reference solutions plan in the hundreds of rows and low thousands of cost;
+# these caps leave generous headroom while stopping runaway recursive plans.
+POSTGRES_RECURSIVE_MAX_PLAN_ROWS = 100_000
+POSTGRES_RECURSIVE_MAX_PLAN_COST = 1_000_000.0
 
 
 def _connect(slot: Slot, user: str, password: str):
@@ -79,6 +89,9 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                 admin.execute(sql.SQL("ALTER ROLE {} SET statement_timeout = {}").format(sql.Identifier(role), sql.Literal(str(spec.limits.query_ms)+"ms")))
                 admin.execute(sql.SQL("ALTER ROLE {} SET lock_timeout = {}").format(sql.Identifier(role), sql.Literal(str(spec.limits.lock_ms)+"ms")))
                 admin.execute(sql.SQL("ALTER ROLE {} SET idle_in_transaction_session_timeout = '3000ms'").format(sql.Identifier(role)))
+                admin.execute(sql.SQL("ALTER ROLE {} SET work_mem = {}").format(sql.Identifier(role), sql.Literal(POSTGRES_ROLE_WORK_MEM)))
+                admin.execute(sql.SQL("ALTER ROLE {} SET temp_file_limit = {}").format(sql.Identifier(role), sql.Literal(POSTGRES_ROLE_TEMP_FILE_LIMIT)))
+                admin.execute(sql.SQL("ALTER ROLE {} SET max_parallel_workers_per_gather = {}").format(sql.Identifier(role), sql.Literal(POSTGRES_ROLE_MAX_PARALLEL_WORKERS_PER_GATHER)))
             with _connect(slot, author_role, slot.author_password) as author:
                 author.execute("SET search_path = exercise, pg_catalog")
                 seed_start = time.perf_counter()
@@ -98,6 +111,57 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
         raise JudgeError("FIXTURE_PREPARATION_FAILED") from None
 
 
+def _iter_plan_nodes(document):
+    stack = [document]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, (bytes, bytearray)):
+            try:
+                item = item.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+        if isinstance(item, str):
+            try:
+                item = json.loads(item)
+            except ValueError:
+                continue
+            stack.append(item)
+            continue
+        if isinstance(item, list):
+            stack.extend(reversed(item))
+            continue
+        if not isinstance(item, dict):
+            continue
+        plan = item.get("Plan") if isinstance(item.get("Plan"), dict) else item
+        if not isinstance(plan, dict) or "Node Type" not in plan:
+            continue
+        yield plan
+        children = plan.get("Plans")
+        if isinstance(children, list):
+            stack.extend(reversed(children))
+
+
+def _enforce_recursive_explain_gate(control, source: str) -> None:
+    if "RECURSIVE" not in source.upper():
+        return
+    control.execute("EXPLAIN (FORMAT JSON) " + source)
+    row = control.fetchone()
+    nodes = list(_iter_plan_nodes(row[0] if row else None))
+    if not nodes:
+        raise JudgeError("SQL_RECURSIVE_PLAN_LIMIT", "RE")
+    if not any(node.get("Node Type") == "Recursive Union" for node in nodes):
+        return
+    for node in nodes:
+        rows = node.get("Plan Rows")
+        cost = node.get("Total Cost")
+        invalid = (
+            isinstance(rows, bool) or isinstance(cost, bool)
+            or not isinstance(rows, (int, float)) or not isinstance(cost, (int, float))
+        )
+        if invalid or rows > POSTGRES_RECURSIVE_MAX_PLAN_ROWS or cost > POSTGRES_RECURSIVE_MAX_PLAN_COST:
+            raise JudgeError("SQL_RECURSIVE_PLAN_LIMIT", "RE")
+
+
 def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> Table:
     def query() -> Table:
         with _connect(slot, slot.candidate_role, slot.candidate_password) as connection:
@@ -105,14 +169,20 @@ def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> 
             with connection.cursor() as control:
                 control.execute("SET TRANSACTION READ ONLY")
                 control.execute("SET LOCAL search_path = pg_catalog, exercise")
+                control.execute("SET LOCAL work_mem = '4MB'")
+                control.execute("SET LOCAL max_parallel_workers_per_gather = 0")
+                _enforce_recursive_explain_gate(control, source)
             # psycopg 3.3.9 ServerCursor uses force_extended=True and describes
             # the portal before fetch, preserving metadata for empty results.
             with connection.cursor(name="codenavi_result", binary=True) as cursor:
-                cursor.itersize = 1
+                cursor.itersize = CURSOR_ITERSIZE
                 cursor.execute(source)
                 columns = []
-                for description in cursor.description or ():
+                for index, description in enumerate(cursor.description or ()):
                     kind = TYPES.get(description.type_code)
+                    if description.type_code == 705:
+                        declared = declared_column(spec, index, description.name)
+                        kind = declared.type if declared is not None and declared.type in SEMANTIC_TYPES else "text"
                     if kind is None:
                         raise JudgeError("UNSUPPORTED_RESULT_TYPE", "RE")
                     columns.append(Column(description.name, kind))

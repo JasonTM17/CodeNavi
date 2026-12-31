@@ -36,10 +36,10 @@ func validateConfig(cfg *NodeConfig, nodeField string) *ValidationError {
 	if err := check(cfg.RateLimitRps, "rateLimitRps", 0, 1e8); err != nil {
 		return err
 	}
-	if err := check(cfg.BotBlockRatio, "botBlockRatio", 0, 1); err != nil {
+	if err := check(cfg.BotBlockRatio, "botBlockRatio", 0, 0.95); err != nil {
 		return err
 	}
-	if err := check(cfg.StaticOffloadRatio, "staticOffloadRatio", 0, 1); err != nil {
+	if err := check(cfg.StaticOffloadRatio, "staticOffloadRatio", 0, 0.95); err != nil {
 		return err
 	}
 	if err := check(cfg.TtlSeconds, "ttlSeconds", 0, 86400*30); err != nil {
@@ -75,7 +75,7 @@ func validateConfig(cfg *NodeConfig, nodeField string) *ValidationError {
 	if err := check(cfg.ReplicaLagMs, "replicaLagMs", 0, maxReplicaLagMs); err != nil {
 		return err
 	}
-	if err := check(cfg.CacheHitRatio, "cacheHitRatio", 0, 1); err != nil {
+	if err := check(cfg.CacheHitRatio, "cacheHitRatio", 0, 0.96); err != nil {
 		return err
 	}
 	return nil
@@ -314,65 +314,63 @@ func validateTopology(topologyJSON string, spec *Spec) (*Topology, *ValidationEr
 		}
 		var cfg *NodeConfig
 		if rawConfig, ok := node["config"]; ok {
-			if strings.TrimSpace(string(rawConfig)) != "null" {
-				var knownCfg map[string]json.RawMessage
-				if json.Unmarshal(rawConfig, &knownCfg) != nil || knownCfg == nil {
-					return nil, vErr("INVALID_CONFIG", nf+".config", "")
+			var knownCfg map[string]json.RawMessage
+			if json.Unmarshal(rawConfig, &knownCfg) != nil || knownCfg == nil {
+				return nil, vErr("INVALID_CONFIG", nf+".config", "")
+			}
+			allowedCfg := map[string]bool{
+				"rateLimitRps": true, "botBlockRatio": true, "staticOffloadRatio": true, "ttlSeconds": true,
+				"singleflightLock": true, "dbPoolSize": true, "retryPolicy": true, "circuitBreaker": true,
+				"standbyMultiAz": true, "shardCount": true, "shardKeyQuality": true, "semanticCache": true,
+				"tieredRouting": true, "maxTokensPerReq": true, "queueMaxDepth": true, "batchSize": true,
+				"readReplicaRatio": true, "replicaLagMs": true, "cacheHitRatio": true,
+			}
+			for key := range knownCfg {
+				if !allowedCfg[key] {
+					return nil, vErr("INVALID_CONFIG", nf+".config."+key, "Unknown config key "+key)
 				}
-				allowedCfg := map[string]bool{
-					"rateLimitRps": true, "botBlockRatio": true, "staticOffloadRatio": true, "ttlSeconds": true,
-					"singleflightLock": true, "dbPoolSize": true, "retryPolicy": true, "circuitBreaker": true,
-					"standbyMultiAz": true, "shardCount": true, "shardKeyQuality": true, "semanticCache": true,
-					"tieredRouting": true, "maxTokensPerReq": true, "queueMaxDepth": true, "batchSize": true,
-					"readReplicaRatio": true, "replicaLagMs": true, "cacheHitRatio": true,
+			}
+			cfg = &NodeConfig{}
+			if err := json.Unmarshal(rawConfig, cfg); err != nil {
+				return nil, vErr("INVALID_CONFIG", nf+".config", "")
+			}
+			if rawBool, ok := knownCfg["singleflightLock"]; ok {
+				b := (*bool)(nil)
+				if json.Unmarshal(rawBool, &b) != nil || b == nil {
+					return nil, vErr("INVALID_CONFIG", nf+".config.singleflightLock", "")
 				}
-				for key := range knownCfg {
-					if !allowedCfg[key] {
-						return nil, vErr("INVALID_CONFIG", nf+".config."+key, "Unknown config key "+key)
-					}
+				cfg.SingleflightLock = b
+			}
+			if rawBool, ok := knownCfg["circuitBreaker"]; ok {
+				b := (*bool)(nil)
+				if json.Unmarshal(rawBool, &b) != nil || b == nil {
+					return nil, vErr("INVALID_CONFIG", nf+".config.circuitBreaker", "")
 				}
-				cfg = &NodeConfig{}
-				if err := json.Unmarshal(rawConfig, cfg); err != nil {
-					return nil, vErr("INVALID_CONFIG", nf+".config", "")
+				cfg.CircuitBreaker = b
+			}
+			if rawBool, ok := knownCfg["standbyMultiAz"]; ok {
+				b := (*bool)(nil)
+				if json.Unmarshal(rawBool, &b) != nil || b == nil {
+					return nil, vErr("INVALID_CONFIG", nf+".config.standbyMultiAz", "")
 				}
-				if rawBool, ok := knownCfg["singleflightLock"]; ok {
-					b := (*bool)(nil)
-					if json.Unmarshal(rawBool, &b) != nil || b == nil {
-						return nil, vErr("INVALID_CONFIG", nf+".config.singleflightLock", "")
-					}
-					cfg.SingleflightLock = b
+				cfg.StandbyMultiAz = b
+			}
+			if rawBool, ok := knownCfg["semanticCache"]; ok {
+				b := (*bool)(nil)
+				if json.Unmarshal(rawBool, &b) != nil || b == nil {
+					return nil, vErr("INVALID_CONFIG", nf+".config.semanticCache", "")
 				}
-				if rawBool, ok := knownCfg["circuitBreaker"]; ok {
-					b := (*bool)(nil)
-					if json.Unmarshal(rawBool, &b) != nil || b == nil {
-						return nil, vErr("INVALID_CONFIG", nf+".config.circuitBreaker", "")
-					}
-					cfg.CircuitBreaker = b
+				cfg.SemanticCache = b
+			}
+			if rawBool, ok := knownCfg["tieredRouting"]; ok {
+				b := (*bool)(nil)
+				if json.Unmarshal(rawBool, &b) != nil || b == nil {
+					return nil, vErr("INVALID_CONFIG", nf+".config.tieredRouting", "")
 				}
-				if rawBool, ok := knownCfg["standbyMultiAz"]; ok {
-					b := (*bool)(nil)
-					if json.Unmarshal(rawBool, &b) != nil || b == nil {
-						return nil, vErr("INVALID_CONFIG", nf+".config.standbyMultiAz", "")
-					}
-					cfg.StandbyMultiAz = b
-				}
-				if rawBool, ok := knownCfg["semanticCache"]; ok {
-					b := (*bool)(nil)
-					if json.Unmarshal(rawBool, &b) != nil || b == nil {
-						return nil, vErr("INVALID_CONFIG", nf+".config.semanticCache", "")
-					}
-					cfg.SemanticCache = b
-				}
-				if rawBool, ok := knownCfg["tieredRouting"]; ok {
-					b := (*bool)(nil)
-					if json.Unmarshal(rawBool, &b) != nil || b == nil {
-						return nil, vErr("INVALID_CONFIG", nf+".config.tieredRouting", "")
-					}
-					cfg.TieredRouting = b
-				}
-				if err := validateConfig(cfg, nf); err != nil {
-					return nil, err
-				}
+				cfg.TieredRouting = b
+			}
+			if err := validateConfig(cfg, nf); err != nil {
+				return nil, err
 			}
 		}
 		nodes = append(nodes, TopologyNode{ID: id, Type: typ, Tier: tier, Replicas: replicas, Config: cfg})
@@ -493,19 +491,8 @@ func validateTopology(topologyJSON string, spec *Spec) (*Topology, *ValidationEr
 	if !hasService {
 		return nil, vErr("NO_SERVICE_REACHABILITY", "topology.edges", "client_ingress must have a directed path to at least one service node (app_server, worker_pool, or llm_router)")
 	}
+	if err := validateGraphInvariants(spec, nodes, edges, adj, reachable, nodeTypeByID); err != nil {
+		return nil, err
+	}
 	return &Topology{Nodes: nodes, Edges: edges}, nil
-}
-
-func validIdent(id string) bool {
-	if len(id) < 1 || len(id) > 64 {
-		return false
-	}
-	for i := 0; i < len(id); i++ {
-		c := id[i]
-		ok := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-'
-		if !ok {
-			return false
-		}
-	}
-	return true
 }

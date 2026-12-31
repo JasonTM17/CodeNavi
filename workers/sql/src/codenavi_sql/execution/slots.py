@@ -323,51 +323,38 @@ class Slot:
                 )
 
     def _drop_ephemeral(self) -> None:
+        from .readonly_dialect_provisioner import (
+            cleanup_mysql_ephemeral,
+            cleanup_postgresql_ephemeral,
+        )
+
         with self._admin_connection() as admin:
             if self.dialect == "postgresql":
-                from psycopg import sql
-                admin.execute(
-                    sql.SQL(
-                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                        "WHERE datname = %s AND pid <> pg_backend_pid()"
-                    ),
-                    (self.database,),
+                cleanup_postgresql_ephemeral(
+                    admin,
+                    self.database,
+                    (self.author_role, self.candidate_role),
+                    drop_owned_by=self._drop_owned_by,
                 )
-                admin.execute(
-                    sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(self.database)),
-                )
-                for role in (self.author_role, self.candidate_role):
-                    self._drop_owned_by(admin, role)
-                    admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
             else:
                 with admin.cursor() as cursor:
-                    cursor.execute(f"DROP DATABASE IF EXISTS `{self.database}`")
-                    for role in (self.author_role, self.candidate_role):
-                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
-                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'localhost'")
+                    cleanup_mysql_ephemeral(
+                        cursor,
+                        self.database,
+                        (self.author_role, self.candidate_role),
+                    )
 
     def _pg_role_exists(self, admin, role: str) -> bool:
         """Report whether PostgreSQL still knows `role` (no implicit failure)."""
-        row = admin.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
-        return row is not None
+        from .readonly_dialect_provisioner import pg_role_exists
+
+        return pg_role_exists(admin, role)
 
     def _drop_owned_by(self, admin, role: str) -> None:
-        """Drop a role's owned objects only when the role still exists.
+        """Drop a role's owned objects only when the role still exists."""
+        from .readonly_dialect_provisioner import drop_pg_owned_by
 
-        PostgreSQL raises UndefinedObject for `DROP OWNED BY` on a role that a
-        prior attempt, early unwind or standby reaper already removed, which
-        would otherwise quarantine a healthy slot and overwrite a WA/CANCELED
-        verdict with SE/SLOT_CLEANUP_FAILED.
-        """
-        if not self._pg_role_exists(admin, role):
-            return
-        import psycopg
-        from psycopg import sql
-        try:
-            admin.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
-        except psycopg.errors.UndefinedObject:
-            # Lost the race with another cleanup between check and DROP.
-            return
+        drop_pg_owned_by(admin, role)
 
     def _terminate_ephemeral(self) -> None:
         try:
@@ -524,78 +511,7 @@ class Slot:
 
 
 def reap_expired(config: SlotConfig) -> dict:
-    """Only expired, locally manifested and Docker-label-matched resources."""
-    count = 0
-    quarantined = 0
-    if not config.root.exists():
-        return {"removed": 0, "quarantined": 0}
-    for path in config.root.iterdir():
-        if path.is_symlink() or not path.is_dir() or not SLOT_NAME.fullmatch(path.name):
-            continue
-        manifest_file = path / "manifest.json"
-        if manifest_file.is_symlink():
-            continue
-        try:
-            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-            if manifest.get("slotId") != path.name or manifest.get("expiresAt", float("inf")) > time.time():
-                continue
-            if manifest.get("backend") == EPHEMERAL_MODE:
-                if _reap_ephemeral(config, manifest):
-                    shutil.rmtree(path)
-                    count += 1
-                else:
-                    quarantined += 1
-                continue
-            target = manifest.get("containerId") or "codenavi-sql-"+path.name
-            inspection = _docker(config, ["inspect", target], check=False, timeout=5)
-            if inspection.returncode == 0:
-                labels = json.loads(inspection.stdout)[0]["Config"]["Labels"]
-                if labels.get(MANAGED_LABEL) != "sql-slot" or labels.get("io.codenavi.slot") != path.name:
-                    quarantined += 1
-                    continue
-                _docker(config, ["rm", "--force", "--volumes", target], timeout=15)
-            remaining = _docker(config, ["ps", "-aq", "--filter", "name=^/codenavi-sql-"+path.name+"$"], timeout=5)
-            if remaining.stdout.strip():
-                quarantined += 1
-                continue
-            shutil.rmtree(path)
-            count += 1
-        except (OSError, ValueError, KeyError, JudgeError):
-            quarantined += 1
-    return {"removed": count, "quarantined": quarantined}
+    """Delegate to :mod:`codenavi_sql.execution.reaper` (kept importable from slots)."""
+    from .reaper import reap_expired as impl
 
-
-def _reap_ephemeral(config: SlotConfig, manifest: dict) -> bool:
-    """Drop the per-attempt database and roles recorded in the manifest."""
-    dialect = manifest.get("dialect")
-    database = manifest.get("database", "")
-    roles = [manifest.get("authorRole", ""), manifest.get("candidateRole", "")]
-    target = config.targets.get(dialect) if dialect else None
-    if target is None or not re.fullmatch(r"codenavi_[a-f0-9]{32}", database) or not target.admin_password:
-        return False
-    try:
-        if dialect == "postgresql":
-            import psycopg
-            from psycopg import sql
-            with psycopg.connect(host=target.host, port=target.port, dbname="postgres", user=target.admin_user,
-                                 password=target.admin_password, autocommit=True, connect_timeout=5) as admin:
-                admin.execute(
-                    sql.SQL("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()"),
-                    (database,),
-                )
-                admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database)))
-                for role in roles:
-                    if re.fullmatch(r"cn[ac]_[a-f0-9]{24}|cn[ac]_[a-f0-9]{32}", role):
-                        admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
-            return True
-        import pymysql
-        with pymysql.connect(host=target.host, port=target.port, user=target.admin_user,
-                             password=target.admin_password, autocommit=True, connect_timeout=5) as admin:
-            with admin.cursor() as cursor:
-                cursor.execute(f"DROP DATABASE IF EXISTS `{database}`")
-                for role in roles:
-                    if re.fullmatch(r"cn[ac]_[a-f0-9]{24}|cn[ac]_[a-f0-9]{32}", role):
-                        cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
-        return True
-    except Exception:
-        return False
+    return impl(config)

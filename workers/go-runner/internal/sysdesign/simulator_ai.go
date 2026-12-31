@@ -79,9 +79,9 @@ func (w *waveRunState) runAiAndFinalizeTick(t *tickState) {
 				if r.node.Config != nil && r.node.Config.MaxTokensPerReq != nil && *r.node.Config.MaxTokensPerReq < requiredAvgTokens {
 					s.addCrash(CrashDiagnostic{
 						ReasonCode: "CONTEXT_BUDGET_TRUNCATED", Severity: "fatal", Tick: s.globalTick, WaveID: w.waveID,
-						NodeID: sp(r.node.ID),
+						NodeID:  sp(r.node.ID),
 						Message: fmt.Sprintf("llm_router maxTokensPerReq (%s) truncates context below the wave's required average of %s tokens/request", formatJSNumber(*r.node.Config.MaxTokensPerReq), formatJSNumber(requiredAvgTokens)),
-						Metric: fp(*r.node.Config.MaxTokensPerReq), Threshold: fp(requiredAvgTokens),
+						Metric:  fp(*r.node.Config.MaxTokensPerReq), Threshold: fp(requiredAvgTokens),
 					})
 				}
 			}
@@ -122,9 +122,9 @@ func (w *waveRunState) runAiAndFinalizeTick(t *tickState) {
 			if tokenSaturated {
 				s.addCrash(CrashDiagnostic{
 					ReasonCode: "TOKEN_CAPACITY_SATURATED", Severity: "fatal", Tick: s.globalTick, WaveID: w.waveID,
-					NodeID: sp(llmRouters[0].node.ID),
+					NodeID:  sp(llmRouters[0].node.ID),
 					Message: fmt.Sprintf("Token demand (%s tok/s) exceeded llm_router token throughput (%s tok/s)", formatJSNumber(round3(tokenDemand)), formatJSNumber(round3(llmTokenCap))),
-					Metric: fp(round3(tokenDemand)), Threshold: fp(round3(llmTokenCap)),
+					Metric:  fp(round3(tokenDemand)), Threshold: fp(round3(llmTokenCap)),
 				})
 			}
 			usdPer1M := resolveLlmPriceUsdPer1M(tiered)
@@ -161,9 +161,9 @@ func (w *waveRunState) runAiAndFinalizeTick(t *tickState) {
 		}
 		s.addCrash(CrashDiagnostic{
 			ReasonCode: "RETRY_STORM_CASCADE", Severity: "fatal", Tick: s.globalTick, WaveID: w.waveID,
-			NodeID: nodeID,
+			NodeID:  nodeID,
 			Message: "retryPolicy === \"immediate\" amplified downstream drops by 2.4x causing a retry storm cascade",
-			Metric: fp(2.4), Threshold: fp(1.2),
+			Metric:  fp(2.4), Threshold: fp(1.2),
 		})
 	} else if t.hasBackoff && downstreamErrRatio > 0.02 {
 		w.retryCarryFactor = 1.08
@@ -171,10 +171,15 @@ func (w *waveRunState) runAiAndFinalizeTick(t *tickState) {
 		w.retryCarryFactor = 1.0
 	}
 
-	expectedServiceRps := math.Max(1, t.staticRps+t.legitDynamicRps)
-	effectiveDrop := math.Min(expectedServiceRps, t.tickDropped)
-	deliveredRps := math.Max(0, expectedServiceRps-effectiveDrop)
-	tickErrorRate := clamp(effectiveDrop/expectedServiceRps, 0, 1)
+	expectedServiceRps := math.Max(0, t.staticRps+t.legitDynamicRps)
+	effectiveDrop := 0.0
+	deliveredRps := 0.0
+	tickErrorRate := 0.0
+	if expectedServiceRps > 0 {
+		effectiveDrop = math.Min(expectedServiceRps, t.tickDropped)
+		deliveredRps = math.Max(0, expectedServiceRps-effectiveDrop)
+		tickErrorRate = clamp(effectiveDrop/expectedServiceRps, 0, 1)
+	}
 	tickP50 := round3(t.tickLatencySum * 0.85)
 	tickP95 := round3(t.tickLatencySum * 1.35)
 	tickP99 := round3(t.tickLatencySum * 1.85)

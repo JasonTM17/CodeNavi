@@ -5,9 +5,20 @@ import time
 from typing import Callable, TypeVar
 
 from ...contracts.errors import JudgeError
+from ...contracts.payload import Column, SqlSpec
 from ..slots import Slot
 
 T = TypeVar("T")
+
+
+def declared_column(spec: SqlSpec, index: int, name: str) -> Column | None:
+    """Resolve the declared result column by name when configured, else position."""
+    if spec.comparison.match_columns_by_name:
+        for column in spec.columns:
+            if column.name == name:
+                return column
+        return None
+    return spec.columns[index] if index < len(spec.columns) else None
 
 
 def final_socket_ready(slot: Slot, socket_name: str) -> bool:

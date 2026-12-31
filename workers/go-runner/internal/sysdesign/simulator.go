@@ -243,10 +243,24 @@ func simulateValidated(spec *Spec, topology *Topology, purpose string) Result {
 	infrastructureCostUsd = round3(infrastructureCostUsd)
 
 	fallbackTargetIDs := map[string]bool{}
-	for _, e := range topology.Edges {
-		if e.Kind == "fallback" && reachable[e.From] && reachable[e.To] {
-			fallbackTargetIDs[e.To] = true
+	reachableTypeCounts := map[string]int{}
+	for _, n := range topology.Nodes {
+		if reachable[n.ID] {
+			reachableTypeCounts[n.Type]++
 		}
+	}
+	for _, e := range topology.Edges {
+		if e.Kind != "fallback" || !reachable[e.From] || !reachable[e.To] {
+			continue
+		}
+		target := nodeMap[e.To]
+		if target.Type == "client_ingress" || computeNodeMonthlyCost(target) <= 0 {
+			continue
+		}
+		if reachableTypeCounts[target.Type] < 2 {
+			continue
+		}
+		fallbackTargetIDs[e.To] = true
 	}
 
 	publicWaves := make([]activeWave, 0, len(spec.PublicWaves))
@@ -363,7 +377,7 @@ func simulateValidated(spec *Spec, topology *Topology, purpose string) Result {
 		s.addCrash(CrashDiagnostic{
 			ReasonCode: finalReasonCode, Severity: "fatal", Tick: tick, WaveID: lastWaveID, NodeID: nodeID,
 			Message: fmt.Sprintf("Monthly cost $%s exceeded hard budget $%s", formatJSNumber(monthlyCostUsd), formatJSNumber(hardBudgetUsd)),
-			Metric: fp(monthlyCostUsd), Threshold: fp(hardBudgetUsd),
+			Metric:  fp(monthlyCostUsd), Threshold: fp(hardBudgetUsd),
 		})
 	} else if !allWavesPassed {
 		if len(s.crashes) > 0 {

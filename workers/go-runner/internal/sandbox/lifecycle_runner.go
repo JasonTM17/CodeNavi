@@ -499,6 +499,9 @@ func (r *LifecycleRunner) RunLifecycle(ctx context.Context, spec LifecycleSpec) 
 		res.Verdict = "SE"
 		res.InfraErrorCode = &code
 		res.ReasonCode = "SANDBOX_TIMEOUT"
+	case errors.Is(runErr, exec.ErrWaitDelay):
+		res.Verdict = "RE"
+		res.ReasonCode = "PROCESS_LEAK"
 	case runErr != nil:
 		code := "GOJUDGE_UNAVAILABLE"
 		res.Verdict = "SE"
@@ -544,7 +547,12 @@ func (l *LocalSandbox) RunPhase(ctx context.Context, workspace string, approvedA
 	errW := budget.NewWriter()
 	cmd.Stdout = outW
 	cmd.Stderr = errW
-	runErr := cmd.Run()
+	var runErr error
+	if startErr := StartCommand(cmd); startErr != nil {
+		runErr = startErr
+	} else {
+		runErr = WaitCommand(cmd)
+	}
 	// On POSIX, ProcessState.Exited() is false when a child is terminated by
 	// a signal (e.g. SIGKILL from context cancellation or output-limit kill).
 	// Non-nil ProcessState means Wait() reaped the process and it is no longer running.

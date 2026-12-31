@@ -21,7 +21,13 @@ func runCustomExecution(
 	out *Result,
 ) {
 	started := time.Now()
-	phase := runPhase(parent, ws, hostRunArgv, job.CustomInput, wallTimeout, maxOutput)
+	caseDir, err := prepareCaseDir(ws, "custom")
+	if err != nil {
+		out.Verdict = "SE"
+		out.ReasonCode = "IMAGE_MISSING"
+		return
+	}
+	phase := runPhase(parent, caseDir, hostRunArgv, job.CustomInput, wallTimeout, maxOutput)
 	elapsed := float64(time.Since(started).Microseconds()) / 1000.0
 	out.Total = 1
 	cr := CaseResult{
@@ -37,9 +43,11 @@ func runCustomExecution(
 		cr.Verdict, cr.ReasonCode = "SE", "CANCELLED"
 	case phase.TimedOut:
 		cr.Verdict, cr.ReasonCode = "TLE", "TIME_LIMIT_EXCEEDED"
+	case phase.ProcessLeak:
+		cr.Verdict, cr.ReasonCode = "RE", "PROCESS_LEAK"
 	case phase.SpawnErr != nil:
 		cr.Verdict, cr.ReasonCode = "SE", "GOJUDGE_UNAVAILABLE"
-	case phase.ExitCode != 0 && exhaustedMemory(phase.Stderr):
+	case phase.ExitCode != 0 && memoryExhaustedForRuntime(job.RuntimeID, phase):
 		cr.Verdict, cr.ReasonCode = "MLE", "MEMORY_LIMIT_EXCEEDED"
 	case phase.ExitCode != 0:
 		cr.Verdict, cr.ReasonCode = "RE", "RUNTIME_ERROR"

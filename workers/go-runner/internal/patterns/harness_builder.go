@@ -114,7 +114,7 @@ const jsDriverTemplate = `'use strict';
     const host = addr.slice(0, sep);
     const port = Number(addr.slice(sep + 1));
     const stringify = JSON.stringify;
-
+__JS_ASSERT_EQ_HELPER__
     const sock = net.createConnection({ host, port }, () => {
         const emit = (phase, passed, passedCount, totalCount, reasonCode) => {
             const payload = { phase, passed: !!passed, passedCount, totalCount };
@@ -126,7 +126,12 @@ const jsDriverTemplate = `'use strict';
             const runPhase = (phase, fn, fallbackTotal, failCode) => {
                 const state = { passed: 0, total: 0, errored: false };
                 const check = (cond) => { state.total++; if (cond) state.passed++; };
-                const assertEq = (a, b) => { state.total++; if (Object.is(a, b) || stringify(a) === stringify(b)) state.passed++; };
+                const assertEq = (a, b) => {
+                    state.total++;
+                    let eq = false;
+                    try { eq = __cn_deepEq(a, b, new __cn_WeakMap()); } catch { eq = false; }
+                    if (eq) state.passed++;
+                };
                 try {
                     fn(sub, check, assertEq);
                 } catch {
@@ -325,8 +330,15 @@ const cppDriverTemplate = `#include <algorithm>
 #include <variant>
 #include <vector>
 
-#include "submission.cpp"
+#line 1 "submission.cpp"
+#include "submission.ii"
+#line 1 "driver.cpp"
 
+#undef check
+#undef assertEq
+#undef __st
+#undef __cn_okA
+#undef __cn_okB
 #undef PhaseState
 #undef init_trace
 #undef emit
@@ -488,6 +500,7 @@ func buildHarness(runtime, source string, spec DesignPatternSpec, purpose, nonce
 			block = replace(jsPhaseCBlock, "__PHASE_C__", rawC.Body, "__COUNT_C__", itoa(counts[2]))
 		}
 		driver := replace(jsDriverTemplate,
+			"__JS_ASSERT_EQ_HELPER__", jsAssertEqHelper,
 			"__PHASE_A__", rawA.Body,
 			"__PHASE_B__", rawB.Body,
 			"__COUNT_A__", itoa(counts[0]),

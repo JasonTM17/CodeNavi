@@ -91,6 +91,21 @@ func parseWorkerCLI(args []string, getenv func(string) string) (workerCLIConfig,
 	if err := fs.Parse(args); err != nil {
 		return cfg, err
 	}
+	tokenFlagSet := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "token" {
+			tokenFlagSet = true
+		}
+	})
+	if !tokenFlagSet {
+		if tokenFile := strings.TrimSpace(getenv("CODENAVI_WORKER_TOKEN_FILE")); tokenFile != "" {
+			token, err := loadWorkerTokenFromSource(tokenFile)
+			if err != nil {
+				return cfg, fmt.Errorf("worker token file: %w", err)
+			}
+			cfg.Token = token
+		}
+	}
 	cfg.SpringURL = strings.TrimSpace(cfg.SpringURL)
 	cfg.Token = strings.TrimSpace(cfg.Token)
 	cfg.WorkerID = strings.TrimSpace(cfg.WorkerID)
@@ -105,7 +120,7 @@ func parseWorkerCLI(args []string, getenv func(string) string) (workerCLIConfig,
 		return cfg, fmt.Errorf("invalid -spring-url: %w", err)
 	}
 	if cfg.Token == "" {
-		return cfg, fmt.Errorf("worker token is required (-token or CODENAVI_WORKER_TOKEN)")
+		return cfg, fmt.Errorf("worker token is required (-token, CODENAVI_WORKER_TOKEN or CODENAVI_WORKER_TOKEN_FILE)")
 	}
 	if cfg.WorkerID == "" {
 		return cfg, fmt.Errorf("worker identity is required (-worker-id or CODENAVI_WORKER_ID)")
@@ -156,6 +171,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	// Scrub token env keys from the Go environment map after resolving the
+	// token. Compose supplies CODENAVI_WORKER_TOKEN_FILE so the process also
+	// starts without token bytes in /proc/self/environ.
+	_ = os.Unsetenv("CODENAVI_WORKER_TOKEN")
+	_ = os.Unsetenv("CODENAVI_WORKER_TOKEN_FILE")
 	if cfg.LegacyEnginePath != "" || cfg.LegacyNodePath != "" {
 		fmt.Fprintln(os.Stderr, "warning: -local-engine and -node flags are deprecated and ignored; go-runner runs natively in Go")
 	}

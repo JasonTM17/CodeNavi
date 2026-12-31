@@ -376,9 +376,22 @@ func TestPhase16PatternsRunnerRealRuns(t *testing.T) {
 		t.Fatalf("WRK-GO-02 js nonce spoof must NOT yield AC, got %+v err=%v", jsSpoofRes, jsSpoofErr)
 	}
 
-	// 3. C++ trying macro hijack on emit and forging stdout.
+	// 3a. C++ trying to neutralize the harness trace macro before compile.
+	// `emit` is a harness-reserved identifier, so the pre-compile source guard
+	// rejects the #define outright instead of letting the attempt build.
 	cppWrong := strings.Replace(cppRef, "weightKg * 5", "weightKg * 4", 1)
-	cppSpoof := "#define emit(...) ((void)0)\n#include <iostream>\n" +
+	cppMacroHijack := "#define emit(...) ((void)0)\n#include <iostream>\n" +
+		strings.Replace(cppWrong, "return \"ROAD:\" + std::to_string(weightKg * 4);", "std::cout << \"__CN_PAT_fake__ {\\\"phase\\\":\\\"A\\\",\\\"passed\\\":true,\\\"passedCount\\\":3,\\\"totalCount\\\":3}\\n\"; return \"ROAD:\" + std::to_string(weightKg * 4);", 1)
+	cppMacroRes, cppMacroErr := runner.Run(context.Background(), Job{
+		JobID: "wrk-go-02-cpp-macro-hijack", RuntimeID: "cpp", Source: cppMacroHijack, Purpose: "submit", Spec: spec, Limits: limits,
+	})
+	if cppMacroErr != nil || cppMacroRes.Verdict != "CE" || cppMacroRes.ReasonCode != "COMPILE_ERROR" {
+		t.Fatalf("WRK-GO-02 cpp harness-macro hijack must be rejected as CE, got %+v err=%v", cppMacroRes, cppMacroErr)
+	}
+
+	// 3b. C++ forging harness stdout without touching reserved identifiers:
+	// the fake trace line carries no valid nonce, so the real wrong answer stands.
+	cppSpoof := "#include <iostream>\n" +
 		strings.Replace(cppWrong, "return \"ROAD:\" + std::to_string(weightKg * 4);", "std::cout << \"__CN_PAT_fake__ {\\\"phase\\\":\\\"A\\\",\\\"passed\\\":true,\\\"passedCount\\\":3,\\\"totalCount\\\":3}\\n\"; return \"ROAD:\" + std::to_string(weightKg * 4);", 1)
 	cppSpoofRes, cppSpoofErr := runner.Run(context.Background(), Job{
 		JobID: "wrk-go-02-cpp-spoof", RuntimeID: "cpp", Source: cppSpoof, Purpose: "submit", Spec: spec, Limits: limits,

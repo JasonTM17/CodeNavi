@@ -59,7 +59,7 @@ func lineHasDelegation(line string, methods []string) bool {
 				continue
 			}
 			prefix := strings.TrimRight(line[:opStart], " \t")
-			if strings.HasSuffix(prefix, ")") {
+			if strings.HasSuffix(prefix, ")") || strings.HasSuffix(prefix, "]") {
 				return true
 			}
 			m := reTrailIdent.FindStringSubmatch(prefix)

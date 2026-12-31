@@ -1,7 +1,9 @@
 'use strict';
 // Runs in the contestant sandbox only. This file never receives expected results.
 const fs = require('node:fs');
-const contract = JSON.parse(fs.readFileSync('contract.json', 'utf8'));
+const path = require('node:path');
+const base = __dirname;
+const contract = JSON.parse(fs.readFileSync(path.join(base, 'contract.json'), 'utf8'));
 const limits = { maxDepth: 64, maxElements: 100000, maxBytes: 1048576, maxStringBytes: 262144, maxOperations: 10000, ...contract.limits };
 class ListNode { constructor(val = 0, next = null) { this.val = val; this.next = next; } }
 class TreeNode { constructor(val = 0, left = null, right = null) { this.val = val; this.left = left; this.right = right; } }
@@ -79,7 +81,7 @@ function encode(value, type, active = new Set(), depth = 0, budget = { n: 0 }) {
     } finally { active.delete(value); }
 }
 
-const submission = require('./submission.cjs');
+const submission = require(path.join(base, 'submission.cjs'));
 const input = fs.readFileSync(0);
 if (input.byteLength > limits.maxBytes) throw Error('Input byte limit');
 const data = JSON.parse(input.toString('utf8'));

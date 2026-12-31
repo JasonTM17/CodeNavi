@@ -393,9 +393,10 @@
             "tests/infra/service-boundaries.test.mjs",
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ui-interaction-tc28-29-33.test.mjs",
-            "tests/infra/ux-protocol-tc25-34.test.mjs"
+            "tests/infra/ux-protocol-tc25-34.test.mjs",
+            "tests/sysdesign/hardening.test.ts"
           ],
-          "fixtureMentionOccurrences": 113,
+          "fixtureMentionOccurrences": 114,
           "group": "catalog",
           "serviceExposedProperties": [
             "bookmarks",
@@ -1853,9 +1854,10 @@
             "tests/infra/service-boundaries.test.mjs",
             "tests/infra/sql-pedagogy-tc59-62.test.mjs",
             "tests/infra/ui-interaction-tc28-29-33.test.mjs",
-            "tests/infra/ux-protocol-tc25-34.test.mjs"
+            "tests/infra/ux-protocol-tc25-34.test.mjs",
+            "tests/sysdesign/hardening.test.ts"
           ],
-          "fixtureMentionOccurrences": 106,
+          "fixtureMentionOccurrences": 107,
           "group": "catalog",
           "infrastructure": false,
           "owner": "catalog",
@@ -2108,8 +2110,8 @@
         "businessCollections": 24,
         "contextOpenSites": 24,
         "fixtureApiCallSites": 496,
-        "fixtureFilesScanned": 525,
-        "fixtureMentionOccurrences": 860,
+        "fixtureFilesScanned": 534,
+        "fixtureMentionOccurrences": 861,
         "fixtureOnlyCollections": 7,
         "groups": 9,
         "infrastructureCollections": 1,

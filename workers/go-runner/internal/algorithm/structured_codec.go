@@ -73,8 +73,12 @@ func (p *strictJSONParser) readString() (string, error) {
 		}
 		if c == '"' {
 			p.pos++
+			literal := p.text[start:p.pos]
+			if err := validateJSONSurrogateEscapes(literal); err != nil {
+				return "", err
+			}
 			var s string
-			if err := json.Unmarshal([]byte(p.text[start:p.pos]), &s); err != nil {
+			if err := json.Unmarshal([]byte(literal), &s); err != nil {
 				return "", errors.New("invalid JSON string")
 			}
 			if len(s) > p.limits.MaxStringBytes {
@@ -91,6 +95,71 @@ func (p *strictJSONParser) readString() (string, error) {
 		p.pos++
 	}
 	return "", errors.New("unterminated JSON string")
+}
+
+func parseJSONHex4(raw string) (uint16, bool) {
+	if len(raw) != 4 {
+		return 0, false
+	}
+	var out uint16
+	for i := 0; i < 4; i++ {
+		c := raw[i]
+		out <<= 4
+		switch {
+		case c >= '0' && c <= '9':
+			out |= uint16(c - '0')
+		case c >= 'a' && c <= 'f':
+			out |= uint16(c-'a') + 10
+		case c >= 'A' && c <= 'F':
+			out |= uint16(c-'A') + 10
+		default:
+			return 0, false
+		}
+	}
+	return out, true
+}
+
+// validateJSONSurrogateEscapes rejects lone UTF-16 surrogates before Go's
+// encoding/json can silently replace them with U+FFFD, matching the TS codec.
+func validateJSONSurrogateEscapes(literal string) error {
+	for i := 0; i < len(literal); i++ {
+		if literal[i] != '\\' {
+			continue
+		}
+		if i+1 >= len(literal) {
+			return errors.New("invalid JSON string")
+		}
+		if literal[i+1] != 'u' {
+			i++
+			continue
+		}
+		if i+6 > len(literal) {
+			return errors.New("invalid JSON string")
+		}
+		code, ok := parseJSONHex4(literal[i+2 : i+6])
+		if !ok {
+			return errors.New("invalid JSON string")
+		}
+		if code >= 0xd800 && code <= 0xdbff {
+			if i+12 > len(literal) || literal[i+6] != '\\' || literal[i+7] != 'u' {
+				return errors.New("unpaired Unicode surrogate")
+			}
+			low, lowOK := parseJSONHex4(literal[i+8 : i+12])
+			if !lowOK {
+				return errors.New("invalid JSON string")
+			}
+			if low < 0xdc00 || low > 0xdfff {
+				return errors.New("unpaired Unicode surrogate")
+			}
+			i += 11
+			continue
+		}
+		if code >= 0xdc00 && code <= 0xdfff {
+			return errors.New("unpaired Unicode surrogate")
+		}
+		i += 5
+	}
+	return nil
 }
 
 func (p *strictJSONParser) readValue(depth int) (any, error) {

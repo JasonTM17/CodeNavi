@@ -7,7 +7,7 @@ import (
 
 var (
 	reClassPython  = regexp.MustCompile(`^([ \t]*)class[ \t]+([A-Za-z_][A-Za-z0-9_]*)([ \t]*\(([^)]*)\))?[ \t]*:`)
-	reJavaClass    = regexp.MustCompile(`\b(interface|class|enum)\s+([A-Za-z_][A-Za-z0-9_]*)([^{;]*)([;{])`)
+	reJavaClass    = regexp.MustCompile(`\b((?:(?:public|private|protected|static|final|sealed|non-sealed|abstract|strictfp)\s+)*)(interface|class|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)([^{;]*)([;{])`)
 	reJavaAbstract = regexp.MustCompile(`\babstract\b`)
 	reDefAnywhere  = regexp.MustCompile(`(?m)^[ \t]*def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
 	reDefTop       = regexp.MustCompile(`^def[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(`)
@@ -28,196 +28,6 @@ var (
 	reNewCount     = regexp.MustCompile(`\b(new|make_unique|make_shared)\b`)
 	reBranchCount  = regexp.MustCompile(`\b(else\s+if|elif|if|case|for|while|catch)\b`)
 )
-
-func isIdentStartByte(c byte) bool {
-	return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_' || c == '$'
-}
-
-func isIdentPartByte(c byte) bool {
-	return isIdentStartByte(c) || (c >= '0' && c <= '9')
-}
-
-func countNewlines(s string) int {
-	return strings.Count(s, "\n")
-}
-
-func emitNewlines(sb *strings.Builder, count int) {
-	for i := 0; i < count; i++ {
-		sb.WriteByte('\n')
-	}
-}
-
-func readQuoted(source string, start int, quote string, allowMultiline bool) int {
-	i := start + len(quote)
-	n := len(source)
-	for i < n {
-		if source[i] == '\\' {
-			i += 2
-			continue
-		}
-		if strings.HasPrefix(source[i:], quote) {
-			return i + len(quote)
-		}
-		if !allowMultiline && source[i] == '\n' {
-			return i
-		}
-		i++
-	}
-	return n
-}
-
-func stripPython(source string) string {
-	var out strings.Builder
-	n := len(source)
-	i := 0
-	for i < n {
-		c := source[i]
-		if c == '#' {
-			start := i
-			for i < n && source[i] != '\n' {
-				i++
-			}
-			out.WriteByte(' ')
-			emitNewlines(&out, countNewlines(source[start:i]))
-			continue
-		}
-		if c == 'r' || c == 'R' || c == 'f' || c == 'F' || c == 'b' || c == 'B' || c == 'u' || c == 'U' {
-			if i == 0 || !isIdentPartByte(source[i-1]) {
-				pLen := 1
-				if i+1 < n && strings.ContainsRune("rRfFbBuU", rune(source[i+1])) {
-					pLen = 2
-				}
-				if i+pLen+2 < n {
-					q3 := source[i+pLen : i+pLen+3]
-					if q3 == `"""` || q3 == `'''` {
-						start := i
-						end := readQuoted(source, i+pLen, q3, true)
-						out.WriteString(`"__STR__"`)
-						emitNewlines(&out, countNewlines(source[start:end]))
-						i = end
-						continue
-					}
-				}
-				if i+pLen < n && (source[i+pLen] == '"' || source[i+pLen] == '\'') {
-					q := source[i+pLen : i+pLen+1]
-					start := i
-					end := readQuoted(source, i+pLen, q, false)
-					if q == `"` {
-						out.WriteString(`"__STR__"`)
-					} else {
-						out.WriteString(`'__STR__'`)
-					}
-					emitNewlines(&out, countNewlines(source[start:end]))
-					i = end
-					continue
-				}
-			}
-		}
-		if i+2 < n && (source[i:i+3] == `"""` || source[i:i+3] == `'''`) {
-			q3 := source[i : i+3]
-			start := i
-			end := readQuoted(source, i, q3, true)
-			out.WriteString(`"__STR__"`)
-			emitNewlines(&out, countNewlines(source[start:end]))
-			i = end
-			continue
-		}
-		if c == '"' || c == '\'' {
-			q := source[i : i+1]
-			start := i
-			end := readQuoted(source, i, q, false)
-			if q == `"` {
-				out.WriteString(`"__STR__"`)
-			} else {
-				out.WriteString(`'__STR__'`)
-			}
-			emitNewlines(&out, countNewlines(source[start:end]))
-			i = end
-			continue
-		}
-		out.WriteByte(c)
-		i++
-	}
-	return out.String()
-}
-
-func stripCFamily(source string, runtime string) string {
-	var out strings.Builder
-	n := len(source)
-	i := 0
-	for i < n {
-		c := source[i]
-		if c == '/' && i+1 < n && source[i+1] == '/' {
-			for i < n && source[i] != '\n' {
-				i++
-			}
-			out.WriteByte(' ')
-			continue
-		}
-		if c == '/' && i+1 < n && source[i+1] == '*' {
-			start := i
-			i += 2
-			for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
-				i++
-			}
-			if i+1 < n {
-				i += 2
-			} else {
-				i = n
-			}
-			out.WriteByte(' ')
-			emitNewlines(&out, countNewlines(source[start:i]))
-			continue
-		}
-		if runtime == "cpp" && c == 'R' && i+1 < n && source[i+1] == '"' && (i == 0 || !isIdentPartByte(source[i-1])) {
-			// Raw string literal R"delim(...)delim"
-			delimStart := i + 2
-			p := delimStart
-			for p < n && p-delimStart <= 16 && source[p] != '(' && source[p] != '\\' && source[p] != ')' && source[p] != ' ' && source[p] != '\t' && source[p] != '\n' {
-				p++
-			}
-			if p < n && source[p] == '(' {
-				delim := source[delimStart:p]
-				endMarker := ")" + delim + `"`
-				endIdx := strings.Index(source[p+1:], endMarker)
-				end := n
-				if endIdx >= 0 {
-					end = p + 1 + endIdx + len(endMarker)
-				}
-				start := i
-				out.WriteString(`"__STR__"`)
-				emitNewlines(&out, countNewlines(source[start:end]))
-				i = end
-				continue
-			}
-		}
-		if c == '"' || c == '\'' || (runtime == "javascript" && c == '`') {
-			quote := source[i : i+1]
-			start := i
-			end := readQuoted(source, i, quote, quote == "`")
-			if quote == `"` {
-				out.WriteString(`"__STR__"`)
-			} else if quote == `'` {
-				out.WriteString(`'__STR__'`)
-			} else {
-				out.WriteString(`"__STR__"`)
-			}
-			emitNewlines(&out, countNewlines(source[start:end]))
-			i = end
-			continue
-		}
-		out.WriteByte(c)
-		i++
-	}
-	return out.String()
-}
-
-func stripCommentsAndStrings(source, runtime string) string {
-	if runtime == "python" {
-		return stripPython(source)
-	}
-	return stripCFamily(source, runtime)
-}
 
 func findMatchingBrace(text string, openIdx int) int {
 	depth := 0
@@ -267,6 +77,23 @@ func extractBases(raw string) []string {
 		if m := reTrailingID.FindStringSubmatch(p); m != nil {
 			out = append(out, m[1])
 		}
+	}
+	return out
+}
+
+func extractJavaBases(raw string) []string {
+	extendsIdx := regexp.MustCompile(`\bextends\b`).FindStringIndex(raw)
+	implementsIdx := regexp.MustCompile(`\bimplements\b`).FindStringIndex(raw)
+	var out []string
+	if extendsIdx != nil {
+		end := len(raw)
+		if implementsIdx != nil && implementsIdx[0] > extendsIdx[1] {
+			end = implementsIdx[0]
+		}
+		out = append(out, extractBases(raw[extendsIdx[1]:end])...)
+	}
+	if implementsIdx != nil {
+		out = append(out, extractBases(raw[implementsIdx[1]:])...)
 	}
 	return out
 }
@@ -458,41 +285,43 @@ func extractSymbols(stripped, runtime string) parsedSymbols {
 		return sym
 	}
 	if runtime == "java" {
-		// Java type declarations: interface/class/enum with optional
-		// extends/implements clauses. Nested types inside a body are found when
-		// the outer body is scanned recursively by the same regex below.
+		// Java declarations include modifiers before the type keyword and nested
+		// inner/static/local types: continue scanning inside the body after each
+		// declaration instead of jumping past its closing brace.
 		pos := 0
 		for pos < len(stripped) {
 			loc := reJavaClass.FindStringSubmatchIndex(stripped[pos:])
 			if loc == nil {
 				break
 			}
-			kindRaw := stripped[pos+loc[2] : pos+loc[3]]
-			name := stripped[pos+loc[4] : pos+loc[5]]
-			rawBases := stripped[pos+loc[6] : pos+loc[7]]
-			delim := stripped[pos+loc[8] : pos+loc[9]]
+			mods := stripped[pos+loc[2] : pos+loc[3]]
+			kindRaw := stripped[pos+loc[4] : pos+loc[5]]
+			name := stripped[pos+loc[6] : pos+loc[7]]
+			rawHeader := stripped[pos+loc[8] : pos+loc[9]]
+			delim := stripped[pos+loc[10] : pos+loc[11]]
 			if delim == ";" {
-				pos = pos + loc[9]
+				pos = pos + loc[11]
 				continue
 			}
-			openIdx := pos + loc[8]
+			openIdx := pos + loc[10]
 			closeIdx := findMatchingBrace(stripped, openIdx)
 			body := stripped[openIdx+1 : closeIdx]
-			abstractLike := kindRaw == "interface" || reJavaAbstract.MatchString(body)
-			kind := kindRaw
-			if kind == "class" && abstractLike {
+			isAbstract := reJavaAbstract.MatchString(mods)
+			abstractLike := kindRaw == "interface" || isAbstract
+			kind := "class"
+			if kindRaw == "interface" {
+				kind = "interface"
+			} else if isAbstract {
 				kind = "abstract"
 			}
 			sym.Types = append(sym.Types, typeSymbol{
 				Name: name, Kind: kind,
-				Bases:   extractBases(rawBases),
+				Bases:   extractJavaBases(rawHeader),
 				Body:    body,
 				Methods: extractBraceClassMethods(body, "java", name), IsAbstractLike: abstractLike,
 			})
-			pos = closeIdx + 1
+			pos = openIdx + 1
 		}
-		// Top-level methods are irrelevant for pattern structure; nested
-		// declarations are already scanned by the loop above.
 		return sym
 	}
 	// JavaScript

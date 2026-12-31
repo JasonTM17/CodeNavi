@@ -91,11 +91,15 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
     deadline_exceeded = threading.Event()
     verdict_lock = threading.Lock()
     finalized = False
+    current_phase = "parse"
+    deadline_phase = None
 
     def expire() -> None:
+        nonlocal deadline_phase
         with verdict_lock:
             if finalized:
                 return
+            deadline_phase = current_phase
             deadline_exceeded.set()
             cancel.set()
 
@@ -132,6 +136,7 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
                     except JudgeError:
                         raise ConfigurationError("AUTHOR_FIXTURE_POLICY_VIOLATION") from None
         result["timingMs"]["parse"] = round((time.perf_counter()-step)*1000, 3)
+        current_phase = "prepare"
         driver = importlib.import_module("codenavi_sql.execution.drivers."+spec.dialect)
 
         def start_slot(stack):
@@ -173,8 +178,12 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
                             phases["ready"] += slot.ready_ms
                             phases["seed"] += slot.seed_ms
                     step = time.perf_counter()
+                    current_phase = "query"
                     try:
-                        actual: Table = driver.execute(slot, spec, job["source"], cancel)
+                        try:
+                            actual: Table = driver.execute(slot, spec, job["source"], cancel)
+                        finally:
+                            current_phase = "cleanup"
                     finally:
                         result["timingMs"]["query"] += round((time.perf_counter()-step)*1000, 3)
                     # Cleanup is checked before accepting a dataset result.
@@ -218,7 +227,10 @@ def execute_job(raw: dict, config: SlotConfig, cancel: threading.Event | None = 
         # arrive during either cleanup, even after a mismatch was detected.
         if result["reasonCode"] != "SLOT_CLEANUP_FAILED":
             if deadline_exceeded.is_set() or time.perf_counter() >= deadline:
-                result.update(lifecycle="finished", verdict="SE", reasonCode="SUBMISSION_DEADLINE_EXCEEDED")
+                # Budget exhaustion while the learner query itself was running
+                # is a learner timeout (TLE), not an infrastructure failure.
+                verdict = "TLE" if deadline_phase == "query" and job["purpose"] != "validate" else "SE"
+                result.update(lifecycle="finished", verdict=verdict, reasonCode="SUBMISSION_DEADLINE_EXCEEDED")
             elif cancel.is_set():
                 result.update(lifecycle="canceled", verdict="SE", reasonCode="CANCELED")
         finalized = True

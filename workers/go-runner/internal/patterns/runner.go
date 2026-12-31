@@ -23,7 +23,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
 
@@ -88,40 +87,6 @@ type Result struct {
 	ExternalSandbox      string                   `json:"externalSandbox"`
 }
 
-type toolchain struct {
-	GPP    string
-	Python string
-	Node   string
-	Javac  string
-	Java   string
-}
-
-func detectToolchain() (*toolchain, error) {
-	gpp, err := exec.LookPath("g++")
-	if err != nil {
-		return nil, fmt.Errorf("%w: g++", ErrMissingToolchain)
-	}
-	python, err := lookupFirst("python", "python3")
-	if err != nil {
-		return nil, fmt.Errorf("%w: python", ErrMissingToolchain)
-	}
-	node, err := exec.LookPath("node")
-	if err != nil {
-		return nil, fmt.Errorf("%w: node", ErrMissingToolchain)
-	}
-	javac, java := sandbox.ResolveJavaToolchain()
-	return &toolchain{GPP: gpp, Python: python, Node: node, Javac: javac, Java: java}, nil
-}
-
-func lookupFirst(names ...string) (string, error) {
-	for _, name := range names {
-		if p, err := exec.LookPath(name); err == nil {
-			return p, nil
-		}
-	}
-	return "", errors.New("none of the candidate executables exist on PATH")
-}
-
 type Runner struct {
 	Workspaces *sandbox.WorkspaceManager
 	Toolchain  *toolchain
@@ -132,28 +97,11 @@ func NewRunner(workspaceRoot string) (*Runner, error) {
 	if err != nil {
 		return nil, err
 	}
-	tc, err := detectToolchain()
+	tc, err := detectToolchain(wm.Root)
 	if err != nil {
 		return nil, err
 	}
 	return &Runner{Workspaces: wm, Toolchain: tc}, nil
-}
-
-// RequireJavaToolchain fails closed when the java runtime was admitted on a
-// worker without a JDK: javac and java are both needed to build and run a
-// design-pattern attempt, and discovering that per submission would burn the
-// lease instead of refusing the capability at startup.
-func (r *Runner) RequireJavaToolchain() error {
-	if r == nil {
-		return errors.New("patterns runner not initialized")
-	}
-	if r.Toolchain == nil || r.Toolchain.Javac == "" {
-		return errors.New("java runtime requested but javac is unavailable")
-	}
-	if r.Toolchain.Java == "" {
-		return errors.New("java runtime requested but the java launcher is unavailable")
-	}
-	return nil
 }
 
 type phaseOutcome struct {
@@ -164,6 +112,7 @@ type phaseOutcome struct {
 	OutputLimitExceeded bool
 	TimedOut            bool
 	Cancelled           bool
+	ProcessLeak         bool
 	SpawnErr            error
 }
 
@@ -181,7 +130,11 @@ func childEnv() []string {
 		if eq <= 0 {
 			continue
 		}
-		if allow[strings.ToUpper(entry[:eq])] {
+		key := strings.ToUpper(entry[:eq])
+		if key == "CODENAVI_WORKER_TOKEN" || key == "CODENAVI_WORKER_TOKEN_FILE" {
+			continue
+		}
+		if allow[key] {
 			out = append(out, entry)
 		}
 	}
@@ -217,6 +170,7 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	}
 	cancelled := !budget.Exceeded() && parent.Err() != nil
 	timedOut := !budget.Exceeded() && !cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded)
+	processLeak := errors.Is(runErr, exec.ErrWaitDelay)
 	code := 0
 	if cmd.ProcessState != nil {
 		code = cmd.ProcessState.ExitCode()
@@ -224,14 +178,15 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 		code = -1
 	}
 	var spawnErr error
-	if runErr != nil && !timedOut && !cancelled && !budget.Exceeded() {
+	if runErr != nil && !timedOut && !cancelled && !budget.Exceeded() && !processLeak {
 		var exitErr *exec.ExitError
 		if !errors.As(runErr, &exitErr) {
 			spawnErr = runErr
 		}
 	}
 	return phaseOutcome{ExitCode: code, Stdout: outBuf.String(), Stderr: errBuf.String(),
-		OutputLimitExceeded: budget.Exceeded(), TimedOut: timedOut, Cancelled: cancelled, SpawnErr: spawnErr}
+		OutputLimitExceeded: budget.Exceeded(), TimedOut: timedOut, Cancelled: cancelled,
+		ProcessLeak: processLeak, SpawnErr: spawnErr}
 }
 
 func runPhaseWithTrace(parent context.Context, ws string, argv []string, nonce string, timeout time.Duration, maxOutputBytes int64) phaseOutcome {
@@ -241,14 +196,16 @@ func runPhaseWithTrace(parent context.Context, ws string, argv []string, nonce s
 	}
 	addr := ln.Addr().String()
 	traceCh := make(chan string, 1)
+	connCh := make(chan net.Conn, 1)
 	go func() {
 		defer ln.Close()
 		conn, acceptErr := ln.Accept()
-		_ = ln.Close()
 		if acceptErr != nil {
+			connCh <- nil
 			traceCh <- ""
 			return
 		}
+		connCh <- conn
 		defer conn.Close()
 		_ = conn.SetReadDeadline(time.Now().Add(timeout + 2*time.Second))
 		raw, _ := io.ReadAll(io.LimitReader(conn, 256*1024))
@@ -257,7 +214,13 @@ func runPhaseWithTrace(parent context.Context, ws string, argv []string, nonce s
 
 	stdin := addr + "\n" + nonce + "\n"
 	out := runPhase(parent, ws, argv, stdin, timeout, maxOutputBytes)
+	// Close the listener and shorten the accepted connection deadline NOW, so
+	// a learner-spawned background child holding the trace socket cannot stall
+	// the slot until the full wall timeout (+2s) expires.
 	_ = ln.Close()
+	if conn := <-connCh; conn != nil {
+		_ = conn.SetReadDeadline(time.Now().Add(250 * time.Millisecond))
+	}
 	out.Trace = <-traceCh
 	return out
 }
@@ -437,17 +400,7 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 	var comp phaseOutcome
 	switch job.RuntimeID {
 	case "cpp":
-		comp = runPhase(parent, ws, []string{r.Toolchain.GPP, "-std=c++17", "-O2", "-c", "cn_trace.cpp", "-o", "cn_trace.o"}, "", compileTimeout, maxOutput)
-		if !comp.OutputLimitExceeded && !comp.Cancelled && !comp.TimedOut && comp.SpawnErr == nil && comp.ExitCode == 0 {
-			comp = runPhase(parent, ws, []string{r.Toolchain.GPP, "-std=c++17", "-O2", "-c", "driver.cpp", "-o", "driver.o"}, "", compileTimeout, maxOutput)
-		}
-		if !comp.OutputLimitExceeded && !comp.Cancelled && !comp.TimedOut && comp.SpawnErr == nil && comp.ExitCode == 0 {
-			linkArgv := []string{r.Toolchain.GPP, "-std=c++17", "-O2", "driver.o", "cn_trace.o", "-o", "program"}
-			if runtime.GOOS == "windows" {
-				linkArgv = append(linkArgv, "-lws2_32")
-			}
-			comp = runPhase(parent, ws, linkArgv, "", compileTimeout, maxOutput)
-		}
+		comp = r.compileCpp(parent, ws, job.Source, compileTimeout, maxOutput)
 	case "python":
 		compileArgv := []string{r.Toolchain.Python, "-B", "-I", "-c", "import pathlib; compile(pathlib.Path('submission.py').read_text(encoding='utf-8'), 'submission.py', 'exec')"}
 		comp = runPhase(parent, ws, compileArgv, "", compileTimeout, maxOutput)
@@ -484,6 +437,13 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 	case comp.TimedOut:
 		out.Verdict = "TLE"
 		out.ReasonCode = "SANDBOX_TLE"
+		out.Passed = totalChecks
+		out.Total = totalWithPhases
+		out.Phases = skippedPhases(job.Spec, purpose, "SKIPPED_COMPILE_ERROR")
+		return out, nil
+	case comp.ProcessLeak:
+		out.Verdict = "CE"
+		out.ReasonCode = "COMPILE_ERROR"
 		out.Passed = totalChecks
 		out.Total = totalWithPhases
 		out.Phases = skippedPhases(job.Spec, purpose, "SKIPPED_COMPILE_ERROR")
@@ -546,6 +506,13 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 	case run.TimedOut:
 		out.Verdict = "TLE"
 		out.ReasonCode = "SANDBOX_TLE"
+		out.Passed = totalChecks
+		out.Total = totalWithPhases
+		out.Phases = map[string]PhasePreview{}
+		return out, nil
+	case run.ProcessLeak:
+		out.Verdict = "RE"
+		out.ReasonCode = "PROCESS_LEAK"
 		out.Passed = totalChecks
 		out.Total = totalWithPhases
 		out.Phases = map[string]PhasePreview{}

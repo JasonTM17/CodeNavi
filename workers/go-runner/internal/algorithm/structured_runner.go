@@ -2,7 +2,6 @@ package algorithm
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -142,46 +141,19 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		out.CleanupConfirmed = out.WorkspaceRemoved && leftover == 0
 	}()
 
-	var contractJSON []byte
-	if len(job.Spec.Raw) > 0 {
-		contractJSON = job.Spec.Raw
-	} else {
-		contractMap := map[string]any{
-			"version":    job.Spec.Version,
-			"mode":       job.Spec.Mode,
-			"comparison": job.Spec.Comparison,
-		}
-		if job.Spec.Mode == "function" {
-			params := job.Spec.Parameters
-			if params == nil {
-				params = []Parameter{}
-			}
-			contractMap["invocation"] = job.Spec.Invocation
-			contractMap["parameters"] = params
-			contractMap["returns"] = job.Spec.Returns
-			if job.Spec.Mutation != nil {
-				contractMap["mutation"] = job.Spec.Mutation
-			}
-		} else {
-			ctorParams := job.Spec.ConstructorParameters
-			if ctorParams == nil {
-				ctorParams = []Parameter{}
-			}
-			methods := make([]MethodSpec, len(job.Spec.Methods))
-			for i, m := range job.Spec.Methods {
-				if m.Parameters == nil {
-					m.Parameters = []Parameter{}
-				}
-				methods[i] = m
-			}
-			contractMap["className"] = job.Spec.ClassName
-			contractMap["constructorParameters"] = ctorParams
-			contractMap["methods"] = methods
-		}
-		contractJSON, err = json.Marshal(contractMap)
-		if err != nil {
-			return out, err
-		}
+	binDir, err := prepareHarnessDir(ws)
+	if err != nil {
+		out.Verdict = "SE"
+		out.ReasonCode = "IMAGE_MISSING"
+		return out, nil
+	}
+	effLimits, err := job.Spec.Limits.Effective()
+	if err != nil {
+		return out, err
+	}
+	contractJSON, err := buildStructuredContractJSON(&job.Spec, effLimits)
+	if err != nil {
+		return out, err
 	}
 	var compileArgv []string
 	var syntaxArgv []string
@@ -189,52 +161,59 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 
 	switch job.RuntimeID {
 	case "python":
-		if err := os.WriteFile(filepath.Join(ws, "contract.json"), contractJSON, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "contract.json"), contractJSON, 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "submission.py"), []byte(job.Source), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "submission.py"), []byte(job.Source), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "runner.py"), []byte(templateRunnerPy), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "runner.py"), []byte(templateRunnerPy), 0o600); err != nil {
 			return out, err
 		}
 		syntaxArgv = []string{
 			r.Toolchain.Python, "-I", "-B", "-c",
 			"import pathlib; compile(pathlib.Path('submission.py').read_text(encoding='utf-8'), 'submission.py', 'exec')",
 		}
-		runArgv = []string{r.Toolchain.Python, "-I", "-B", filepath.Join(ws, "runner.py")}
+		runArgv = []string{r.Toolchain.Python, "-I", "-B", filepath.Join(binDir, "runner.py")}
 	case "javascript":
-		if err := os.WriteFile(filepath.Join(ws, "contract.json"), contractJSON, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "contract.json"), contractJSON, 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "submission.cjs"), []byte(job.Source), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "submission.cjs"), []byte(job.Source), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "runner.cjs"), []byte(templateRunnerCjs), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "runner.cjs"), []byte(templateRunnerCjs), 0o600); err != nil {
 			return out, err
 		}
-		syntaxArgv = []string{r.Toolchain.Node, "--check", filepath.Join(ws, "submission.cjs")}
-		runArgv = []string{r.Toolchain.Node, filepath.Join(ws, "runner.cjs")}
+		syntaxArgv = []string{r.Toolchain.Node, "--check", filepath.Join(binDir, "submission.cjs")}
+		runArgv = []string{r.Toolchain.Node, filepath.Join(binDir, "runner.cjs")}
 	case "cpp":
+		cppSource := sandbox.NormalizeCppHeaders(job.Source)
+		if guardErr := sandbox.ValidateCppSource(cppSource); guardErr != nil {
+			out.Verdict = "CE"
+			out.ReasonCode = "COMPILE_ERROR"
+			return out, nil
+		}
 		mainCpp, err := GenerateCppRunner(&job.Spec)
 		if err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "codenavi.hpp"), []byte(templateCodeNaviHpp), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "codenavi.hpp"), []byte(templateCodeNaviHpp), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "submission.cpp"), []byte(job.Source), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "submission.cpp"), []byte(cppSource), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "main.cpp"), []byte(mainCpp), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "main.cpp"), []byte(mainCpp), 0o600); err != nil {
 			return out, err
 		}
 		progName := "program"
 		if runtime.GOOS == "windows" {
 			progName = "program.exe"
 		}
-		progPath := filepath.Join(ws, progName)
-		compileArgv = []string{r.Toolchain.GPP, "-std=c++17", "-O2", "-pipe", "-o", progPath, filepath.Join(ws, "main.cpp")}
+		progPath := filepath.Join(binDir, progName)
+		compileArgv = []string{r.Toolchain.GPP, "-std=c++17", "-O2", "-pipe", "-o", progPath, filepath.Join(binDir, "main.cpp")}
+		compileArgv = append(compileArgv, sandbox.CppStrictCompileFlags(r.Toolchain.CppIncludes)...)
 		runArgv = []string{progPath}
 	case "java":
 		if r.Toolchain.Javac == "" || r.Toolchain.Java == "" {
@@ -251,24 +230,25 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			return out, err
 		}
 		srcFile := className + ".java"
-		if err := os.WriteFile(filepath.Join(ws, "CN.java"), []byte(templateCNJava), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "CN.java"), []byte(templateCNJava), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, srcFile), []byte(job.Source), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, srcFile), []byte(job.Source), 0o600); err != nil {
 			return out, err
 		}
-		if err := os.WriteFile(filepath.Join(ws, "Main.java"), []byte(mainJava), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(binDir, "Main.java"), []byte(mainJava), 0o600); err != nil {
 			return out, err
 		}
-		compileArgv = []string{r.Toolchain.Javac, "-encoding", "UTF-8", filepath.Join(ws, "Main.java"), filepath.Join(ws, "CN.java"), filepath.Join(ws, srcFile)}
-		runArgv = []string{r.Toolchain.Java, "-XX:+UseSerialGC", "-Xmx256m", "-cp", ws, "Main"}
+		compileArgv = []string{r.Toolchain.Javac, "-encoding", "UTF-8", filepath.Join(binDir, "Main.java"), filepath.Join(binDir, "CN.java"), filepath.Join(binDir, srcFile)}
+		runArgv = append([]string{r.Toolchain.Java}, sandbox.JavaRunFlags()...)
+		runArgv = append(runArgv, "-cp", binDir, "Main")
 	default:
 		return out, fmt.Errorf("%w: %s", ErrUnknownRuntime, job.RuntimeID)
 	}
 
 	if len(compileArgv) > 0 {
 		out.CompileAttempted = true
-		comp := runPhase(parent, ws, compileArgv, "", compileTimeout, maxOutput)
+		comp := runCompilePhase(parent, binDir, compileArgv, "", compileTimeout, maxOutput)
 		switch {
 		case comp.OutputLimitExceeded:
 			out.Verdict = "OLE"
@@ -282,6 +262,10 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
 			return out, nil
+		case comp.ProcessLeak:
+			out.Verdict = "CE"
+			out.ReasonCode = "COMPILE_ERROR"
+			return out, nil
 		case comp.SpawnErr != nil:
 			out.Verdict = "SE"
 			out.ReasonCode = "GOJUDGE_UNAVAILABLE"
@@ -289,12 +273,16 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case comp.ExitCode != 0:
 			out.Verdict = "CE"
 			out.ReasonCode = "COMPILE_ERROR"
-			out.CompileStderr = redactCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			if job.RuntimeID == "cpp" {
+				out.CompileStderr = sanitizeCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			} else {
+				out.CompileStderr = redactCompileStderr(comp.Stderr, ws, r.Workspaces.Root)
+			}
 			return out, nil
 		}
 	} else if len(syntaxArgv) > 0 {
 		out.SyntaxChecked = true
-		chk := runPhase(parent, ws, syntaxArgv, "", compileTimeout, maxOutput)
+		chk := runCompilePhase(parent, binDir, syntaxArgv, "", compileTimeout, maxOutput)
 		switch {
 		case chk.OutputLimitExceeded:
 			out.Verdict = "OLE"
@@ -308,6 +296,10 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
 			return out, nil
+		case chk.ProcessLeak:
+			out.Verdict = "CE"
+			out.ReasonCode = "COMPILE_ERROR"
+			return out, nil
 		case chk.SpawnErr != nil:
 			out.Verdict = "SE"
 			out.ReasonCode = "GOJUDGE_UNAVAILABLE"
@@ -319,22 +311,27 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			return out, nil
 		}
 	}
-
-	effLimits, err := job.Spec.Limits.Effective()
-	if err != nil {
-		return out, err
+	if err := lockHarnessDir(binDir); err != nil {
+		out.Verdict = "SE"
+		out.ReasonCode = "IMAGE_MISSING"
+		return out, nil
 	}
+
 	maxResultBytes := int64(effLimits.MaxBytes)
 	out.RunAttempted = true
-	resultFilePath := filepath.Join(ws, "result.json")
 
 	if job.CustomRun {
-		_ = os.Remove(resultFilePath)
+		caseDir, err := prepareCaseDir(ws, "custom")
+		if err != nil {
+			out.Verdict = "SE"
+			out.ReasonCode = "IMAGE_MISSING"
+			return out, nil
+		}
 		start := time.Now()
-		phase := runPhase(parent, ws, runArgv, job.CustomInput, wallTimeout, maxOutput)
+		phase := runPhase(parent, caseDir, runArgv, job.CustomInput, wallTimeout, maxOutput)
 		elapsedMs := float64(time.Since(start).Microseconds()) / 1000.0
 		co := &CustomOutput{
-			Stdout:              phase.Stdout,
+			Stdout:              boundedCustom(phase.Stdout),
 			Stderr:              redactCompileStderr(phase.Stderr, ws, r.Workspaces.Root),
 			ExitCode:            phase.ExitCode,
 			TimedOut:            phase.TimedOut,
@@ -354,14 +351,20 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case phase.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "TIME_LIMIT_EXCEEDED"
+		case phase.ProcessLeak:
+			out.Verdict = "RE"
+			out.ReasonCode = "PROCESS_LEAK"
 		case phase.SpawnErr != nil:
 			out.Verdict = "SE"
 			out.ReasonCode = "GOJUDGE_UNAVAILABLE"
+		case phase.ExitCode != 0 && memoryExhaustedForRuntime(job.RuntimeID, phase):
+			out.Verdict = "MLE"
+			out.ReasonCode = "MEMORY_LIMIT_EXCEEDED"
 		case phase.ExitCode != 0:
 			out.Verdict = "RE"
 			out.ReasonCode = "RUNTIME_ERROR"
 		default:
-			rawResult, exceeded, rerr := readBoundedRegularFile(resultFilePath, maxResultBytes)
+			rawResult, exceeded, rerr := readBoundedRegularFile(filepath.Join(caseDir, "result.json"), maxResultBytes)
 			if exceeded {
 				co.OutputLimitExceeded = true
 				out.Verdict = "OLE"
@@ -392,18 +395,29 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			out.Verdict = "AC"
 			out.ReasonCode = "CUSTOM_RUN_EXECUTED"
 		}
+		out.Total = 1
+		out.Passed = 0
+		out.Cases = []CaseResult{{
+			CaseID: "custom", Verdict: out.Verdict, ReasonCode: out.ReasonCode,
+			ExitCode: phase.ExitCode, OutputLimitExceeded: phase.OutputLimitExceeded, TimedOut: phase.TimedOut,
+		}}
 		return out, nil
 	}
 
 	out.Total = len(job.Testcases)
 	out.Cases = make([]CaseResult, 0, len(job.Testcases))
-	for _, tc := range job.Testcases {
-		_ = os.Remove(resultFilePath)
+	for index, tc := range job.Testcases {
+		caseDir, err := prepareCaseDir(ws, fmt.Sprintf("case-%02d", index+1))
+		if err != nil {
+			out.Verdict = "SE"
+			out.ReasonCode = "IMAGE_MISSING"
+			return out, nil
+		}
 		caseID := tc.ID
 		if caseID == "" {
 			caseID = fmt.Sprintf("case-%02d", len(out.Cases)+1)
 		}
-		phase := runPhase(parent, ws, runArgv, string(tc.Input), wallTimeout, maxOutput)
+		phase := runPhase(parent, caseDir, runArgv, string(tc.Input), wallTimeout, maxOutput)
 		cr := CaseResult{
 			CaseID:              caseID,
 			ExitCode:            phase.ExitCode,
@@ -420,11 +434,14 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case phase.TimedOut:
 			cr.Verdict = "TLE"
 			cr.ReasonCode = "TIME_LIMIT_EXCEEDED"
+		case phase.ProcessLeak:
+			cr.Verdict = "RE"
+			cr.ReasonCode = "PROCESS_LEAK"
 		case phase.SpawnErr != nil:
 			cr.Verdict = "SE"
 			cr.ReasonCode = "GOJUDGE_UNAVAILABLE"
 		case phase.ExitCode != 0:
-			if exhaustedMemory(phase.Stderr) {
+			if memoryExhaustedForRuntime(job.RuntimeID, phase) {
 				cr.Verdict = "MLE"
 				cr.ReasonCode = "MEMORY_LIMIT_EXCEEDED"
 			} else {
@@ -432,7 +449,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 				cr.ReasonCode = "RUNTIME_ERROR"
 			}
 		default:
-			rawResult, exceeded, rerr := readBoundedRegularFile(resultFilePath, maxResultBytes)
+			rawResult, exceeded, rerr := readBoundedRegularFile(filepath.Join(caseDir, "result.json"), maxResultBytes)
 			if exceeded {
 				cr.OutputLimitExceeded = true
 				cr.Verdict = "OLE"

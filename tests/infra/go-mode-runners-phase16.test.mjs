@@ -97,12 +97,12 @@ test('Phase 16 item 1: canonical evidence matches live clean-tree audit and Go c
         'codenavi.dev/workers/go-runner/internal/sysdesign',
     ]);
     assert.deepStrictEqual(gt.packageFailedNamesSorted, []);
-    // 9 top-level passes + 4 t.Run subtest passes (structured_test.go codec /
-    // property-checker / class_sequence / verdict-classification).
-    assert.equal(gt.passActions, 13);
+    // 50 top-level passes plus t.Run subtest passes across the algorithm,
+    // patterns and sysdesign packages (hardening + Phase 2/16 suites included).
+    assert.equal(gt.passActions, 57);
     assert.equal(gt.failActions, 0);
     assert.equal(gt.skipActions, 0);
-    assert.equal(gt.topLevelTestsPassedCount, 9);
+    assert.equal(gt.topLevelTestsPassedCount, 50);
     assert.equal(gt.topLevelTestsFailedCount, 0);
     assert.equal(gt.topLevelTestsSkippedCount, 0);
     assert.deepStrictEqual(gt.topLevelTestNamesSorted, EXPECTED_TOP_LEVEL_TESTS);

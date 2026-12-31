@@ -5,6 +5,7 @@ Its result is untrusted. It contains no expected output and decides no verdict.
 import importlib.util
 import json
 import math
+import os
 from collections import deque
 
 
@@ -18,7 +19,8 @@ class TreeNode:
         self.val, self.left, self.right = val, left, right
 
 
-with open("contract.json", encoding="utf-8") as stream:
+_base = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(_base, "contract.json"), encoding="utf-8") as stream:
     contract = json.load(stream)
 limits = {"maxDepth": 64, "maxElements": 100000, "maxStringBytes": 262144, "maxBytes": 1048576, "maxOperations": 10000}
 limits.update(contract.get("limits", {}))
@@ -129,7 +131,7 @@ def encode(value, typ, active=None, depth=0, budget=None):
         active.remove(identity)
 
 
-module_spec = importlib.util.spec_from_file_location("submission", "submission.py")
+module_spec = importlib.util.spec_from_file_location("submission", os.path.join(_base, "submission.py"))
 module = importlib.util.module_from_spec(module_spec)
 module.ListNode, module.TreeNode = ListNode, TreeNode
 module_spec.loader.exec_module(module)

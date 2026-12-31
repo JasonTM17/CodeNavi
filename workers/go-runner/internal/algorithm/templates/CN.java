@@ -61,6 +61,7 @@ final class CN {
             int start = pos;
             while (pos < input.length() && "0123456789.-+eE".indexOf(input.charAt(pos)) >= 0) pos++;
             String number = input.substring(start, pos);
+            if (number.equals("-0")) return Double.valueOf(-0.0);
             if (number.contains(".") || number.contains("e") || number.contains("E")) { double v = Double.parseDouble(number); if (!Double.isFinite(v)) throw new IllegalArgumentException("Non-finite number"); return Double.valueOf(v); }
             return Long.valueOf(number);
         }

@@ -5,8 +5,43 @@ package sandbox
 import (
 	"os"
 	"os/exec"
+	"syscall"
 	"time"
+	"unsafe"
 )
+
+const (
+	jobObjectBasicAccountingInfoClass = 1
+)
+
+type jobObjectBasicAccountingInfo struct {
+	TotalUserTime             int64
+	TotalKernelTime           int64
+	ThisPeriodTotalUserTime   int64
+	ThisPeriodTotalKernelTime int64
+	TotalPageFaultCount       uint32
+	TotalProcesses            uint32
+	ActiveProcesses           uint32
+	TotalTerminatedProcesses  uint32
+}
+
+var procQueryInformationJobObject = syscall.NewLazyDLL("kernel32.dll").NewProc("QueryInformationJobObject")
+
+func jobHasActiveProcesses(job syscall.Handle) bool {
+	if job == 0 {
+		return false
+	}
+	var info jobObjectBasicAccountingInfo
+	r1, _, _ := syscall.SyscallN(
+		procQueryInformationJobObject.Addr(),
+		uintptr(job),
+		uintptr(jobObjectBasicAccountingInfoClass),
+		uintptr(unsafe.Pointer(&info)),
+		unsafe.Sizeof(info),
+		0,
+	)
+	return r1 != 0 && info.ActiveProcesses > 0
+}
 
 // ConfigureProcessGroup configures child termination and pipe WaitDelay on
 // Windows hosts. cgroups v2/rlimit are Linux-only (see

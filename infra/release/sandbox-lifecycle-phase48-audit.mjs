@@ -43,6 +43,7 @@ function parseGoTestJSON(out) {
         topLevelPassCount: topPass.size,
         topLevelFailCount: topFail.size,
         topLevelSkippedCount: topSkip.size,
+        topLevelSkippedNamesSorted: [...topSkip].sort(),
         passActions,
         failActions,
         skipActions,

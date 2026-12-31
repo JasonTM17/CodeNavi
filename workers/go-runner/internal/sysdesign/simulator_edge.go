@@ -129,7 +129,7 @@ func (w *waveRunState) runEdgeAndAppStages(t *tickState) {
 		t.tickMaxUtil = math.Max(t.tickMaxUtil, rhoGw)
 		shed := math.Max(0, gwDemand-effectiveCap)
 		if shed > 0 {
-			legitShare := t.legitDynamicRps / math.Max(1, gwDemand)
+			legitShare := (t.legitDynamicRps + originStaticLeak) / math.Max(1, gwDemand)
 			t.tickDropped += shed * legitShare
 			postEdgeDynamicRps = effectiveCap
 		}
@@ -147,18 +147,19 @@ func (w *waveRunState) runEdgeAndAppStages(t *tickState) {
 			lbCapBase += getTierSpec("load_balancer", r.tier).CapacityRps * float64(r.replicas)
 		}
 		lbCap := lbCapBase * azFactor * w.disruptionFactorFor(lbs, "load_balancer")
+		lbDemand := postEdgeDynamicRps
 		rhoLb := 10.0
 		if lbCap > 0 {
-			rhoLb = postEdgeDynamicRps / lbCap
+			rhoLb = lbDemand / lbCap
 		}
 		latLb := convexQueueLatencyMs(getTierSpec("load_balancer", lbs[0].tier).BaseLatencyMs, rhoLb)
 		t.tickLatencySum += latLb
 		t.tickMaxUtil = math.Max(t.tickMaxUtil, rhoLb)
-		lbDrop := math.Max(0, postEdgeDynamicRps-lbCap)
+		lbDrop := math.Max(0, lbDemand-lbCap)
 		t.tickDropped += lbDrop
-		postEdgeDynamicRps = math.Max(0, postEdgeDynamicRps-lbDrop)
+		postEdgeDynamicRps = math.Max(0, lbDemand-lbDrop)
 		for _, r := range lbs {
-			s.recordNodeMetric(r, postEdgeDynamicRps/float64(len(lbs)), rhoLb, lbDrop/float64(len(lbs)), latLb)
+			s.recordNodeMetric(r, lbDemand/float64(len(lbs)), rhoLb, lbDrop/float64(len(lbs)), latLb)
 		}
 	}
 

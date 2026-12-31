@@ -36,6 +36,20 @@ func TestTypedHarness(t *testing.T) {
 			t.Fatal("duplicate JSON key must be rejected")
 		}
 
+		// Paired UTF-16 surrogates decode, while lone high/low surrogates and
+		// escaped-backslash literals follow the TS codec contract.
+		if _, err := ParseBoundedJSON([]byte(`"\ud83d\ude00"`), CodecLimits{}); err != nil {
+			t.Fatalf("paired surrogate must decode: %v", err)
+		}
+		for _, bad := range []string{`"\ud800"`, `"\udc00"`, `"\ud800\ud800"`, `{"a":"x\udc00"}`} {
+			if _, err := ParseBoundedJSON([]byte(bad), CodecLimits{}); err == nil {
+				t.Fatalf("unpaired surrogate %s must be rejected", bad)
+			}
+		}
+		if got, err := ParseBoundedJSON([]byte(`"\\ud800"`), CodecLimits{}); err != nil || got != `\ud800` {
+			t.Fatalf("escaped backslash-u must stay a literal, got %#v err=%v", got, err)
+		}
+
 		// int64 tagged encoding
 		i64Type := &TypeSpec{Scalar: "int64"}
 		parsedI64, _ := ParseBoundedJSON([]byte(`{"$int64":"9007199254740993"}`), CodecLimits{})

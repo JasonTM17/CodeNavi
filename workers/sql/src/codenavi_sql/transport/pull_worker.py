@@ -95,7 +95,7 @@ class ManifestLookupError(ConfigurationError):
 
 
 def find_manifest(content_root: Path, digest: str) -> dict[str, Any]:
-    """Load the published manifest whose SHA-256 equals ``digest`` (fail-closed)."""
+    """Match a standalone manifest or Spring's revision with an external editorial."""
     if not isinstance(digest, str) or len(digest) != 64:
         raise ConfigurationError("ERR_INVALID_FIELD")
     if not content_root.is_dir():
@@ -104,6 +104,14 @@ def find_manifest(content_root: Path, digest: str) -> dict[str, Any]:
         raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() == digest:
             return json.loads(raw.decode("utf-8"))
+        # ContentSeedService.contentDigest normalizes only the editorial's line endings.
+        editorial = path.with_name("editorial.md")
+        if editorial.is_file():
+            normalized = editorial.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+            if hashlib.sha256(raw + b"\n--editorial.md--\n" + normalized).hexdigest() == digest:
+                manifest = json.loads(raw.decode("utf-8"))
+                if "editorial" not in manifest:
+                    return manifest
     raise ManifestLookupError()
 
 

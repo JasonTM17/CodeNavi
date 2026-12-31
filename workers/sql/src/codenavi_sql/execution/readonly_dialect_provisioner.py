@@ -20,6 +20,11 @@ from ..contracts.errors import JudgeError
 
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 DEFAULT_IDLE_TRANSACTION_TIMEOUT_MS = 3000
+# Ephemeral slot identifiers recorded in ownership manifests. Role names accept
+# both the current 24-hex forms and legacy 32-hex forms for safe upgrades.
+EPHEMERAL_DATABASE = re.compile(r"codenavi_[a-f0-9]{32}\Z")
+EPHEMERAL_ROLE = re.compile(r"cn[ac]_(?:[a-f0-9]{24}|[a-f0-9]{32})\Z")
+MYSQL_USER_HOSTS = ("%", "localhost")
 
 
 def _value_size(value: Any) -> int:
@@ -88,6 +93,104 @@ def _mysql_user_sql(job: ReadonlyJob) -> str:
     if job.user_host not in {"%", "localhost"}:
         raise JudgeError("INVALID_READONLY_HOST")
     return f"'{job.role}'@'{job.user_host}'"
+
+
+def pg_role_exists(admin, role: str) -> bool:
+    """Report whether PostgreSQL still knows `role` (no implicit failure)."""
+    row = admin.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
+    return row is not None
+
+
+def drop_pg_owned_by(admin, role: str) -> None:
+    """Drop a role's owned objects only when the role still exists.
+
+    PostgreSQL raises UndefinedObject for `DROP OWNED BY` on a role that a
+    prior attempt, early unwind or standby reaper already removed, which would
+    otherwise quarantine a healthy slot and overwrite a WA/CANCELED verdict with
+    SE/SLOT_CLEANUP_FAILED.
+    """
+    if not pg_role_exists(admin, role):
+        return
+    import psycopg
+    from psycopg import sql
+
+    try:
+        admin.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
+    except psycopg.errors.UndefinedObject:
+        # Lost the race with another cleanup between check and DROP.
+        return
+
+
+def cleanup_postgresql_ephemeral(admin, database: str, roles, *, drop_owned_by=None) -> None:
+    """Terminate sessions, drop the ephemeral database, then drop owned roles."""
+    if not isinstance(database, str) or not IDENTIFIER.fullmatch(database):
+        raise JudgeError("INVALID_SLOT_DATABASE")
+    from psycopg import sql
+
+    admin.execute(
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
+        (database,),
+    )
+    admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database)))
+    owned_by = drop_owned_by or drop_pg_owned_by
+    for role in roles:
+        if not isinstance(role, str) or not IDENTIFIER.fullmatch(role):
+            continue
+        owned_by(admin, role)
+        admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
+
+
+def mysql_kill_sessions(cursor, *, database: str | None = None, user: str | None = None) -> None:
+    """KILL matching MySQL sessions, tolerating 1094 (the session already ended)."""
+    if database is None and user is None:
+        return
+    clauses = []
+    params: list[Any] = []
+    if user is not None:
+        clauses.append("user = %s")
+        params.append(user)
+    if database is not None:
+        clauses.append("db = %s")
+        params.append(database)
+    clauses.append("id <> connection_id()")
+    cursor.execute("SELECT id FROM information_schema.processlist WHERE " + " AND ".join(clauses), tuple(params))
+    for (conn_id,) in cursor.fetchall():
+        try:
+            thread_id = int(conn_id)
+        except (TypeError, ValueError):
+            continue
+        try:
+            cursor.execute(f"KILL {thread_id}")
+        except Exception as exc:  # noqa: BLE001 - errno 1094 is the only tolerated race
+            if getattr(exc, "args", ()) and exc.args[0] == 1094:
+                continue
+            raise
+
+
+def drop_mysql_user(cursor, role: str, hosts=MYSQL_USER_HOSTS) -> None:
+    if not isinstance(role, str) or not IDENTIFIER.fullmatch(role):
+        raise JudgeError("INVALID_READONLY_IDENTIFIER")
+    for host in hosts:
+        if host not in MYSQL_USER_HOSTS:
+            raise JudgeError("INVALID_READONLY_HOST")
+        cursor.execute(f"DROP USER IF EXISTS '{role}'@'{host}'")
+
+
+def drop_mysql_database(cursor, database: str) -> None:
+    if not isinstance(database, str) or not IDENTIFIER.fullmatch(database):
+        raise JudgeError("INVALID_READONLY_IDENTIFIER")
+    cursor.execute(f"DROP DATABASE IF EXISTS `{database}`")
+
+
+def cleanup_mysql_ephemeral(cursor, database: str, roles) -> None:
+    """KILL database sessions, drop the database and remove both role hosts."""
+    if not isinstance(database, str) or not IDENTIFIER.fullmatch(database):
+        raise JudgeError("INVALID_SLOT_DATABASE")
+    valid_roles = [role for role in roles if isinstance(role, str) and IDENTIFIER.fullmatch(role)]
+    mysql_kill_sessions(cursor, database=database)
+    drop_mysql_database(cursor, database)
+    for role in valid_roles:
+        drop_mysql_user(cursor, role)
 
 def _with_engine_detail(mapped: JudgeError, exc: Exception, code: Any) -> JudgeError:
     mapped.engine_code = code
@@ -262,26 +365,18 @@ class _DialectProvisioner:
         schema_removed = False
         try:
             with conn.cursor() as cursor:
-                user_sql = _mysql_user_sql(self.job)
-                cursor.execute("SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host = %s", (self.role, self.job.user_host))
+                cursor.execute(
+                    "SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host IN ('%', 'localhost')",
+                    (self.role,),
+                )
                 if int(cursor.fetchone()[0]) > 0:
-                    cursor.execute(
-                        "SELECT ID FROM information_schema.PROCESSLIST WHERE USER = %s AND DB = %s AND ID <> CONNECTION_ID()",
-                        (self.role, self.schema),
-                    )
-                    for (conn_id,) in cursor.fetchall():
-                        cursor.execute(f"KILL {int(conn_id)}")
-                    cursor.execute(f"DROP USER IF EXISTS {user_sql}")
+                    mysql_kill_sessions(cursor, user=self.role, database=self.schema)
+                    drop_mysql_user(cursor, self.role)
                     role_removed = True
                 cursor.execute("SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s", (self.schema,))
                 if int(cursor.fetchone()[0]) > 0:
-                    cursor.execute(
-                        "SELECT ID FROM information_schema.PROCESSLIST WHERE DB = %s AND ID <> CONNECTION_ID()",
-                        (self.schema,),
-                    )
-                    for (conn_id,) in cursor.fetchall():
-                        cursor.execute(f"KILL {int(conn_id)}")
-                    cursor.execute(f"DROP DATABASE IF EXISTS `{self.schema}`")
+                    mysql_kill_sessions(cursor, database=self.schema)
+                    drop_mysql_database(cursor, self.schema)
                     schema_removed = True
         finally:
             conn.close()

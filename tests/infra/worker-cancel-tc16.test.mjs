@@ -178,9 +178,14 @@ test('Go worker real suite: go vet clean, exact named tests pass via JSON action
         `go test exit=${g.goTest.exitCode} fail=${g.goTest.testCounts?.fail ?? -1} failedTests=${(g.goTest.failedTests || []).join(', ') || 'none'}`,
     );
     assert.equal(g.goTest.testCounts.fail, 0, `failedTests: ${(g.goTest.failedTests || []).join(', ')}`);
-    // TestLiveSpringQueueProbe is the sole opt-in live Spring/PG17 probe test in internal/tc47probe;
-    // reject any other skipped test.
-    const unexpectedSkips = g.goTest.skippedTests.filter((name) => name !== 'TestLiveSpringQueueProbe');
+    // TestLiveSpringQueueProbe is the sole opt-in live Spring/PG17 probe test in internal/tc47probe.
+    // On win32 only, TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget may self-skip when
+    // the host lacks symlink-creation privileges; on Linux it must run. Reject every other skip.
+    const allowedSkips = new Set(['TestLiveSpringQueueProbe']);
+    if (process.platform === 'win32') {
+        allowedSkips.add('TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget');
+    }
+    const unexpectedSkips = g.goTest.skippedTests.filter((name) => !allowedSkips.has(name));
     assert.deepEqual(unexpectedSkips, [], `unexpected skipped Go tests: ${unexpectedSkips.join(', ')}`);
     assert.ok(g.goTest.topLevelCounts.pass >= 60, `expected >=60 passing top-level Go tests, got ${g.goTest.topLevelCounts.pass}`);
     const mustPass = [
@@ -269,7 +274,7 @@ test('Go contract-codec binary matches JS job-v1 reference codec across manifest
     assert.equal(c.customOutcomes['custom-legacy-priority-minus20.json'].accepted, false);
 });
 
-test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 83 non-Docker unit tests (0 skip)', async () => {
+test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/comparator + 85 non-Docker unit tests (0 skip)', async () => {
     const py = await getPy();
     assert.equal(py.exitCode, 0);
     assert.equal(py.contractVersion, 1);
@@ -330,7 +335,7 @@ test('Python SQL protocol + real WorkerServer HTTP cancel + real execute_job/com
     assert.equal(h.capacityFullyReleased, true);
     assert.equal(h.activeMapEmpty, true);
 
-    assert.equal(py.unitTests.testsRun, 83);
+    assert.equal(py.unitTests.testsRun, 85);
     assert.equal(py.unitTests.failures, 0, JSON.stringify(py.unitTests.failureIds));
     assert.equal(py.unitTests.errors, 0, JSON.stringify(py.unitTests.errorIds));
     assert.equal(py.unitTests.skipped, 0);

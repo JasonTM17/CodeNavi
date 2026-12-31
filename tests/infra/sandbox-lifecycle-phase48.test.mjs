@@ -27,7 +27,17 @@ test('Phase 48 LifecycleRunner audit reproduces canonical evidence byte-for-byte
     assert.equal(live.fullPackageRaceTest.exitCode, 0);
     assert.equal(live.fullPackageRaceTest.failActions, 0);
     assert.equal(live.fullPackageRaceTest.topLevelFailCount, 0);
-    assert.equal(live.fullPackageRaceTest.topLevelSkippedCount, 0);
+    // TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget needs symlink creation
+    // privileges on Windows (unavailable to normal users without Developer Mode), so
+    // that single test may self-skip on win32. Linux must always run it; any other
+    // skip anywhere fails the gate.
+    const allowedSkippedGoTests = process.platform === 'win32'
+        ? ['TestC16RemoveWorkspaceWithRetryDoesNotChmodSymlinkTarget']
+        : [];
+    const skippedGoTests = live.fullPackageRaceTest.topLevelSkippedNamesSorted ?? [];
+    assert.deepEqual(skippedGoTests, allowedSkippedGoTests, 'only the documented win32 symlink-privilege test may skip');
+    assert.equal(live.fullPackageRaceTest.topLevelSkippedCount, allowedSkippedGoTests.length);
+    assert.equal(live.fullPackageRaceTest.skipActions, allowedSkippedGoTests.length);
     assert.equal(live.fullPackageRaceTest.topLevelPassCount >= 14, true, 'expected >=14 top-level Go tests (TC-48 + Phase 48 extension) passing');
     assert.equal(live.allInvariantsPass, true);
 });
