@@ -1,5 +1,5 @@
 /* === design-system/features/game-level.css === */
-.cn-game-level { width: 100%; max-width: none; margin: 0; padding: 14px clamp(12px, 1.6vw, 24px) 28px; }
+.cn-game-level { width: 100%; max-width: none; margin: 0; padding: 10px clamp(12px, 1.6vw, 24px) 18px; }
 .cn-game-level-head { border: 1px var(--game-border-style) var(--game-line); border-radius: var(--game-card-radius); background: var(--game-surface); box-shadow: none; }
 .cn-game-level-head.is-studio-hud { display: grid; grid-template-columns: minmax(0, auto) minmax(180px, 1fr) auto; align-items: center; gap: 12px 18px; padding: 10px 14px; margin-bottom: 12px; }
 .cn-game-level-head.is-studio-hud .cn-game-level-title-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
@@ -236,10 +236,10 @@
 .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select { width: auto; min-width: 118px; height: 34px; min-height: 34px; border-color: var(--game-line); border-radius: var(--control-radius); background: var(--game-surface); color: var(--game-text); font-size: 13px; }
 .cn-game-arena-studio .cn-game-pattern-actions { display: inline-flex; align-items: center; gap: 8px; }
 .cn-game-arena-studio .cn-game-pattern-actions .cn-button { height: 36px; min-height: 36px; padding: 0 16px; border-radius: var(--control-radius); font-size: 13px; font-weight: var(--w-600); }
-.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'].primary { background: var(--game-mint); border-color: var(--game-mint); color: var(--game-on-mint); }
-.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run']:hover:not(:disabled), .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'].primary:hover { background: var(--game-mint-hover); border-color: var(--game-mint-hover); color: var(--game-on-mint); }
-.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'].primary { background: transparent; border-color: var(--game-line-strong); color: var(--game-text); }
-.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit']:hover:not(:disabled) { background: var(--game-hover); border-color: var(--game-mint-edge); color: var(--game-text); }
+.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'].primary { background: var(--game-surface-2); border-color: var(--game-line-strong); color: var(--game-text); }
+.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run']:hover:not(:disabled), .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'].primary:hover { background: var(--game-hover); border-color: var(--game-line-strong); color: var(--game-text); }
+.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'].primary { background: var(--submit); border-color: var(--submit); color: var(--on-submit); }
+.cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit']:hover:not(:disabled) { background: var(--submit-hover); border-color: var(--submit-hover); color: var(--on-submit); }
 .cn-game-arena-studio .cn-game-control-hint { flex: 0 1 auto; text-align: right; color: var(--game-muted); font-size: 11px; line-height: 1.4; }
 .cn-game-arena-studio .cn-game-pattern-editor-wrap { margin: 0; border: 0; border-radius: 0; }
 .cn-game-arena-studio .cn-game-pattern-unavailable { margin: 10px 14px 0; }
@@ -255,12 +255,12 @@
 .cn-app .cn-game.cn-game-level { background-color: var(--game-canvas); }
 .cn-app .cn-game .cn-game-level-kicker { text-transform: none; letter-spacing: 0.01em; font-size: 12px; font-weight: 600; color: var(--game-muted); margin: 0 0 4px; }
 @media (min-width: 741px) {
-  .cn-app .cn-game.cn-game-level-code .cn-game-level-head, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-head { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 18px; }
-  .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
-  .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row > .cn-game-back, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row > .cn-game-back { flex: 0 0 auto; }
+  .cn-app .cn-game.cn-game-level-code .cn-game-level-head, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-head { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 8px 14px; }
+  .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+  .cn-app .cn-game.cn-game-level-code .cn-game-level-title-row > .cn-game-back, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title-row > .cn-game-back { flex: 0 0 auto; min-height: 34px; height: 34px; padding: 0 10px; font-size: 12.5px; }
   .cn-app .cn-game.cn-game-level-code .cn-game-level-name-wrap, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-name-wrap { flex: 0 1 auto; min-width: 0; }
-  .cn-app .cn-game.cn-game-level-code .cn-game-level-title, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title { font-size: 22px; line-height: 1.25; }
-  .cn-app .cn-game.cn-game-level-code .cn-game-stars, .cn-app .cn-game.cn-game-level-pattern .cn-game-stars { flex: 0 0 auto; align-self: center; margin-top: 2px; font-size: 15px; }
+  .cn-app .cn-game.cn-game-level-code .cn-game-level-title, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-title { font-size: 17px; line-height: 1.25; }
+  .cn-app .cn-game.cn-game-level-code .cn-game-stars, .cn-app .cn-game.cn-game-level-pattern .cn-game-stars { flex: 0 0 auto; align-self: center; margin-top: 1px; font-size: 14px; }
   .cn-app .cn-game.cn-game-level-code .cn-game-level-head-right, .cn-app .cn-game.cn-game-level-pattern .cn-game-level-head-right { flex: 0 0 auto; margin-left: auto; }
 }
 .cn-app .cn-game .cn-game-arena-brief { background: var(--game-surface); }
@@ -342,8 +342,8 @@ html[data-skin='sketch'] .cn-game .cn-game-arena-brief .cn-game-pattern-blueprin
 .cn-game .cn-game-hint-tier { border-radius: var(--control-radius); }
 .cn-game .cn-game-hint-tier:hover:not(:disabled) { border-color: var(--game-mint-edge); background: var(--game-hover); }
 html[data-skin='sketch'] .cn-game .cn-game-hint { border-style: dashed; border-radius: var(--game-card-radius); }
-.cn-game .cn-game-hints { margin-top: var(--space-5); padding: 20px 22px; border: 1px solid var(--game-line); border-style: var(--game-border-style); border-radius: var(--game-card-radius); background: var(--game-surface); box-shadow: none; }
-.cn-game .cn-game-hints-head { align-items: center; gap: var(--space-4); margin-bottom: 14px; }
+.cn-game .cn-game-hints { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--game-line); border-style: var(--game-border-style); border-radius: var(--game-card-radius); background: var(--game-surface); box-shadow: none; }
+.cn-game .cn-game-hints-head { align-items: center; gap: var(--space-3); margin-bottom: 10px; }
 .cn-game .cn-game-hints-title { margin: 0; color: var(--game-text); font-size: 17px; font-weight: var(--w-700); line-height: 1.3; letter-spacing: -0.015em; }
 .cn-game .cn-game-hints-subtitle { max-width: 72ch; margin: 4px 0 0; color: var(--game-muted); font-size: var(--text-xs); line-height: 1.5; }
 .cn-game .cn-game-hints-progress { gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; }
@@ -386,16 +386,15 @@ html[data-skin='sketch'] .cn-game .cn-game-hint-step { border-radius: 3px; }
 .cn-game .cn-game-hint-content .cn-markdown code { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--game-mint-ink); }
 .cn-game .cn-game-hint-actions { margin-top: 12px; padding-top: 0; border-top: 0; }
 @media (max-width: 1240px) {
-  .cn-game-level-head.is-studio-hud { grid-template-columns: minmax(0, 1fr) auto; }
-  .cn-game-level-head.is-studio-hud .cn-game-hud-telemetry { grid-column: 1 / -1; justify-content: flex-start; }
+  .cn-game-level-head.is-studio-hud { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 12px; }
+  .cn-game-level-head.is-studio-hud .cn-game-level-title-row { grid-column: 1 / -1; } .cn-game-level-head.is-studio-hud .cn-game-hud-telemetry { grid-column: 1; justify-content: flex-start; }
+  .cn-game-level-head.is-studio-hud .cn-game-level-head-right { grid-column: 2; justify-content: flex-end; } .cn-game-level-head.is-studio-hud .cn-game-controls .cn-button { min-height: 36px; height: 36px; padding: 0 14px; font-size: 13px; }
 }
 @media (max-width: 1024px) {
   .cn-game-level-studio .cn-game-board .cn-sd-right-rail { order: 3; }
   .cn-game-result-dock { position: static; width: 100%; max-height: none; margin-top: 12px; overflow: visible; }
 }
 @media (max-width: 960px) {
-  .cn-game-level-head.is-studio-hud { grid-template-columns: minmax(0, 1fr); }
-  .cn-game-level-head-right { justify-content: flex-start; flex-wrap: wrap; }
   .cn-game-level-title { max-width: 100%; white-space: normal; }
 }
 @media (min-width: 741px) and (max-width: 1359px) {
@@ -405,14 +404,15 @@ html[data-skin='sketch'] .cn-game .cn-game-hint-step { border-radius: 3px; }
   .cn-game-brief-chevron { transition: none; }
 }
 @media (min-width: 1101px) {
-  .cn-game-level-code > .cn-game-code-panel, .cn-game-level-pattern > .cn-game-pattern-panel { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 18px; align-items: stretch; }
-  .cn-game-level-code .cn-game-arena-brief, .cn-game-level-pattern .cn-game-arena-brief { position: sticky; top: 74px; min-height: min(520px, calc(100dvh - 180px)); max-height: calc(100dvh - 96px); overflow-y: auto; scrollbar-width: thin; }
-  .cn-game-level-code .cn-game-arena-studio, .cn-game-level-pattern .cn-game-arena-studio { min-height: min(520px, calc(100dvh - 180px)); }
-  .cn-game-level-code .cn-game-pattern-editor-wrap, .cn-game-level-pattern .cn-game-pattern-editor-wrap { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .cn-game-level-code > .cn-game-code-panel, .cn-game-level-pattern > .cn-game-pattern-panel { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .cn-game-level-code .cn-game-arena-brief, .cn-game-level-pattern .cn-game-arena-brief { position: sticky; top: 64px; min-height: min(440px, calc(100dvh - 240px)); max-height: calc(100dvh - 210px); overflow-y: auto; scrollbar-width: thin; }
+  .cn-game-level-code .cn-game-arena-studio, .cn-game-level-pattern .cn-game-arena-studio { min-height: min(440px, calc(100dvh - 240px)); max-height: calc(100dvh - 210px); }
+  .cn-game-level-code .cn-game-pattern-editor-wrap, .cn-game-level-pattern .cn-game-pattern-editor-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
   .cn-game-level-code .cn-game-pattern-editor-wrap .cn-editor-surface, .cn-game-level-pattern .cn-game-pattern-editor-wrap .cn-editor-surface { flex: 1 1 auto; max-height: none; }
 }
 @media (max-width: 1100px) {
-  .cn-game-level-code .cn-game-arena-brief, .cn-game-level-pattern .cn-game-arena-brief { padding: 14px 16px; }
+  .cn-game-level-code > .cn-game-code-panel, .cn-game-level-pattern > .cn-game-pattern-panel { display: flex; flex-direction: column; gap: 10px; }
+  .cn-game-level-code .cn-game-arena-brief, .cn-game-level-pattern .cn-game-arena-brief { padding: 12px 14px; max-height: 235px; overflow-y: auto; scrollbar-width: thin; }
 }
 @media (max-width: 1359px) {
   .cn-game-level-studio .cn-game-hud-telemetry { flex-wrap: wrap; row-gap: 6px; }
@@ -534,17 +534,17 @@ html[data-skin='sketch'] .cn-game .cn-game-hint-step { border-radius: 3px; }
   .cn-game .cn-game-hint + .cn-game-hint, .cn-game .cn-game-hint + .cn-game-hint[aria-expanded='true'] { border-left: 0; border-top: 1px solid var(--game-line); }
   .cn-game .cn-game-hint[aria-expanded='true'], .cn-game .cn-game-hint[aria-pressed='true'][aria-expanded='true'] { background: var(--game-mint-soft); box-shadow: none; }
   .cn-game .cn-game-level-card .cn-game-level-title { font-size: 12px; white-space: normal; min-height: 0; -webkit-line-clamp: 2; }
-  .cn-game-level { padding: 10px 12px 104px; }
+  .cn-game-level { padding: 8px 10px 88px; }
   .cn-game-level-head { border: 1px var(--game-border-style) var(--game-line); border-radius: var(--game-card-radius); }
-  .cn-game-level-head.is-studio-hud, .cn-game-level-pattern .cn-game-level-head, .cn-game-level-code .cn-game-level-head { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; border: 1px var(--game-border-style) var(--game-line); border-radius: var(--game-card-radius); }
-  .cn-game-level-head.is-studio-hud .cn-game-level-title-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .cn-game-level-head.is-studio-hud, .cn-game-level-pattern .cn-game-level-head, .cn-game-level-code .cn-game-level-head { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; border: 1px var(--game-border-style) var(--game-line); border-radius: var(--game-card-radius); }
+  .cn-game-level-head.is-studio-hud .cn-game-level-title-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
   .cn-game-level-name-wrap { flex: 1 1 0; min-width: 90px; }
-  .cn-game .cn-game-level-title { font-size: 16px; max-width: 100%; }
+  .cn-game .cn-game-level-title { font-size: 15.5px; max-width: 100%; }
   .cn-game-level-studio .cn-game-level-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cn-game-back { min-height: 44px; min-width: 44px; padding: 0 12px; }
-  .cn-game-stars { font-size: 15px; }
+  .cn-game-back { min-height: 34px; min-width: 34px; padding: 0 10px; font-size: 12px; }
+  .cn-game-stars { font-size: 14px; }
   .cn-game-level-nav { flex-wrap: wrap; }
-  .cn-game-nav-btn { min-height: 38px; }
+  .cn-game-nav-btn { min-height: 32px; padding: 0 8px; }
   .cn-game-level-head.is-studio-hud .cn-game-hud-telemetry { width: 100%; }
   .cn-game-level-head-right { width: 100%; }
   .cn-game-controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--game-line-strong); border-radius: 0; background: var(--game-surface); box-shadow: 0 -10px 28px rgb(0 0 0 / 0.28); }
@@ -560,19 +560,19 @@ html[data-skin='sketch'] .cn-game .cn-game-hint-step { border-radius: 3px; }
   .cn-game-hints { padding: 14px 12px; border-radius: var(--game-card-radius); }
   .cn-game-hint { min-height: 48px; }
   .cn-game-pattern-panel { padding: 16px 14px; }
-  .cn-game-pattern-title, .cn-game-level-pattern .cn-game-level-title, .cn-game-level-code .cn-game-level-title { font-size: 21px; }
-  .cn-game-pattern-toolbar { flex-direction: column; align-items: stretch; padding: 12px; }
-  .cn-game-pattern-actions { width: 100%; display: flex; gap: 10px; }
-  .cn-game-pattern-actions .cn-button { flex: 1 1 0; min-height: 48px; }
-  .cn-game-pattern-runtime { min-height: 44px; }
-  .cn-game-pattern-editor-wrap .cn-editor-gutter { min-width: 36px; }
-  .cn-game-arena-studio .cn-game-pattern-toolbar { flex-direction: column; align-items: stretch; padding: 10px 12px; }
+  .cn-game-pattern-title, .cn-game-level-pattern .cn-game-level-title, .cn-game-level-code .cn-game-level-title { font-size: 16px; }
+  .cn-game-pattern-toolbar { flex-direction: column; align-items: stretch; padding: 8px 10px; }
+  .cn-game-pattern-actions { width: 100%; display: flex; gap: 8px; }
+  .cn-game-pattern-actions .cn-button { flex: 1 1 0; min-height: 38px; }
+  .cn-game-pattern-runtime { min-height: 36px; }
+  .cn-game-pattern-editor-wrap .cn-editor-gutter { min-width: 34px; }
+  .cn-game-arena-studio .cn-game-pattern-toolbar { flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 8px; }
   .cn-game-arena-studio .cn-game-pattern-runtime-field { justify-content: space-between; }
-  .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select { flex: 1 1 auto; min-height: 40px; }
+  .cn-game-arena-studio .cn-game-pattern-runtime-field .cn-select { flex: 1 1 auto; min-height: 36px; height: 36px; }
   .cn-game-arena-studio .cn-game-pattern-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'] { min-width: 44px; min-height: 44px; height: 44px; width: 100%; }
-  .cn-game-arena-studio .cn-game-control-hint { text-align: left; font-size: 11px; }
-  .cn-game-arena-brief { padding: 14px; }
+  .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-run'], .cn-game-arena-studio .cn-game-pattern-actions [data-action='game-submit'] { min-width: 44px; min-height: 38px; height: 38px; width: 100%; }
+  .cn-game-arena-studio .cn-game-control-hint { display: none; }
+  .cn-game-arena-brief { padding: 10px 12px; max-height: 185px; overflow-y: auto; scrollbar-width: thin; } .cn-game-arena-studio .cn-game-pattern-editor-wrap .cn-editor-surface, .cn-app .cn-game .cn-game-arena-studio .cn-game-pattern-editor { min-height: 210px; }
   .cn-app .cn-game.cn-game-level-studio > .cn-game-level-head.is-studio-hud { flex: 0 0 auto; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 4px; height: 48px; min-height: 48px; margin: 6px 8px 4px; padding: 0 6px 0 2px; border: 1px var(--game-border-style) var(--game-line); border-radius: var(--game-card-radius); background: var(--game-surface); box-shadow: none; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-level-head.is-studio-hud .cn-game-level-title-row { flex: 1 1 auto; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
   .cn-app .cn-game.cn-game-level-studio .cn-game-level-head.is-studio-hud > .cn-game-hud-telemetry, .cn-app .cn-game.cn-game-level-studio .cn-game-level-head-right { display: none; }

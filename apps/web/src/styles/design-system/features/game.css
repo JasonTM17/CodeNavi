@@ -61,7 +61,7 @@
 .cn-game-board .cn-sd-node-meter { height: 4px; }
 .cn-game-board .cn-sd-node-meter-track { fill: var(--game-surface-3); }
 .cn-game-board .cn-sd-node-load-text { color: var(--game-muted); font-size: 11px; line-height: 1.1; }
-.cn-game-board .cn-sd-node.selected { border-color: var(--game-mint); box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-mint) 35%, transparent); }
+.cn-game-board .cn-sd-node.selected { border-color: var(--game-mint); box-shadow: 0 0 0 1px var(--game-mint), 0 8px 20px rgb(0 0 0 / 0.32); }
 .cn-game-board .cn-sd-node.selected .cn-sd-shape-frame { stroke: var(--game-mint); stroke-width: 2.2; }
 .cn-game-board .cn-sd-node.healthy .cn-sd-shape-frame { stroke: var(--game-mint-edge); }
 .cn-game-board .cn-sd-node.bottleneck, .cn-game-board .cn-sd-node.is-tick-overloaded { border-color: var(--game-coral-strong); box-shadow: 0 0 0 2px var(--game-canvas), 0 0 0 4px var(--game-coral-strong); }
