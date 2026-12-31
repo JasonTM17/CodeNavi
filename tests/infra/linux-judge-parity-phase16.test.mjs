@@ -86,7 +86,11 @@ test('Phase 16 item 3: four judges on isolated Linux containers with timeout, ca
     assert.equal(patterns.allCleanupConfirmed, true);
     assert.equal(patterns.allWorkspacesRemoved, true);
     assert.equal(patterns.pycFileCount, 0);
-    assert.equal(patterns.javaRuntimeRejected, true);
+    // Java is the fourth supported runtime in the patterns lane (03ae3caca), so the
+    // rejection assertion became an acceptance assertion: false is a positive
+    // execution claim (java reaches AC and cleans up), mirroring
+    // go-mode-runners-phase16. It still fails if Java stops being accepted.
+    assert.equal(patterns.javaRuntimeRejected, false);
     const patternVerdicts = new Set(patterns.cases.map((c) => c.verdict));
     for (const verdict of ['AC', 'WA', 'CE']) assert.equal(patternVerdicts.has(verdict), true, `patterns missing ${verdict}`);
 

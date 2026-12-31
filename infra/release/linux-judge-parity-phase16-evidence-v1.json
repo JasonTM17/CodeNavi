@@ -917,7 +917,7 @@
         "nonce-protocol-parser-phase-verdict",
         "verdict-phase-count-and-workspace-cleanup"
       ],
-      "javaRuntimeRejected": true,
+      "javaRuntimeRejected": false,
       "patternId": "factory-method-logistics",
       "problemSlug": "01-factory-method-logistics",
       "pycFileCount": 0,

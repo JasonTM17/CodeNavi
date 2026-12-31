@@ -340,9 +340,26 @@ class NetSlot:
         self.container_id = None
         self.db_host = "slot-" + self.id
         self.tcp_port = 5432 if dialect == "postgresql" else 3306
+        # The drivers read the real Slot contract first (slot.host/port/database) and
+        # only fall back to the loopback publish shape. Bridge our bridge-DNS endpoint
+        # onto that contract; db_host stays the network alias, tcp_port stays the
+        # container port, and the engines are created with POSTGRES_DB/MYSQL_DATABASE
+        # = "codenavi" below.
+        self.host = self.db_host
+        self.port = self.tcp_port
+        self.database = "codenavi"
         self.password = secrets.token_urlsafe(24)
         self.author_password = secrets.token_urlsafe(24)
         self.candidate_password = secrets.token_urlsafe(24)
+        # Role/admin identity contract the drivers read (12-30 driver wave): the
+        # engines are created with POSTGRES_USER=codenavi_bootstrap /
+        # MYSQL_ROOT_PASSWORD=<self.password> and one fresh "codenavi" database,
+        # so the fallback identities are the correct ones for this adapter.
+        self.admin_user = "codenavi_bootstrap" if dialect == "postgresql" else "root"
+        self.admin_password = self.password
+        self.author_role = "codenavi_author"
+        self.candidate_role = "codenavi_candidate"
+        self.preflight_ms = self.ready_ms = self.seed_ms = 0.0
         self.socket_path = Path("/tmp/codenavi-slots") / self.id
         self.started = False
         self.cleaned = False
@@ -443,10 +460,13 @@ def pg_connect(slot, user, password):
                            connect_timeout=1, autocommit=True, application_name="codenavi-sql")
 
 
-def my_connect(slot, user, password):
+def my_connect(slot, user, password, read_timeout=5.0):
+    # The MySQL driver threads its own read_timeout (prepare_ms for the admin/author
+    # connection, query_ms for the candidate one) into _connect; the PostgreSQL
+    # driver takes three arguments only. Accept and honour it here.
     connection = pymysql.connect(host=slot.db_host, port=3306, user=user, password=password, database="codenavi",
                                  charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1,
-                                 read_timeout=5, write_timeout=5, local_infile=False, client_flag=0)
+                                 read_timeout=read_timeout, write_timeout=5, local_infile=False, client_flag=0)
     if connection.client_flag & (CLIENT.MULTI_STATEMENTS | CLIENT.LOCAL_FILES):
         connection.close()
         raise JudgeError("UNSAFE_DRIVER_FLAGS")
