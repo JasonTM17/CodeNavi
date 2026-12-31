@@ -18,8 +18,9 @@ import dev.codenavi.app.data.catalog.BookmarkToggleResult
 import dev.codenavi.app.data.catalog.CatalogRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -69,7 +70,12 @@ class ProblemDetailViewModelTest {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @After
     fun tearDown() {
-        repoScope.cancel()
+        // Join before resetting Main. `cancel()` only marks the job cancelled: a child that
+        // is still suspended on Dispatchers.Main can resume while the next test calls
+        // `setMain`, and kotlinx-coroutines-test then throws
+        // "Dispatchers.Main is used concurrently with setting it" (CI run 53006501744
+        // recorded exactly that, twice, in this class).
+        runBlocking { repoScope.coroutineContext[Job]?.cancelAndJoin() }
         db.close()
         Dispatchers.resetMain()
     }
