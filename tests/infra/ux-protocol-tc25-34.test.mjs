@@ -1009,6 +1009,11 @@ async function runTask2(browser, data, branch) {
 }
 
 async function clickCustomOrSamples(page, kind) {
+    // The workspace IDE mounts the legacy run-data `<select>` only when the testcase
+    // panel is absent (`layout-controller.mjs:315`), so the same run intent now comes
+    // from the panel: a sample tab means "samples", an added custom case means
+    // "custom" (`testcase-panel.mjs:104-118`, `setRunIntent` at `:246`). Try the shim
+    // selector first so an app without the panel keeps its coverage.
     const selects = page.locator('#cn-main select.cn-select');
     const count = await selects.count();
     for (let i = 0; i < count; i += 1) {
@@ -1017,7 +1022,27 @@ async function clickCustomOrSamples(page, kind) {
             return true;
         }
     }
-    return false;
+    const panel = page.locator('#cn-console-testcase');
+    if (kind === 'custom') {
+        const tab = page.locator('#cn-console-tab-testcase');
+        if (!(await tab.count())) return false;
+        await tab.click();
+        const addCase = panel.locator('[data-action="testcase-add-case"]');
+        if (!(await addCase.count())) return false;
+        await addCase.click();
+        const customTab = panel.locator('[data-case-kind="custom"]').first();
+        if (!(await customTab.count())) return false;
+        await customTab.waitFor({ state: 'visible', timeout: 5000 });
+        return (await page.locator('#cn-custom-input').count()) > 0;
+    }
+    const sampleTab = panel.locator('[data-case-kind="sample"][data-case-index="0"]');
+    if (!(await sampleTab.count())) return false;
+    // A run switches the console to the Result tab, which hides the panel; re-open it
+    // before choosing a case (the panel is only mounted, not disabled).
+    const consoleTab = page.locator('#cn-console-tab-testcase');
+    if (await consoleTab.count()) await consoleTab.click();
+    await sampleTab.click();
+    return true;
 }
 
 async function runTask3(browser, data, branch) {
@@ -1297,7 +1322,10 @@ async function runTask4(browser, data, branch) {
         let autoRunOrSubmitAfterReconnectCount = 0;
 
         if (!offline) {
-            await page.locator('#cn-main [data-action="next-problem"]').click();
+            // The single-row IDE shell mounts the prev/next/random group inside the global
+            // `<header class="cn-topbar">`, not inside `#cn-main`
+            // (`workspace-header-nav.mjs:132-137`), so the nav action is matched page-wide.
+            await page.locator('[data-action="next-problem"]').click();
             await page.waitForFunction(
                 (originId) => {
                     const parts = new URL(location.href).pathname.split('/').filter(Boolean);
@@ -1370,7 +1398,7 @@ async function runTask4(browser, data, branch) {
         const draftBeforeOfflineAttempt = await page.locator('#cn-main textarea.cn-editor').inputValue();
 
         const runPostsBeforeOffline = state.runPosts;
-        await page.locator('#cn-main [data-action="next-problem"]').click();
+        await page.locator('[data-action="next-problem"]').click();
         await page.waitForTimeout(2000);
         const urlAfterOfflineNext = page.url();
         const offlineNextOutcomeSnap = await page.evaluate(() => {
