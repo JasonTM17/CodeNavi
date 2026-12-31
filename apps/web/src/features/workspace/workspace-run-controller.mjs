@@ -10,6 +10,7 @@ import { createPatternBlueprint } from '../../components/pattern-studio.mjs';
 import { mountSqlComparisonView } from '../../components/sql-comparison.mjs';
 import { createStepPlayer, tableRows } from '../../domain/algorithm-learning/step-player.mjs';
 import { createCurriculumSession, getCrossDomainScenario } from '../../domain/pattern-scenarios/curriculum-exploration.mjs';
+import { normalizeSubmissionList } from '../../core/state/state.mjs';
 import { recordBadge } from './result-labels.mjs';
 
 export const WORKSPACE_PILLAR_MODULES = Object.freeze({
@@ -181,7 +182,7 @@ export function createWorkspaceSecondaryTabs({
                 tabHistoryContent.replaceChildren(el('p', { class: 'cn-result-meta', text: errorMessage({ code: 'SESSION_CHANGED' }) }));
                 return;
             }
-            inlineHistoryData = data.items || [];
+            inlineHistoryData = normalizeSubmissionList(data, { problemId: pid }).items;
             historyLoaded = true;
             renderInlineHistory();
         } catch (e) {

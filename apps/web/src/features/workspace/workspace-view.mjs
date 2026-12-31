@@ -245,7 +245,11 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                         })
                         .then((result) => {
                             if (result.ok) toast(t('Đã ghi đè bản máy chủ.', 'Server draft overwritten.'), { kind: 'success', timeout: 2400 });
-                            else if (result.conflict) openConflictModal(result, editorFacade?.getValue?.() ?? localCode, client);
+                            else if (result.conflict && !result.deleted) openConflictModal(result, editorFacade?.getValue?.() ?? localCode, client);
+                            // A18: a tombstone that still refuses the overwrite
+                            // must not reopen the same dialog forever; keep the
+                            // local draft and say so.
+                            else if (result.conflict) toast(t('Bản máy chủ đã bị xóa và từ chối ghi đè. Bản đang soạn vẫn được giữ trên máy.', 'The server draft is deleted and refused the overwrite. Your local draft is kept.'), { kind: 'warning', timeout: 3600 });
                         })
                         .catch(() => {});
                 },
@@ -269,7 +273,10 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                     client: draftSyncClient,
                     track: draftTrack,
                     problemId: Number(problem.problemId),
-                    language: runtime,
+                    // A16: read the live runtime per write; a captured string
+                    // pushed `cpp` source into the `python` remote draft after a
+                    // language switch.
+                    get language() { return runtime; },
                     revisionId: draftRevisionId,
                     onConflict: (conflict, { localCode }) => {
                         if (!live()) return;
@@ -426,7 +433,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
 
         timer = createWorkspaceTimer({ live, attrTx });
         onDispose(() => timer?.dispose());
-        const { headerEl, problemDrawer, navigateRelative } = createWorkspaceHeader({
+        const { headerEl, problemDrawer, tutorDrawer, navigateRelative } = createWorkspaceHeader({
             main, base, pid, problem, isSysDesign, timer, live, tx, attrTx, onRelabel, onDispose,
         });
 
@@ -441,6 +448,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             sdWorkbench?.refresh?.();
             editorGutter?.sync();
             problemDrawer?.refresh();
+            tutorDrawer?.refresh();
             setAvailability();
             if (secondaryTabs.isHistoryLoaded() && secondaryTabs.hasInlineHistoryData()) secondaryTabs.renderInlineHistory();
             else if (layout?.getActiveLeftTab() === 'history' && !clientState.session?.user) secondaryTabs.renderInlineHistory();

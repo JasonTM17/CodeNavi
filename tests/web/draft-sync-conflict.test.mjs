@@ -282,6 +282,92 @@ test('pullDraft() reads the canonical draft endpoint and reports a missing draft
 });
 
 // ---------------------------------------------------------------------------
+// A16 / A18 — per-language lock state and tombstone versions
+// ---------------------------------------------------------------------------
+
+test('A16: baseVersion is isolated per (track, problemId, language, revisionId)', async () => {
+    const bodies = [];
+    const client = makeClient({
+        apiFn: async (path, body) => {
+            bodies.push({ path, body });
+            return { ok: true, version: path.includes('language=cpp') ? 4 : 9, updatedAt: null };
+        },
+    });
+
+    await client.pushDraft({ track: 'algorithm', problemId: 1, language: 'cpp', revisionId: 'rev-1', content: 'int main(){}', baseVersion: 3 });
+    assert.equal(client.baseVersion(), 4, 'cpp write adopts the cpp version');
+
+    // The workspace no longer hands the client a cached base (A16): the python
+    // write must use python's own lock instead of the shared cpp version.
+    await client.pushDraft({ track: 'algorithm', problemId: 1, language: 'python', revisionId: 'rev-1', content: 'print(1)' });
+    assert.equal(bodies[1].body.baseVersion, 0, 'python must not inherit the cpp base');
+    assert.equal(client.baseVersion(), 9);
+
+    await client.pushDraft({ track: 'algorithm', problemId: 1, language: 'cpp', revisionId: 'rev-1', content: 'int main(){return 0;}' });
+    assert.equal(bodies[2].body.baseVersion, 4, 'cpp still writes against its own version, not python 9');
+    assert.equal(client.baseVersion(), 4);
+
+    const pulled = await client.pullDraft({ track: 'algorithm', problemId: 1, language: 'python', revisionId: 'rev-1' });
+    assert.equal(pulled.ok, true);
+    assert.equal(client.baseVersion(), 9, 'a python pull only moves the python base');
+});
+
+test('A18: pullDraft records a tombstone version and deleteDraft adopts the deleted version', async () => {
+    const calls = [];
+    const client = makeClient({
+        apiFn: async (path, body, options) => {
+            calls.push({ path, body, method: options?.method });
+            if (options?.method === 'GET') {
+                return { exists: false, deleted: true, version: 7, content: '', code: '' };
+            }
+            if (options?.method === 'DELETE') return { ok: true, deleted: true, version: 8 };
+            return { ok: true, version: 9, updatedAt: null };
+        },
+    });
+
+    const pulled = await client.pullDraft({ track: 'algorithm', problemId: 1, language: 'cpp', revisionId: 'rev-1' });
+    assert.equal(pulled.missing, true);
+    assert.equal(pulled.deleted, true);
+    assert.equal(client.baseVersion(), 7, 'a tombstone base still has to lock the next overwrite');
+
+    const deleted = await client.deleteDraft({ track: 'algorithm', problemId: 1, language: 'cpp', revisionId: 'rev-1', baseVersion: 7 });
+    assert.equal(deleted.ok, true);
+    assert.equal(client.baseVersion(), 8, 'a successful delete advances the durable base');
+
+    const written = await client.pushDraft({ track: 'algorithm', problemId: 1, language: 'cpp', revisionId: 'rev-1', content: 'int main(){}' });
+    assert.equal(written.ok, true);
+    assert.equal(calls.at(-1).body.baseVersion, 8, 'the overwrite locks against the deleted version instead of the pre-delete base');
+});
+
+test('A16: a failed first-write base load is retried before the next write', async () => {
+    let gets = 0;
+    let puts = 0;
+    const bodies = [];
+    const client = createDraftSyncClient({
+        getSession: () => SESSION_A,
+        apiFn: async (path, body, options) => {
+            if (options?.method === 'GET') {
+                gets += 1;
+                if (gets === 1) throw apiError({ code: 'UPSTREAM_UNAVAILABLE', status: 503 });
+                return { exists: true, version: 5, content: 'SELECT 5;', code: 'SELECT 5;' };
+            }
+            puts += 1;
+            bodies.push(body);
+            return { ok: true, version: puts === 1 ? 1 : 6, updatedAt: null };
+        },
+    });
+
+    await client.pushDraft({ track: 'sql', problemId: 21, language: 'postgresql', revisionId: 'rev-1', content: 'SELECT 1;', baseVersion: 0 });
+    assert.equal(gets, 1, 'the first base load ran');
+    assert.deepEqual(bodies[0].baseVersion, 0, 'the failed load degrades to the caller base');
+
+    const second = await client.pushDraft({ track: 'sql', problemId: 21, language: 'postgresql', revisionId: 'rev-1', content: 'SELECT 2;', baseVersion: 0 });
+    assert.equal(gets, 2, 'a failed base load is retried, not cached as loaded');
+    assert.deepEqual(bodies[1].baseVersion, 5, 'the retry locks on the real remote version');
+    assert.equal(second.ok, true);
+});
+
+// ---------------------------------------------------------------------------
 // Safety: serverCode must reach the DOM through textContent only (RT-DEEP-07)
 // ---------------------------------------------------------------------------
 

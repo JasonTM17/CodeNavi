@@ -177,8 +177,13 @@ if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
 }
 
 let shellController = new AbortController();
-/** Phase 26 scroll restoration lives in `core/router/scroll-restoration.mjs` (verbatim split). */
-const scroll = createScrollRestoration({ signal: shellController.signal });
+/**
+ * Phase 26 scroll restoration lives in `core/router/scroll-restoration.mjs`.
+ * It is created inside `boot()` with the *fresh* shell signal: `boot()` aborts
+ * the previous controller, so a module-scope instance would lose its
+ * `wheel`/`touchmove`/`scroll` listeners before the first render (A26).
+ */
+let scroll = null;
 
 let currentView = null;
 let renderSeq = 0;
@@ -413,10 +418,15 @@ async function restartApplication(targetUrl = null) {
             if (url.origin === location.origin) history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
         }
         shellController.abort();
+        scroll?.clearTimers?.();
         disposeAppChrome();
         activeRenderController?.abort();
         disposeCurrentView();
         resetClientSession();
+        // A32: an SPA restart is a new session scope, so cached engagement
+        // fan-out must not survive into it.
+        const { invalidateProfileStrip } = await import('./components/profile-strip.mjs');
+        invalidateProfileStrip();
         booted = false;
         main.replaceChildren();
         await boot();
@@ -429,6 +439,7 @@ async function boot() {
     shellController.abort();
     shellController = new AbortController();
     const { signal } = shellController;
+    scroll = createScrollRestoration({ signal });
 
     applyAppTheme(resolveTheme());
     applySkin(getSkin());

@@ -80,11 +80,37 @@ export function createDraftSyncClient({
     const mountedOwner = ownerIdentityOf(getSession());
     const controller = new AbortController();
     let abortReason = null;
-    let baseVersion = 0;
     let preferencesVersion = 0;
     let lastRequest = null;
     let pauseUntilMs = 0;
     let lastRetryAfterMs = 0;
+
+    /**
+     * A16: optimistic-lock state is per draft identity. One `baseVersion` shared
+     * by all languages let a `cpp` draft version authorize a `python` write
+     * (and vice versa), which is a self-inflicted `409` and a lost write.
+     */
+    const draftLocks = new Map();
+    let lastDraftKey = '';
+
+    function draftKeyOf({ track, problemId, language, revisionId } = {}) {
+        return `${track ?? ''}:${problemId ?? ''}:${language ?? ''}:${revisionId ?? ''}`;
+    }
+
+    function lockFor(args) {
+        const key = draftKeyOf(args || {});
+        let lock = draftLocks.get(key);
+        if (!lock) {
+            lock = { baseVersion: 0, firstWriteBaseLoaded: false };
+            draftLocks.set(key, lock);
+        }
+        lastDraftKey = key;
+        return lock;
+    }
+
+    function currentLock() {
+        return lastDraftKey ? draftLocks.get(lastDraftKey) ?? null : null;
+    }
 
     const abortFromView = () => abort('view-unmounted');
     if (signal) {
@@ -157,17 +183,23 @@ export function createDraftSyncClient({
      * Optimistic locking needs a base the server recognizes. The local draft is
      * the SSOT and is pushed without a prior read, so a draft that already
      * exists remotely (other tab/device, or the same learner returning) would
-     * answer 409 on the very first autosave. The base is therefore read once,
-     * before the first write, from `DraftHttpResponse.version`; a missing draft
-     * leaves the base at 0. `pullOnFirstWrite: false` keeps injected-fixture
-     * lanes that model a single method call unchanged.
+     * answer 409 on the very first autosave. The base is therefore read once per
+     * draft identity, before the first write, from `DraftHttpResponse.version`;
+     * a missing draft leaves the base at 0. `pullOnFirstWrite: false` keeps
+     * injected-fixture lanes that model a single method call unchanged.
      */
-    let firstWriteBaseLoaded = false;
     /** Returns false when nothing needs loading, else a promise for the load. */
     function loadFirstWriteBase(args) {
-        if (!pullOnFirstWrite || firstWriteBaseLoaded) return false;
-        firstWriteBaseLoaded = true;
-        return pullDraft(args).then(() => true);
+        if (!pullOnFirstWrite) return false;
+        const lock = lockFor(args);
+        if (lock.firstWriteBaseLoaded) return false;
+        lock.firstWriteBaseLoaded = true;
+        return pullDraft(args).then((result) => {
+            // A16: a network/HTTP failure must not mark the base as loaded, or
+            // the next write would lock with 0 against a real remote draft.
+            if (result?.error) lock.firstWriteBaseLoaded = false;
+            return true;
+        });
     }
 
     /**
@@ -195,15 +227,17 @@ export function createDraftSyncClient({
 
     async function pushDraft({ track, problemId, language, revisionId, content, baseVersion: base }) {
         const request = { path: draftPath({ track, problemId, language, revisionId }) };
+        const lock = lockFor({ track, problemId, language, revisionId });
         const callerBase = base === undefined || base === null ? null : Number(base) || 0;
         // A write already in flight here means the caller's base was computed
-        // before that write settled; use the version the server just returned.
+        // before that write settled; use the version the server just returned
+        // for this draft identity.
         const queued = pendingWrites > 0;
         lastRequest = { track, problemId, language, revisionId, content };
         return serializedWrite(() => {
             const loading = loadFirstWriteBase({ track, problemId, language, revisionId });
             const write = (loadedBase) => {
-                const nextBase = queued || loadedBase ? baseVersion : (callerBase ?? baseVersion);
+                const nextBase = queued || loadedBase ? lock.baseVersion : (callerBase ?? lock.baseVersion);
                 return call({
                     request,
                     // Spring `SyncDraftRequest` locks on `baseVersion` and reads the
@@ -213,7 +247,7 @@ export function createDraftSyncClient({
                     method: 'PUT',
                     onOk: (data) => {
                         const version = Number(data?.version);
-                        if (Number.isFinite(version) && version > 0) baseVersion = version;
+                        if (Number.isFinite(version) && version > 0) lock.baseVersion = version;
                         pauseUntilMs = 0;
                         lastRetryAfterMs = 0;
                         return { ok: true, version, updatedAt: data?.updatedAt ?? null };
@@ -230,47 +264,59 @@ export function createDraftSyncClient({
     }
 
     async function pullDraft({ track, problemId, language, revisionId }) {
+        const lock = lockFor({ track, problemId, language, revisionId });
         const result = await call({
             request: { path: draftPath({ track, problemId, language, revisionId }) },
             body: undefined,
             method: 'GET',
             // Spring answers a missing draft with 200 `{ exists: false }`
             // (`DraftHttpResponse`), which is "no remote draft", not a draft
-            // whose content is an empty string.
+            // whose content is an empty string. A deleted tombstone still
+            // carries its version, which the next overwrite must lock against
+            // (A18), so the version is recorded even when `exists === false`.
             onOk: (data) => {
+                const version = Number(data?.version) || 0;
                 if (data?.exists === false) {
-                    return { ok: false, missing: true, awaitingRemote: false };
+                    lock.baseVersion = version;
+                    return { ok: false, missing: true, awaitingRemote: false, deleted: Boolean(data?.deleted), version };
                 }
                 return {
                     ok: true,
                     draft: data,
-                    version: Number(data?.version) || 0,
+                    version,
                     awaitingRemote: false,
                 };
             },
         });
         if (result.error?.status === 404) return { ok: false, missing: true, awaitingRemote: false };
-        if (result.ok) baseVersion = result.version;
+        if (result.ok) lock.baseVersion = result.version;
         return result;
     }
 
     async function deleteDraft({ track, problemId, language, revisionId, baseVersion: base }) {
+        const lock = lockFor({ track, problemId, language, revisionId });
         const callerBase = base === undefined || base === null ? null : Number(base) || 0;
         const queued = pendingWrites > 0;
         return serializedWrite(() => {
             const loading = loadFirstWriteBase({ track, problemId, language, revisionId });
             const erase = (loadedBase) => {
-                const nextBase = queued || loadedBase ? baseVersion : (callerBase ?? baseVersion);
+                const nextBase = queued || loadedBase ? lock.baseVersion : (callerBase ?? lock.baseVersion);
                 return call({
                     request: { path: draftPath({ track, problemId, language, revisionId }) },
                     // `DeleteDraftRequest.baseVersion` (query fallback also exists).
                     body: { baseVersion: nextBase },
                     method: 'DELETE',
-                    onOk: (data) => ({
-                        ok: true,
-                        deleted: true,
-                        version: Number(data?.version) || 0,
-                    }),
+                    onOk: (data) => {
+                        const version = Number(data?.version) || 0;
+                        // A16/A18: a successful delete advances the durable
+                        // version; a later overwrite must not reuse the pre-delete base.
+                        if (version > 0) lock.baseVersion = version;
+                        return {
+                            ok: true,
+                            deleted: true,
+                            version,
+                        };
+                    },
                 });
             };
             return loading === false ? erase(false) : loading.then(() => erase(true));
@@ -284,8 +330,9 @@ export function createDraftSyncClient({
      */
     async function resolveConflict({ resolution, conflict, content }) {
         const serverVersion = Number(conflict?.serverVersion) || 0;
+        const lock = lastRequest ? lockFor(lastRequest) : currentLock();
         if (resolution === 'keep-server') {
-            baseVersion = serverVersion;
+            if (lock) lock.baseVersion = serverVersion;
             return { ok: true, version: serverVersion, content: conflict?.serverCode ?? '', kept: 'server' };
         }
         if (resolution !== 'overwrite') {
@@ -359,10 +406,11 @@ export function createDraftSyncClient({
         pauseRemainingMs: () => (paused() ? pauseUntilMs - now() : 0),
         pauseUntilMs: () => pauseUntilMs,
         resetPause: clearPause,
-        baseVersion: () => baseVersion,
+        baseVersion: () => currentLock()?.baseVersion ?? 0,
         preferencesVersion: () => preferencesVersion,
         setBaseVersion: (next) => {
-            baseVersion = Number(next) || 0;
+            const lock = currentLock();
+            if (lock) lock.baseVersion = Number(next) || 0;
         },
         owner: mountedOwner,
         get lastRetryAfterMs() {

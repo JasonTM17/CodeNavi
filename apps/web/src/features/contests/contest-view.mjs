@@ -17,13 +17,21 @@ import { contestStateLabel, stopStops, durationText } from './contest-time.mjs';
 import { closeCreationModal, creationPanel } from './contest-creation-modal.mjs';
 import { problemList, scoreboardTable, lobbyTabs, clarificationsPanel } from './contest-clarifications.mjs';
 
+export function projectionRecordCount(board) {
+    const authoritative = Number(board?.projection?.authoritativeRecords);
+    return Number.isFinite(authoritative) ? authoritative : null;
+}
+
 function projectionMeta(board) {
+    const count = projectionRecordCount(board);
     return el('p', {
         class: 'cn-result-meta',
-        text: t(
-            `Bảng điểm được tính lại từ ${board.projection.authoritativeRecords} bài nộp đã hoàn tất.`,
-            `Recomputed from ${board.projection.authoritativeRecords} finished submissions.`,
-        ),
+        text: count === null
+            ? t('Bảng điểm được tính lại từ các bài nộp đã hoàn tất.', 'Recomputed from finished submissions.')
+            : t(
+                `Bảng điểm được tính lại từ ${count} bài nộp đã hoàn tất.`,
+                `Recomputed from ${count} finished submissions.`,
+            ),
     });
 }
 
@@ -174,7 +182,7 @@ export async function renderContestListView(main, ctx) {
                 el('td', {}, [el('a', { class: 'cn-problem-title', href: `${base}/contests/${contest.contestId}`, text: contest.title }), el('div', { class: 'cn-contest-row-meta' }, [el('span', { class: 'cn-contest-format-tag', text: 'ACM' }), el('span', { text: formatDuration(contest.startAt, contest.endAt) })])]),
                 el('td', {}, [el('span', { class: `cn-contest-state ${contest.state}`, text: contestStateLabel(contest.state) })]),
                 el('td', { text: formatDateTime(contest.startAt) }),
-                el('td', { text: String(contest.problemIds.length) }),
+                el('td', { text: String(contest.problemIds?.length ?? 0) }),
                 el('td', { text: String(contest.participantCount) }),
                 el('td', { class: 'cn-contest-action-cell' }, [el('a', { class: `cn-button small${contest.state === 'running' ? ' primary' : ''}`, href: `${base}/contests/${contest.contestId}`, text: contest.state === 'running' ? t('Vào thi →', 'Enter →') : contest.state === 'upcoming' ? t('Chi tiết', 'Details') : t('Bảng điểm', 'Standings') })]),
             ])),

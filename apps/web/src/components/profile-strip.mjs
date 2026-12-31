@@ -83,6 +83,14 @@ export function invalidateProfileStrip() {
     engagementCache.clear();
 }
 
+/** Cache key must be tenant- and account-scoped (A32: no cross-domain reuse). */
+export function engagementCacheKey(domainId, uid) {
+    const domain = domainId === undefined || domainId === null || String(domainId).trim() === ''
+        ? 'default'
+        : String(domainId);
+    return `${domain}:${String(uid ?? '')}`;
+}
+
 /** Fetch every page (capped) of a paginated list endpoint; flatten to items. A
  *  failed page rejects the whole read so stats are never silently undercounted. */
 async function fetchAllPages(api, path, signal) {
@@ -105,16 +113,23 @@ async function fetchAllPages(api, path, signal) {
     return items;
 }
 
-function loadEngagement(uid, api) {
-    const key = String(uid);
+/** Spring's browse endpoint ignores `?difficulty=`; filter the wire labels here (A26). */
+export function pickEasyProblems(problems) {
+    return (Array.isArray(problems) ? problems : []).filter((problem) => problem?.difficulty === 'easy');
+}
+
+function loadEngagement(identity, api, signal) {
+    const key = engagementCacheKey(identity?.domainId, identity?.uid);
     const now = Date.now();
     const hit = engagementCache.get(key);
     if (hit && now - hit.at < ENGAGEMENT_TTL_MS) return hit.promise;
     const entry = { at: now, promise: null };
     entry.promise = Promise.all([
-        fetchAllPages(api, '/submissions').then((submissions) => submissions),
-        api('/leaderboard?limit=100').catch(() => null),
-        fetchAllPages(api, '/catalog/problems?difficulty=easy').catch(() => null),
+        fetchAllPages(api, '/submissions', signal),
+        api('/leaderboard?limit=100', undefined, signal ? { signal } : undefined).catch(() => null),
+        fetchAllPages(api, '/catalog/problems?pageSize=100', signal)
+            .then(pickEasyProblems)
+            .catch(() => null),
     ])
         .then(([submissions, board, easyProblems]) => ({
             submissions,
@@ -166,7 +181,11 @@ export function renderProfileStrip(container, { signal } = {}) {
         container.setAttribute('aria-busy', 'true');
         container.replaceChildren(skeleton('list'));
         try {
-            const data = await loadEngagement(user.id, api);
+            const data = await loadEngagement(
+                { domainId: clientState.session?.domainId, uid: user.id },
+                api,
+                controller.signal,
+            );
             if (disposed || controller.signal.aborted) return;
             container.removeAttribute('aria-busy');
             const stats = computeEngagement(

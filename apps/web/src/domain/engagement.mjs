@@ -140,10 +140,12 @@ export function computeEngagement(
     const solved = row && Number.isFinite(row.solved) ? row.solved : acPids.size;
 
     // Stars: best (max) star count per system_design problem — repeated ACs on
-    // the same problem must not farm stars.
+    // the same problem must not farm stars. Spring summaries may publish only
+    // `pillar` (mode is added by the public detail), so both identify the pillar.
     const starsByPid = new Map();
+    const isSystemDesign = (r) => r.mode === 'system_design' || r.pillar === 'system_design';
     for (const r of ac) {
-        if (r.mode === 'system_design' && Number.isSafeInteger(r.stars)) {
+        if (isSystemDesign(r) && Number.isSafeInteger(r.stars)) {
             const pid = r.problemId;
             starsByPid.set(pid, Math.max(starsByPid.get(pid) || 0, Math.min(3, r.stars)));
         }

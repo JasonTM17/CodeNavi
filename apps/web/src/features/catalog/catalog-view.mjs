@@ -391,6 +391,10 @@ export async function renderCatalogView(main, ctx) {
                     if (p.world) subBadges.push(el('span', { class: 'cn-tag', text: worldLabel(p.world), title: p.world, 'data-world': p.world }));
                 }
                 if (p.mode === 'design_pattern' && p.patternFamily) subBadges.push(el('span', { class: 'cn-tag accent', text: gameTopicLabel(p.patternFamily, getLocale()) }));
+                if (Array.isArray(p.runtimes) && p.runtimes.length) {
+                    const runtimeText = p.runtimes.map((runtimeId) => RUNTIME_LABELS[runtimeId] || runtimeId).join(' · ');
+                    subBadges.push(el('span', { class: 'cn-tag', text: runtimeText, title: runtimeText, 'data-runtimes': p.runtimes.join(',') }));
+                }
                 const progKey = p.progress || 'unattempted';
                 const meta = PROGRESS_META[progKey] || { glyph: '—', vi: String(progKey), en: String(progKey) };
                 const rowTags = el('div', { class: 'cn-tags cn-inline-tags' }, (p.tags || []).map((tagText) => {

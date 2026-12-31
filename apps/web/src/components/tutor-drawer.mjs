@@ -20,12 +20,32 @@ export function pillarForProblemMode(mode) {
     return PILLAR_BY_MODE[mode] || 'algorithm';
 }
 
+/**
+ * Consent copy is resolved at call time, never frozen at module/factory init,
+ * so a locale switch updates an already-mounted drawer (A32).
+ */
+export function consentLabelFor(state, translate = t) {
+    switch (String(state)) {
+        case 'granted':
+            return translate('Đã bật lưu ngữ cảnh AI', 'AI context retention on');
+        case 'pending':
+            return translate('Đang tải trạng thái đồng ý…', 'Loading consent status…');
+        case 'unavailable':
+            return translate('Chưa đọc được trạng thái đồng ý', 'Consent status unavailable');
+        default:
+            return translate('Chưa bật lưu ngữ cảnh AI', 'AI context retention off');
+    }
+}
+
 export function createTutorDrawer({ problem, mode = 'practice' }) {
     let open = false;
     let disposed = false;
     let activeController = null;
     let consentController = null;
     let consentState = 'revoked';
+    let lastConsent = null;
+    let consentFailed = false;
+    let consentUpdateFailed = false;
 
     const triggerBtn = el('button', {
         type: 'button',
@@ -100,22 +120,18 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
         citationsEl,
     ]);
 
-    const CONSENT_LABEL = Object.freeze({
-        granted: t('Đã bật lưu ngữ cảnh AI', 'AI context retention on'),
-        revoked: t('Chưa bật lưu ngữ cảnh AI', 'AI context retention off'),
-        pending: t('Đang tải trạng thái đồng ý…', 'Loading consent status…'),
-        unavailable: t('Chưa đọc được trạng thái đồng ý', 'Consent status unavailable'),
-    });
-
     function renderConsent(consent) {
         if (disposed) return;
         const state = String(consent?.consentState || 'revoked');
         const granted = Boolean(consent?.granted ?? state === 'granted');
+        lastConsent = consent ?? null;
+        consentFailed = false;
+        consentUpdateFailed = false;
         consentBadge.hidden = false;
         consentBadge.className = `cn-tutor-consent is-${granted ? 'granted' : 'revoked'}`;
         consentBadge.textContent = consent?.erasureInProgress
             ? t('Đang xoá dữ liệu AI — tạm khóa', 'AI data erasure in progress — locked')
-            : CONSENT_LABEL[state] ?? CONSENT_LABEL.revoked;
+            : consentLabelFor(state);
         consentToggle.hidden = Boolean(consent?.erasureInProgress);
         consentToggle.textContent = granted
             ? t('Tắt lưu ngữ cảnh AI', 'Turn off AI context retention')
@@ -127,7 +143,10 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
     async function loadConsent() {
         if (disposed) return;
         consentBadge.hidden = false;
-        consentBadge.textContent = CONSENT_LABEL.pending;
+        consentBadge.textContent = consentLabelFor('pending');
+        consentFailed = false;
+        consentUpdateFailed = false;
+        lastConsent = null;
         consentController?.abort();
         const controller = new AbortController();
         consentController = controller;
@@ -141,9 +160,10 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
             renderConsent(consent);
         } catch (err) {
             if (disposed || controller.signal.aborted || err?.name === 'AbortError') return;
+            consentFailed = true;
             consentBadge.hidden = false;
             consentBadge.className = 'cn-tutor-consent is-unavailable';
-            consentBadge.textContent = CONSENT_LABEL.unavailable;
+            consentBadge.textContent = consentLabelFor('unavailable');
             consentToggle.hidden = true;
         } finally {
             if (consentController === controller) consentController = null;
@@ -163,6 +183,7 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
             renderConsent(consent);
         } catch (err) {
             if (disposed || err?.name === 'AbortError') return;
+            consentUpdateFailed = true;
             consentToggle.disabled = false;
             consentBadge.className = 'cn-tutor-consent is-unavailable';
             consentBadge.textContent = t(
@@ -284,6 +305,23 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
         submitBtn.textContent = t('Hỏi gợi ý', 'Ask hint');
         closeBtn.setAttribute('aria-label', t('Đóng AI Tutor', 'Close AI Tutor'));
         questionInput.setAttribute('placeholder', t('Hỏi gợi ý Socratic (không xin full code)…', 'Ask for a Socratic hint (no full solution code)…'));
+        // A32: the consent row is live copy, so a locale switch must refresh it
+        // without re-opening the drawer or re-issuing the consent GET.
+        if (consentBadge.hidden) return;
+        if (consentUpdateFailed) {
+            consentBadge.className = 'cn-tutor-consent is-unavailable';
+            consentBadge.textContent = t(
+                'Không cập nhật được đồng ý — thử lại sau.',
+                'Could not update consent — try again later.',
+            );
+        } else if (consentFailed) {
+            consentBadge.className = 'cn-tutor-consent is-unavailable';
+            consentBadge.textContent = consentLabelFor('unavailable');
+        } else if (lastConsent) {
+            renderConsent(lastConsent);
+        } else {
+            consentBadge.textContent = consentLabelFor('pending');
+        }
     }
 
     function dispose() {

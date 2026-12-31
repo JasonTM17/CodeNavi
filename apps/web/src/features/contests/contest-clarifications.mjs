@@ -7,46 +7,87 @@ import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { base, guardedApi } from '../../core/http/api.mjs';
 import { prefersReducedMotion } from './contest-time.mjs';
 
+/**
+ * Spring `ContestResponse` publishes `problemIds` only; a richer embedder may
+ * still send `problems`. Normalize both so the tab renders on the real DTO
+ * instead of calling `.map` on `undefined` (A13).
+ */
+export function contestProblemEntries(detail) {
+    const embedded = Array.isArray(detail?.problems) ? detail.problems : null;
+    if (embedded) {
+        return embedded
+            .map((problem) => {
+                if (!problem || typeof problem !== 'object') return null;
+                const problemId = Number(problem.problemId ?? problem.id ?? problem.docId);
+                if (!Number.isSafeInteger(problemId) || problemId < 1) return null;
+                return {
+                    problemId,
+                    title: String(problem.title ?? ''),
+                    available: problem.available !== false,
+                };
+            })
+            .filter(Boolean);
+    }
+    const ids = Array.isArray(detail?.problemIds) ? detail.problemIds : [];
+    return ids
+        .map((id) => Number(id))
+        .filter((problemId) => Number.isSafeInteger(problemId) && problemId > 0)
+        .map((problemId) => ({ problemId, title: '', available: true }));
+}
+
+function problemText(problem, suffix = '') {
+    const baseText = `#${problem.problemId}`;
+    const title = problem.title ? ` ${problem.title}` : '';
+    return `${baseText}${title}${suffix}`;
+}
+
 export function problemList(detail, ownRow) {
+    const problems = contestProblemEntries(detail);
+    if (!problems.length) {
+        return empty(t('Chưa có bài thi', 'No contest problems'), t('Ban tổ chức sẽ công bố bài thi trước giờ bắt đầu.', 'Contest staff publish the problems before the start.'));
+    }
     return el('div', { class: 'cn-contest-problems' },
-        detail.problems.map((problem) => {
-            const cell = ownRow?.problems?.[String(problem.problemId)] || null;
-            const status = !cell || (!cell.solved && !cell.attempts)
+        problems.map((problem) => {
+            const cell = ownRow?.problems?.[String(problem.problemId)] ?? null;
+            const attempts = cell?.attempts ?? 0;
+            const status = !cell || (!cell.solved && !attempts)
                 ? el('span', { class: 'cn-contest-problem-status', text: t('Chưa thử', 'Not attempted') })
                 : el('span', {
                     class: `cn-contest-problem-status ${cell.solved ? 'solved' : 'attempted'}`,
                     text: cell.solved
-                        ? t(`Đã giải (AC/${cell.attempts})`, `Solved (AC/${cell.attempts})`)
-                        : t(`Đã thử ${cell.attempts} lần, chưa đúng`, `${cell.attempts} tries, not solved yet`),
+                        ? t(`Đã giải (AC/${attempts})`, `Solved (AC/${attempts})`)
+                        : t(`Đã thử ${attempts} lần, chưa đúng`, `${attempts} tries, not solved yet`),
                 });
             const link = problem.available
-                ? el('a', { class: 'cn-contest-problem', href: `${base}/problems/${problem.problemId}`, text: `#${problem.problemId} ${problem.title}` })
-                : el('span', { class: 'cn-contest-problem unavailable', text: `#${problem.problemId} ${t('không khả dụng', 'unavailable')}` });
+                ? el('a', { class: 'cn-contest-problem', href: `${base}/problems/${problem.problemId}`, text: problemText(problem) })
+                : el('span', { class: 'cn-contest-problem unavailable', text: problemText(problem, ` ${t('không khả dụng', 'unavailable')}`) });
             return el('div', { class: 'cn-contest-problem-item' }, [link, status]);
         }));
 }
 
 export function scoreboardTable(detail, board) {
+    const problems = contestProblemEntries(detail);
     if (!board.rows.length) {
         return empty(t('Chưa có thí sinh', 'No participants yet'), t('Đăng ký để xuất hiện trên bảng điểm.', 'Register to appear on the scoreboard.'));
     }
-    const headers = ['#', t('Thí sinh', 'Participant'), t('AC', 'Solved'), t('Phạt', 'Penalty'), t('Lượt tính điểm', 'Scored tries'), ...detail.problems.map((p) => `#${p.problemId}`)];
+    const headers = ['#', t('Thí sinh', 'Participant'), t('AC', 'Solved'), t('Phạt', 'Penalty'), t('Lượt tính điểm', 'Scored tries'), ...problems.map((p) => `#${p.problemId}`)];
     const rows = board.rows.map((row) => el('tr', {}, [
         el('td', { text: String(row.rank) }),
         el('td', { text: row.displayName || `User #${row.uid}` }),
         el('td', {}, [el('strong', { text: String(row.solved) })]),
         el('td', { text: String(row.penaltyMinutes) }),
-        el('td', { text: String(row.attempts) }),
-        ...detail.problems.map((problem) => {
-            const cell = row.problems[String(problem.problemId)] || { attempts: 0, solved: false };
-            const text = cell.solved ? `AC/${cell.attempts}` : cell.attempts ? `-${cell.attempts}` : '—';
+        el('td', { text: String(row.attempts ?? 0) }),
+        ...problems.map((problem) => {
+            const cell = row.problems?.[String(problem.problemId)] ?? { attempts: 0, solved: false };
+            const attempts = cell.attempts ?? 0;
+            const text = cell.solved ? `AC/${attempts}` : attempts ? `-${attempts}` : '—';
             const title = cell.solved
-                ? t(`Phạt ${cell.penaltyMinutes} phút`, `${cell.penaltyMinutes} penalty minutes`)
+                ? t(`Phạt ${cell.penaltyMinutes ?? 0} phút`, `${cell.penaltyMinutes ?? 0} penalty minutes`)
                 : cell.nonScoring
                   ? t(`${cell.nonScoring} lượt không tính phạt`, `${cell.nonScoring} non-scoring submissions`)
                   : '';
-            const ariaLabel = title || (cell.solved ? t('Đã giải', 'Solved') : cell.attempts ? t('Chưa giải', 'Not solved') : t('Chưa nộp', 'Not submitted'));
-            return el('td', {}, [el('span', { class: `cn-score-cell${cell.solved ? ' solved' : cell.attempts ? ' attempted' : ''}`, text, title, 'aria-label': ariaLabel })]);
+            const ariaLabel = title || (cell.solved ? t('Đã giải', 'Solved') : attempts ? t('Chưa giải', 'Not solved') : t('Chưa nộp', 'Not submitted'));
+            return el('td', {}, [el('span', { class: `cn-score-cell${cell.solved ? ' solved' : attempts ? ' attempted' : ''}`, text, title, 'aria-label': ariaLabel })]);
         }),
     ]));
     return showTable(headers, rows);
@@ -92,6 +133,19 @@ export function lobbyTabs(panels, initialId = null) {
     return { tablist, panelNodes };
 }
 
+export function clarificationAnswerPath(contestId, item) {
+    const clarificationId = item?.id ?? item?._id;
+    if (clarificationId === undefined || clarificationId === null || String(clarificationId).trim() === '') return null;
+    return `/contests/${contestId}/clarifications/${clarificationId}/answer`;
+}
+
+/** Staff attribution is optional on the wire; never print `undefined`. */
+function answeredByLabel(item) {
+    const answeredBy = item?.answeredBy || item?.answeredByUid;
+    if (!answeredBy) return t('Ban tổ chức:', 'Contest staff:');
+    return t(`Ban tổ chức (${answeredBy}):`, `Contest staff (${answeredBy}):`);
+}
+
 function clarificationCard(item, canManage, contestId, rerender, main) {
     const children = [
         el('div', { class: 'cn-clarification-meta' }, [
@@ -103,10 +157,12 @@ function clarificationCard(item, canManage, contestId, rerender, main) {
     ];
     if (item.answer) {
         children.push(el('div', { class: 'cn-clarification-answer' }, [
-            el('strong', { text: t(`Ban tổ chức (${item.answeredBy}):`, `Contest staff (${item.answeredBy}):`) }),
+            el('strong', { text: answeredByLabel(item) }),
             el('p', { text: item.answer }),
         ]));
     } else if (canManage && item.kind === 'question') {
+        const answerPath = clarificationAnswerPath(contestId, item);
+        if (!answerPath) return el('article', { class: 'cn-clarification-card' }, children);
         const answer = el('textarea', { class: 'cn-input cn-clarification-input', rows: 2, maxlength: 2000, placeholder: t('Trả lời công khai…', 'Public answer…'), 'aria-label': t('Trả lời công khai', 'Public answer') });
         const submitAnswer = el('button', { class: 'cn-button small', type: 'submit', text: t('Trả lời', 'Answer') });
         const answerError = el('p', { class: 'cn-field-error', id: uid('cn-clarification-answer-error'), role: 'alert', hidden: true });
@@ -128,7 +184,7 @@ function clarificationCard(item, canManage, contestId, rerender, main) {
                 }
                 submitting = true; submitAnswer.disabled = true;
                 try {
-                    await guardedApi(main, `/contests/${contestId}/clarifications/${item._id}/answer`, { answer: text });
+                    await guardedApi(main, answerPath, { answer: text });
                     notice(t('Đã gửi câu trả lời.', 'Answer published.'));
                     await rerender();
                 } catch (error) {

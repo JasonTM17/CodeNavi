@@ -2,10 +2,11 @@
  * History submission detail inspector, read-only Monaco loader, and LCS diff renderer.
  * Split from ./history-view.mjs (P11 / OVL-07).
  */
-import { el, button, pre, toast, formatDateTime, verdictBadge, runOutputBlock, uid } from '../../core/ui/dom.mjs';
-import { t, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
+import { el, button, pre, showTable, toast, formatDateTime, verdictBadge, runOutputBlock, uid } from '../../core/ui/dom.mjs';
+import { t, MODE_LABELS, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { base } from '../../core/http/api.mjs';
 import { computeLcsOps, LCS_TOO_LARGE } from '../../domain/lcs.mjs';
+import { renderPatternVerdict } from '../../components/pattern-studio.mjs';
 import { verdictTone, verdictCellKey, formatRuntime, formatMemory, shortRuntime } from './history-table.mjs';
 
 const MONACO_LANGUAGES = { cpp: 'cpp', python: 'python', java: 'java', javascript: 'javascript', postgresql: 'sql', mysql: 'sql', sysdesign_sim: 'json' };
@@ -51,6 +52,65 @@ export async function loadMonacoReadOnly(host, value, runtimeId, fallbackPre, on
         host.hidden = true;
         fallbackPre.hidden = false;
     }
+}
+
+export function historyModeLabel(full) {
+    if (full?.mode) return MODE_LABELS[full.mode] || String(full.mode);
+    return full?.pillar ? String(full.pillar) : '';
+}
+
+function previewCellText(cell) {
+    if (cell === null || cell === undefined) return '';
+    if (typeof cell === 'object') return cell.text ?? cell.value ?? JSON.stringify(cell);
+    return String(cell);
+}
+
+function previewTable(preview) {
+    if (!preview || !Array.isArray(preview.columns) || !Array.isArray(preview.rows)) return null;
+    const rows = preview.rows.map((row) =>
+        el('tr', {}, (Array.isArray(row) ? row : []).map((cell) => el('td', { text: previewCellText(cell) }))));
+    return el('section', { class: 'cn-history-preview' }, [
+        el('h3', { text: t('Bảng kết quả SQL', 'SQL result preview') }),
+        showTable(preview.columns.map((column) => String(column?.name ?? '')), rows),
+        preview.truncated ? el('small', { class: 'cn-result-meta', text: t('Bảng đã được rút gọn.', 'Preview truncated.') }) : null,
+    ].filter(Boolean));
+}
+
+function systemDesignSummary(preview) {
+    if (!preview || typeof preview !== 'object') return null;
+    const summary = preview.summary && typeof preview.summary === 'object' ? preview.summary : {};
+    const stats = [
+        [t('Sao', 'Stars'), Number.isSafeInteger(preview.stars) ? `${preview.stars}/3` : '—'],
+        [t('Chi phí/tháng', 'Monthly cost'), Number.isFinite(Number(preview.monthlyCostUsd)) ? `$${Number(preview.monthlyCostUsd)}` : '—'],
+        [t('Đạt SLO', 'SLO met'), preview.sloMet === undefined ? '—' : (preview.sloMet ? t('Có', 'Yes') : t('Không', 'No'))],
+        ['p95', Number.isFinite(Number(summary.p95LatencyMs)) ? `${Number(summary.p95LatencyMs)} ms` : '—'],
+        ['p99', Number.isFinite(Number(summary.p99LatencyMs)) ? `${Number(summary.p99LatencyMs)} ms` : '—'],
+        [t('Thông lượng', 'Throughput'), Number.isFinite(Number(summary.throughputRps)) ? `${Number(summary.throughputRps)} RPS` : '—'],
+    ];
+    return el('section', { class: 'cn-history-preview' }, [
+        el('h3', { text: t('Kết quả mô phỏng System Design', 'System Design simulation result') }),
+        el('div', { class: 'cn-history-kpis' }, stats.map(([label, value]) =>
+            el('div', { class: 'cn-history-kpi' }, [el('span', { class: 'cn-history-kpi-label', text: label }), el('strong', { text: value })]))),
+    ]);
+}
+
+function patternPreview(record, problemLabel) {
+    if (!record?.designPatternPreview) return null;
+    const container = el('section', { class: 'cn-history-preview' }, [
+        el('h3', { text: t('Kết quả Design Pattern', 'Design Pattern result') }),
+    ]);
+    if (!renderPatternVerdict(container, record, { problemId: record.problemId }, undefined, [])) return null;
+    container.append(el('p', { class: 'cn-result-meta', text: problemLabel(record.problemId) }));
+    return container;
+}
+
+/** A15: the public pillar preview travels with the detail DTO; surface it here too. */
+export function historyPreviewNodes(full, problemLabel = () => '') {
+    return [
+        previewTable(full?.preview),
+        systemDesignSummary(full?.systemDesignPreview),
+        patternPreview(full, problemLabel),
+    ].filter(Boolean);
 }
 
 export function evaluateRerunEligibility(full) {
@@ -126,12 +186,13 @@ export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco,
     if (!rerunCheck.allowed) rerunBtn.setAttribute('aria-describedby', hasSource ? rerunDisabledId : sourceUnavailableId);
 
     const detailHeading = el('h2', { tabindex: '-1', text: t('Mã nguồn đã nộp', 'Submitted source') });
+    const modeLabel = historyModeLabel(full);
     detail.replaceChildren(
         el('section', { class: `cn-history-inspector is-${verdictTone(verdictCellKey(full))}` }, [
             el('div', { class: 'cn-history-inspector-head' }, [
                 el('div', { class: 'cn-history-inspector-title' }, [
                     detailHeading,
-                    el('p', { class: 'cn-result-meta', text: `${problemLabel(problemId)} · ${full.recordId.slice(0, 12)} · ${full.revisionId}` }),
+                    el('p', { class: 'cn-result-meta', text: `${problemLabel(problemId)}${modeLabel ? ` · ${modeLabel}` : ''} · ${full.recordId.slice(0, 12)} · ${full.revisionId}` }),
                 ]),
                 el('div', { class: 'cn-history-detail-actions' }, [
                     verdictBadge(full),
@@ -153,6 +214,7 @@ export function renderHistoryDetail({ full, detail, problemLabel, disposeMonaco,
                 sourcePre,
             ]) : sourceUnavailable,
             rerunUnavailable,
+            ...historyPreviewNodes(full, problemLabel),
             ...customDetail,
         ].filter(Boolean)),
     );

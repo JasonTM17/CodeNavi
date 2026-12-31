@@ -1,6 +1,6 @@
 import { uid } from '../../core/ui/dom.mjs';
 import { api } from '../../core/http/api.mjs';
-import { boundedDelay } from '../../core/state/state.mjs';
+import { boundedDelay, isTerminalLifecycle, normalizeSubmissionRecord } from '../../core/state/state.mjs';
 
 /**
  * Game level submission/polling session controller.
@@ -90,7 +90,10 @@ export function createGameLevelSession({
                 continue;
             }
             if (!live() || seq !== runSeq || controller.signal.aborted) return null;
-            if (record?.lifecycle === 'finished' || record?.lifecycle === 'canceled') return record;
+            const normalized = normalizeSubmissionRecord(record);
+            // Spring writes `canceled`/`cancelled` and `failed_infra`; the shared
+            // terminal set also covers the double-l spelling (A26).
+            if (isTerminalLifecycle(normalized?.lifecycle)) return normalized;
             await waitForNextPoll(pollIntervalMs, controller.signal);
         }
         throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });

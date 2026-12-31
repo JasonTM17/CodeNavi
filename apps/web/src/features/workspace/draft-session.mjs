@@ -71,7 +71,9 @@ export function createWorkspaceDraftSession({
                 language: draftSync.language,
                 revisionId: draftSync.revisionId,
                 content: value,
-                baseVersion: draftSync.client.baseVersion(),
+                // The client owns the optimistic-lock base per draft identity
+                // (A16); passing a cached value from the previous language
+                // leaked a `cpp` version into the `python` write.
             })
             .then((result) => {
                 if (result.conflict) {

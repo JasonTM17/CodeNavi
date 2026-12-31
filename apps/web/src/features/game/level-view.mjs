@@ -559,6 +559,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             status.textContent = nextStatusText;
             if (!statusPending && nextStatusText && nextStatusText !== statusLive.textContent) statusLive.textContent = nextStatusText;
             sysDesignArena?.workbench?.refresh?.();
+            tutorDrawer.refresh();
             syncHintsBadge();
         },
         dispose() {
