@@ -19,7 +19,9 @@ export async function runIdeSuite(ctx) {
     const answerDirtySwitchPrompt = async (page) => {
         const gate = page.locator('#cn-overlay-root .cn-modal[aria-labelledby^="cn-confirm-title"]');
         if ((await gate.count()) === 0) return;
-        await gate.locator('button.cn-button.primary').click();
+        // A destructive confirm (reset) renders `cn-button danger` instead of `cn-button primary`,
+        // so accept either action inside the dialog's form actions.
+        await gate.locator('.cn-form-actions button.cn-button.primary, .cn-form-actions button.cn-button.danger').click();
         await gate.waitFor({ state: 'detached', timeout: 5000 });
     };
 
