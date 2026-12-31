@@ -242,25 +242,36 @@ export async function runCatalogSuite(ctx) {
         }
     });
 
-    await check('375px shell keeps the current author link in view without wrapping actions', async () => {
+    await check('375px shell keeps topbar single-row and opens mobile hamburger drawer with active author link', async () => {
         const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'vi-VN' });
         try {
             await attachInterceptor(phone);
             const page = await openPage(phone, '/author');
-            const active = page.locator('.cn-nav a[data-nav="author"][aria-current="page"]');
-            await active.waitFor({ timeout: 10000 });
+            const toggle = page.locator('#cn-nav-toggle');
+            await toggle.waitFor({ state: 'visible', timeout: 10000 });
             await settleFrontend(page);
-            const layout = await active.evaluate(link => {
-                const rail = link.parentElement.getBoundingClientRect();
-                const item = link.getBoundingClientRect();
+            const barLayout = await page.evaluate(() => {
+                const btn = document.querySelector('#cn-nav-toggle').getBoundingClientRect();
                 const brand = document.querySelector('.cn-brand').getBoundingClientRect();
                 const actions = document.querySelector('.cn-actions').getBoundingClientRect();
                 return {
-                    visible: item.left >= rail.left - 1 && item.right <= rail.right + 1,
-                    sameRow: actions.top < brand.bottom && actions.bottom > brand.top,
+                    sameRow: actions.top < brand.bottom && actions.bottom > brand.top && btn.top < brand.bottom && btn.bottom > brand.top,
+                    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 };
             });
-            assert.deepEqual(layout, { visible: true, sameRow: true });
+            assert.equal(barLayout.sameRow, true);
+            assert.ok(barLayout.overflow <= 1);
+            await toggle.click();
+            const active = page.locator('#cn-mobile-drawer a[data-nav="author"][aria-current="page"]');
+            await active.waitFor({ state: 'visible', timeout: 10000 });
+            const drawerVisible = await active.evaluate((link) => {
+                const rail = document.querySelector('#cn-mobile-drawer').getBoundingClientRect();
+                const item = link.getBoundingClientRect();
+                return item.left >= rail.left - 1 && item.right <= rail.right + 1;
+            });
+            assert.equal(drawerVisible, true);
+            await page.keyboard.press('Escape');
+            await page.locator('#cn-mobile-drawer').waitFor({ state: 'hidden' });
         } finally {
             await phone.close();
         }

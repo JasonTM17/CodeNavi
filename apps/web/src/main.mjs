@@ -15,6 +15,7 @@ import { createScrollRestoration } from './core/router/scroll-restoration.mjs';
 import { mountShortcuts } from './core/interactions/shortcuts.mjs';
 import { mountPalette, recordRecent } from './core/interactions/palette.mjs';
 import { mountTour } from './core/interactions/tour.mjs';
+import { mountMobileNavDrawer } from './components/mobile-nav-drawer.mjs';
 import { applySkin, getSkin, setSkin } from './core/ui/skin.mjs';
 import { THEME_STORAGE_KEY, resolveTheme, applyTheme } from './core/ui/theme.mjs';
 import { icon } from './core/ui/icons.mjs';
@@ -400,11 +401,11 @@ function onClickNavigate(event) {
  * Drops view + global chrome, forgets the ended session, re-reads
  * `/auth/session` and re-renders the current route — no document reload.
  */
-let appChrome = { shortcuts: null, palette: null, tour: null };
+let appChrome = { shortcuts: null, palette: null, tour: null, mobileNav: null };
 let restarting = false;
 
 function disposeAppChrome() {
-    for (const key of ['shortcuts', 'palette', 'tour']) {
+    for (const key of ['shortcuts', 'palette', 'tour', 'mobileNav']) {
         const handle = appChrome[key];
         appChrome[key] = null;
         try {
@@ -504,7 +505,8 @@ async function boot() {
         scroll.beginScrollTransition(key);
         renderCurrentRoute({ routeScroll: { key, y: savedY } }).catch(renderRouteError);
     }, { signal });
-    window.addEventListener(LOCATION_CHANGE_EVENT, syncAccount, { signal });
+    const syncChrome = () => { syncAccount(); appChrome.mobileNav?.sync(); };
+    window.addEventListener(LOCATION_CHANGE_EVENT, syncChrome, { signal });
 
     // Phase 07 global chrome: shortcut registry + "?" map, Ctrl+K palette, onboarding tour.
     // All mounts are idempotent and return { dispose }; they live for the page lifetime.
@@ -526,9 +528,13 @@ async function boot() {
             const next = app.dataset.theme === 'dark' ? 'light' : 'dark';
             storage.set(THEME_STORAGE_KEY, next);
             applyAppTheme(next);
+            appChrome.mobileNav?.sync();
         },
     }));
     const tour = (appChrome.tour = mountTour({ navigate }));
+    appChrome.mobileNav = mountMobileNavDrawer({
+        app, toggleBtn: document.querySelector('#cn-nav-toggle'), applyAppTheme, navigate, accountHref: guestAccountHref, signal,
+    });
     // Idea 15: the topbar ⌘K-styled button opens the palette pre-filled with the catalog query.
     cmdkButton?.addEventListener('click', () => {
         palette.open(new URLSearchParams(location.search).get('q') || '');
@@ -539,7 +545,7 @@ async function boot() {
     // owns its expensive state and updates copy without being reconstructed.
     window.addEventListener(LOCALE_EVENT, () => {
         applyShellStrings(document);
-        syncAccount();
+        syncChrome();
         syncCmdkLabel();
         if (!booted) return;
         if (currentView && typeof currentView.refresh === 'function') {

@@ -64,6 +64,7 @@ export const SHELL_STRINGS = Object.freeze({
     'shell.skin': ['Kiểu giao diện', 'Interface skin'],
     'shell.theme': ['Đổi giao diện sáng tối', 'Toggle light/dark theme'],
     'shell.searchHint': ['Tìm kiếm...', 'Search...'],
+    'shell.menu': ['Mở menu điều hướng', 'Open navigation menu'],
     'shell.account': ['Đăng nhập', 'Sign in'],
     'shell.loading': ['Đang tải CodeNavi…', 'Loading CodeNavi…'],
     'shell.footerTagline': [
