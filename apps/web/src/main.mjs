@@ -533,7 +533,7 @@ async function boot() {
     }));
     const tour = (appChrome.tour = mountTour({ navigate }));
     appChrome.mobileNav = mountMobileNavDrawer({
-        app, toggleBtn: document.querySelector('#cn-nav-toggle'), applyAppTheme, navigate, accountHref: guestAccountHref, signal,
+        app, toggleBtn: document.querySelector('#cn-nav-toggle'), applyAppTheme, navigate: goToUrl, accountHref: guestAccountHref, signal,
     });
     // Idea 15: the topbar ⌘K-styled button opens the palette pre-filled with the catalog query.
     cmdkButton?.addEventListener('click', () => {

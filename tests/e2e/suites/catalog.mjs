@@ -12,7 +12,7 @@ export async function runCatalogSuite(ctx) {
         catalog = await openPage(desktop, '');
         await catalog.locator('.cn-kpi-card strong').filter({ hasText: /^99$/ }).waitFor();
         assert.equal(await catalog.locator('.cn-table tbody tr').count(), 20);
-        assert.equal(await catalog.locator('[data-nav=practice]').getAttribute('href'), base);
+        assert.equal(await catalog.locator('.cn-nav a[data-nav=practice]').getAttribute('href'), base);
         await noOverflow(catalog);
         await snapshot(catalog, '1440-catalog-light');
 
@@ -178,15 +178,15 @@ export async function runCatalogSuite(ctx) {
             await page.getByRole('link', { name: 'Practice', exact: true }).waitFor();
             assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'en');
             assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-            assert.equal(await page.locator('[data-nav=contests]').textContent(), 'Contests');
-            assert.equal(await page.locator('[data-nav=history]').textContent(), 'Submissions');
+            assert.equal(await page.locator('.cn-nav a[data-nav=contests]').textContent(), 'Contests');
+            assert.equal(await page.locator('.cn-nav a[data-nav=history]').textContent(), 'Submissions');
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Dev Engineer' }).waitFor();
             await page.getByRole('link', { name: 'Practice', exact: true }).waitFor();
             assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.locale')), 'en');
             assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-            assert.equal(await page.locator('[data-nav=leaderboard]').textContent(), 'Leaderboard');
-            assert.equal(await page.locator('[data-nav=author]').textContent(), 'Authoring');
+            assert.equal(await page.locator('.cn-nav a[data-nav=leaderboard]').textContent(), 'Leaderboard');
+            assert.equal(await page.locator('.cn-nav a[data-nav=author]').textContent(), 'Authoring');
             await noOverflow(page);
             await page.locator('#cn-locale').selectOption('vi');
             await page.getByRole('link', { name: 'Luyện tập', exact: true }).waitFor();
@@ -270,6 +270,17 @@ export async function runCatalogSuite(ctx) {
                 return item.left >= rail.left - 1 && item.right <= rail.right + 1;
             });
             assert.equal(drawerVisible, true);
+            await page.locator('#cn-mobile-drawer a[data-nav="practice"]').click();
+            await page.locator('#cn-mobile-drawer').waitFor({ state: 'hidden' });
+            await page.locator('.cn-catalog').waitFor({ state: 'visible', timeout: 10000 });
+            assert.equal(await page.evaluate(() => location.pathname), '/codenavi');
+            await toggle.click();
+            await page.locator('#cn-mobile-drawer a[data-nav="author"]').click();
+            await page.locator('#cn-mobile-drawer').waitFor({ state: 'hidden' });
+            await page.locator('form.cn-form').waitFor({ state: 'visible', timeout: 10000 });
+            assert.equal(await page.evaluate(() => location.pathname), '/codenavi/author');
+            await toggle.click();
+            await page.locator('#cn-mobile-drawer').waitFor({ state: 'visible' });
             await page.keyboard.press('Escape');
             await page.locator('#cn-mobile-drawer').waitFor({ state: 'hidden' });
         } finally {
