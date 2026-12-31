@@ -166,7 +166,7 @@ services:
 
   pgbouncer:
     profiles: [ha]
-    image: ${PGBOUNCER_IMAGE:-edoburu/pgbouncer:v1.24.0-p0}
+    image: ${PGBOUNCER_IMAGE:-edoburu/pgbouncer:v1.26.2-p0@sha256:001ba8507c02529935f25116d7ca678b95a1112c7b1d8b682f6d986b8c76f28c}
     depends_on:
       postgres-primary: {condition: service_healthy}
     environment:
