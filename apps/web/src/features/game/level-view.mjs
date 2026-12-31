@@ -22,6 +22,8 @@ import { createGameLevelSession } from './level-session.mjs';
 import { createPatternArena } from './level-arena-pattern.mjs';
 import { createCodeArena } from './level-arena-code.mjs';
 import { createSysDesignArena } from './level-arena-sysdesign.mjs';
+import { playGameSfx, handleLevelOutcomeFeedback } from './game-juice.mjs';
+import { createGameLoungeControls } from './game-chill-lounge.mjs';
 
 export { buildHintContent, gameDraftKey, gameCodeDraftKey, readGameDraft, writeGameDraft, removeGameDraft };
 
@@ -315,6 +317,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         isPattern,
         isCode,
         onBeforeStart: () => {
+            playGameSfx('run');
             if (isSysDesign) {
                 if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
                 sysDesignArena?.workbench?.closePhonePanel?.({ restoreFocus: false });
@@ -327,12 +330,13 @@ export async function renderGameLevelView(main, levelId, ctx) {
         onCanceled: () => { resultHost.replaceChildren(); sysDesignArena?.verdictDock?.hide(); },
         onResult: async (purpose, record, { signal: reqSignal, isCurrent }) => {
             resultHost.replaceChildren();
+            const fb = handleLevelOutcomeFeedback({ levelId, record, problem, rawTopology: isSysDesign ? sysDesignArena?.workbench?.getValue() : null, locale: getLocale(), onOpenChill: (tab) => loungeCtrl.open(tab) });
             if (isPattern) {
                 if (!renderPatternVerdict(resultHost, record, problem, getLocale)) resultHost.append(el('p', { class: 'cn-game-pattern-empty', text: tg('game.pattern.noResult') }));
             } else if (isCode) {
                 renderCodeResult(resultHost, record, problem, nextLevelInfo);
             } else {
-                sysDesignArena.workbench.renderSimulationResult(resultHost, record, { nextLevel: nextLevelInfo });
+                sysDesignArena.workbench.renderSimulationResult(resultHost, record, { nextLevel: nextLevelInfo, ...fb });
             }
             if (sysDesignArena?.verdictDock && resultHost.childNodes.length) {
                 sysDesignArena.verdictDock.show();
@@ -410,7 +414,8 @@ export async function renderGameLevelView(main, levelId, ctx) {
     if (!isPattern) title.setAttribute('title', problem.title || tg('game.levelFallback', { id: levelId }));
     const titleRow = el('div', { class: 'cn-game-level-title-row' }, [back, el('div', { class: 'cn-game-level-name-wrap' }, [!isSysDesign ? kicker : null, title].filter(Boolean)), stars, isSysDesign ? levelNav : null].filter(Boolean));
     const tutorDrawer = createTutorDrawer({ problem, mode: 'learn' });
-    const headRight = el('div', { class: 'cn-game-level-head-right' }, [!isSysDesign ? levelNav : null, tutorDrawer.triggerBtn, sysDesignArena?.controls || null].filter(Boolean));
+    const loungeCtrl = createGameLoungeControls({ compact: true, iconOnly: isSysDesign });
+    const headRight = el('div', { class: 'cn-game-level-head-right' }, [!isSysDesign ? levelNav : null, loungeCtrl.root, tutorDrawer.triggerBtn, sysDesignArena?.controls || null].filter(Boolean));
     const header = el('header', { class: `cn-game-level-head${isSysDesign ? ' is-studio-hud' : ''}` }, [titleRow, sysDesignArena?.hudSlot || null, headRight].filter(Boolean));
     const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [draftWarning, quota, status, statusLive, isSysDesign ? controlHint : null].filter(Boolean));
     const node = el('section', {
@@ -449,6 +454,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             briefBarEl.insertBefore(hudSlot, briefToggleBtn);
             if (quota.parentElement !== briefBodyWrap) briefBodyWrap.insertBefore(quota, briefBodyWrap.firstChild);
             if (levelNav && levelNav.parentElement !== briefBodyWrap) briefBodyWrap.append(levelNav);
+            if (loungeCtrl.root.parentElement !== briefBodyWrap) briefBodyWrap.append(loungeCtrl.root);
             if (controls.parentElement !== phoneBar) phoneBar.append(controls);
         } else {
             if (hintSheet?.isOpen()) hintSheet.close({ restoreFocus: false });
@@ -457,6 +463,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             if (desktop) { if (quota.parentElement !== hudSlot) hudSlot.append(quota); }
             else if (quota.parentElement !== subBar) subBar.insertBefore(quota, status);
             briefSection.insertBefore(briefSummaryStatusEl, briefBodyWrap);
+            if (loungeCtrl.root.parentElement !== headRight) headRight.insertBefore(loungeCtrl.root, tutorDrawer.triggerBtn);
             if (controls.parentElement !== headRight) headRight.append(controls);
             if (levelNav) {
                 if (desktop && (levelNav.parentElement !== headRight || levelNav.nextSibling !== controls)) headRight.insertBefore(levelNav, controls);
@@ -562,6 +569,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             status.textContent = nextStatusText;
             if (!statusPending && nextStatusText && nextStatusText !== statusLive.textContent) statusLive.textContent = nextStatusText;
             sysDesignArena?.workbench?.refresh?.();
+            loungeCtrl.refresh();
             tutorDrawer.refresh();
             syncHintsBadge();
         },
@@ -578,6 +586,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             levelSession.dispose();
             hintSheet?.dispose();
             hintPanel.dispose();
+            loungeCtrl.dispose();
             tutorDrawer.dispose();
             patternArena?.dispose();
             codeArena?.dispose();

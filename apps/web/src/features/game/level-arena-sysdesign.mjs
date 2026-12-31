@@ -10,6 +10,7 @@ import { createSysDesignWorkbench } from '../../components/sd-board.mjs';
 import { validateLocalTopology } from '../../domain/sysdesign/topology.mjs';
 import { gameGlyphSvg } from './world-diagrams.mjs';
 import { createVerdictDock } from './verdict-dock.mjs';
+import { playGameSfx } from './game-juice.mjs';
 
 export function createSysDesignArena({
     levelId,
@@ -173,6 +174,7 @@ export function createSysDesignArena({
         onResetStarter: () => levelDrafts.removeSysDesign(),
         onRun: () => onSubmit('run'),
         onSubmit: () => onSubmit('submit'),
+        onSfx: playGameSfx,
         onPhonePanelChange: (panel) => addButton.setAttribute('aria-expanded', String(panel === 'palette')),
         storageKey: `game:${levelId}`,
     });

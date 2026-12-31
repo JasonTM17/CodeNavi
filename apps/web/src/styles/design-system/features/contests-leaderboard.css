@@ -73,7 +73,10 @@ body.cn-modal-open { overflow: hidden; }
   .cn-track-tabs.cn-contest-tabs .cn-track-tab { flex: 0 0 auto; min-width: 0; min-height: 36px; height: 36px; justify-content: center; padding: 0 8px; white-space: nowrap; font-size: 12.5px; }
 }
 .cn-contest-create { margin: 0 0 var(--space-5); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); overflow: clip; }
-.cn-contest-create > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; padding: var(--space-2) var(--space-4); cursor: pointer; font-size: var(--text-md); font-weight: var(--w-600); color: var(--text); list-style-position: inside; }
+.cn-contest-create > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 46px; padding: var(--space-2) var(--space-4); cursor: pointer; font-size: var(--text-md); font-weight: var(--w-600); color: var(--text); list-style: none; }
+.cn-contest-create > summary::-webkit-details-marker { display: none; }
+.cn-contest-create > summary::after { content: '+'; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--code); color: var(--muted); font-family: var(--font-mono); font-size: 14px; font-weight: var(--w-700); line-height: 1; transition: transform 140ms ease, color 140ms ease; }
+.cn-contest-create[open] > summary::after { content: '−'; color: var(--text); }
 .cn-contest-create > summary:hover { background: var(--soft); color: var(--accent-ink); }
 .cn-contest-create[open] > summary { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--code) 50%, var(--panel)); }
 .cn-contest-create > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }

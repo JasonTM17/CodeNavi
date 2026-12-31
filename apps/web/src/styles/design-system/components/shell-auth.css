@@ -301,10 +301,10 @@ html[data-skin='sketch'] .cn-app input.cn-shortcut-search, html[data-skin='sketc
 /* === design-system/components/onboarding.css === */
 .cn-tour-card { position: fixed; z-index: var(--z-tour); width: min(332px, 92vw); background: var(--surface-hero); color: var(--surface-hero-ink); border: 1px solid var(--surface-hero-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-3); padding: var(--space-4); pointer-events: none; animation: cn-overlay-in var(--dur-2) var(--ease-out); }
 .cn-tour-card::after { content: ''; position: absolute; width: 10px; height: 10px; background: var(--surface-hero); border: 1px solid var(--surface-hero-line); transform: rotate(45deg); }
-.cn-tour-card[data-pos='right']::after { left: -6px; top: calc(50% - 5px); border-right: 0; border-bottom: 0; }
-.cn-tour-card[data-pos='left']::after { right: -6px; top: calc(50% - 5px); border-left: 0; border-top: 0; }
-.cn-tour-card[data-pos='bottom']::after { top: -6px; left: calc(50% - 5px); border-right: 0; border-top: 0; }
-.cn-tour-card[data-pos='top']::after { bottom: -6px; left: calc(50% - 5px); border-left: 0; border-bottom: 0; }
+.cn-tour-card[data-pos='right']::after { left: -6px; top: calc(50% - 5px); border-right: 0; border-top: 0; }
+.cn-tour-card[data-pos='left']::after { right: -6px; top: calc(50% - 5px); border-left: 0; border-bottom: 0; }
+.cn-tour-card[data-pos='bottom']::after { top: -6px; left: calc(50% - 5px); border-right: 0; border-bottom: 0; }
+.cn-tour-card[data-pos='top']::after { bottom: -6px; left: calc(50% - 5px); border-left: 0; border-top: 0; }
 .cn-tour-card button { pointer-events: auto; }
 .cn-tour-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
 .cn-tour-head strong { font-family: var(--font-display, inherit); font-size: var(--text-lg); font-weight: var(--w-700); color: var(--surface-hero-ink); }
@@ -315,9 +315,9 @@ html[data-skin='sketch'] .cn-app input.cn-shortcut-search, html[data-skin='sketc
 .cn-tour-btn:hover { color: var(--surface-hero-ink); background: var(--surface-hero-elev); }
 .cn-tour-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .cn-tour-btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--surface-hero-ink)); border-color: color-mix(in srgb, var(--accent) 88%, var(--surface-hero-ink)); color: var(--on-accent); }
-.cn-tour-highlight { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
-.cn-tour-card { background: var(--panel); border-color: color-mix(in srgb, var(--line-strong) 45%, var(--line)); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
-.cn-tour-card::after { background: var(--panel); border-color: color-mix(in srgb, var(--line-strong) 45%, var(--line)); }
+.cn-tour-highlight { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.cn-tour-card { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-3); }
+.cn-tour-card::after { background: var(--panel); border-color: var(--line-strong); }
 .cn-tour-progress { padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--code); border: 1px solid var(--line); color: var(--accent-ink); font-weight: var(--w-600); }
 .cn-tour-btn { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
 .cn-tour-btn.primary, .cn-tour-btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

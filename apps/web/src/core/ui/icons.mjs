@@ -173,6 +173,20 @@ const ICON_PATHS = Object.freeze({
         ['path', { d: 'M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13' }],
         ['path', { d: 'M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3' }],
     ],
+    coffee: [
+        ['path', { d: 'M17 8h1.5a3 3 0 0 1 0 6H17' }],
+        ['path', { d: 'M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z' }],
+        ['path', { d: 'M7 3.5v2M11 3.5v2M15 3.5v2' }],
+    ],
+    volume2: [
+        ['path', { d: 'M11 5 6 9H3v6h3l5 4V5Z' }],
+        ['path', { d: 'M15.5 8.5a5 5 0 0 1 0 7' }],
+        ['path', { d: 'M18.5 5.5a9 9 0 0 1 0 13' }],
+    ],
+    volumeX: [
+        ['path', { d: 'M11 5 6 9H3v6h3l5 4V5Z' }],
+        ['path', { d: 'm22 9-6 6M16 9l6 6' }],
+    ],
 });
 
 /** Render a crisp geometric icon SVG element. Never throws for unknown names. */

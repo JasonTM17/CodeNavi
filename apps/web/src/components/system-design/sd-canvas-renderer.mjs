@@ -236,16 +236,18 @@ export function renderCanvasEdges({
     stageSvg.append(wirePreviewPath);
 
     let stopVisibility = null;
-    if (lastPreview && particlePaths.length > 0 && !reducedMotion()) {
+    if (particlePaths.length > 0 && !reducedMotion()) {
         const particles = [];
+        const isAmbient = !lastPreview;
+        const slots = isAmbient ? 1 : 3;
         particlePaths.forEach(({ path, kind, hot, warn }, idx) => {
-            const stateClass = hot ? ' hot' : warn ? ' warn' : ` is-kind-${kind}`;
-            const speed = hot ? 0.78 : warn ? 0.65 : kind === 'async' ? 0.42 : 0.54;
-            const radius = hot ? 4.2 : 3.2;
-            for (let slot = 0; slot < 3; slot += 1) {
+            const stateClass = isAmbient ? ' is-ambient' : (hot ? ' hot' : warn ? ' warn' : ` is-kind-${kind}`);
+            const speed = isAmbient ? 0.24 : (hot ? 0.78 : warn ? 0.65 : kind === 'async' ? 0.42 : 0.54);
+            const radius = isAmbient ? 2.4 : (hot ? 4.2 : 3.2);
+            for (let slot = 0; slot < slots; slot += 1) {
                 const circle = svgEl('circle', { r: radius, class: `cn-sd-particle${stateClass}` });
                 stageSvg.append(circle);
-                particles.push({ path, circle, speed, phase: ((slot / 3) + idx * 0.17) % 1 });
+                particles.push({ path, circle, speed, phase: ((slot / slots) + idx * 0.23) % 1 });
             }
         });
         let rafPending = false;

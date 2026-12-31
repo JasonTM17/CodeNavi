@@ -4,6 +4,7 @@
  */
 import { el, svgEl, showTable, selfCleaningInterval } from '../../core/ui/dom.mjs';
 import { starGlyphs } from '../../core/state/state.mjs';
+import { CATALOG_BY_TYPE } from '../../domain/sysdesign/catalog.mjs';
 import { computeTopologyCost } from '../../domain/sysdesign/topology.mjs';
 import { diagnoseSysDesignReason, reasonLabel } from '../../domain/sysdesign/diagnoses.mjs';
 import { computeStarGap } from '../../domain/sysdesign/preflight.mjs';
@@ -17,7 +18,7 @@ import {
 } from './sd-verdict-summary.mjs';
 
 export function createSysDesignResults(ctx) {
-    const { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, sla } = ctx;
+    const { t, getLocale, getTopology, setPreview, refresh, updateBudget, selectNode, onAddNode, sla } = ctx;
     const onTickChange = typeof ctx.onTickChange === 'function' ? ctx.onTickChange : () => {};
     const getPublicWaves = typeof ctx.getPublicWaves === 'function' ? ctx.getPublicWaves : () => [];
     const getAllowedComponents = typeof ctx.getAllowedComponents === 'function' ? ctx.getAllowedComponents : () => undefined;
@@ -170,6 +171,28 @@ export function createSysDesignResults(ctx) {
                         ]),
                     ]),
                 );
+            }
+            const companionMsg = typeof options?.companionText === 'string' ? options.companionText : '';
+            const rescueDef = !isSurvived && options?.rescueType && typeof onAddNode === 'function' ? CATALOG_BY_TYPE[options.rescueType] : null;
+            if (companionMsg || rescueDef || (!isSurvived && typeof options?.onOpenChill === 'function')) {
+                const actRow = [
+                    rescueDef ? el('button', {
+                        type: 'button',
+                        class: 'cn-button small cn-juice-rescue-btn',
+                        text: `+ ${t('Thử thêm', 'Try adding')} ${t(rescueDef.viTitle, rescueDef.title)}`,
+                        onclick: () => onAddNode(options.rescueType),
+                    }) : null,
+                    !isSurvived && typeof options?.onOpenChill === 'function' ? el('button', {
+                        type: 'button',
+                        class: 'cn-button small cn-juice-chill-link',
+                        text: t('Thư giãn 60s · Sổ tay 200Lab', '60s Chill · 200Lab Guide'),
+                        onclick: () => options.onOpenChill(options.crashStreak >= 2 ? 'relax' : 'guide'),
+                    }) : null,
+                ].filter(Boolean);
+                nodes.push(el('div', { class: `cn-juice-companion${isSurvived ? ' is-win' : ''}`, role: 'note' }, [
+                    companionMsg ? el('p', { class: 'cn-juice-companion-copy', text: companionMsg }) : null,
+                    actRow.length ? el('div', { class: 'cn-juice-companion-actions' }, actRow) : null,
+                ].filter(Boolean)));
             }
         }
 

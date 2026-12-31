@@ -644,3 +644,5 @@ html[data-skin='sketch'] .cn-app .cn-ps-card-badge { border-style: dashed; borde
   .cn-sd-rag-load-head { flex-direction: column; align-items: flex-start; }
   .cn-ps-cards { grid-template-columns: 1fr; }
 }
+.cn-sd-particle.is-ambient { fill: var(--game-mint); opacity: 0.52; }
+.cn-app:not([data-theme='dark']) .cn-game-level-studio .cn-game-board .cn-sd-node { box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 14px -8px rgb(16 24 40 / 0.14); }

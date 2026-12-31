@@ -53,6 +53,7 @@ export function createSysDesignWorkbench({
     onResetStarter,
     onRun,
     onSubmit,
+    onSfx = null,
     onPhonePanelChange = null,
     storageKey,
 }) {
@@ -363,6 +364,7 @@ export function createSysDesignWorkbench({
         selectedEdgeKey = result.selectedEdgeKey;
         selectedNodeId = result.selectedNodeId;
         persistLayout();
+        onSfx?.('place');
         emitChange();
         renderAll();
         if (isPhoneLayout() && phoneCtrl.getPhonePanel() === 'palette') phoneCtrl.closePhonePanel();
@@ -414,6 +416,7 @@ export function createSysDesignWorkbench({
         selectedEdgeKey = result.selectedEdgeKey;
         selectedNodeId = result.selectedNodeId;
         canvasFeedback.hidden = true;
+        onSfx?.('wire');
         emitChange();
         renderAll();
         return true;
@@ -537,6 +540,7 @@ export function createSysDesignWorkbench({
         refresh: () => { renderCanvas(); renderInspector(); },
         updateBudget,
         selectNode: (nodeId) => canvasView.focusNode(nodeId),
+        onAddNode: (type) => addNode(type),
         sla: { maxP95Ms: sla.maxP95Ms, minAvail, hardBudgetUsd: hardBudget, silverBudgetUsd: silverBudget, goldBudgetUsd: goldBudget },
         getPublicWaves: () => publicWaves,
         getAllowedComponents: () => [...allowedSet],

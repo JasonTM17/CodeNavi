@@ -16,6 +16,8 @@ import {
     buildWorldCard,
 } from './game-map-cards.mjs';
 import { buildCommunitySection } from './game-community.mjs';
+import { createGameLoungeControls } from './game-chill-lounge.mjs';
+import { t } from '../../core/i18n/i18n.mjs';
 
 export async function renderGameMapView(main, ctx) {
     const routeActive = () => !ctx || typeof ctx.isCurrent !== 'function' || ctx.isCurrent();
@@ -285,6 +287,17 @@ export async function renderGameMapView(main, ctx) {
         'aria-label': tg('game.filter.aria'),
     }, modeTabButtons);
 
+    const loungeCtrl = createGameLoungeControls({ compact: false });
+    const randomPool = levels.filter((lv) => Number(lv.stars || 0) < 3 && lv.unlocked !== false);
+    const pickPool = randomPool.length ? randomPool : levels;
+    const randomLevelBtn = pickPool.length ? el('a', {
+        class: 'cn-button small cn-chill-hud-btn',
+        'data-action': 'game-random-warmup',
+        href: `${base}/game/level/${encodeURIComponent(pickPool[Math.floor(Math.random() * pickPool.length)].levelId)}`,
+        title: t('Đổi gió sang một màn ngẫu nhiên chưa đạt 3★', 'Switch pace with a random unsolved level'),
+    }, [icon('shuffle', { size: 14 }), el('span', { text: t('Đổi gió ngẫu nhiên', 'Random warm-up') })]) : null;
+    const heroTools = el('div', { class: 'cn-chill-map-bar' }, [loungeCtrl.root, randomLevelBtn].filter(Boolean));
+
     const node = el('section', { class: 'cn-game cn-game-map', role: 'region', 'aria-label': tg('game.mapAria') }, [
         el('header', { class: 'cn-game-hero' }, [
             el('div', { class: 'cn-game-hero-in' }, [
@@ -322,7 +335,7 @@ export async function renderGameMapView(main, ctx) {
                                 statCard(tg('game.stars'), String(totalStars), true),
                                 statCard(tg('game.runs'), profile?.signedIn ? `${runsUsed}/${runLimit}` : '—'),
                             ]),
-
+                            heroTools,
                         ].filter(Boolean)),
                     ]),
                 ]),
@@ -366,6 +379,7 @@ export async function renderGameMapView(main, ctx) {
     return {
         dispose() {
             disposed = true;
+            loungeCtrl.dispose();
             window.removeEventListener('popstate', onPopState);
         },
     };
