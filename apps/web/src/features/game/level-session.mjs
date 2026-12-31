@@ -1,5 +1,6 @@
 import { uid } from '../../core/ui/dom.mjs';
 import { api, guardedApi } from '../../core/http/api.mjs';
+import { errorMessage } from '../../core/i18n/i18n.mjs';
 import { boundedDelay, isTerminalLifecycle, normalizeSubmissionRecord } from '../../core/state/state.mjs';
 
 /**
@@ -20,7 +21,7 @@ export function createGameLevelSession({
     setControlsDisabled = () => {},
     setStatus = () => {},
     setRawStatus = () => {},
-    formatError = (error) => String(error?.message || error || ''),
+    formatError = (error) => errorMessage(error),
     onCanceled = () => {},
     onResult = async () => {},
     onProfileRefresh = () => {},

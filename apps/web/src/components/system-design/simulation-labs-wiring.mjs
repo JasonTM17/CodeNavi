@@ -88,8 +88,10 @@ export function wireHypothesisGates(root, scenarios, runScenario, { el, hypothes
                 feedback.dataset.submitted = 'true';
                 feedback.textContent = 'Đã chạy simulator xong — kết quả quan sát hiển thị cạnh giả thuyết.';
             } catch (err) {
+                // The raw error text (browser/module/stack content) never reaches the
+                // learner: only the stable code travels, the copy is fixed (A13/9.5).
                 feedback.dataset.errorCode = err && err.code ? String(err.code) : 'SIMULATOR_RUN_FAILED';
-                feedback.textContent = `Không thể lấy kết quả simulator: ${err && err.message ? err.message : 'lỗi không rõ'}`;
+                feedback.textContent = 'Không chạy được simulator. Hãy thử lại.';
             } finally {
                 busy = false;
                 submitBtn.disabled = false;

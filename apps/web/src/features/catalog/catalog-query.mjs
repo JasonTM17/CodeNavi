@@ -1,5 +1,6 @@
 import { problemTrack, filterCatalogItems } from '../../core/state/state.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
+import { foldText } from '../../core/interactions/command-search.mjs';
 
 /**
  * Pure catalog query, filtering, sorting, and snapshot aggregation helpers.
@@ -8,12 +9,19 @@ import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs'
 
 export const DIFF_ORDER = Object.freeze({ easy: 1, medium: 2, hard: 3 });
 
-/** Multi-field fuzzy match across problemId, bilingual title, and tags. */
+/**
+ * Multi-field fuzzy match across problemId, bilingual title, and tags.
+ *
+ * Vietnamese learners routinely type an unaccented query ("cong thuc" for
+ * "Công thức"), so both sides are folded through the shared `foldText`
+ * (lowercase, diacritic-stripped, đ→d) exactly like the command palette and
+ * the shortcut filter. Accented queries keep matching their accented titles.
+ */
 export function matchesCatalogQuery(p, qText) {
-    const tokens = String(qText || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = foldText(qText).split(/\s+/).filter(Boolean);
     if (!tokens.length) return true;
     const enTitle = displayProblemTitle(p.title, 'en');
-    const haystack = `${p.problemId ?? ''} ${p.title ?? ''} ${enTitle} ${(p.tags || []).join(' ')}`.toLowerCase();
+    const haystack = foldText(`${p.problemId ?? ''} ${p.title ?? ''} ${enTitle} ${(p.tags || []).join(' ')}`);
     return tokens.every((token) => haystack.includes(token));
 }
 
