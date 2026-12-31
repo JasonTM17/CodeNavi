@@ -82,9 +82,9 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     // are present in source, so the scan must see them. The labels stay source-truthful
     // (implemented-in-source, HTTP not probed here).
     assert.equal(evidence.identitySourceScan.oidcEndpointMappings, 1);
-    // The single oidc mapping is provider discovery (`GET /auth/oidc/providers`,
-    // AccountLifecycleController.kt:116); there is no authorize/callback/token route, so the
-    // login-step count must be zero and OIDC login stays an open completion gap.
+    // The single oidc mapping is provider *discovery*, not a login step
+    // (`AccountLifecycleController.kt:116`); there is no authorize/callback/token route, so
+    // the login-step count must be zero and OIDC login stays an open completion gap.
     assert.equal(evidence.identitySourceScan.oidcLoginEndpointMappings, 0);
     assert.equal(evidence.identitySourceScan.passwordResetEndpointMappings, 3);
     assert.equal(evidence.identitySourceScan.authRateLimitReferences, 11);
