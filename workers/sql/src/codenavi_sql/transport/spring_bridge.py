@@ -52,6 +52,22 @@ _INFRA_ERROR_CODES = frozenset({
     "SQL_WORKER_UNAVAILABLE",
     "CAPABILITY_UNAVAILABLE",
 })
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Never follow a 30x: the request carries the worker token.
+
+    A misconfigured gateway, hostile DNS answer or compromised peer must not be
+    able to replay ``X-CodeNavi-Worker-Token`` and a scored result envelope to
+    another origin, so redirects surface as an HTTPError instead of a hop.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, D401
+        return None
+
+
+_POST_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
 _REASON_TO_INFRA = {
     "SQL_WORKER_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
     "DOCKER_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
@@ -77,6 +93,34 @@ _REASON_TO_INFRA = {
     "SECCOMP_REQUIRED": "CAPABILITY_UNAVAILABLE",
     "UNSAFE_DRIVER_FLAGS": "CAPABILITY_UNAVAILABLE",
     "GOJUDGE_UNAVAILABLE": "GOJUDGE_UNAVAILABLE",
+    # Sandbox container / host-side failures only ever map onto the six codes
+    # Spring's InternalJudgingWorkerController accepts (ALLOWED_INFRA_ERROR_CODES).
+    "SANDBOX_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_SLOT_DATABASE": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_CONTAINER_ID": "SQL_WORKER_UNAVAILABLE",
+    "SUBMISSION_DEADLINE_EXCEEDED": "SANDBOX_TIMEOUT",
+    "FIXTURE_PREPARATION_TIMEOUT": "SANDBOX_TIMEOUT",
+    "FIXTURE_PREPARATION_FAILED": "SQL_WORKER_UNAVAILABLE",
+    "SQL_DISK_SPACE_EXHAUSTED": "SQL_WORKER_UNAVAILABLE",
+    "SQL_FILE_DESCRIPTOR_LIMIT": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_FIXTURE": "SQL_WORKER_UNAVAILABLE",
+    "ORACLE_COLUMN_CONTRACT_MISMATCH": "SQL_WORKER_UNAVAILABLE",
+    "ORACLE_VALIDATION_FAILED": "SQL_WORKER_UNAVAILABLE",
+    "AUTHOR_FIXTURE_POLICY_VIOLATION": "SQL_WORKER_UNAVAILABLE",
+    "SOURCE_COMMIT_REQUIRED": "SQL_WORKER_UNAVAILABLE",
+    "SOURCE_COMMIT_MISMATCH": "SQL_WORKER_UNAVAILABLE",
+    "SOURCE_TREE_DIRTY": "SQL_WORKER_UNAVAILABLE",
+    "SOURCE_TREE_CHANGED": "SQL_WORKER_UNAVAILABLE",
+    "SOURCE_TREE_UNVERIFIED": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_READONLY_HOST": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_READONLY_IDENTIFIER": "SQL_WORKER_UNAVAILABLE",
+    "READONLY_JOB_NOT_READY": "SQL_WORKER_UNAVAILABLE",
+    "READONLY_JOB_ALREADY_PROVISIONED": "SQL_WORKER_UNAVAILABLE",
+    "READONLY_JOB_CLEANED": "SQL_WORKER_UNAVAILABLE",
+    "INTERNAL_ERROR": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_JOB_ID": "SQL_WORKER_UNAVAILABLE",
+    "INVALID_CONTRACT": "SQL_WORKER_UNAVAILABLE",
+    "UNSUPPORTED_DIALECT": "SQL_WORKER_UNAVAILABLE",
 }
 
 _RE_ID = re.compile(r"^([a-f0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
@@ -387,7 +431,7 @@ class SpringWorkerClient:
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=self._cfg.timeout_seconds) as resp:
+            with _POST_OPENER.open(req, timeout=self._cfg.timeout_seconds) as resp:
                 return int(resp.status), resp.read(MAX_ENVELOPE_BYTES + 1)
         except urllib.error.HTTPError as exc:
             return int(exc.code), exc.read(MAX_ENVELOPE_BYTES + 1)

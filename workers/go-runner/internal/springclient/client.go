@@ -74,7 +74,8 @@ type Config struct {
 	CleanupTimeout time.Duration
 	// ReportInfraSEOnTimeout emits an explicit SE result (SANDBOX_TIMEOUT /
 	// CLEANUP_FAILED) to Spring when execution exceeds TaskDeadline or
-	// CleanupTimeout while the loop and lease remain valid.
+	// CleanupTimeout, or when the executor reports an unconfirmed sandbox
+	// cleanup, while the loop and lease remain valid.
 	ReportInfraSEOnTimeout bool
 }
 

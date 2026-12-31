@@ -68,6 +68,21 @@ func Simulate(specJSON []byte, topologyJSON string, purpose string) (Result, err
 	return simulateValidated(spec, topology, purpose), nil
 }
 
+// SimulateWithLimits applies the published per-problem limits before the
+// deterministic simulation runs. Only the source byte budget is relevant here
+// (the simulator never spawns a process), and a zero budget keeps the historic
+// unbounded behaviour for direct callers and parity vectors.
+func SimulateWithLimits(specJSON []byte, topologyJSON string, purpose string, maxSourceBytes int64) (Result, error) {
+	if maxSourceBytes > 0 && int64(len(topologyJSON)) > maxSourceBytes {
+		return validationErrorResult(&Spec{}, &ValidationError{
+			Code:    "SOURCE_LIMIT_EXCEEDED",
+			Field:   "source",
+			Message: fmt.Sprintf("system design source exceeds maxSourceBytes=%d", maxSourceBytes),
+		}, purpose), nil
+	}
+	return Simulate(specJSON, topologyJSON, purpose)
+}
+
 type simContext struct {
 	spec                  *Spec
 	topology              *Topology

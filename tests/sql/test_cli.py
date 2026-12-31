@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -81,6 +82,45 @@ class CliPullWorkerTests(unittest.TestCase):
             [("http://spring-server:8080", "sql-worker-1", "sql_query:postgresql", 2, "worker-token-for-cli-test", 0.5, 3)],
         )
         self.assertEqual(json.loads(stdout.getvalue())["status"], "stopped")
+
+    def test_pull_worker_capability_defaults_to_the_canonical_sql_query_key(self):
+        # A03: `sql-judge-v1` was a stale non-canonical key that the Spring registry
+        # never advertises, so the worker heartbeated a capability nobody could claim.
+        calls = []
+
+        def fake_run(spring_url, worker_id, capability, slots, token, poll_seconds, max_iterations):
+            calls.append(capability)
+            return 0, {"status": "stopped"}
+
+        argv = ["codenavi_sql.cli", "pull-worker", "--worker-id", "sql-worker-1", "--max-iterations", "1"]
+        stdout = io.StringIO()
+        env = {"CODENAVI_WORKER_TOKEN": "worker-token-for-cli-test", "PATH": os.environ.get("PATH", "")}
+        with patch.object(sys, "argv", argv), patch.dict("os.environ", env, clear=True), patch.object(
+            cli, "run_pull_worker", side_effect=fake_run
+        ), redirect_stdout(stdout):
+            with unittest.TestCase().assertRaises(SystemExit) as raised:
+                cli.main()
+
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(calls, ["sql_query:postgresql"])
+
+    def test_pull_worker_rejects_non_canonical_capabilities_without_starting(self):
+        for capability in ["sql-judge-v1", "stdin_stdout:cpp", "sql_query:sqlite", "sql_query:", "sql_query:postgresql,my"]:
+            with self.subTest(capability=capability):
+                calls = []
+                argv = [
+                    "codenavi_sql.cli", "pull-worker", "--worker-id", "sql-worker-1",
+                    "--capability", capability, "--max-iterations", "1",
+                ]
+                stdout = io.StringIO()
+                with patch.object(sys, "argv", argv), patch.dict(
+                    "os.environ", {"CODENAVI_WORKER_TOKEN": "worker-token-for-cli-test"}, clear=False
+                ), patch.object(cli, "run_pull_worker", side_effect=lambda *a: calls.append(a)), redirect_stdout(stdout):
+                    with unittest.TestCase().assertRaises(SystemExit) as raised:
+                        cli.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertEqual(json.loads(stdout.getvalue())["reasonCode"], "INVALID_CAPABILITY")
+                self.assertEqual(calls, [])
 
 
 class CliSourceProvenanceTests(unittest.TestCase):

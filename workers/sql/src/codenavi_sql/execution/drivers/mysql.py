@@ -17,7 +17,21 @@ from .common import final_socket_ready, guarded, wait_ready
 TYPES = {FIELD_TYPE.TINY: "integer", FIELD_TYPE.SHORT: "integer", FIELD_TYPE.LONG: "integer", FIELD_TYPE.INT24: "integer", FIELD_TYPE.LONGLONG: "integer", FIELD_TYPE.DECIMAL: "decimal", FIELD_TYPE.NEWDECIMAL: "decimal", FIELD_TYPE.FLOAT: "float", FIELD_TYPE.DOUBLE: "float", FIELD_TYPE.STRING: "text", FIELD_TYPE.VAR_STRING: "text", FIELD_TYPE.VARCHAR: "text", FIELD_TYPE.BLOB: "text", FIELD_TYPE.TINY_BLOB: "text", FIELD_TYPE.MEDIUM_BLOB: "text", FIELD_TYPE.LONG_BLOB: "text", FIELD_TYPE.DATE: "date", FIELD_TYPE.DATETIME: "timestamp", FIELD_TYPE.TIMESTAMP: "instant"}
 
 
-def _connect(slot: Slot, user: str, password: str):
+def _read_timeout_seconds(limit_ms: int) -> float:
+    """Derive the socket read timeout from the approved job limit.
+
+    A fixed 5s timeout silently converted an approved 8s query into a worker
+    failure, so the read window must cover the whole granted budget plus one
+    second of scheduling slack, while never dropping below 5s.
+    """
+    try:
+        budget = max(1, int(limit_ms)) / 1000.0
+    except (TypeError, ValueError):
+        return 5.0
+    return round(max(5.0, budget + 1.0), 3)
+
+
+def _connect(slot: Slot, user: str, password: str, read_timeout: float = 5.0):
     if slot.port is None and slot.tcp_port is None and not final_socket_ready(slot, "mysql.sock"):
         raise pymysql.err.OperationalError(2003, "database initialization is still in progress")
     if slot.port is not None:
@@ -26,7 +40,7 @@ def _connect(slot: Slot, user: str, password: str):
         target = {"host": "127.0.0.1", "port": slot.tcp_port}
     else:
         target = {"unix_socket": str(slot.socket_path / "mysql.sock")}
-    connection = pymysql.connect(**target, user=user, password=password, database=slot.database, charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1, read_timeout=5, write_timeout=5, local_infile=False, client_flag=0)
+    connection = pymysql.connect(**target, user=user, password=password, database=slot.database, charset="utf8mb4", collation="utf8mb4_0900_bin", autocommit=True, connect_timeout=1, read_timeout=read_timeout, write_timeout=5, local_infile=False, client_flag=0)
     if connection.client_flag & (CLIENT.MULTI_STATEMENTS | CLIENT.LOCAL_FILES):
         connection.close()
         raise JudgeError("UNSAFE_DRIVER_FLAGS")
@@ -35,7 +49,8 @@ def _connect(slot: Slot, user: str, password: str):
 
 def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event) -> dict:
     deadline = time.monotonic() + spec.limits.prepare_ms/1000
-    admin = wait_ready(lambda: _connect(slot, slot.admin_user, slot.admin_password), slot, deadline, cancel)
+    read_timeout = _read_timeout_seconds(spec.limits.prepare_ms)
+    admin = wait_ready(lambda: _connect(slot, slot.admin_user, slot.admin_password, read_timeout), slot, deadline, cancel)
     author_role, candidate_role = slot.author_role, slot.candidate_role
     def prepare() -> dict:
         foreign = slot.port is not None or slot.tcp_port is not None
@@ -48,7 +63,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
                 cursor.execute(f"CREATE USER '{author_role}'@'{param_host}' IDENTIFIED BY %s", (slot.author_password,))
                 cursor.execute(f"CREATE USER '{candidate_role}'@'{param_host}' IDENTIFIED BY %s", (slot.candidate_password,))
                 cursor.execute(f"GRANT CREATE, INSERT, SELECT, REFERENCES ON `{slot.database}`.* TO '{author_role}'@'{user_host}'")
-            with _connect(slot, author_role, slot.author_password) as author:
+            with _connect(slot, author_role, slot.author_password, read_timeout) as author:
                 with author.cursor() as cursor:
                     cursor.execute("SET SESSION max_execution_time = %s", (spec.limits.query_ms,))
                     cursor.execute("SET SESSION innodb_lock_wait_timeout = 1")
@@ -69,7 +84,7 @@ def provision(slot: Slot, spec: SqlSpec, dataset: dict, cancel: threading.Event)
 
 def execute(slot: Slot, spec: SqlSpec, source: str, cancel: threading.Event) -> Table:
     def query() -> Table:
-        connection = _connect(slot, slot.candidate_role, slot.candidate_password)
+        connection = _connect(slot, slot.candidate_role, slot.candidate_password, _read_timeout_seconds(spec.limits.query_ms))
         try:
             with connection.cursor() as control:
                 control.execute("SET SESSION time_zone = '+00:00'")

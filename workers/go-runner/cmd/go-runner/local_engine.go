@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"codenavi.dev/workers/go-runner/internal/algorithm"
@@ -42,17 +44,31 @@ func resolveLocalCleanupTimeout(configured time.Duration) time.Duration {
 	return configured
 }
 
+// taskSystemErrorResult finalizes a task the local engine could not execute at
+// all. It always carries an approved infraErrorCode so Spring records the
+// failure as worker infrastructure instead of an unattributed SE.
 func taskSystemErrorResult(task springclient.ClaimedTask) springclient.ResultPayload {
+	return taskFailureResult(task, nil)
+}
+
+// taskFailureResult classifies a local engine failure: an unconfirmed sandbox
+// cleanup is CLEANUP_FAILED, anything else is GOJUDGE_UNAVAILABLE.
+func taskFailureResult(task springclient.ClaimedTask, cause error) springclient.ResultPayload {
+	reasonCode, infraCode := "LOCAL_ENGINE_ERROR", "GOJUDGE_UNAVAILABLE"
+	if cause != nil && errors.Is(cause, springclient.ErrSandboxCleanupUnconfirmed) {
+		reasonCode, infraCode = "CLEANUP_FAILED", "CLEANUP_FAILED"
+	}
 	revisionID, _ := task.JobPayload["revisionId"].(string)
 	return springclient.ResultPayload{
-		TaskID:        task.TaskID,
-		Attempt:       task.Attempt,
-		LeaseHash:     task.LeaseHash,
-		Generation:    task.Generation,
-		RevisionID:    revisionID,
-		Verdict:       "SE",
-		PublicResult:  map[string]any{"reasonCode": "LOCAL_ENGINE_ERROR"},
-		PrivateResult: map[string]any{},
+		TaskID:         task.TaskID,
+		Attempt:        task.Attempt,
+		LeaseHash:      task.LeaseHash,
+		Generation:     task.Generation,
+		RevisionID:     revisionID,
+		Verdict:        "SE",
+		InfraErrorCode: infraCode,
+		PublicResult:   map[string]any{"reasonCode": reasonCode},
+		PrivateResult:  map[string]any{},
 	}
 }
 
@@ -109,6 +125,13 @@ type nativeEngine struct {
 	algoRunner    *algorithm.Runner
 	patRunner     *patterns.Runner
 	httpClient    *http.Client
+
+	// digest -> decoded published manifest, so a hot problem is hashed once
+	// instead of re-walking the whole content tree for every attempt.
+	manifestMu     sync.RWMutex
+	manifests      map[string]*problemManifest
+	manifestHits   atomic.Int64
+	manifestMisses atomic.Int64
 }
 
 // setSpringControl binds the single resolved Spring URL, service token, and
@@ -150,6 +173,7 @@ func newNativeEngine(capability, workspaceRoot, contentRoot string) (*nativeEngi
 		runtimeID:     parts[1],
 		workspaceRoot: workspaceRoot,
 		contentRoot:   contentRoot,
+		manifests:     make(map[string]*problemManifest, 8),
 		httpClient: &http.Client{
 			Timeout: 15 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
@@ -205,6 +229,14 @@ func (e *nativeEngine) probe(ctx context.Context) error {
 	case "design_pattern":
 		if e.patRunner == nil {
 			return errors.New("patterns runner not initialized")
+		}
+		if e.runtimeID == "java" {
+			// A java pattern attempt needs javac AND java; without the JDK
+			// every submission would fail closed at run time instead of at
+			// startup.
+			if err := e.patRunner.RequireJavaToolchain(); err != nil {
+				return err
+			}
 		}
 		return e.verifyContentRootReady()
 	case "system_design":
@@ -294,6 +326,7 @@ func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.Clai
 	if jobID == "task--0" {
 		jobID = "native-algo-job"
 	}
+	limits := manifestLimitsOf(manifest)
 
 	var res algorithm.Result
 	var err error
@@ -330,13 +363,17 @@ func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.Clai
 			}
 		}
 		res, err = e.algoRunner.RunStructured(ctx, algorithm.StructuredJobSpec{
-			JobID:       jobID,
-			RuntimeID:   runtimeID,
-			Source:      source,
-			Spec:        *spec,
-			Testcases:   selected,
-			CustomRun:   customRun,
-			CustomInput: customInput,
+			JobID:          jobID,
+			RuntimeID:      runtimeID,
+			Source:         source,
+			Spec:           *spec,
+			Testcases:      selected,
+			MaxOutputBytes: limits.OutputBytes,
+			WallTimeout:    limits.wallDuration(),
+			CompileTimeout: limits.compileDuration(),
+			MaxSourceBytes: int(limits.MaxSourceBytes),
+			CustomRun:      customRun,
+			CustomInput:    customInput,
 		})
 	} else {
 		var cmp algorithm.Comparison
@@ -386,17 +423,24 @@ func (e *nativeEngine) execAlgorithm(ctx context.Context, task springclient.Clai
 			}
 		}
 		res, err = e.algoRunner.Run(ctx, algorithm.JobSpec{
-			JobID:       jobID,
-			RuntimeID:   runtimeID,
-			Source:      source,
-			Comparison:  cmp,
-			Testcases:   selected,
-			CustomRun:   customRun,
-			CustomInput: customInput,
+			JobID:          jobID,
+			RuntimeID:      runtimeID,
+			Source:         source,
+			Comparison:     cmp,
+			Testcases:      selected,
+			MaxOutputBytes: limits.OutputBytes,
+			WallTimeout:    limits.wallDuration(),
+			CompileTimeout: limits.compileDuration(),
+			MaxSourceBytes: int(limits.MaxSourceBytes),
+			CustomRun:      customRun,
+			CustomInput:    customInput,
 		})
 	}
 	if err != nil {
 		return springclient.ResultPayload{}, err
+	}
+	if !res.CleanupConfirmed {
+		return springclient.ResultPayload{}, fmt.Errorf("%w: algorithm workspace removal was not confirmed", springclient.ErrSandboxCleanupUnconfirmed)
 	}
 	if customRun {
 		// Learner-input runs expose observables only: no score, no stars, so
@@ -459,15 +503,25 @@ func (e *nativeEngine) execPattern(ctx context.Context, task springclient.Claime
 	if jobID == "task--0" {
 		jobID = "native-pat-job"
 	}
+	limits := manifestLimitsOf(manifest)
 	res, err := e.patRunner.Run(ctx, patterns.Job{
 		JobID:     jobID,
 		RuntimeID: runtimeID,
 		Source:    source,
 		Purpose:   purpose,
 		Spec:      spec,
+		Limits: patterns.Limits{
+			WallMs:         limits.WallMs,
+			CompileMs:      limits.CompileMs,
+			MaxSourceBytes: limits.MaxSourceBytes,
+			OutputBytes:    limits.OutputBytes,
+		},
 	})
 	if err != nil {
 		return springclient.ResultPayload{}, err
+	}
+	if !res.CleanupConfirmed {
+		return springclient.ResultPayload{}, fmt.Errorf("%w: pattern workspace removal was not confirmed", springclient.ErrSandboxCleanupUnconfirmed)
 	}
 	return springclient.ResultPayload{
 		RevisionID: revisionID,
@@ -490,16 +544,26 @@ func (e *nativeEngine) execSysDesign(revisionID, purpose, source string, payload
 	} else {
 		return springclient.ResultPayload{}, errors.New("missing systemDesign specification")
 	}
-	res, err := sysdesign.Simulate(specBytes, source, purpose)
+	limits := manifestLimitsOf(manifest)
+	res, err := sysdesign.SimulateWithLimits(specBytes, source, purpose, limits.MaxSourceBytes)
 	if err != nil {
 		return springclient.ResultPayload{}, err
 	}
 	pub := map[string]any{
-		"reasonCode": res.ReasonCode,
-		"passed":     res.Passed,
-		"total":      res.Total,
-		"timeMs":     res.TimeMs,
-		"memoryKiB":  res.MemoryKiB,
+		"reasonCode":          res.ReasonCode,
+		"passed":              res.Passed,
+		"total":               res.Total,
+		"timeMs":              res.TimeMs,
+		"memoryKiB":           res.MemoryKiB,
+		"systemDesignPreview": res.SystemDesignPreview,
+		"crashes":             res.Crashes,
+		"monthlyCostUsd":      res.MonthlyCostUsd,
+		"sloMet":              res.SloMet,
+	}
+	if len(res.Crashes) == 0 {
+		// Always emit a concrete list so the Web/Android preview never sees a
+		// missing key (null vs empty array).
+		pub["crashes"] = []sysdesign.CrashDiagnostic{}
 	}
 	out := springclient.ResultPayload{
 		RevisionID:    revisionID,

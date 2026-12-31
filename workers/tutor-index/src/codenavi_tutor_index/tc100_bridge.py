@@ -13,9 +13,39 @@ import os
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable
+
+# The TC-100 bridge talks to one loopback model stub only: a public host, a
+# non-HTTP scheme or embedded credentials must never be reachable from the
+# stdio drill, and concurrency stays bounded so a flood of lines cannot spawn
+# unbounded worker threads.
+MAX_BRIDGE_CONCURRENCY = 8
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, D401
+        return None
+
+
+_PROVIDER_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+def validate_provider_url(raw: Any) -> str:
+    """Accept only an absolute loopback http(s) provider URL."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("PROVIDER_URL_REQUIRED")
+    parsed = urllib.parse.urlparse(raw.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("PROVIDER_URL_NOT_LOOPBACK")
+    if parsed.username or parsed.password:
+        raise ValueError("PROVIDER_URL_NOT_LOOPBACK")
+    if (parsed.hostname or "").lower() not in _LOOPBACK_HOSTS:
+        raise ValueError("PROVIDER_URL_NOT_LOOPBACK")
+    return raw.strip()
 
 from .tutor_orchestrator import (
     CountingModelAdapter,
@@ -63,7 +93,7 @@ class BridgeSession:
         self.http_success = 0
         self.http_errors = 0
         self._http_lock = threading.Lock()
-        provider_url = config["providerUrl"]
+        provider_url = validate_provider_url(config.get("providerUrl"))
 
         def http_responder(req: dict[str, Any], prompt_chunks: list[dict[str, Any]], call_idx: int) -> dict[str, Any]:
             body = {
@@ -80,7 +110,7 @@ class BridgeSession:
             with self._http_lock:
                 self.http_attempts += 1
             try:
-                with urllib.request.urlopen(hreq, timeout=25) as resp:
+                with _PROVIDER_OPENER.open(hreq, timeout=25) as resp:
                     status = int(resp.status)
                     raw = resp.read().decode("utf-8")
             except urllib.error.HTTPError as exc:
@@ -254,6 +284,7 @@ def _run_stdio_server(first_line_spec: dict[str, Any]) -> None:
     out_lock = threading.Lock()
     threads: list[threading.Thread] = []
     stop_flag = {"stop": False}
+    inflight = threading.Semaphore(MAX_BRIDGE_CONCURRENCY)
 
     def reply(obj: dict[str, Any]) -> None:
         data = write_stdout_line(obj)
@@ -284,7 +315,10 @@ def _run_stdio_server(first_line_spec: dict[str, Any]) -> None:
                 reply({"id": rid, "ok": True, "result": result})
             except Exception as exc:  # noqa: BLE001 - return sanitized error class to caller
                 reply({"id": rid, "ok": False, "error": f"{type(exc).__name__}:{exc}"[:200]})
+            finally:
+                inflight.release()
 
+        inflight.acquire()
         t = threading.Thread(target=worker, daemon=True)
         t.start()
         threads.append(t)

@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 import tempfile
 import threading
+import time
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 from codenavi_sql.contracts.errors import ConfigurationError, JudgeError
@@ -240,6 +242,185 @@ class PullWorkerCompositionTest(unittest.TestCase):
         hidden_manifest = {**manifest, "testcases": [hidden]}
         with self.assertRaises(ConfigurationError):
             build_execution_job(job_envelope(purpose="run"), {"sourceCode": SOURCE}, hidden_manifest)
+
+
+class ResilientClient(FakeClient):
+    """Scripted Spring double for transient-failure, guard and retry paths."""
+
+    def __init__(self, jobs, task_input, events, *, heartbeat_errors=(), claim_errors=(), report_errors=(),
+                 guard_renew_errors=(), **kwargs):
+        super().__init__(jobs, task_input, events, **kwargs)
+        self._heartbeat_errors = list(heartbeat_errors)
+        self._claim_errors = list(claim_errors)
+        self._report_errors = list(report_errors)
+        self._guard_renew_errors = list(guard_renew_errors)
+        self.renew_calls = 0
+        self.report_attempts = 0
+
+    def heartbeat(self, free_slots):
+        if self._heartbeat_errors:
+            raise self._heartbeat_errors.pop(0)
+        return super().heartbeat(free_slots)
+
+    def claim_job_v1(self):
+        if self._claim_errors:
+            raise self._claim_errors.pop(0)
+        return super().claim_job_v1()
+
+    def renew_lease(self, task_id, attempt, lease_hash, extend_seconds=30):
+        self.renew_calls += 1
+        if self.renew_calls > 1 and self._guard_renew_errors:
+            self.events.append(("renew-failed", task_id))
+            raise self._guard_renew_errors.pop(0)
+        return super().renew_lease(task_id, attempt, lease_hash, extend_seconds)
+
+    def report_result_v1(self, result):
+        self.report_attempts += 1
+        if self._report_errors:
+            raise self._report_errors.pop(0)
+        return super().report_result_v1(result)
+
+
+class PullWorkerReliabilityTest(unittest.TestCase):
+    """A08: the daemon must survive transient Spring failures and hold its lease."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="codenavi-pull-reliability-"))
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp, ignore_errors=True))
+        self.content = self.tmp / "content"
+        self.content.mkdir()
+        self.raw = json.dumps(manifest_for(), sort_keys=True).encode("utf-8")
+        self.digest = hashlib.sha256(self.raw).hexdigest()
+        problem = self.content / "problems" / "sql" / "01-paid-orders"
+        problem.mkdir(parents=True)
+        (problem / "manifest.json").write_bytes(self.raw)
+        self.health = self.tmp / "alive"
+        self.slots = SlotConfig(self.tmp / "slots", {"postgresql": "", "mysql": ""})
+
+    def _worker(self, client, execute, **overrides):
+        cfg = PullWorkerConfig(
+            content_root=self.content,
+            poll_seconds=0,
+            free_slots=2,
+            health_file=self.health,
+            **overrides,
+        )
+        worker = PullWorker(client, self.slots, cfg, execute=execute)
+        worker._jitter = lambda: 0.0
+        return worker
+
+    def test_transient_heartbeat_and_claim_failures_are_retried_with_backoff(self):
+        events = []
+        client = ResilientClient(
+            [job_envelope(manifestDigest=self.digest)],
+            {"sourceCode": SOURCE, "customInput": None, "manifestDigest": self.digest},
+            events,
+            heartbeat_errors=[SpringBridgeError("WORKER_CAPACITY_EXCEEDED", 429)],
+            claim_errors=[SpringBridgeError("SQL_WORKER_UNAVAILABLE", 503), urllib.error.URLError("reset")],
+        )
+        executed = []
+        worker = self._worker(client, lambda job: executed.append(job) or {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 1.0}})
+        self.assertEqual(worker.run(max_iterations=1), 0)
+        self.assertEqual(worker.claims, 1, "the claim must survive the transient failures")
+        self.assertEqual(worker.executed, 1)
+        self.assertEqual(worker.transient_failures, 3)
+        self.assertEqual(worker.retry_sleeps, 3, "each transient failure backs off once")
+        self.assertEqual(len(client.reports), 1)
+        self.assertIsNone(worker.fatal_reason)
+
+    def test_non_retryable_auth_failure_exits_with_a_reason_code(self):
+        events = []
+        client = ResilientClient([], None, events, heartbeat_errors=[SpringBridgeError("WORKER_AUTH_FAILED", 401)])
+        worker = self._worker(client, lambda job: {"verdict": "AC"})
+        self.assertEqual(worker.run(), 1)
+        self.assertEqual(worker.fatal_reason, "WORKER_AUTH_FAILED")
+        self.assertEqual(worker.retry_sleeps, 0, "an auth refusal is never retried")
+
+    def test_result_delivery_is_retried_after_transient_failures(self):
+        events = []
+        client = ResilientClient(
+            [job_envelope(manifestDigest=self.digest)],
+            {"sourceCode": SOURCE, "customInput": None, "manifestDigest": self.digest},
+            events,
+            report_errors=[SpringBridgeError("SQL_WORKER_UNAVAILABLE", 503), SpringBridgeError("SQL_WORKER_UNAVAILABLE", 503)],
+        )
+        worker = self._worker(client, lambda job: {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 1.0}})
+        self.assertEqual(worker.run(max_iterations=1), 0)
+        self.assertEqual(client.report_attempts, 3, "two transient failures then one accepted delivery")
+        self.assertEqual(len(client.reports), 1)
+        self.assertEqual(worker.dropped, 0)
+
+    def test_background_guard_heartbeats_zero_free_slots_and_renews_the_lease(self):
+        events = []
+        client = ResilientClient(
+            [job_envelope(manifestDigest=self.digest)],
+            {"sourceCode": SOURCE, "customInput": None, "manifestDigest": self.digest},
+            events,
+        )
+
+        def execute(_job):
+            time.sleep(2.2)  # two guard ticks at a one-second lease
+            return {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 2.2}}
+
+        worker = self._worker(client, execute, lease_seconds=1)
+        worker.run(max_iterations=1)
+        busy_heartbeats = [event for event in events if isinstance(event, tuple) and event[0] == "heartbeat" and event[1] == 0]
+        self.assertGreaterEqual(len(busy_heartbeats), 2, "the busy heartbeat must announce zero free slots")
+        self.assertGreaterEqual(client.renew_calls, 2, "the lease must be renewed while the query runs")
+        self.assertEqual(worker.executed, 1)
+
+    def test_lost_lease_cancels_the_in_flight_query_through_the_event(self):
+        events = []
+        client = ResilientClient(
+            [job_envelope(manifestDigest=self.digest)],
+            {"sourceCode": SOURCE, "customInput": None, "manifestDigest": self.digest},
+            events,
+            guard_renew_errors=[SpringBridgeError("LEASE_EXPIRED", 409)],
+        )
+        captured = {}
+
+        def execute(_job):
+            cancel = captured["cancel"]
+            for _ in range(60):
+                if cancel.is_set():
+                    return {"verdict": "SE", "reasonCode": "CANCELED", "timingMs": {"total": 1.0}}
+                time.sleep(0.1)
+            return {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 6.0}}
+
+        worker = self._worker(client, execute, lease_seconds=1)
+        original = worker._compute
+
+        def spy(**kwargs):
+            captured["cancel"] = kwargs["cancel"]
+            return original(**kwargs)
+
+        worker._compute = spy
+        worker.run(max_iterations=1)
+        self.assertEqual(worker.executed, 1)
+        self.assertTrue(captured["cancel"].is_set(), "a lost lease must cancel the running query")
+        self.assertEqual([r["verdict"] for r in client.reports], ["SE"])
+
+    def test_boot_runs_janitor_and_parser_warmup_before_the_first_claim(self):
+        events = []
+        client = FakeClient([], None, events)
+        worker = self._worker(client, lambda job: {"verdict": "AC"})
+        order = []
+        with patch("codenavi_sql.transport.pull_worker.reap_expired", side_effect=lambda _cfg: order.append("reap") or {"removed": 2, "quarantined": 0}), \
+             patch("codenavi_sql.transport.pull_worker.warm_parser", side_effect=lambda: order.append("warm")):
+            worker.run(max_iterations=0)
+        self.assertEqual(order, ["reap", "warm"])
+        self.assertEqual(worker.reaped, {"removed": 2, "quarantined": 0})
+        self.assertEqual(events, [], "boot hygiene happens before any Spring call")
+
+    def test_manifest_lookup_is_memoized_per_digest(self):
+        events = []
+        jobs = [job_envelope(manifestDigest=self.digest), job_envelope(manifestDigest=self.digest)]
+        client = FakeClient(jobs, {"sourceCode": SOURCE, "customInput": None, "manifestDigest": self.digest}, events)
+        worker = self._worker(client, lambda job: {"verdict": "AC", "reasonCode": "ACCEPTED", "timingMs": {"total": 1.0}})
+        worker.run(max_iterations=2)
+        self.assertEqual(worker.executed, 2)
+        self.assertEqual(worker._manifests.misses, 1, "the second attempt reuses the cached manifest")
+        self.assertEqual(worker._manifests.hits, 1)
 
 
 class PullWorkerCliTest(unittest.TestCase):

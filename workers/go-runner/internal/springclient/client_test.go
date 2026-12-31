@@ -21,6 +21,7 @@ type fakeSpringServer struct {
 	results          []ResultPayload
 	staleTaskIDs     map[string]bool
 	renewFailTaskIDs map[string]bool
+	renewFailFirst   atomic.Int32
 	claimRequests    atomic.Int64
 	renewCount       atomic.Int64
 	failReports      atomic.Int32
@@ -92,6 +93,11 @@ func (f *fakeSpringServer) handleRenew(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	f.renewCount.Add(1)
+	if count := f.renewFailFirst.Load(); count > 0 && f.renewFailFirst.CompareAndSwap(count, count-1) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"error":{"code":"RENEW_UNAVAILABLE"}}`))
+		return
+	}
 	f.mu.Lock()
 	fail := f.renewFailTaskIDs[body.TaskID]
 	f.mu.Unlock()

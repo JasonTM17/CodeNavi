@@ -12,6 +12,11 @@ import (
 	"codenavi.dev/workers/go-runner/internal/runner"
 )
 
+// ErrSandboxCleanupUnconfirmed marks an attempt whose sandbox workspace removal
+// could not be verified. The worker loop quarantines that slot and finalizes the
+// task as an infra CLEANUP_FAILED so a dirty slot can never judge again.
+var ErrSandboxCleanupUnconfirmed = errors.New("sandbox cleanup unconfirmed")
+
 // WorkerLoop only claims from Spring AFTER admitting a task under a local
 // slot, a host-wide RAM reservation and weighted run-budget capacity. It
 // reports real free/total slot counts via Heartbeat, renews active leases,
@@ -260,6 +265,10 @@ const (
 	// heartbeat so a cancelled or retiring worker still publishes its final
 	// capacity without hanging shutdown on a slow Spring peer (BUG-01B).
 	completionHeartbeatBudget = 500 * time.Millisecond
+	// maxRenewTransientFailures bounds tolerated transient renew failures for a
+	// single attempt. One 5xx/timeout must not abandon an otherwise healthy
+	// lease, but a persistently unreachable Spring eventually loses the lease.
+	maxRenewTransientFailures = 3
 )
 
 // reportOutcome delivers a judging result with a deterministic idempotencyKey
@@ -333,18 +342,28 @@ func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease
 		defer close(renewDone)
 		ticker := time.NewTicker(w.client.cfg.RenewInterval)
 		defer ticker.Stop()
+		transientFailures := 0
 		for {
 			select {
 			case <-renewCtx.Done():
 				return
 			case <-ticker.C:
 				if _, rErr := w.client.Renew(renewCtx, claimed.TaskID, claimed.Attempt, claimed.LeaseHash); rErr != nil {
-					if !errors.Is(rErr, context.Canceled) && execCtx.Err() == nil {
-						leaseLost.Store(true)
-						cancelExec()
+					if errors.Is(rErr, context.Canceled) || execCtx.Err() != nil {
+						return
 					}
+					// A single transient 5xx/timeout must not abandon an otherwise
+					// healthy attempt: retry on the next tick before declaring the
+					// lease lost.
+					if isRetryableReportErr(rErr) && transientFailures < maxRenewTransientFailures {
+						transientFailures++
+						continue
+					}
+					leaseLost.Store(true)
+					cancelExec()
 					return
 				}
+				transientFailures = 0
 			}
 		}
 	}()
@@ -429,6 +448,19 @@ func (w *WorkerLoop) runTask(loopCtx context.Context, claimed ClaimedTask, lease
 			<-done
 			lease.Release()
 		}()
+		return
+	}
+
+	// A cleanup the executor could not confirm leaves an unusable workspace:
+	// quarantine the slot permanently so a dirty sandbox never judges again.
+	if out.err != nil && leaseValid && errors.Is(out.err, ErrSandboxCleanupUnconfirmed) {
+		// The executor already returned, so no goroutine still owns the slot:
+		// quarantine it and release the RAM/run-budget reservations with it.
+		lease.Quarantine()
+		if w.client.cfg.ReportInfraSEOnTimeout {
+			reportInfraSE("CLEANUP_FAILED")
+		}
+		markInactive()
 		return
 	}
 

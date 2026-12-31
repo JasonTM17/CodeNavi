@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -176,7 +177,12 @@ func main() {
 		result, err := engine.execute(ctx, task)
 		if err != nil && ctx.Err() == nil {
 			fmt.Fprintln(os.Stderr, err)
-			return taskSystemErrorResult(task), nil
+			if errors.Is(err, springclient.ErrSandboxCleanupUnconfirmed) {
+				// The worker loop quarantines this slot and reports an infra
+				// CLEANUP_FAILED instead of a learner-visible result.
+				return springclient.ResultPayload{}, err
+			}
+			return taskFailureResult(task, err), nil
 		}
 		return result, err
 	})

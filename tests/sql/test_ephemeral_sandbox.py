@@ -164,8 +164,8 @@ class EphemeralSlotTest(unittest.TestCase):
             second = Slot(config, "postgresql", "attempt-2")
             self.assertEqual(first.backend, EPHEMERAL_MODE)
             self.assertRegex(first.database, r"^codenavi_[a-f0-9]{32}$")
-            self.assertRegex(first.author_role, r"^cna_[a-f0-9]{32}$")
-            self.assertRegex(first.candidate_role, r"^cnc_[a-f0-9]{32}$")
+            self.assertRegex(first.author_role, r"^cna_[a-f0-9]{24}$")
+            self.assertRegex(first.candidate_role, r"^cnc_[a-f0-9]{24}$")
             self.assertNotEqual(first.database, second.database)
             self.assertNotEqual(first.author_role, second.author_role)
             self.assertEqual(first.admin_user, "codenavi_sandbox_admin")
@@ -175,6 +175,21 @@ class EphemeralSlotTest(unittest.TestCase):
             self.assertEqual(docker.backend, DOCKER_MODE)
             self.assertEqual(docker.database, "codenavi")
             self.assertEqual(docker.author_role, "codenavi_author")
+
+    def test_role_names_fit_the_mysql_32_character_user_limit(self):
+        """A07: MySQL 8 rejects CREATE USER beyond 32 characters with ERROR 1470."""
+        with tempfile.TemporaryDirectory() as tmp:
+            roles = set()
+            for dialect in ("postgresql", "mysql"):
+                config = ephemeral_config(Path(tmp), dialect)
+                for _ in range(64):
+                    slot = Slot(config, dialect, "attempt-budget")
+                    for role in (slot.author_role, slot.candidate_role):
+                        self.assertLessEqual(len(role), 32, role)
+                        self.assertLessEqual(len(role), 28, role)
+                        self.assertTrue(role.startswith(("cna_", "cnc_")))
+                        roles.add(role)
+            self.assertGreaterEqual(len(roles), 128, "role names must stay collision free")
 
     def test_ephemeral_enter_creates_an_owned_database_and_records_no_container(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -254,6 +269,119 @@ class EphemeralSlotTest(unittest.TestCase):
             for value in (slot.database, slot.author_role, slot.candidate_role):
                 self.assertLessEqual(len(value), 63)
                 self.assertRegex(value, r"^[a-z][a-z0-9_]*$")
+
+    def test_pg_cleanup_skips_drop_owned_for_roles_that_no_longer_exist(self):
+        """A07: DROP OWNED BY on a vanished role raises UndefinedObject."""
+
+        class MissingRoleConnection:
+            def __init__(self, log: list[str]) -> None:
+                self.log = log
+
+            def execute(self, statement, args=None):  # noqa: ANN001
+                rendered = statement if isinstance(statement, str) else str(statement)
+                self.log.append(rendered if args is None else f"{rendered} {args}")
+                return FakeCursor(self.log)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            slot = Slot(ephemeral_config(Path(tmp)), "postgresql", "attempt-pg-guard")
+            log: list[str] = []
+            with patch.object(Slot, "_admin_connection", lambda self, database=None: MissingRoleConnection(log)):
+                slot._drop_ephemeral()
+            joined = "\n".join(log)
+            self.assertIn("pg_roles", joined)
+            self.assertNotIn("DROP OWNED BY", joined)
+            self.assertEqual(joined.count("DROP ROLE IF EXISTS"), 2)
+            self.assertIn(slot.author_role, joined)
+            self.assertIn(slot.candidate_role, joined)
+
+    def test_pg_cleanup_drops_owned_only_for_a_live_role(self):
+        class LiveRoleCursor(FakeCursor):
+            def fetchone(self):
+                return (1,)
+
+        class LiveRoleConnection:
+            def __init__(self, log: list[str]) -> None:
+                self.log = log
+
+            def execute(self, statement, args=None):  # noqa: ANN001
+                rendered = statement if isinstance(statement, str) else str(statement)
+                self.log.append(rendered if args is None else f"{rendered} {args}")
+                return LiveRoleCursor(self.log)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            slot = Slot(ephemeral_config(Path(tmp)), "postgresql", "attempt-pg-live")
+            log: list[str] = []
+            with patch.object(Slot, "_admin_connection", lambda self, database=None: LiveRoleConnection(log)):
+                slot._drop_ephemeral()
+            joined = "\n".join(log)
+            self.assertEqual(joined.count("DROP OWNED BY"), 2)
+            self.assertEqual(joined.count("DROP ROLE IF EXISTS"), 2)
+
+    def test_terminate_ignores_mysql_errno_1094_for_an_already_gone_session(self):
+        """A25: KILL racing a session that already ended reports errno 1094."""
+
+        class KillCursor:
+            def __init__(self, thread_ids: list[int], errno: int | None) -> None:
+                self.thread_ids = thread_ids
+                self.errno = errno
+                self.statements: list[str] = []
+
+            def execute(self, statement, args=None):  # noqa: ANN001
+                rendered = statement if isinstance(statement, str) else str(statement)
+                self.statements.append(rendered)
+                if rendered.startswith("KILL ") and self.errno is not None:
+                    import pymysql
+
+                    raise pymysql.err.ProgrammingError(self.errno, "Unknown thread id")
+                return self
+
+            def fetchall(self):
+                return [(thread_id,) for thread_id in self.thread_ids]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        class KillConnection:
+            def __init__(self, thread_ids: list[int], errno: int | None) -> None:
+                self.cursor_obj = KillCursor(thread_ids, errno)
+
+            def cursor(self):
+                return self.cursor_obj
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            slot = Slot(ephemeral_config(Path(tmp), "mysql"), "mysql", "attempt-kill-race")
+            connection = KillConnection([11, 12], errno=1094)
+            with patch.object(Slot, "_admin_connection", lambda self, database=None: connection):
+                slot._terminate_ephemeral()
+            self.assertIn("KILL 11", connection.cursor_obj.statements)
+            self.assertIn("KILL 12", connection.cursor_obj.statements)
+
+            failed = KillConnection([11], errno=1205)
+            with patch.object(Slot, "_admin_connection", lambda self, database=None: failed):
+                with self.assertRaises(JudgeError) as raised:
+                    slot._terminate_ephemeral()
+            self.assertEqual(raised.exception.code, "SLOT_TERMINATION_FAILED")
 
 
 if __name__ == "__main__":

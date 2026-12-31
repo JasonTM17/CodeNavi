@@ -195,9 +195,13 @@ class Slot:
         self.backend = EPHEMERAL_MODE if config.mode == EPHEMERAL_MODE else DOCKER_MODE
         target = config.targets.get(dialect) if self.backend == EPHEMERAL_MODE else None
         # Identifier budget: 32 hex digits keep every name well under 63 bytes.
+        # Role names must ALSO fit MySQL 8's hard 32-character user limit
+        # (ERROR 1470), so the role prefix carries only 24 of those hex digits
+        # (`cna_`/`cnc_` + 24 = 28 characters) while the database keeps the
+        # full 32-hex id in its manifest-verified `codenavi_<hex32>` form.
         self.database = "codenavi_" + self.id if target else "codenavi"
-        self.author_role = f"cna_{self.id}" if target else "codenavi_author"
-        self.candidate_role = f"cnc_{self.id}" if target else "codenavi_candidate"
+        self.author_role = f"cna_{self.id[:24]}" if target else "codenavi_author"
+        self.candidate_role = f"cnc_{self.id[:24]}" if target else "codenavi_candidate"
         self.host = target.host if target else "127.0.0.1"
         self.port = target.port if target else None
         self.admin_user = (
@@ -333,7 +337,7 @@ class Slot:
                     sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(self.database)),
                 )
                 for role in (self.author_role, self.candidate_role):
-                    admin.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
+                    self._drop_owned_by(admin, role)
                     admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
             else:
                 with admin.cursor() as cursor:
@@ -341,6 +345,29 @@ class Slot:
                     for role in (self.author_role, self.candidate_role):
                         cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
                         cursor.execute(f"DROP USER IF EXISTS '{role}'@'localhost'")
+
+    def _pg_role_exists(self, admin, role: str) -> bool:
+        """Report whether PostgreSQL still knows `role` (no implicit failure)."""
+        row = admin.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
+        return row is not None
+
+    def _drop_owned_by(self, admin, role: str) -> None:
+        """Drop a role's owned objects only when the role still exists.
+
+        PostgreSQL raises UndefinedObject for `DROP OWNED BY` on a role that a
+        prior attempt, early unwind or standby reaper already removed, which
+        would otherwise quarantine a healthy slot and overwrite a WA/CANCELED
+        verdict with SE/SLOT_CLEANUP_FAILED.
+        """
+        if not self._pg_role_exists(admin, role):
+            return
+        import psycopg
+        from psycopg import sql
+        try:
+            admin.execute(sql.SQL("DROP OWNED BY {}").format(sql.Identifier(role)))
+        except psycopg.errors.UndefinedObject:
+            # Lost the race with another cleanup between check and DROP.
+            return
 
     def _terminate_ephemeral(self) -> None:
         try:
@@ -352,14 +379,23 @@ class Slot:
                         (self.database, [self.author_role, self.candidate_role]),
                     )
                 else:
+                    import pymysql
                     with admin.cursor() as cursor:
                         cursor.execute(
                             "SELECT id FROM information_schema.processlist WHERE db = %s AND user IN (%s, %s)",
                             (self.database, self.author_role, self.candidate_role),
                         )
                         for (thread_id,) in cursor.fetchall():
-                            if isinstance(thread_id, int):
+                            if not isinstance(thread_id, int):
+                                continue
+                            try:
                                 cursor.execute(f"KILL {thread_id}")
+                            except pymysql.MySQLError as exc:
+                                # MySQL 1094: the session already ended between
+                                # processlist and KILL; termination succeeded.
+                                if exc.args and exc.args[0] == 1094:
+                                    continue
+                                raise
         except Exception:
             raise JudgeError("SLOT_TERMINATION_FAILED") from None
 
@@ -549,7 +585,7 @@ def _reap_ephemeral(config: SlotConfig, manifest: dict) -> bool:
                 )
                 admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database)))
                 for role in roles:
-                    if re.fullmatch(r"cna_[a-f0-9]{32}|cnc_[a-f0-9]{32}", role):
+                    if re.fullmatch(r"cn[ac]_[a-f0-9]{24}|cn[ac]_[a-f0-9]{32}", role):
                         admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
             return True
         import pymysql
@@ -558,7 +594,7 @@ def _reap_ephemeral(config: SlotConfig, manifest: dict) -> bool:
             with admin.cursor() as cursor:
                 cursor.execute(f"DROP DATABASE IF EXISTS `{database}`")
                 for role in roles:
-                    if re.fullmatch(r"cna_[a-f0-9]{32}|cnc_[a-f0-9]{32}", role):
+                    if re.fullmatch(r"cn[ac]_[a-f0-9]{24}|cn[ac]_[a-f0-9]{32}", role):
                         cursor.execute(f"DROP USER IF EXISTS '{role}'@'%'")
         return True
     except Exception:

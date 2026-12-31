@@ -226,7 +226,12 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	limits := sandbox.DefaultLimitsForMode("stdin_stdout")
 	sandbox.ConfigureProcessGroup(cmd, &limits)
 
-	runErr := cmd.Run()
+	var runErr error
+	if startErr := sandbox.StartCommand(cmd); startErr != nil {
+		runErr = startErr
+	} else {
+		runErr = sandbox.WaitCommand(cmd)
+	}
 	exited := cmd.ProcessState != nil
 	cancelled := !budget.Exceeded() && parent.Err() != nil
 	timedOut := !budget.Exceeded() && !cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded)
@@ -312,6 +317,20 @@ func countPYC(root string) int {
 	return count
 }
 
+// cancelledDeadline reports the parent deadline so the worker loop can finalize
+// the attempt as SANDBOX_TIMEOUT instead of treating an expired sandbox as a
+// learner-visible SE/CANCELLED. A caller-initiated cancel (SIGTERM, lease loss)
+// keeps its SE/CANCELLED result and returns nil.
+func cancelledDeadline(parent context.Context) error {
+	if parent == nil {
+		return nil
+	}
+	if err := parent.Err(); err != nil && errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	return nil
+}
+
 // Run validates the job, materializes the learner source into a fresh
 // per-attempt workspace, compiles (or syntax-checks) through approved argv,
 // executes every stdin/stdout testcase until the first non-AC case, and
@@ -349,8 +368,10 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		return out, nil
 	}
 	defer func() {
-		// Cleanup always runs and is verified on the real filesystem.
-		out.PYCFileCount += countPYC(r.Workspaces.Root)
+		// Cleanup always runs and is verified on the real filesystem. The PYC
+		// scan is scoped to this attempt's workspace so concurrent attempts
+		// cannot inflate each other's counts.
+		out.PYCFileCount += countPYC(ws)
 		_ = sandbox.RemoveWorkspaceWithRetry(ws)
 		_, statErr := os.Stat(ws)
 		out.WorkspaceRemoved = os.IsNotExist(statErr)
@@ -400,7 +421,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		case comp.Cancelled:
 			out.Verdict = "SE"
 			out.ReasonCode = "CANCELLED"
-			return out, nil
+			return out, cancelledDeadline(parent)
 		case comp.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -428,7 +449,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 			case chk.Cancelled:
 				out.Verdict = "SE"
 				out.ReasonCode = "CANCELLED"
-				return out, nil
+				return out, cancelledDeadline(parent)
 			case chk.TimedOut:
 				out.Verdict = "TLE"
 				out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -458,8 +479,8 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 	// Bounded learner-input invocation (run mode): exactly one stdin execution,
 	// observable output only, never scored and never written to a leaderboard.
 	if job.CustomRun {
-		runCustomExecution(parent, ws, hostRunArgv, job, wallTimeout, maxOutput, &out)
-		return out, nil
+		runCustomExecution(parent, ws, r.Workspaces.Root, hostRunArgv, job, wallTimeout, maxOutput, &out)
+		return out, cancelledDeadline(parent)
 	}
 
 	out.Total = len(job.Testcases)
@@ -516,7 +537,7 @@ func (r *Runner) Run(parent context.Context, job JobSpec) (out Result, retErr er
 		}
 		out.Verdict = cr.Verdict
 		out.ReasonCode = cr.ReasonCode
-		return out, nil
+		return out, cancelledDeadline(parent)
 	}
 	out.Verdict = "AC"
 	out.ReasonCode = "ALL_TESTS_MATCH"

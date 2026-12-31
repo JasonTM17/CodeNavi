@@ -59,13 +59,15 @@ def main() -> None:
     pull=sub.add_parser("pull-worker",help="Pull-mode daemon: heartbeat, claim, fetch input, execute, report")
     pull.add_argument("--spring-url",default=os.environ.get("CODENAVI_SPRING_URL",""))
     pull.add_argument("--worker-id",default=os.environ.get("CODENAVI_WORKER_ID","sql-worker"))
-    pull.add_argument("--capability",default=os.environ.get("CODENAVI_SQL_CAPABILITY","sql-judge-v1"))
+    pull.add_argument("--capability",default=os.environ.get("CODENAVI_SQL_CAPABILITY","sql_query:postgresql"))
     pull.add_argument("--slots",type=int,default=int(os.environ.get("CODENAVI_SQL_SLOTS","2")))
     pull.add_argument("--poll-seconds",type=float)
     pull.add_argument("--max-iterations",type=int)
     args=parser.parse_args()
     try:
         if args.command=="pull-worker":
+            if not re.fullmatch(r"sql_query:(postgresql|mysql)", args.capability):
+                raise JudgeError("INVALID_CAPABILITY")
             code, output = run_pull_worker(
                 args.spring_url,
                 args.worker_id,

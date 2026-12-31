@@ -302,6 +302,74 @@ class SpringBridgeTest(unittest.TestCase):
             with self.assertRaises(ConfigurationError):
                 bad()
 
+    def test_se_reasons_map_onto_springs_allowed_infra_error_codes(self):
+        """A25: every SQL SE reason must resolve to a code Spring accepts."""
+        spring_allowed = {
+            "SANDBOX_TIMEOUT",
+            "CLEANUP_FAILED",
+            "IMAGE_MISSING",
+            "GOJUDGE_UNAVAILABLE",
+            "SQL_WORKER_UNAVAILABLE",
+            "CAPABILITY_UNAVAILABLE",
+        }
+        reason_to_spring = {
+            "SANDBOX_UNAVAILABLE": "SQL_WORKER_UNAVAILABLE",
+            "SUBMISSION_DEADLINE_EXCEEDED": "SANDBOX_TIMEOUT",
+            "FIXTURE_PREPARATION_TIMEOUT": "SANDBOX_TIMEOUT",
+            "FIXTURE_PREPARATION_FAILED": "SQL_WORKER_UNAVAILABLE",
+            "SQL_DISK_SPACE_EXHAUSTED": "SQL_WORKER_UNAVAILABLE",
+            "SQL_FILE_DESCRIPTOR_LIMIT": "SQL_WORKER_UNAVAILABLE",
+            "INTERNAL_ERROR": "SQL_WORKER_UNAVAILABLE",
+            "ORACLE_VALIDATION_FAILED": "SQL_WORKER_UNAVAILABLE",
+            "INVALID_SLOT_DATABASE": "SQL_WORKER_UNAVAILABLE",
+            "SLOT_CLEANUP_FAILED": "CLEANUP_FAILED",
+            "SLOT_TERMINATION_FAILED": "CLEANUP_FAILED",
+        }
+        job = valid_job()
+        for reason, expected in reason_to_spring.items():
+            result = map_sql_result_to_result_v1(job, {"verdict": "SE", "reasonCode": reason, "timingMs": {"total": 1.0}})
+            self.assertEqual(result["infraErrorCode"], expected, reason)
+            self.assertIn(result["infraErrorCode"], spring_allowed, reason)
+
+    def test_client_refuses_redirects_without_replaying_the_token(self):
+        """A25: a 30x must never forward the worker token to another origin."""
+        hits: list[str] = []
+
+        def handler(path, headers, raw):
+            if path == "/internal/judging/heartbeat":
+                return 302, {"error": {"code": "REDIRECT_REFUSED"}}
+            return 200, {"secretSink": True}
+
+        class RedirectHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                return
+
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length", "0"))
+                if length:
+                    self.rfile.read(length)
+                hits.append(self.path)
+                status, body = handler(self.path, self.headers, b"")
+                payload = json.dumps(body).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Location", "/internal/judging/elsewhere")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        client = self._client(f"http://127.0.0.1:{server.server_address[1]}")
+        with self.assertRaises(SpringBridgeError) as refused:
+            client.heartbeat(1)
+        self.assertEqual(refused.exception.http_status, 302)
+        self.assertFalse(refused.exception.retryable, "a redirect must not be retried blindly")
+        self.assertEqual(hits, ["/internal/judging/heartbeat"], "the redirect target must never be contacted")
+
     def test_fetch_task_input_rejects_oversized_or_malformed_payloads(self):
         cases = {
             "customInput": {"sourceCode": "SELECT 1", "customInput": "x" * 65537},

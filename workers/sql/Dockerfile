@@ -9,6 +9,9 @@ RUN python -m pip install --no-cache-dir --require-hashes -r /app/requirements.l
 COPY packages/contracts/schema/protocol-v1.schema.json /app/packages/contracts/schema/protocol-v1.schema.json
 COPY workers/sql/src /app/workers/sql/src
 RUN mkdir -p /var/lib/codenavi-sql/slots && chown -R 1000:1000 /var/lib/codenavi-sql
+# The judging worker never needs root: every slot is a per-attempt database on
+# the internal sandbox container, and the slot root belongs to this UID.
+USER 1000:1000
 ENV PYTHONPATH=/app/workers/sql/src \
     CODENAVI_CONTRACT_SCHEMA=/app/packages/contracts/schema/protocol-v1.schema.json \
     PYTHONDONTWRITEBYTECODE=1 \

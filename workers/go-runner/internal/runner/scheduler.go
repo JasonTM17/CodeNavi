@@ -15,6 +15,10 @@ var (
 	ErrJobCanceled       = errors.New("job canceled before or during execution")
 	ErrSchedulerDraining = errors.New("scheduler draining: not claiming new jobs")
 	ErrDrainTimeout      = errors.New("drain timed out")
+	// ErrAllSlotsQuarantined means every local sandbox slot is permanently
+	// quarantined: the process can never admit another attempt, so the
+	// orchestrator must restart the container instead of waiting forever.
+	ErrAllSlotsQuarantined = errors.New("all sandbox slots quarantined")
 )
 
 // Job describes one claimed-or-pending unit of work.
@@ -122,6 +126,20 @@ func (s *Scheduler) freeSlotIndexLocked() int {
 	return -1
 }
 
+// allSlotsQuarantinedLocked reports whether every slot was permanently
+// quarantined, which can never recover inside this process.
+func (s *Scheduler) allSlotsQuarantinedLocked() bool {
+	if s.maxSlots <= 0 {
+		return false
+	}
+	for i := 0; i < s.maxSlots; i++ {
+		if !s.slotQuarantined[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // AcquireSlot acquires a non-quarantined idle slot, blocking context-sensitively.
 func (s *Scheduler) AcquireSlot(ctx context.Context) (*SlotLease, error) {
 	for {
@@ -134,6 +152,10 @@ func (s *Scheduler) AcquireSlot(ctx context.Context) (*SlotLease, error) {
 			l := s.acquireSlotAtLocked(idx)
 			s.mu.Unlock()
 			return l, nil
+		}
+		if s.allSlotsQuarantinedLocked() {
+			s.mu.Unlock()
+			return nil, ErrAllSlotsQuarantined
 		}
 		ch := s.slotNotify
 		s.mu.Unlock()

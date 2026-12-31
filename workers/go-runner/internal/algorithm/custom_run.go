@@ -13,6 +13,7 @@ import (
 func runCustomExecution(
 	parent context.Context,
 	ws string,
+	root string,
 	hostRunArgv []string,
 	job JobSpec,
 	wallTimeout time.Duration,
@@ -50,7 +51,7 @@ func runCustomExecution(
 	out.Passed = 0
 	out.CustomOutput = &CustomOutput{
 		Stdout:              boundedCustom(phase.Stdout),
-		Stderr:              boundedCustom(phase.Stderr),
+		Stderr:              redactCompileStderr(phase.Stderr, ws, root),
 		ExitCode:            phase.ExitCode,
 		TimedOut:            phase.TimedOut,
 		OutputLimitExceeded: phase.OutputLimitExceeded,

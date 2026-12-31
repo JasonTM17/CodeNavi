@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -131,5 +132,18 @@ func TestResolveLocalCleanupTimeoutAndSystemErrorResult(t *testing.T) {
 	})
 	if se.Verdict != "SE" || se.RevisionID != "rev-1" || se.TaskID != "t-1" || se.Attempt != 2 || se.Generation != 3 {
 		t.Fatalf("unexpected SE fallback result: %+v", se)
+	}
+	if se.InfraErrorCode != "GOJUDGE_UNAVAILABLE" {
+		t.Fatalf("system error must carry an approved infra code, got %q", se.InfraErrorCode)
+	}
+	cleanup := taskFailureResult(springclient.ClaimedTask{
+		TaskID: "t-2", Attempt: 1, LeaseHash: "lh", Generation: 1,
+		JobPayload: map[string]any{"revisionId": "rev-2"},
+	}, fmt.Errorf("wrap: %w", springclient.ErrSandboxCleanupUnconfirmed))
+	if cleanup.InfraErrorCode != "CLEANUP_FAILED" {
+		t.Fatalf("unconfirmed cleanup must report CLEANUP_FAILED, got %q", cleanup.InfraErrorCode)
+	}
+	if reason, _ := cleanup.PublicResult["reasonCode"].(string); reason != "CLEANUP_FAILED" {
+		t.Fatalf("cleanup failure reasonCode must be CLEANUP_FAILED, got %q", reason)
 	}
 }

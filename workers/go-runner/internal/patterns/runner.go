@@ -139,6 +139,23 @@ func NewRunner(workspaceRoot string) (*Runner, error) {
 	return &Runner{Workspaces: wm, Toolchain: tc}, nil
 }
 
+// RequireJavaToolchain fails closed when the java runtime was admitted on a
+// worker without a JDK: javac and java are both needed to build and run a
+// design-pattern attempt, and discovering that per submission would burn the
+// lease instead of refusing the capability at startup.
+func (r *Runner) RequireJavaToolchain() error {
+	if r == nil {
+		return errors.New("patterns runner not initialized")
+	}
+	if r.Toolchain == nil || r.Toolchain.Javac == "" {
+		return errors.New("java runtime requested but javac is unavailable")
+	}
+	if r.Toolchain.Java == "" {
+		return errors.New("java runtime requested but the java launcher is unavailable")
+	}
+	return nil
+}
+
 type phaseOutcome struct {
 	ExitCode            int
 	Stdout              string
@@ -192,7 +209,12 @@ func runPhase(parent context.Context, ws string, argv []string, stdin string, ti
 	cmd.Stderr = errBuf
 	limits := sandbox.DefaultLimitsForMode("design_pattern")
 	sandbox.ConfigureProcessGroup(cmd, &limits)
-	runErr := cmd.Run()
+	var runErr error
+	if startErr := sandbox.StartCommand(cmd); startErr != nil {
+		runErr = startErr
+	} else {
+		runErr = sandbox.WaitCommand(cmd)
+	}
 	cancelled := !budget.Exceeded() && parent.Err() != nil
 	timedOut := !budget.Exceeded() && !cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded)
 	code := 0
@@ -285,6 +307,19 @@ func countPyc(root string) int {
 
 var reAttemptID = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
+// cancelledDeadline reports the parent deadline so the worker loop finalizes an
+// expired sandbox as SANDBOX_TIMEOUT instead of a learner-visible SE/CANCELLED.
+// A caller-initiated cancel (SIGTERM, lease loss) keeps SE/CANCELLED and nil.
+func cancelledDeadline(parent context.Context) error {
+	if parent == nil {
+		return nil
+	}
+	if err := parent.Err(); err != nil && errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	return nil
+}
+
 func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error) {
 	out = Result{StructuralChecks: []StructuralCheckOutcome{}, Phases: map[string]PhasePreview{}, ExternalSandbox: ExternalSandbox}
 	if err := validateJob(job); err != nil {
@@ -374,7 +409,7 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 		return out, nil
 	}
 	defer func() {
-		out.PYCFileCount += countPyc(r.Workspaces.Root)
+		out.PYCFileCount += countPyc(ws)
 		_ = sandbox.RemoveWorkspaceWithRetry(ws)
 		_, statErr := os.Stat(ws)
 		out.WorkspaceRemoved = os.IsNotExist(statErr)
@@ -445,7 +480,7 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 		out.Passed = 0
 		out.Total = totalWithPhases
 		out.Phases = skippedPhases(job.Spec, purpose, "SKIPPED_CANCELLED")
-		return out, nil
+		return out, cancelledDeadline(parent)
 	case comp.TimedOut:
 		out.Verdict = "TLE"
 		out.ReasonCode = "SANDBOX_TLE"
@@ -507,7 +542,7 @@ func (r *Runner) Run(parent context.Context, job Job) (out Result, retErr error)
 		out.Passed = totalChecks
 		out.Total = totalWithPhases
 		out.Phases = map[string]PhasePreview{}
-		return out, nil
+		return out, cancelledDeadline(parent)
 	case run.TimedOut:
 		out.Verdict = "TLE"
 		out.ReasonCode = "SANDBOX_TLE"

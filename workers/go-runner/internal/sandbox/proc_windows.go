@@ -9,7 +9,10 @@ import (
 )
 
 // ConfigureProcessGroup configures child termination and pipe WaitDelay on
-// Windows hosts (cgroups v2/rlimit/SIGKILL-pgid are Linux-only; see NOT_RUN_EXTERNAL_SANDBOX).
+// Windows hosts. cgroups v2/rlimit are Linux-only (see
+// NOT_RUN_EXTERNAL_SANDBOX), but the child tree is bound to a Job Object with
+// JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE by StartCommand so a timeout cannot leave a
+// learner-spawned descendant running on the development host.
 func ConfigureProcessGroup(cmd *exec.Cmd, _ *ResourceLimits) {
 	if cmd == nil {
 		return
@@ -19,7 +22,7 @@ func ConfigureProcessGroup(cmd *exec.Cmd, _ *ResourceLimits) {
 		if cmd.Process == nil {
 			return nil
 		}
-		return cmd.Process.Kill()
+		return killCommandTree(cmd)
 	}
 }
 

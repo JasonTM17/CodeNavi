@@ -93,6 +93,29 @@ class SlotMountTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "INVALID_SLOT_ROOT")
 
 
+class MysqlReadTimeoutTest(unittest.TestCase):
+    """A25: the socket read timeout must follow the approved job budget."""
+
+    def test_read_timeout_covers_the_whole_budget_plus_slack(self):
+        self.assertEqual(mysql._read_timeout_seconds(2000), 5.0)
+        self.assertEqual(mysql._read_timeout_seconds(8000), 9.0)
+        self.assertEqual(mysql._read_timeout_seconds(30000), 31.0)
+        self.assertEqual(mysql._read_timeout_seconds("bad"), 5.0)
+
+    def test_connect_passes_the_derived_read_timeout_to_pymysql(self):
+        captured = {}
+
+        def connect(**kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(client_flag=0, open=True, close=lambda: None)
+
+        slot = SimpleNamespace(socket_path=None, tcp_port=None, port=3306, host="127.0.0.1", database="codenavi")
+        with patch.object(mysql.pymysql, "connect", side_effect=connect):
+            mysql._connect(slot, "user", "password", mysql._read_timeout_seconds(8000))
+        self.assertEqual(captured["read_timeout"], 9.0)
+        self.assertEqual(captured["write_timeout"], 5)
+
+
 class SocketReadyTests(unittest.TestCase):
     def test_final_socket_must_be_newer_than_init_marker(self):
         with tempfile.TemporaryDirectory() as tmp:

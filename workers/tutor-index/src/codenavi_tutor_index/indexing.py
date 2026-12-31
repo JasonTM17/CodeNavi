@@ -209,13 +209,18 @@ class BlueGreenIndexManager:
         with self.conn_factory(False) as conn:
             try:
                 with conn.cursor() as cur:
-                    cur.execute("SELECT expected_chunk_count FROM tutor.index_snapshots WHERE snapshot_id = %s", (target_snapshot_id,))
+                    cur.execute("SELECT expected_chunk_count, expected_checksum FROM tutor.index_snapshots WHERE snapshot_id = %s", (target_snapshot_id,))
                     row = cur.fetchone()
                     if row is None:
                         raise SnapshotVerificationError("rollback target missing")
-                    actual_count, _ = self._actual_count_and_checksum(cur, target_snapshot_id)
+                    actual_count, actual_checksum = self._actual_count_and_checksum(cur, target_snapshot_id)
+                    # A rollback target must prove BOTH the row count and the
+                    # checksum of its committed chunks; a count-only match
+                    # silently accepts a corrupted snapshot after PITR.
                     if row[0] is None or actual_count != row[0]:
                         raise SnapshotVerificationError("rollback target incomplete")
+                    if not row[1] or actual_checksum != row[1]:
+                        raise SnapshotVerificationError("rollback target checksum mismatch")
                     cur.execute("SELECT snapshot_id FROM tutor.index_snapshots WHERE status = 'active' FOR UPDATE")
                     cur.execute("UPDATE tutor.index_snapshots SET status = 'retired' WHERE status = 'active'")
                     cur.execute("UPDATE tutor.index_snapshots SET status = 'active', activated_at = now() WHERE snapshot_id = %s", (target_snapshot_id,))
@@ -320,17 +325,26 @@ class FailClosedServingService:
     """Active-snapshot serving with Gate 1 SQL filter, Gate 2 pre-prompt verification,
     revocationEpoch-scoped hot cache, and durable tombstone journal restore."""
 
+    # Bounded hot cache: a serving process must never grow without limit while
+    # arbitrary (user, query, epoch) keys keep arriving.
+    MAX_CACHE_ENTRIES = 512
+    # SQL ranked candidates fetched per request before local re-scoring.
+    CANDIDATE_OVERSAMPLE = 4
+    MAX_CANDIDATE_ROWS = 100
+
     def __init__(
         self,
         conn_factory: Callable[[bool], Any],
         tombstone_store: TombstoneStore,
         journal_path: str,
         read_gate_open: bool = False,
+        config: Mapping[str, Any] | None = None,
     ):
         self.conn_factory = conn_factory
         self.tombstone_store = tombstone_store
         self.journal_path = Path(journal_path)
         self.read_gate_open = read_gate_open
+        self.config = dict(config or {})
         self.cache: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
         self.local_epoch = 0
         self.model_adapter_calls = 0
@@ -365,6 +379,7 @@ class FailClosedServingService:
         try:
             lines = self.journal_path.read_text(encoding="utf-8").splitlines()
             count = 0
+            epoch = self.local_epoch
             for line in lines:
                 if not line.strip():
                     continue
@@ -374,9 +389,14 @@ class FailClosedServingService:
                     self._source_watermarks[entry["sourceId"]] = max(
                         self._source_watermarks.get(entry["sourceId"], 0), int(entry["revision"])
                     )
+                    epoch = max(epoch, int(entry.get("revocationEpoch", 0)))
                     count += 1
             # Verify store is reachable and contains replayed tombstones before opening gate.
             self.tombstone_store.ping()
+            # A restart after rollback must keep the highest replayed revocation
+            # epoch, otherwise a stale in-process epoch would invalidate the
+            # revocation-scoped cache key.
+            self.local_epoch = epoch
             self.read_gate_open = True
             return True
         except Exception:
@@ -390,6 +410,17 @@ class FailClosedServingService:
             return self.tombstone_store.list_tombstones()
         except Exception as exc:
             raise TombstoneStoreUnavailable(_redact(str(exc))) from None
+
+    def _cache_store(self, key: tuple[Any, ...], rows: list[dict[str, Any]]) -> None:
+        if key not in self.cache and len(self.cache) >= self.MAX_CACHE_ENTRIES:
+            # dicts preserve insertion order: evict the oldest key first (FIFO
+            # bound, no unbounded growth across arbitrary cache keys).
+            self.cache.pop(next(iter(self.cache)))
+        self.cache[key] = rows
+
+    def _candidate_limit(self, limit: int) -> int:
+        top_k = max(1, int(limit))
+        return min(self.MAX_CANDIDATE_ROWS, max(top_k, top_k * self.CANDIDATE_OVERSAMPLE))
 
     def retrieve(
         self,
@@ -406,21 +437,39 @@ class FailClosedServingService:
             cached = [c for c in self.cache[cache_key] if not is_chunk_revoked_by_rows(c["source_id"], c["revision"], tombstones)]
             return {"results": cached[:limit], "fromCache": True, "readGateOpen": True}
 
+        chunk_ids: list[str] = []
         with self.conn_factory(True) as conn:
-            with conn.cursor() as cur:
-                # Gate 1 enforced inside SQL before ranking/scoring: (domainId, aclScope, revocationEpoch, notHidden).
-                cur.execute(
-                    """
-                    SELECT c.chunk_id, c.source_id, c.revision, c.domain_id, c.acl_scope,
-                           c.revocation_epoch, c.start_pos, c.end_pos, c.content_norm, c.pillar
-                    FROM tutor.chunks c
-                    WHERE c.snapshot_id = (SELECT snapshot_id FROM tutor.index_snapshots WHERE status = 'active')
-                      AND c.domain_id = %s AND c.acl_scope = %s AND c.revocation_epoch <= %s AND c.not_hidden = %s
-                    """,
-                    (g1["domainId"], g1["aclScope"], g1["revocationEpoch"], g1["notHidden"]),
-                )
-                cols = [d.name for d in cur.description]
-                rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+            # Ranked, GIN-backed candidate selection with LIMIT: the hot path
+            # never streams every chunk of the active snapshot into memory.
+            ranked = search_keyword_sql(
+                self.conn_factory,
+                query_text,
+                gate1_ctx=g1,
+                top_k=self._candidate_limit(limit),
+                config=self.config,
+                conn=conn,
+            )
+            chunk_ids = [row["chunk_id"] for row in ranked]
+            rows: list[dict[str, Any]] = []
+            if chunk_ids:
+                with conn.cursor() as cur:
+                    # Gate 1 enforced inside SQL before ranking/scoring: (domainId, aclScope, revocationEpoch, notHidden).
+                    cur.execute(
+                        """
+                        SELECT c.chunk_id, c.source_id, c.revision, c.domain_id, c.acl_scope,
+                               c.revocation_epoch, c.start_pos, c.end_pos, c.content_norm, c.pillar
+                        FROM tutor.chunks c
+                        WHERE c.snapshot_id = (SELECT snapshot_id FROM tutor.index_snapshots WHERE status = 'active')
+                          AND c.domain_id = %s AND c.acl_scope = %s AND c.revocation_epoch <= %s AND c.not_hidden = %s
+                          AND c.chunk_id = ANY(%s::text[])
+                        """,
+                        (g1["domainId"], g1["aclScope"], g1["revocationEpoch"], g1["notHidden"], chunk_ids),
+                    )
+                    cols = [d.name for d in cur.description]
+                    rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+
+        # Preserve the SQL rank order when materializing the bounded candidate set.
+        order = {chunk_id: index for index, chunk_id in enumerate(chunk_ids)}
 
         # Map SQL row names to manifest field names for shared retriever/citation helpers.
         candidates = [
@@ -437,7 +486,7 @@ class FailClosedServingService:
                 "pillar": r["pillar"],
                 "not_hidden": True,
             }
-            for r in rows
+            for r in sorted(rows, key=lambda r: order.get(r["chunk_id"], len(order)))
             if not is_chunk_revoked_by_rows(r["source_id"], r["revision"], tombstones)
         ]
         from .retrieval import KeywordIndex
@@ -446,7 +495,7 @@ class FailClosedServingService:
         by_id = {c["chunk_id"]: c for c in candidates}
         final = [by_id[s["chunk_id"]] for s in scored]
         if use_cache:
-            self.cache[cache_key] = list(final)
+            self._cache_store(cache_key, list(final))
         return {"results": final, "fromCache": False, "readGateOpen": True}
 
     def pre_prompt_verify(self, candidate_chunks: list[dict[str, Any]], filter_ctx: Mapping[str, Any]) -> list[dict[str, Any]]:

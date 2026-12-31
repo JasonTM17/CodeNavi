@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"codenavi.dev/workers/go-runner/internal/algorithm"
 	"codenavi.dev/workers/go-runner/internal/patterns"
@@ -28,10 +29,66 @@ type rawManifestEnvelope struct {
 	SystemDesign  json.RawMessage `json:"systemDesign"`
 }
 
+// manifestLimits is the typed form of the published `limits` block. Decoding it
+// (instead of keeping raw JSON) is what makes an approved per-problem budget
+// actually reach the runners.
+type manifestLimits struct {
+	CPUms          int64 `json:"cpuMs"`
+	WallMs         int64 `json:"wallMs"`
+	MemoryMb       int64 `json:"memoryMb"`
+	Pids           int64 `json:"pids"`
+	OutputBytes    int64 `json:"outputBytes"`
+	CompileMs      int64 `json:"compileMs"`
+	MaxSourceBytes int64 `json:"maxSourceBytes"`
+}
+
+// validate fails closed on a negative or malformed budget.
+func (l manifestLimits) validate() error {
+	for name, value := range map[string]int64{
+		"cpuMs":          l.CPUms,
+		"wallMs":         l.WallMs,
+		"memoryMb":       l.MemoryMb,
+		"pids":           l.Pids,
+		"outputBytes":    l.OutputBytes,
+		"compileMs":      l.CompileMs,
+		"maxSourceBytes": l.MaxSourceBytes,
+	} {
+		if value < 0 {
+			return fmt.Errorf("manifest limits.%s must not be negative (%d)", name, value)
+		}
+	}
+	// compileMs may legitimately exceed wallMs (compilation runs before the
+	// per-run wall), so no cross-field ordering is enforced.
+	return nil
+}
+
+func (l *manifestLimits) wallDuration() time.Duration {
+	if l == nil || l.WallMs <= 0 {
+		return 0
+	}
+	return time.Duration(l.WallMs) * time.Millisecond
+}
+
+func (l *manifestLimits) compileDuration() time.Duration {
+	if l == nil || l.CompileMs <= 0 {
+		return 0
+	}
+	return time.Duration(l.CompileMs) * time.Millisecond
+}
+
+// manifestLimitsOf returns the published limits, or a zero value (which every
+// runner interprets as "use its approved default").
+func manifestLimitsOf(manifest *problemManifest) manifestLimits {
+	if manifest == nil || manifest.Limits == nil {
+		return manifestLimits{}
+	}
+	return *manifest.Limits
+}
+
 type problemManifest struct {
 	Mode                string
 	Runtimes            []string
-	Limits              json.RawMessage
+	Limits              *manifestLimits
 	Comparison          *algorithm.Comparison
 	AlgorithmSpec       *algorithm.AlgorithmSpec
 	StdioTestcases      []algorithm.Testcase
@@ -55,8 +112,17 @@ func decodeProblemManifest(raw []byte, expectedMode string) (*problemManifest, e
 	out := &problemManifest{
 		Mode:         env.Mode,
 		Runtimes:     env.Runtimes,
-		Limits:       env.Limits,
 		RawTestcases: env.Testcases,
+	}
+	if len(env.Limits) > 0 {
+		var limits manifestLimits
+		if err := json.Unmarshal(env.Limits, &limits); err != nil {
+			return nil, fmt.Errorf("invalid manifest limits: %w", err)
+		}
+		if err := limits.validate(); err != nil {
+			return nil, err
+		}
+		out.Limits = &limits
 	}
 	switch env.Mode {
 	case "stdin_stdout":
@@ -243,6 +309,13 @@ func (e *nativeEngine) loadPublishedManifest(digest string) (*problemManifest, e
 	if e.contentRoot == "" {
 		return nil, errors.New("content root not configured for manifestDigest lookup")
 	}
+	e.manifestMu.RLock()
+	cached, hit := e.manifests[digest]
+	e.manifestMu.RUnlock()
+	if hit {
+		e.manifestHits.Add(1)
+		return cached, nil
+	}
 	var track, fileName string
 	switch e.mode {
 	case "stdin_stdout", "function", "class_sequence":
@@ -268,9 +341,21 @@ func (e *nativeEngine) loadPublishedManifest(digest string) (*problemManifest, e
 			continue
 		}
 		sum := sha256.Sum256(raw)
-		if hex.EncodeToString(sum[:]) == digest {
-			return decodeProblemManifest(raw, e.mode)
+		if hex.EncodeToString(sum[:]) != digest {
+			continue
 		}
+		manifest, decodeErr := decodeProblemManifest(raw, e.mode)
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		e.manifestMu.Lock()
+		if e.manifests == nil {
+			e.manifests = make(map[string]*problemManifest, 8)
+		}
+		e.manifests[digest] = manifest
+		e.manifestMu.Unlock()
+		e.manifestMisses.Add(1)
+		return manifest, nil
 	}
 	return nil, errors.New("published manifest digest not found in content root")
 }

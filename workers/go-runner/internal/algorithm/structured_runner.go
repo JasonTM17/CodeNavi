@@ -127,7 +127,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		return out, nil
 	}
 	defer func() {
-		out.PYCFileCount += countPYC(r.Workspaces.Root)
+		out.PYCFileCount += countPYC(ws)
 		_ = sandbox.RemoveWorkspaceWithRetry(ws)
 		_, statErr := os.Stat(ws)
 		out.WorkspaceRemoved = os.IsNotExist(statErr)
@@ -277,7 +277,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case comp.Cancelled:
 			out.Verdict = "SE"
 			out.ReasonCode = "CANCELLED"
-			return out, nil
+			return out, cancelledDeadline(parent)
 		case comp.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -303,7 +303,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case chk.Cancelled:
 			out.Verdict = "SE"
 			out.ReasonCode = "CANCELLED"
-			return out, nil
+			return out, cancelledDeadline(parent)
 		case chk.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "COMPILE_TIME_LIMIT"
@@ -340,6 +340,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 			TimedOut:            phase.TimedOut,
 			OutputLimitExceeded: phase.OutputLimitExceeded,
 			TimeMs:              jsRound3(elapsedMs),
+			MemoryKiB:           sandbox.PeakMemoryKiB(phase.State),
 		}
 		out.CustomOutput = co
 		switch {
@@ -349,6 +350,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		case phase.Cancelled:
 			out.Verdict = "SE"
 			out.ReasonCode = "CANCELLED"
+			return out, cancelledDeadline(parent)
 		case phase.TimedOut:
 			out.Verdict = "TLE"
 			out.ReasonCode = "TIME_LIMIT_EXCEEDED"
@@ -449,7 +451,7 @@ func (r *Runner) RunStructured(parent context.Context, job StructuredJobSpec) (o
 		}
 		out.Verdict = cr.Verdict
 		out.ReasonCode = cr.ReasonCode
-		return out, nil
+		return out, cancelledDeadline(parent)
 	}
 	out.Verdict = "AC"
 	out.ReasonCode = "ALL_TESTS_MATCH"

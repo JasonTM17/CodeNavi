@@ -173,9 +173,17 @@ def search_keyword_sql(
     from .retrieval import diacritic_word_tokens, folded_word_tokens
 
     cfg = dict(SQL_DEFAULT_WEIGHTS)
-    cfg.update((config or {}).get("sqlWeights", config or {}))
-    # Only apply weight keys if present (avoid pulling unrelated keys when dict is full config).
-    cfg = {k: float((config or {}).get(k, SQL_DEFAULT_WEIGHTS[k])) for k in SQL_DEFAULT_WEIGHTS}
+    supplied = dict((config or {}).get("sqlWeights") or {})
+    # Top-level weight keys stay supported for direct single-call overrides, but a
+    # nested sqlWeights block (the locked retrieval-config shape) must win.
+    for key in SQL_DEFAULT_WEIGHTS:
+        if key not in supplied and key in (config or {}):
+            supplied[key] = (config or {})[key]
+    for key in SQL_DEFAULT_WEIGHTS:
+        try:
+            cfg[key] = float(supplied.get(key, SQL_DEFAULT_WEIGHTS[key]))
+        except (TypeError, ValueError):
+            cfg[key] = SQL_DEFAULT_WEIGHTS[key]
 
     exact_arr = extract_exact_tokens(query_text)
     f_or = _or_tsquery_expr(folded_word_tokens(query_text))
