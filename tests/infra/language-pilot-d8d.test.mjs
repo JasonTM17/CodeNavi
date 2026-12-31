@@ -62,15 +62,18 @@ test('D8.3 test command and ADR 0009 gate pass on clean HEAD', async () => {
     const boundaries = doc.summary.boundaries;
     assert.equal(boundaries.exitCode, 0);
     assert.equal(boundaries.passed, true);
-    // 1106 edges / 363 files: 344 files and 1051 edges before the SPA router + draft-sync
+    // 1138 edges / 372 files: 344 files and 1051 edges before the SPA router + draft-sync
     // + simulation-labs wave added 16 web/worker modules (router/navigation.mjs,
     // router/scroll-restoration.mjs, core/http/draft-sync-client.mjs, sql-learning codecs,
     // sysdesign labs modules, go-runner/internal/algorithm/templates/runner.cjs); the
     // contest-entry wave added features/contests/contest-submit.mjs (+1 file, +8 edges);
     // Phase 5 added features/workspace/workspace-lifecycle.mjs (+2 files, +4 edges);
-    // the web error/i18n wave added 2 edges (level-session -> i18n, catalog-query -> command-search).
-    assert.equal(boundaries.internalImportEdges, 1108);
-    assert.equal(boundaries.sourceFiles, 363);
+    // the web error/i18n wave added 2 edges (level-session -> i18n, catalog-query -> command-search);
+    // the catalog-taxonomy + UI wave added 9 files and 28 edges (topic taxonomy and grouped topic
+    // view, core/ui/element.mjs, core/ui/markdown.mjs, core/ui/confirm-modal.mjs,
+    // components/support-ticket{,-modal}.mjs and their feature wiring).
+    assert.equal(boundaries.internalImportEdges, 1138);
+    assert.equal(boundaries.sourceFiles, 372);
     assert.equal(boundaries.importCycles, 0);
     assert.equal(boundaries.apiModules, 153);
     assert.equal(boundaries.trackedOrphans, 0);
@@ -232,8 +235,8 @@ test('ADR/doc sync closes facade, contract, README, snapshot-meta and indirect-d
     assert.equal(adr.syncedWithAdr, true);
 
     const graph = doc.summary.importGraph;
-    assert.equal(graph.filesScanned, 363);
-    assert.equal(graph.internalImportEdges, 1108);
+    assert.equal(graph.filesScanned, 372);
+    assert.equal(graph.internalImportEdges, 1138);
     assert.equal(graph.forbiddenImportEdgeCount, 0);
     assert.deepEqual(graph.forbiddenImportEdges, []);
     assert.equal(graph.importCycles, 0);

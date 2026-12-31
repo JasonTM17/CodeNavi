@@ -648,10 +648,12 @@ async function runTask1(browser, data, branch) {
         const startUrl = page.url();
         const difficultyAtStart = new URL(startUrl).searchParams.get('difficulty');
 
-        // Native search + mode filter without button-location hints.
-        const modeSelect = page.locator('form.cn-filters select.cn-select').first();
+        // Native search + mode filter without button-location hints. The toolbar now carries a
+        // topic select before the mode select and applies the mode on `change` (the rebuild dropped
+        // the redundant submit button), so the mode select is addressed by the option it must offer.
+        const modeSelect = page.locator('form.cn-filters select.cn-select:has(option[value="stdin_stdout"])');
+        assert.ok(await modeSelect.count() === 1, 'catalog toolbar must expose exactly one mode filter select');
         await modeSelect.selectOption('stdin_stdout');
-        await page.locator('form.cn-filters button[type="submit"]').click();
         await page.waitForURL((u) => u.searchParams.get('mode') === 'stdin_stdout', null, { timeout: 10000 });
         await page.locator('input.cn-search').fill('Tổng kiện');
         await page.waitForURL((u) => u.searchParams.get('q') === 'Tổng kiện', null, { timeout: 10000 });
