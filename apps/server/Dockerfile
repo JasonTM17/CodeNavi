@@ -30,7 +30,7 @@ RUN groupadd --gid 1000 codenavi \
 
 WORKDIR /app
 
-COPY --from=builder --chown=1000:1000 /workspace/apps/server/app/build/libs/*.jar /app/app.jar
+COPY --from=builder --chown=1000:1000 /workspace/apps/server/app/build/libs/app.jar /app/app.jar
 COPY --from=repo-content --chown=1000:1000 problems /app/content/problems
 COPY --from=repo-content --chown=1000:1000 game /app/content/game
 COPY --from=repo-web --chown=1000:1000 . /app/web

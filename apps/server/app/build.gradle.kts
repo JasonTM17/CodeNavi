@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.bundling.Jar
+import org.springframework.boot.gradle.tasks.bundling.BootJar
 
 plugins {
     kotlin("plugin.spring")
@@ -6,9 +7,16 @@ plugins {
     id("io.spring.dependency-management")
 }
 
-// C27: ship only the executable Spring Boot fat jar, never a plain jar artifact.
+// The release ships only the executable Boot fat jar. The plain `jar` stays available
+// under an explicit `-plain` classifier for in-repo consumers (architecture-tests,
+// contract-tests) that need `project(":app")` on a clean checkout, and the image
+// copies the fat jar by its exact name so a wildcard can never pick the wrong artifact.
 tasks.named<Jar>("jar") {
-    enabled = false
+    archiveClassifier.set("plain")
+}
+
+tasks.named<BootJar>("bootJar") {
+    archiveFileName.set("app.jar")
 }
 
 val integrationTestSourceSet = sourceSets.create("integrationTest") {

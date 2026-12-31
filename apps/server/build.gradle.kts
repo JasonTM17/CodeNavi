@@ -37,7 +37,10 @@ subprojects {
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
-            freeCompilerArgs.addAll("-Xjsr305=strict")
+            // CI builds on Temurin 21 while developers may run a newer JDK: pin the
+            // Kotlin API surface to the 21 platform so a JDK 22+ API cannot compile
+            // here and then fail only in CI.
+            freeCompilerArgs.addAll("-Xjsr305=strict", "-Xjdk-release=21")
         }
     }
 
