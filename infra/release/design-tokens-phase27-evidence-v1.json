@@ -3344,7 +3344,7 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 373,
+            "consumerSelectorCount": 391,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -3361,13 +3361,13 @@
             "browserCheckCategories": [
               "border"
             ],
-            "consumerSelectorCount": 49,
+            "consumerSelectorCount": 52,
             "consumerSelectorsSample": [
               ".cn-actions .cn-palette-btn:hover",
               ".cn-app .cn-actions #cn-account[data-signed-in='1']",
               ".cn-app .cn-author-editor-pane textarea.cn-input",
-              ".cn-app .cn-modal",
-              ".cn-app .cn-nav"
+              ".cn-app .cn-case-add",
+              ".cn-app .cn-copy.cn-markdown blockquote"
             ],
             "name": "--line-strong",
             "valueDark": "#6c6c78",
@@ -3420,7 +3420,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 141,
+            "consumerSelectorCount": 151,
             "consumerSelectorsSample": [
               ".cn-ac-progress",
               ".cn-app",
@@ -3449,7 +3449,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 83,
+            "consumerSelectorCount": 89,
             "consumerSelectorsSample": [
               ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
               ".cn-app .cn-auth-mark",
@@ -3479,13 +3479,13 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 13,
+            "consumerSelectorCount": 14,
             "consumerSelectorsSample": [
               ".cn-app",
+              ".cn-app.cn-ide-shell .cn-work-header",
               ".cn-contest-section, .cn-leaderboard-section",
               ".cn-game-hint",
-              ".cn-game-hint-content",
-              ".cn-game-hints-progress"
+              ".cn-game-hint-content"
             ],
             "name": "--bg",
             "valueDark": "#09090b",
@@ -3533,7 +3533,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 180,
+            "consumerSelectorCount": 187,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk",
@@ -3598,7 +3598,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 283,
+            "consumerSelectorCount": 305,
             "consumerSelectorsSample": [
               ".cn-actions #cn-cmdk",
               ".cn-actions .cn-palette-btn",
@@ -3701,7 +3701,7 @@
               "focus",
               "text"
             ],
-            "consumerSelectorCount": 178,
+            "consumerSelectorCount": 181,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions .cn-palette-btn:hover",
@@ -3716,13 +3716,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 76,
+            "consumerSelectorCount": 83,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account:hover",
               ".cn-actions #cn-cmdk:hover",
               ".cn-app .cn-actions #cn-account[data-signed-in='1']",
               ".cn-app .cn-auth-mark",
-              ".cn-app .cn-history-legend-btn.is-active"
+              ".cn-app .cn-case-tab-group:has(.cn-case-tab[aria-selected='true'])"
             ],
             "name": "--soft",
             "valueDark": "#1e1e24",
@@ -3792,7 +3792,7 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 225,
+            "consumerSelectorCount": 236,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-account:hover",
@@ -3807,8 +3807,10 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 0,
-            "consumerSelectorsSample": [],
+            "consumerSelectorCount": 1,
+            "consumerSelectorsSample": [
+              ".cn-app .cn-ide-popover"
+            ],
             "name": "--z-popover",
             "valueDark": "40",
             "valueKind": "number",
@@ -3956,13 +3958,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 8,
+            "consumerSelectorCount": 9,
             "consumerSelectorsSample": [
               ".cn-app",
+              ".cn-app .cn-ide-popover",
               ".cn-app .cn-skip",
               ".cn-app[data-theme='dark'], html[data-theme='dark'] .cn-app",
-              ".cn-author-actions",
-              ".cn-card"
+              ".cn-author-actions"
             ],
             "name": "--shadow-2",
             "valueDark": "0 2px 6px rgb(0 0 0 / 0.42), 0 16px 36px -10px rgb(0 0 0 / 0.62)",
@@ -4031,13 +4033,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 139,
+            "consumerSelectorCount": 145,
             "consumerSelectorsSample": [
+              ".cn-app .cn-case-budget",
+              ".cn-app .cn-diagnostics-item",
               ".cn-app .cn-editor",
               ".cn-app .cn-game .cn-markdown code",
-              ".cn-app .cn-game-pattern-editor",
-              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-comp-price",
-              ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-crash-pill"
+              ".cn-app .cn-game-pattern-editor"
             ],
             "name": "--font-mono",
             "valueDark": "\"JetBrains Mono\", ui-monospace, Consolas, monospace",
@@ -4046,13 +4048,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 9,
+            "consumerSelectorCount": 10,
             "consumerSelectorsSample": [
               ".cn-app",
+              ".cn-app .cn-copy-code",
               ".cn-app .cn-sample-block-head strong",
               ".cn-app .cn-table td .cn-inline-tags .cn-tag",
-              ".cn-app button.cn-shortcut-filter",
-              ".cn-app input.cn-shortcut-search"
+              ".cn-app button.cn-shortcut-filter"
             ],
             "name": "--font-ui",
             "valueDark": "\"Inter\", system-ui, \"Segoe UI\", sans-serif",
@@ -4084,13 +4086,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 27,
+            "consumerSelectorCount": 29,
             "consumerSelectorsSample": [
               ".cn-app .cn-contest-meta",
+              ".cn-app .cn-diagnostics > .cn-diagnostics-msg",
               ".cn-app .cn-game .cn-markdown code",
               ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag",
-              ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code",
-              ".cn-app .cn-metric-pill span"
+              ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code"
             ],
             "name": "--w-500",
             "valueDark": "500",
@@ -4099,13 +4101,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 88,
+            "consumerSelectorCount": 92,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
               ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
-              ".cn-app .cn-difficulty",
-              ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag:first-child"
+              ".cn-app .cn-case-tab",
+              ".cn-app .cn-difficulty"
             ],
             "name": "--w-600",
             "valueDark": "600",
@@ -4114,13 +4116,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 57,
+            "consumerSelectorCount": 64,
             "consumerSelectorsSample": [
+              ".cn-app .cn-case-add",
+              ".cn-app .cn-case-intent",
               ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
-              ".cn-app .cn-difficulty, .cn-app .cn-difficulty.easy, .cn-app .cn-difficulty.medium, .cn-app .cn-difficulty.hard",
-              ".cn-app .cn-markdown .cn-table-wrap .cn-md-table th, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:first-child, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:last-child",
-              ".cn-app .cn-markdown h3.cn-md-h3, .cn-app .cn-markdown h3.cn-md-h4",
-              ".cn-app .cn-metric-pill"
+              ".cn-app .cn-copy-code",
+              ".cn-app .cn-copy.cn-markdown h4"
             ],
             "name": "--w-650",
             "valueDark": "600",
@@ -4129,13 +4131,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 104,
+            "consumerSelectorCount": 107,
             "consumerSelectorsSample": [
               ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
               ".cn-app .cn-auth-section h3",
               ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
               ".cn-app .cn-campaign-card .cn-campaign-title",
-              ".cn-app .cn-empty h2"
+              ".cn-app .cn-case-tab[aria-selected='true']"
             ],
             "name": "--w-700",
             "valueDark": "600",
@@ -4144,13 +4146,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 39,
+            "consumerSelectorCount": 40,
             "consumerSelectorsSample": [
               ".cn-app .cn-countdown",
               ".cn-app .cn-shortcut-group-title",
+              ".cn-app .cn-statement-title",
               ".cn-auth-avatar",
-              ".cn-auth-heading",
-              ".cn-author-revisions-head h2"
+              ".cn-auth-heading"
             ],
             "name": "--w-750",
             "valueDark": "650",
@@ -5322,8 +5324,11 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 2,
+            "consumerSelectorCount": 5,
             "consumerSelectorsSample": [
+              ".cn-app .cn-case-tab",
+              ".cn-app .cn-statement-head .cn-tags .cn-tag, .cn-app .cn-case-tab, .cn-app .cn-case-add, .cn-app .cn-case-remove, .cn-app .cn-sample-chips > [data-state], .cn-app .cn-sample-rerun, .cn-app .cn-copy-code",
+              ".cn-app.cn-ide-shell .cn-ide-nav > button, .cn-app.cn-ide-shell .cn-ide-actions > button, .cn-app.cn-ide-shell .cn-ide-actions > .cn-button",
               ".cn-contest-tabs .cn-track-tab",
               ".cn-editor-toolbar :is(.cn-select, .cn-button.small)"
             ],
@@ -5434,13 +5439,13 @@
         "tokens": [
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 30,
+            "consumerSelectorCount": 31,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
+              ".cn-app .cn-case-tab",
               ".cn-auth-card .cn-input",
-              ".cn-author-page .cn-file-zone",
-              ".cn-button"
+              ".cn-author-page .cn-file-zone"
             ],
             "name": "--dur-1",
             "valueDark": "160ms",
@@ -5476,13 +5481,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 40,
+            "consumerSelectorCount": 41,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions select, .cn-actions button",
+              ".cn-app .cn-case-tab",
               ".cn-app .cn-skip",
-              ".cn-auth-card .cn-input",
-              ".cn-author-page .cn-file-zone"
+              ".cn-auth-card .cn-input"
             ],
             "name": "--ease-out",
             "valueDark": "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -5627,7 +5632,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 72,
+            "consumerSelectorCount": 73,
             "consumerSelectorsSample": [
               ".cn-antd-heatmap-card",
               ".cn-app .cn-auth-card",
@@ -5642,7 +5647,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 92,
+            "consumerSelectorCount": 93,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions #cn-cmdk",
@@ -5657,13 +5662,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 24,
+            "consumerSelectorCount": 27,
             "consumerSelectorsSample": [
               ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag",
               ".cn-app .cn-profile-badges .cn-badge",
-              ".cn-author-preview-label::before",
-              ".cn-console-grip",
-              ".cn-ds-chip"
+              ".cn-app .cn-sample-chips > [data-state]",
+              ".cn-app .cn-statement-head .cn-tags .cn-tag",
+              ".cn-author-preview-label::before"
             ],
             "name": "--radius-pill",
             "valueDark": "999px",
@@ -5672,7 +5677,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 97,
+            "consumerSelectorCount": 104,
             "consumerSelectorsSample": [
               ".cn-actions #cn-account",
               ".cn-actions .cn-palette-btn",
@@ -5702,13 +5707,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 76,
+            "consumerSelectorCount": 78,
             "consumerSelectorsSample": [
               ".cn-app .cn-catalog .cn-plan-launch",
+              ".cn-app .cn-diagnostics-item",
               ".cn-app .cn-difficulty",
-              ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
-              ".cn-app .cn-sample-btn",
-              ".cn-app .cn-sd-cat-pill"
+              ".cn-app .cn-ide-popover [data-role='diff']",
+              ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank"
             ],
             "name": "--radius-xs",
             "valueDark": "4px",
@@ -5763,13 +5768,13 @@
         "tokens": [
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 85,
+            "consumerSelectorCount": 114,
             "consumerSelectorsSample": [
               ".cn-app .cn-actions",
-              ".cn-app .cn-contest-hero h1",
-              ".cn-app .cn-nav",
-              ".cn-app .cn-profile-badges",
-              ".cn-app .cn-sample-head"
+              ".cn-app .cn-case-hint",
+              ".cn-app .cn-case-meta",
+              ".cn-app .cn-case-remove",
+              ".cn-app .cn-case-tabs"
             ],
             "name": "--space-1",
             "valueDark": "4px",
@@ -5778,7 +5783,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 335,
+            "consumerSelectorCount": 361,
             "consumerSelectorsSample": [
               ".cn-ac-cell",
               ".cn-actions",
@@ -5793,7 +5798,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 252,
+            "consumerSelectorCount": 261,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -5808,7 +5813,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 160,
+            "consumerSelectorCount": 166,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-intro",
               ".cn-app .cn-auth-layout",
@@ -5823,7 +5828,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 60,
+            "consumerSelectorCount": 63,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-account-head",
               ".cn-app .cn-auth-lead",
@@ -5838,13 +5843,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 26,
+            "consumerSelectorCount": 27,
             "consumerSelectorsSample": [
               ".cn-app .cn-empty",
+              ".cn-app .cn-ide-popover",
               ".cn-app .cn-shortcut-empty",
               ".cn-app .cn-skip",
-              ".cn-app.cn-ds-page",
-              ".cn-auth-lead"
+              ".cn-app.cn-ds-page"
             ],
             "name": "--space-6",
             "valueDark": "24px",
@@ -5904,13 +5909,13 @@
             "browserCheckCategories": [
               "text"
             ],
-            "consumerSelectorCount": 38,
+            "consumerSelectorCount": 40,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.hard",
+              ".cn-app .cn-ide-popover .cn-ide-popover-danger:hover:not(:disabled)",
+              ".cn-app .cn-sample-chips > [data-state='fail']",
               ".cn-app .cn-toast.error",
-              ".cn-auth-card .cn-input[aria-invalid='true']",
-              ".cn-auth-signout",
-              ".cn-auth-signout:hover"
+              ".cn-auth-card .cn-input[aria-invalid='true']"
             ],
             "name": "--danger",
             "valueDark": "#f87171",
@@ -5919,13 +5924,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 45,
+            "consumerSelectorCount": 51,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-status.is-error",
+              ".cn-app .cn-case-remove:hover",
+              ".cn-app .cn-case-tab[data-verdict='fail']",
               ".cn-app .cn-diff-stat.is-del",
-              ".cn-app .cn-difficulty.hard",
-              ".cn-app .cn-sample-chip.is-fail",
-              ".cn-app .cn-toast.error"
+              ".cn-app .cn-difficulty.hard"
             ],
             "name": "--danger-ink",
             "valueDark": "#fca5a5",
@@ -5934,13 +5939,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 31,
+            "consumerSelectorCount": 34,
             "consumerSelectorsSample": [
+              ".cn-app .cn-case-remove:hover",
               ".cn-app .cn-difficulty.hard",
-              ".cn-auth-signout:hover",
-              ".cn-auth-status.is-error",
-              ".cn-author-actions .cn-author-archive:hover:not(:disabled)",
-              ".cn-author-draft-status.is-error"
+              ".cn-app .cn-ide-popover .cn-ide-popover-danger:hover:not(:disabled)",
+              ".cn-app .cn-sample-chips > [data-state='fail']",
+              ".cn-auth-signout:hover"
             ],
             "name": "--danger-soft",
             "valueDark": "#291517",
@@ -5964,13 +5969,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 75,
+            "consumerSelectorCount": 79,
             "consumerSelectorsSample": [
               ".cn-app .cn-auth-hint.is-valid",
               ".cn-app .cn-auth-status.is-ok",
+              ".cn-app .cn-case-tab[data-verdict='pass']",
               ".cn-app .cn-contest-state.running",
-              ".cn-app .cn-contest-state.running::before",
-              ".cn-app .cn-diff-stat.is-add"
+              ".cn-app .cn-contest-state.running::before"
             ],
             "name": "--ok",
             "valueDark": "#34d399",
@@ -5979,13 +5984,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 25,
+            "consumerSelectorCount": 26,
             "consumerSelectorsSample": [
               ".cn-app .cn-difficulty.easy",
+              ".cn-app .cn-sample-chips > [data-state='pass']",
               ".cn-auth-status.is-ok",
               ".cn-chill-audio-card.is-active",
-              ".cn-chill-orb",
-              ".cn-contest-problem-status.solved"
+              ".cn-chill-orb"
             ],
             "name": "--ok-soft",
             "valueDark": "#0f241c",
@@ -6315,13 +6320,13 @@
         "tokens": [
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 7,
+            "consumerSelectorCount": 9,
             "consumerSelectorsSample": [
+              ".cn-app .cn-copy.cn-markdown h2.cn-md-h1, .cn-app .cn-copy.cn-markdown h3.cn-md-h2",
               ".cn-app .cn-empty h2",
               ".cn-app .cn-profile-strip .cn-profile-stat strong",
-              ".cn-app h3",
-              ".cn-drawer-title",
-              ".cn-modal-title"
+              ".cn-app .cn-statement-title",
+              ".cn-app h3"
             ],
             "name": "--text-2xl",
             "valueDark": "16px",
@@ -6330,13 +6335,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 68,
+            "consumerSelectorCount": 73,
             "consumerSelectorsSample": [
-              ".cn-app .cn-table td .cn-inline-tags .cn-tag",
-              ".cn-app:has(.cn-workspace) .cn-footer",
-              ".cn-campaign-badge",
-              ".cn-daily-strip-kicker",
-              ".cn-donut-center span"
+              ".cn-app .cn-case-budget",
+              ".cn-app .cn-case-hint",
+              ".cn-app .cn-copy-code",
+              ".cn-app .cn-ide-popover [data-role='diff']",
+              ".cn-app .cn-ide-popover-row > .cn-muted"
             ],
             "name": "--text-2xs",
             "valueDark": "11px",
@@ -6345,13 +6350,13 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 12,
+            "consumerSelectorCount": 13,
             "consumerSelectorsSample": [
               ".cn-app .cn-empty h2",
               ".cn-app .cn-profile-stat strong",
               ".cn-app .cn-results .cn-result-title .cn-verdict",
-              ".cn-app h2",
-              ".cn-auth-account-identity .cn-auth-heading"
+              ".cn-app .cn-statement-title",
+              ".cn-app h2"
             ],
             "name": "--text-3xl",
             "valueDark": "20px",
@@ -6426,7 +6431,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 93,
+            "consumerSelectorCount": 101,
             "consumerSelectorsSample": [
               ".cn-actions",
               ".cn-actions #cn-account",
@@ -6456,7 +6461,7 @@
           },
           {
             "browserCheckCategories": [],
-            "consumerSelectorCount": 182,
+            "consumerSelectorCount": 194,
             "consumerSelectorsSample": [
               ".cn-actions .cn-palette-btn",
               ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
@@ -7527,6 +7532,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
@@ -7535,7 +7541,7 @@
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 141,
+          "selectorCount": 151,
           "selectors": [
             ".cn-ac-progress",
             ".cn-app",
@@ -7543,12 +7549,12 @@
             ".cn-app .cn-auth-card .cn-button.primary:not(:disabled):hover",
             ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
             ".cn-app .cn-button.primary:not(:disabled):focus-visible",
+            ".cn-app .cn-case-add:hover:not(:disabled)",
+            ".cn-app .cn-case-tab-group:has(.cn-case-tab[aria-selected='true'])",
+            ".cn-app .cn-case-tab:focus-visible, .cn-app .cn-case-add:focus-visible, .cn-app .cn-case-remove:focus-visible, .cn-app .cn-diagnostics-item:focus-visible",
+            ".cn-app .cn-case-tab[aria-selected='true']",
             ".cn-app .cn-catalog .cn-plan-launch",
-            ".cn-app .cn-catalog .cn-plan-launch:hover",
-            ".cn-app .cn-contest-progress::-moz-progress-bar",
-            ".cn-app .cn-contest-progress::-webkit-progress-value",
-            ".cn-app .cn-editor.has-highlight",
-            ".cn-app .cn-editor.has-highlight::selection"
+            ".cn-app .cn-catalog .cn-plan-launch:hover"
           ]
         },
         "group": "core-semantic-palette",
@@ -7617,25 +7623,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 83,
+          "selectorCount": 89,
           "selectors": [
             ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
             ".cn-app .cn-auth-mark",
             ".cn-app .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(1) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(2) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(3) .cn-auth-pillar-icon, .cn-app .cn-auth-pillars .cn-auth-pillar:nth-child(4) .cn-auth-pillar-icon",
             ".cn-app .cn-auth-section-icon",
             ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
+            ".cn-app .cn-case-add:hover:not(:disabled)",
+            ".cn-app .cn-case-intent",
+            ".cn-app .cn-copy-code:hover",
+            ".cn-app .cn-diagnostics-loc",
             ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code",
             ".cn-app .cn-problem-title:hover .cn-problem-name",
-            ".cn-app .cn-row-bookmark:hover",
-            ".cn-app .cn-sd-cat-pill.active",
-            ".cn-app .cn-skip",
-            ".cn-app .cn-sort-btn:hover",
-            ".cn-app button.cn-shortcut-filter[aria-pressed='true']"
+            ".cn-app .cn-row-bookmark:hover"
           ]
         },
         "group": "core-semantic-palette",
@@ -7739,14 +7746,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 13,
+          "selectorCount": 14,
           "selectors": [
             ".cn-app",
+            ".cn-app.cn-ide-shell .cn-work-header",
             ".cn-contest-section, .cn-leaderboard-section",
             ".cn-game-hint",
             ".cn-game-hint-content",
@@ -7756,8 +7765,7 @@
             ".cn-mobile-tabs",
             ".cn-ps-seq-num",
             ".cn-sd-workbench",
-            ".cn-topbar",
-            ".cn-work-header"
+            ".cn-topbar"
           ]
         },
         "group": "core-semantic-palette",
@@ -7948,6 +7956,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -7955,20 +7964,20 @@
             "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 180,
+          "selectorCount": 187,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select:hover, .cn-actions button:hover",
             ".cn-app .cn-author-editor-pane textarea.cn-input",
+            ".cn-app .cn-case-tab",
+            ".cn-app .cn-case-tab-group",
+            ".cn-app .cn-diagnostics-item:hover:not(:disabled)",
             ".cn-app .cn-empty-mark",
             ".cn-app .cn-game-pattern-editor",
             ".cn-app .cn-history-legend-btn:hover",
-            ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag",
-            ".cn-app .cn-markdown .cn-table-wrap .cn-md-table th, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:first-child, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:last-child",
-            ".cn-app .cn-md-table th",
-            ".cn-app .cn-palette-inputrow .cn-palette-input"
+            ".cn-app .cn-ide-popover [data-role='diff']"
           ]
         },
         "group": "core-semantic-palette",
@@ -8079,13 +8088,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 38,
+          "selectorCount": 40,
           "selectors": [
             ".cn-app .cn-difficulty.hard",
+            ".cn-app .cn-ide-popover .cn-ide-popover-danger:hover:not(:disabled)",
+            ".cn-app .cn-sample-chips > [data-state='fail']",
             ".cn-app .cn-toast.error",
             ".cn-auth-card .cn-input[aria-invalid='true']",
             ".cn-auth-signout",
@@ -8094,9 +8106,7 @@
             ".cn-auth-status.is-error::before",
             ".cn-author-actions .cn-author-archive:hover:not(:disabled)",
             ".cn-author-draft-status.is-error",
-            ".cn-button.danger",
-            ".cn-chill-tile.is-hot",
-            ".cn-contest-problem-status.attempted"
+            ".cn-button.danger"
           ]
         },
         "group": "status",
@@ -8129,25 +8139,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/features/tutor.css"
           ],
-          "selectorCount": 45,
+          "selectorCount": 51,
           "selectors": [
             ".cn-app .cn-auth-status.is-error",
+            ".cn-app .cn-case-remove:hover",
+            ".cn-app .cn-case-tab[data-verdict='fail']",
             ".cn-app .cn-diff-stat.is-del",
             ".cn-app .cn-difficulty.hard",
+            ".cn-app .cn-ide-popover .cn-ide-popover-danger",
+            ".cn-app .cn-ide-popover .cn-ide-popover-danger:hover:not(:disabled)",
+            ".cn-app .cn-ide-popover [data-role='diff'] [data-kind='del']",
             ".cn-app .cn-sample-chip.is-fail",
+            ".cn-app .cn-sample-chips > [data-state='fail']",
             ".cn-app .cn-toast.error",
-            ".cn-auth-signout",
-            ".cn-auth-signout:hover",
-            ".cn-auth-status.is-error",
-            ".cn-author-actions .cn-author-archive",
-            ".cn-author-counter.is-over",
-            ".cn-author-draft-status.is-error",
-            ".cn-button.danger"
+            ".cn-auth-signout"
           ]
         },
         "group": "status",
@@ -8180,13 +8191,17 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 31,
+          "selectorCount": 34,
           "selectors": [
+            ".cn-app .cn-case-remove:hover",
             ".cn-app .cn-difficulty.hard",
+            ".cn-app .cn-ide-popover .cn-ide-popover-danger:hover:not(:disabled)",
+            ".cn-app .cn-sample-chips > [data-state='fail']",
             ".cn-auth-signout:hover",
             ".cn-auth-status.is-error",
             ".cn-author-actions .cn-author-archive:hover:not(:disabled)",
@@ -8194,10 +8209,7 @@
             ".cn-button.danger",
             ".cn-chill-tile.is-hot",
             ".cn-contest-problem-status.attempted",
-            ".cn-diff-line.is-del",
-            ".cn-diff-stat.is-del",
-            ".cn-file-picker:has(.cn-file-input[aria-invalid='true']) .cn-file-zone",
-            ".cn-history-inspector.is-danger .cn-history-inspector-head"
+            ".cn-diff-line.is-del"
           ]
         },
         "group": "status",
@@ -8370,14 +8382,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 30,
+          "selectorCount": 31,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
+            ".cn-app .cn-case-tab",
             ".cn-auth-card .cn-input",
             ".cn-author-page .cn-file-zone",
             ".cn-button",
@@ -8386,8 +8400,7 @@
             ".cn-daily-strip",
             ".cn-diff-pill",
             ".cn-game-hint",
-            ".cn-game-hint-chevron",
-            ".cn-input, .cn-select"
+            ".cn-game-hint-chevron"
           ]
         },
         "group": "motion-scale",
@@ -8494,15 +8507,17 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 40,
+          "selectorCount": 41,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
+            ".cn-app .cn-case-tab",
             ".cn-app .cn-skip",
             ".cn-auth-card .cn-input",
             ".cn-author-page .cn-file-zone",
@@ -8511,8 +8526,7 @@
             ".cn-contest-problem",
             ".cn-daily-strip",
             ".cn-diff-pill",
-            ".cn-drawer-panel",
-            ".cn-game-hint"
+            ".cn-drawer-panel"
           ]
         },
         "group": "motion-scale",
@@ -8771,6 +8785,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -8778,8 +8793,10 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 139,
+          "selectorCount": 145,
           "selectors": [
+            ".cn-app .cn-case-budget",
+            ".cn-app .cn-diagnostics-item",
             ".cn-app .cn-editor",
             ".cn-app .cn-game .cn-markdown code",
             ".cn-app .cn-game-pattern-editor",
@@ -8789,9 +8806,7 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-range-head strong",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-json-area",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-live-hud",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-cost",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-rep",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-zoom-label"
+            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node-cost"
           ]
         },
         "group": "font-family-scale",
@@ -8822,12 +8837,14 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 9,
+          "selectorCount": 10,
           "selectors": [
             ".cn-app",
+            ".cn-app .cn-copy-code",
             ".cn-app .cn-sample-block-head strong",
             ".cn-app .cn-table td .cn-inline-tags .cn-tag",
             ".cn-app button.cn-shortcut-filter",
@@ -12218,6 +12235,7 @@
             "border-block-start",
             "border-bottom",
             "border-color",
+            "border-inline-start",
             "border-left",
             "border-right",
             "border-top",
@@ -12228,6 +12246,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -12237,7 +12256,7 @@
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 373,
+          "selectorCount": 391,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -12281,6 +12300,7 @@
             "background",
             "border",
             "border-color",
+            "border-inline-start",
             "box-shadow",
             "scrollbar-color",
             "stroke",
@@ -12289,6 +12309,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -12297,20 +12318,20 @@
             "apps/web/src/styles/design-system/tokens/skins.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 49,
+          "selectorCount": 52,
           "selectors": [
             ".cn-actions .cn-palette-btn:hover",
             ".cn-app .cn-actions #cn-account[data-signed-in='1']",
             ".cn-app .cn-author-editor-pane textarea.cn-input",
+            ".cn-app .cn-case-add",
+            ".cn-app .cn-copy.cn-markdown blockquote",
+            ".cn-app .cn-ide-popover",
             ".cn-app .cn-modal",
             ".cn-app .cn-nav",
             ".cn-app .cn-palette-modal, .cn-palette-modal",
             ".cn-app .cn-scroll-fade-x",
             ".cn-app .cn-toast",
-            ".cn-app input.cn-shortcut-search",
-            ".cn-auth-card .cn-input",
-            ".cn-auth-hint::before",
-            ".cn-auth-secondary-action:hover"
+            ".cn-app input.cn-shortcut-search"
           ]
         },
         "group": "border",
@@ -12387,6 +12408,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -12395,7 +12417,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 283,
+          "selectorCount": 305,
           "selectors": [
             ".cn-actions #cn-cmdk",
             ".cn-actions .cn-palette-btn",
@@ -12406,9 +12428,9 @@
             ".cn-app .cn-auth-status",
             ".cn-app .cn-author-actions-hint",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
-            ".cn-app .cn-contest-progress-text",
-            ".cn-app .cn-contest-progress-wrap > .cn-result-meta",
-            ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived"
+            ".cn-app .cn-case-add",
+            ".cn-app .cn-case-budget",
+            ".cn-app .cn-case-hint"
           ]
         },
         "group": "core-semantic-palette",
@@ -12547,25 +12569,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 75,
+          "selectorCount": 79,
           "selectors": [
             ".cn-app .cn-auth-hint.is-valid",
             ".cn-app .cn-auth-status.is-ok",
+            ".cn-app .cn-case-tab[data-verdict='pass']",
             ".cn-app .cn-contest-state.running",
             ".cn-app .cn-contest-state.running::before",
             ".cn-app .cn-diff-stat.is-add",
             ".cn-app .cn-difficulty.easy",
+            ".cn-app .cn-ide-popover [data-role='diff'] [data-kind='add']",
             ".cn-app .cn-sample-chip.is-pass",
-            ".cn-app .cn-toast.success",
-            ".cn-app .cn-work-header .cn-work-meta-pills .cn-pill.is-ok",
-            ".cn-auth-hint.is-valid",
-            ".cn-auth-hint.is-valid::before",
-            ".cn-auth-proof .cn-icon"
+            ".cn-app .cn-sample-chips > [data-state='pass']",
+            ".cn-app .cn-statement-meta > .cn-pill.is-ok",
+            ".cn-app .cn-toast.success"
           ]
         },
         "group": "status",
@@ -12597,14 +12620,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 25,
+          "selectorCount": 26,
           "selectors": [
             ".cn-app .cn-difficulty.easy",
+            ".cn-app .cn-sample-chips > [data-state='pass']",
             ".cn-auth-status.is-ok",
             ".cn-chill-audio-card.is-active",
             ".cn-chill-orb",
@@ -12614,8 +12639,7 @@
             ".cn-game-hint-cost.is-free",
             ".cn-game-hint[aria-pressed='true']",
             ".cn-game-hint[aria-pressed='true'] .cn-game-hint-step",
-            ".cn-history-inspector.is-ok .cn-history-inspector-head",
-            ".cn-pill.is-ok"
+            ".cn-history-inspector.is-ok .cn-history-inspector-head"
           ]
         },
         "group": "status",
@@ -12935,6 +12959,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -12943,7 +12968,7 @@
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 178,
+          "selectorCount": 181,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions .cn-palette-btn:hover",
@@ -12951,12 +12976,12 @@
             ".cn-app .cn-author-actions",
             ".cn-app .cn-contest-modal > .cn-contest-modal-head",
             ".cn-app .cn-contest-section > .cn-table-wrap, .cn-app .cn-leaderboard-section > .cn-table-wrap",
+            ".cn-app .cn-copy-code",
             ".cn-app .cn-empty",
             ".cn-app .cn-history-card-head",
             ".cn-app .cn-history-inspector .cn-history-inspector-head, .cn-app .cn-history-inspector.is-ok .cn-history-inspector-head, .cn-app .cn-history-inspector.is-danger .cn-history-inspector-head, .cn-app .cn-history-inspector.is-warn .cn-history-inspector-head",
-            ".cn-app .cn-palette-modal, .cn-palette-modal",
-            ".cn-app .cn-profile-strip",
-            ".cn-app .cn-shortcuts-body"
+            ".cn-app .cn-ide-popover",
+            ".cn-app .cn-palette-modal, .cn-palette-modal"
           ]
         },
         "group": "core-semantic-palette",
@@ -13354,6 +13379,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -13361,7 +13387,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 72,
+          "selectorCount": 73,
           "selectors": [
             ".cn-antd-heatmap-card",
             ".cn-app .cn-auth-card",
@@ -13371,10 +13397,10 @@
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-node:not([data-node-shape='trapezoid']):not([data-node-shape='cylinder']):not([data-node-shape='hexagon'])",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-toolbar",
             ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-zoom",
+            ".cn-app .cn-ide-popover",
             ".cn-app .cn-modal.cn-contest-modal",
             ".cn-app .cn-palette-inputrow .cn-palette-input",
-            ".cn-app .cn-palette-inputrow .cn-palette-input:focus-visible",
-            ".cn-app .cn-profile-strip"
+            ".cn-app .cn-palette-inputrow .cn-palette-input:focus-visible"
           ]
         },
         "group": "radius-scale",
@@ -13403,6 +13429,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -13410,7 +13437,7 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 92,
+          "selectorCount": 93,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-cmdk",
@@ -13452,14 +13479,17 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 24,
+          "selectorCount": 27,
           "selectors": [
             ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag",
             ".cn-app .cn-profile-badges .cn-badge",
+            ".cn-app .cn-sample-chips > [data-state]",
+            ".cn-app .cn-statement-head .cn-tags .cn-tag",
             ".cn-author-preview-label::before",
             ".cn-console-grip",
             ".cn-ds-chip",
@@ -13467,9 +13497,7 @@
             ".cn-modal-close",
             ".cn-notice-close",
             ".cn-progress-bar",
-            ".cn-progress-glyph",
-            ".cn-progress-seg",
-            ".cn-row-bookmark"
+            ".cn-progress-glyph"
           ]
         },
         "group": "radius-scale",
@@ -13499,6 +13527,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -13506,20 +13535,20 @@
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/skins.css"
           ],
-          "selectorCount": 97,
+          "selectorCount": 104,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions .cn-palette-btn",
             ".cn-actions select, .cn-actions button",
             ".cn-app",
             ".cn-app .cn-auth-mark",
+            ".cn-app .cn-case-add",
+            ".cn-app .cn-case-tab",
+            ".cn-app .cn-case-tab-group",
+            ".cn-app .cn-copy-code",
+            ".cn-app .cn-copy.cn-markdown blockquote",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-editorial-note, .cn-app .cn-game:is(.cn-game-level-code, .cn-game-level-pattern) .cn-game-subbar [role=\"alert\"]",
-            ".cn-app .cn-game .cn-game-pattern-toolbar :is(.cn-button, .cn-select)",
-            ".cn-app .cn-game .cn-game-world-status, .cn-app .cn-game .cn-game-world-status.unlocked",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-cat-pill",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-insp-head-actions .cn-button.small",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-stepper",
-            ".cn-app .cn-game.cn-game-level-studio .cn-game-board .cn-sd-inspector .cn-sd-wire-actions .cn-button.small"
+            ".cn-app .cn-game .cn-game-pattern-toolbar :is(.cn-button, .cn-select)"
           ]
         },
         "group": "radius-scale",
@@ -13595,15 +13624,18 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 76,
+          "selectorCount": 78,
           "selectors": [
             ".cn-app .cn-catalog .cn-plan-launch",
+            ".cn-app .cn-diagnostics-item",
             ".cn-app .cn-difficulty",
+            ".cn-app .cn-ide-popover [data-role='diff']",
             ".cn-app .cn-leaderboard-section .cn-podium-card.is-rank-1 .cn-podium-rank",
             ".cn-app .cn-sample-btn",
             ".cn-app .cn-sd-cat-pill",
@@ -13611,9 +13643,7 @@
             ".cn-app .cn-shortcut-group-count",
             ".cn-app .cn-shortcut-row",
             ".cn-app .cn-sort-btn",
-            ".cn-app .cn-table td .cn-inline-tags .cn-tag",
-            ".cn-app .cn-workspace .cn-markdown code",
-            ".cn-campaign-icon"
+            ".cn-app .cn-table td .cn-inline-tags .cn-tag"
           ]
         },
         "group": "radius-scale",
@@ -13722,14 +13752,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/features/tutor.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/themes.css"
           ],
-          "selectorCount": 8,
+          "selectorCount": 9,
           "selectors": [
             ".cn-app",
+            ".cn-app .cn-ide-popover",
             ".cn-app .cn-skip",
             ".cn-app[data-theme='dark'], html[data-theme='dark'] .cn-app",
             ".cn-author-actions",
@@ -13927,25 +13959,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 76,
+          "selectorCount": 83,
           "selectors": [
             ".cn-actions #cn-account:hover",
             ".cn-actions #cn-cmdk:hover",
             ".cn-app .cn-actions #cn-account[data-signed-in='1']",
             ".cn-app .cn-auth-mark",
+            ".cn-app .cn-case-tab-group:has(.cn-case-tab[aria-selected='true'])",
+            ".cn-app .cn-case-tab:hover",
+            ".cn-app .cn-case-tab[aria-selected='true']",
+            ".cn-app .cn-copy-code:hover",
+            ".cn-app .cn-copy.cn-markdown blockquote",
             ".cn-app .cn-history-legend-btn.is-active",
             ".cn-app .cn-nav-toggle:hover, .cn-app .cn-nav-toggle[aria-expanded='true']",
-            ".cn-app .cn-row-bookmark:hover",
-            ".cn-app .cn-sd-cat-pill.active",
-            ".cn-app .cn-sort-btn:hover",
-            ".cn-app .cn-table tbody tr:hover td, .cn-app .cn-contest-section .cn-table tbody tr:hover td, .cn-app .cn-leaderboard-section .cn-table tbody tr:hover td",
-            ".cn-app button.cn-shortcut-filter[aria-pressed='true']",
-            ".cn-app button.cn-tag:hover, .cn-app button.cn-tag.is-active"
+            ".cn-app .cn-row-bookmark:hover"
           ]
         },
         "group": "core-semantic-palette",
@@ -13973,36 +14006,40 @@
         "consumers": {
           "cssProperties": [
             "gap",
+            "inset-block-start",
             "margin",
             "margin-bottom",
             "margin-top",
             "padding",
+            "padding-block",
             "padding-inline",
             "padding-top",
-            "right"
+            "right",
+            "row-gap"
           ],
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 85,
+          "selectorCount": 114,
           "selectors": [
             ".cn-app .cn-actions",
+            ".cn-app .cn-case-hint",
+            ".cn-app .cn-case-meta",
+            ".cn-app .cn-case-remove",
+            ".cn-app .cn-case-tabs",
             ".cn-app .cn-contest-hero h1",
-            ".cn-app .cn-nav",
-            ".cn-app .cn-profile-badges",
-            ".cn-app .cn-sample-head",
-            ".cn-app .cn-sort-btn",
-            ".cn-app .cn-sub-meta-row",
-            ".cn-app .cn-topbar",
-            ".cn-app .cn-work-spec-meta",
-            ".cn-author-actions-info",
-            ".cn-author-revisions-head",
-            ".cn-author-tabs"
+            ".cn-app .cn-copy-code",
+            ".cn-app .cn-copy.cn-markdown .cn-copy-code",
+            ".cn-app .cn-copy.cn-markdown blockquote",
+            ".cn-app .cn-copy.cn-markdown h4",
+            ".cn-app .cn-copy.cn-markdown li",
+            ".cn-app .cn-diagnostics"
           ]
         },
         "group": "space-scale",
@@ -14049,13 +14086,14 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 335,
+          "selectorCount": 361,
           "selectors": [
             ".cn-ac-cell",
             ".cn-actions",
@@ -14101,6 +14139,7 @@
             "padding",
             "padding-block-start",
             "padding-bottom",
+            "padding-inline",
             "padding-left",
             "padding-top",
             "top"
@@ -14108,13 +14147,14 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 252,
+          "selectorCount": 261,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
@@ -14123,11 +14163,11 @@
             ".cn-active-filters",
             ".cn-app #cn-run-submit-hint",
             ".cn-app .cn-author-split",
+            ".cn-app .cn-case-meta",
             ".cn-app .cn-contest-actions",
             ".cn-app .cn-contest-progress-wrap",
-            ".cn-app .cn-editor",
-            ".cn-app .cn-empty",
-            ".cn-app .cn-empty-mark"
+            ".cn-app .cn-copy.cn-markdown .cn-copy-code",
+            ".cn-app .cn-copy.cn-markdown :is(ul, ol).cn-md-list"
           ]
         },
         "group": "space-scale",
@@ -14172,13 +14212,14 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 160,
+          "selectorCount": 166,
           "selectors": [
             ".cn-app .cn-auth-intro",
             ".cn-app .cn-auth-layout",
@@ -14191,7 +14232,7 @@
             ".cn-app .cn-contest-modal > .cn-contest-form",
             ".cn-app .cn-contest-modal > .cn-contest-modal-head",
             ".cn-app .cn-contest-modal > .cn-contest-modal-head, .cn-app .cn-contest-modal > .cn-contest-form",
-            ".cn-app .cn-editor"
+            ".cn-app .cn-copy.cn-markdown h4"
           ]
         },
         "group": "space-scale",
@@ -14222,17 +14263,19 @@
             "margin-top",
             "padding",
             "padding-bottom",
+            "padding-inline-start",
             "padding-left"
           ],
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/primitives.css"
           ],
-          "selectorCount": 60,
+          "selectorCount": 63,
           "selectors": [
             ".cn-app .cn-auth-account-head",
             ".cn-app .cn-auth-lead",
@@ -14242,10 +14285,10 @@
             ".cn-app .cn-contest-hero",
             ".cn-app .cn-contest-modal > .cn-contest-form",
             ".cn-app .cn-contest-modal > .cn-contest-modal-head",
+            ".cn-app .cn-copy.cn-markdown :is(ul, ol).cn-md-list",
+            ".cn-app .cn-copy.cn-markdown h2.cn-md-h1, .cn-app .cn-copy.cn-markdown h3.cn-md-h2",
             ".cn-app .cn-empty",
-            ".cn-app .cn-history-inspector .cn-history-inspector-head, .cn-app .cn-history-inspector.is-ok .cn-history-inspector-head, .cn-app .cn-history-inspector.is-danger .cn-history-inspector-head, .cn-app .cn-history-inspector.is-warn .cn-history-inspector-head",
-            ".cn-app .cn-metric-pills",
-            ".cn-app .cn-modal-head"
+            ".cn-app .cn-history-inspector .cn-history-inspector-head, .cn-app .cn-history-inspector.is-ok .cn-history-inspector-head, .cn-app .cn-history-inspector.is-danger .cn-history-inspector-head, .cn-app .cn-history-inspector.is-warn .cn-history-inspector-head"
           ]
         },
         "group": "space-scale",
@@ -14283,15 +14326,17 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/tokens/base.css",
             "apps/web/src/styles/design-system/tokens/primitives.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 26,
+          "selectorCount": 27,
           "selectors": [
             ".cn-app .cn-empty",
+            ".cn-app .cn-ide-popover",
             ".cn-app .cn-shortcut-empty",
             ".cn-app .cn-skip",
             ".cn-app.cn-ds-page",
@@ -14301,8 +14346,7 @@
             ".cn-catalog",
             ".cn-contest-section, .cn-leaderboard-section",
             ".cn-ds-foot",
-            ".cn-ds-hero",
-            ".cn-ds-section"
+            ".cn-ds-hero"
           ]
         },
         "group": "space-scale",
@@ -14972,14 +15016,19 @@
         "consumers": {
           "cssProperties": [
             "height",
-            "min-height"
+            "min-height",
+            "min-width"
           ],
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css"
           ],
-          "selectorCount": 2,
+          "selectorCount": 5,
           "selectors": [
+            ".cn-app .cn-case-tab",
+            ".cn-app .cn-statement-head .cn-tags .cn-tag, .cn-app .cn-case-tab, .cn-app .cn-case-add, .cn-app .cn-case-remove, .cn-app .cn-sample-chips > [data-state], .cn-app .cn-sample-rerun, .cn-app .cn-copy-code",
+            ".cn-app.cn-ide-shell .cn-ide-nav > button, .cn-app.cn-ide-shell .cn-ide-actions > button, .cn-app.cn-ide-shell .cn-ide-actions > .cn-button",
             ".cn-contest-tabs .cn-track-tab",
             ".cn-editor-toolbar :is(.cn-select, .cn-button.small)"
           ]
@@ -15014,6 +15063,7 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game-map.css",
@@ -15023,7 +15073,7 @@
             "apps/web/src/styles/design-system/tokens/themes.css",
             "apps/web/src/styles/gallery.css"
           ],
-          "selectorCount": 225,
+          "selectorCount": 236,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions #cn-account:hover",
@@ -15034,9 +15084,9 @@
             ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
             ".cn-app .cn-auth-card .cn-button.primary:not(:disabled):hover",
             ".cn-app .cn-author-tabs .cn-button:hover, .cn-app .cn-author-tabs .cn-button.primary:hover",
-            ".cn-app .cn-catalog .cn-table tbody tr:hover, .cn-app .cn-catalog .cn-table tbody tr:hover td",
-            ".cn-app .cn-countdown",
-            ".cn-app .cn-editor"
+            ".cn-app .cn-case-tab:hover",
+            ".cn-app .cn-case-tab[aria-selected='true']",
+            ".cn-app .cn-case-tab[aria-selected='true']:not([data-verdict])"
           ]
         },
         "group": "core-semantic-palette",
@@ -15068,12 +15118,15 @@
           ],
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
-            "apps/web/src/styles/design-system/components/shell-auth.css"
+            "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css"
           ],
-          "selectorCount": 7,
+          "selectorCount": 9,
           "selectors": [
+            ".cn-app .cn-copy.cn-markdown h2.cn-md-h1, .cn-app .cn-copy.cn-markdown h3.cn-md-h2",
             ".cn-app .cn-empty h2",
             ".cn-app .cn-profile-strip .cn-profile-stat strong",
+            ".cn-app .cn-statement-title",
             ".cn-app h3",
             ".cn-drawer-title",
             ".cn-modal-title",
@@ -15108,23 +15161,24 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 68,
+          "selectorCount": 73,
           "selectors": [
+            ".cn-app .cn-case-budget",
+            ".cn-app .cn-case-hint",
+            ".cn-app .cn-copy-code",
+            ".cn-app .cn-ide-popover [data-role='diff']",
+            ".cn-app .cn-ide-popover-row > .cn-muted",
             ".cn-app .cn-table td .cn-inline-tags .cn-tag",
             ".cn-app:has(.cn-workspace) .cn-footer",
             ".cn-campaign-badge",
             ".cn-daily-strip-kicker",
             ".cn-donut-center span",
             ".cn-donut-text span, .cn-antd-donut-text span",
-            ".cn-editor-info .cn-draft-status",
-            ".cn-filter-chip button",
-            ".cn-hm-legend",
-            ".cn-hm-summary",
-            ".cn-kpi-suffix",
-            ".cn-more-count"
+            ".cn-editor-info .cn-draft-status"
           ]
         },
         "group": "type-scale",
@@ -15153,13 +15207,15 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/game-level.css"
           ],
-          "selectorCount": 12,
+          "selectorCount": 13,
           "selectors": [
             ".cn-app .cn-empty h2",
             ".cn-app .cn-profile-stat strong",
             ".cn-app .cn-results .cn-result-title .cn-verdict",
+            ".cn-app .cn-statement-title",
             ".cn-app h2",
             ".cn-auth-account-identity .cn-auth-heading",
             ".cn-author-revisions-head h2",
@@ -15167,8 +15223,7 @@
             ".cn-donut-center strong",
             ".cn-donut-text strong, .cn-antd-donut-text strong",
             ".cn-game-hints-title",
-            ".cn-game-pattern-title",
-            ".cn-history-donut-center strong"
+            ".cn-game-pattern-title"
           ]
         },
         "group": "type-scale",
@@ -15396,24 +15451,25 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 93,
+          "selectorCount": 101,
           "selectors": [
             ".cn-actions",
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
             ".cn-app .cn-auth-pillar-copy strong",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
+            ".cn-app .cn-case-remove",
             ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
-            ".cn-app .cn-markdown .cn-table-wrap .cn-md-table",
-            ".cn-app .cn-metric-pill",
-            ".cn-app .cn-mode-cell",
-            ".cn-app .cn-nav",
-            ".cn-app .cn-problem-num",
-            ".cn-app .cn-progress-glyph.is-unattempted"
+            ".cn-app .cn-copy.cn-markdown h4",
+            ".cn-app .cn-diagnostics-empty",
+            ".cn-app .cn-diagnostics-item",
+            ".cn-app .cn-ide-popover-empty",
+            ".cn-app .cn-markdown .cn-table-wrap .cn-md-table"
           ]
         },
         "group": "type-scale",
@@ -15482,13 +15538,14 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 182,
+          "selectorCount": 194,
           "selectors": [
             ".cn-actions .cn-palette-btn",
             ".cn-app #cn-left-panel-history .cn-inline-history-link .cn-button, .cn-app #cn-left-panel-history .cn-inline-history-link a",
@@ -15498,10 +15555,10 @@
             ".cn-app .cn-auth-hint",
             ".cn-app .cn-auth-pillar-copy span",
             ".cn-app .cn-auth-status, .cn-app .cn-auth-section .cn-auth-status, .cn-app .cn-auth-status.is-ok, .cn-app .cn-auth-status.is-warn, .cn-app .cn-auth-status.is-error",
-            ".cn-app .cn-contest-progress-text",
-            ".cn-app .cn-contest-progress-wrap > .cn-result-meta",
-            ".cn-app .cn-difficulty",
-            ".cn-app .cn-difficulty, .cn-app .cn-difficulty.easy, .cn-app .cn-difficulty.medium, .cn-app .cn-difficulty.hard"
+            ".cn-app .cn-case-add",
+            ".cn-app .cn-case-intent",
+            ".cn-app .cn-case-meta",
+            ".cn-app .cn-case-tab"
           ]
         },
         "group": "type-scale",
@@ -15891,25 +15948,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/game.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 27,
+          "selectorCount": 29,
           "selectors": [
             ".cn-app .cn-contest-meta",
+            ".cn-app .cn-diagnostics > .cn-diagnostics-msg",
             ".cn-app .cn-game .cn-markdown code",
             ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag",
             ".cn-app .cn-markdown code, .cn-app .cn-workspace .cn-markdown code",
             ".cn-app .cn-metric-pill span",
             ".cn-app .cn-problem-num",
+            ".cn-app .cn-statement-head .cn-tags .cn-tag",
             ".cn-app .cn-stepper li, .cn-app .cn-stepper li[data-step='done'], .cn-app .cn-stepper li[data-step='active']",
             ".cn-app .cn-sub-purpose, .cn-app .cn-sub-purpose.is-submit",
             ".cn-app .cn-table th, .cn-app .cn-table thead th",
-            ".cn-author-actions .cn-author-save:disabled, .cn-author-actions .cn-author-publish:disabled",
-            ".cn-button",
-            ".cn-game .cn-game-hint-cost, .cn-game .cn-game-hint-cost.is-free, .cn-game .cn-game-hint-cost.is-cost"
+            ".cn-author-actions .cn-author-save:disabled, .cn-author-actions .cn-author-publish:disabled"
           ]
         },
         "group": "font-weight-scale",
@@ -15939,25 +15997,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 88,
+          "selectorCount": 92,
           "selectors": [
             ".cn-actions #cn-account",
             ".cn-actions select, .cn-actions button",
             ".cn-app .cn-author-tabs .cn-button, .cn-app .cn-author-tabs .cn-button.primary",
+            ".cn-app .cn-case-tab",
             ".cn-app .cn-difficulty",
             ".cn-app .cn-left-tab-pane > .cn-tags .cn-tag:first-child",
             ".cn-app .cn-md-table th",
             ".cn-app .cn-profile-badges .cn-badge",
+            ".cn-app .cn-sample-chips > [data-state]",
             ".cn-app .cn-sd-cat-pill",
             ".cn-app .cn-shortcut-group-count",
-            ".cn-app .cn-sort-btn",
-            ".cn-app .cn-sql-schema-head",
-            ".cn-app .cn-sql-table th"
+            ".cn-app .cn-sort-btn"
           ]
         },
         "group": "font-weight-scale",
@@ -15987,24 +16046,25 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 57,
+          "selectorCount": 64,
           "selectors": [
+            ".cn-app .cn-case-add",
+            ".cn-app .cn-case-intent",
             ".cn-app .cn-contest-state, .cn-app .cn-contest-phase, .cn-app .cn-contest-state.running, .cn-app .cn-contest-state.upcoming, .cn-app .cn-contest-state.ended, .cn-app .cn-contest-state.archived",
+            ".cn-app .cn-copy-code",
+            ".cn-app .cn-copy.cn-markdown h4",
+            ".cn-app .cn-diagnostics-loc",
             ".cn-app .cn-difficulty, .cn-app .cn-difficulty.easy, .cn-app .cn-difficulty.medium, .cn-app .cn-difficulty.hard",
             ".cn-app .cn-markdown .cn-table-wrap .cn-md-table th, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:first-child, .cn-app .cn-markdown .cn-table-wrap .cn-md-table th:last-child",
             ".cn-app .cn-markdown h3.cn-md-h3, .cn-app .cn-markdown h3.cn-md-h4",
             ".cn-app .cn-metric-pill",
             ".cn-app .cn-profile-strip .cn-profile-stat strong",
-            ".cn-app .cn-sample-block-head strong",
-            ".cn-app button.cn-shortcut-filter",
-            ".cn-auth-card .cn-auth-form label",
-            ".cn-auth-pillar-copy strong",
-            ".cn-author-counter.is-over",
-            ".cn-author-draft-message"
+            ".cn-app .cn-sample-block-head strong"
           ]
         },
         "group": "font-weight-scale",
@@ -16034,25 +16094,26 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css",
             "apps/web/src/styles/design-system/tokens/base.css"
           ],
-          "selectorCount": 104,
+          "selectorCount": 107,
           "selectors": [
             ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
             ".cn-app .cn-auth-section h3",
             ".cn-app .cn-author-tabs .cn-button[aria-selected='true'], .cn-app .cn-author-tabs .cn-button[aria-selected='true']:hover",
             ".cn-app .cn-campaign-card .cn-campaign-title",
+            ".cn-app .cn-case-tab[aria-selected='true']",
+            ".cn-app .cn-copy.cn-markdown h2.cn-md-h1, .cn-app .cn-copy.cn-markdown h3.cn-md-h2",
             ".cn-app .cn-empty h2",
             ".cn-app .cn-game .cn-game-arena-brief .cn-game-pattern-meta > :first-child",
+            ".cn-app .cn-ide-popover-head",
             ".cn-app .cn-markdown h3",
             ".cn-app .cn-markdown h3.cn-md-h1, .cn-app .cn-markdown h3.cn-md-h2",
-            ".cn-app .cn-profile-stat strong",
-            ".cn-app .cn-profile-strip .cn-profile-title strong",
-            ".cn-app .cn-sample-chip, .cn-app .cn-sample-chip.is-pass, .cn-app .cn-sample-chip.is-fail, .cn-app .cn-sample-chip.is-unknown",
-            ".cn-app .cn-sample-head h3"
+            ".cn-app .cn-profile-stat strong"
           ]
         },
         "group": "font-weight-scale",
@@ -16081,14 +16142,16 @@
           "files": [
             "apps/web/src/styles/design-system/components/catalog-workspace.css",
             "apps/web/src/styles/design-system/components/shell-auth.css",
+            "apps/web/src/styles/design-system/components/workspace-ide.css",
             "apps/web/src/styles/design-system/features/contests-leaderboard.css",
             "apps/web/src/styles/design-system/features/game-level.css",
             "apps/web/src/styles/design-system/features/studios.css"
           ],
-          "selectorCount": 39,
+          "selectorCount": 40,
           "selectors": [
             ".cn-app .cn-countdown",
             ".cn-app .cn-shortcut-group-title",
+            ".cn-app .cn-statement-title",
             ".cn-auth-avatar",
             ".cn-auth-heading",
             ".cn-author-revisions-head h2",
@@ -16097,8 +16160,7 @@
             ".cn-daily-strip-status.is-solved",
             ".cn-donut-center strong",
             ".cn-donut-text strong, .cn-antd-donut-text strong",
-            ".cn-drawer-title",
-            ".cn-eyebrow"
+            ".cn-drawer-title"
           ]
         },
         "group": "font-weight-scale",
@@ -16464,10 +16526,16 @@
       },
       {
         "consumers": {
-          "cssProperties": [],
-          "files": [],
-          "selectorCount": 0,
-          "selectors": []
+          "cssProperties": [
+            "z-index"
+          ],
+          "files": [
+            "apps/web/src/styles/design-system/components/workspace-ide.css"
+          ],
+          "selectorCount": 1,
+          "selectors": [
+            ".cn-app .cn-ide-popover"
+          ]
         },
         "group": "core-semantic-palette",
         "layer": "semantic",

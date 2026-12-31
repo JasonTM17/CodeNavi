@@ -1324,16 +1324,16 @@
         "id": "u16-a-router-lifecycle",
         "internalDependencyCount": 31,
         "publicApiCount": 67,
-        "regressionTestCount": 49,
+        "regressionTestCount": 50,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 48,
+        "internalDependencyCount": 59,
         "publicApiCount": 34,
-        "regressionTestCount": 34,
+        "regressionTestCount": 35,
         "rollbackStepCount": 4,
         "wave": "U16.B"
       },
@@ -1358,7 +1358,7 @@
       {
         "fileCount": 10,
         "id": "u16-e-css-build",
-        "internalDependencyCount": 12,
+        "internalDependencyCount": 13,
         "publicApiCount": 0,
         "regressionTestCount": 16,
         "rollbackStepCount": 3,
@@ -1367,9 +1367,9 @@
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 37,
+        "internalDependencyCount": 48,
         "publicApiCount": 132,
-        "regressionTestCount": 40,
+        "regressionTestCount": 42,
         "rollbackStepCount": 2,
         "wave": "U17.A"
       },
@@ -1378,7 +1378,7 @@
         "id": "u17-b-shared-algorithms",
         "internalDependencyCount": 22,
         "publicApiCount": 52,
-        "regressionTestCount": 25,
+        "regressionTestCount": 26,
         "rollbackStepCount": 3,
         "wave": "U17.B"
       }

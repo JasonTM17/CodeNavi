@@ -16,6 +16,10 @@ export async function runCatalogSuite(ctx) {
         await noOverflow(catalog);
         await snapshot(catalog, '1440-catalog-light');
 
+        // Phase 3: `Dạng bài` moved behind `Lọc thêm` (the track tabs own the
+        // pillar), so open the advanced row before choosing the sub-mode.
+        await catalog.getByRole('button', { name: 'Lọc thêm', exact: true }).click();
+        await catalog.locator('#cn-catalog-advanced-filters').waitFor({ state: 'visible' });
         await catalog.getByRole('combobox', { name: 'Dạng bài', exact: true }).selectOption('sql_query');
         await catalog.waitForFunction(() => document.querySelectorAll('.cn-table tbody tr').length === 20);
         await catalog.locator('.cn-table tbody tr[data-mode="sql_query"]').first().waitFor();
@@ -421,8 +425,15 @@ export async function runCatalogSuite(ctx) {
             await page.getByRole('textbox', { name: 'Mã nguồn lời giải' }).focus();
             await page.keyboard.press('Control+k');
             assert.equal(await palette.getAttribute('data-open'), 'false', 'palette must not open from the editor');
-            await page.getByRole('combobox', { name: 'Dữ liệu để chạy', exact: true }).selectOption('custom');
-            await page.getByRole('textbox', { name: 'Dữ liệu tùy chọn', exact: true }).focus();
+            // The IDE redesign replaced the run-data <select> with the testcase panel
+            // (`layout-controller` mounts `runKind` only when that panel is absent), so a
+            // custom case now comes from the Testcase tab's "+ Add case" action.
+            await page.locator('#cn-console-tab-testcase').click();
+            await page.locator('#cn-console-testcase [data-action="testcase-add-case"]').click();
+            const customInput = page.locator('#cn-custom-input');
+            await customInput.waitFor({ state: 'visible' });
+            assert.equal(await customInput.isEditable(), true, 'a freshly added case is writable');
+            await customInput.focus();
             await page.keyboard.press('Control+k');
             assert.equal(await palette.getAttribute('data-open'), 'false', 'palette must not open from the custom input');
             await page.locator('#cn-cmdk').click();

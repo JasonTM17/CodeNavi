@@ -6,7 +6,8 @@
         "tests/e2e/ide-components.test.mjs",
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
-        "tests/web/editor-undo-syntax.test.mjs"
+        "tests/web/editor-undo-syntax.test.mjs",
+        "tests/web/editor-viewport.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -52,7 +53,8 @@
         "tests/infra/design-tokens-components-tc27-28.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
-        "tests/web/editor-undo-syntax.test.mjs"
+        "tests/web/editor-undo-syntax.test.mjs",
+        "tests/web/editor-viewport.test.mjs"
       ]
     },
     {
@@ -1032,7 +1034,7 @@
       ]
     },
     {
-      "consumerCount": 33,
+      "consumerCount": 34,
       "directTestReferences": [
         "tests/api/catalog-filter.test.ts",
         "tests/e2e/catalog-cache.test.mjs",
@@ -1052,7 +1054,8 @@
         "tests/web/history-contract.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
-        "tests/web/submission-contract.test.mjs"
+        "tests/web/submission-contract.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1087,6 +1090,7 @@
         "apps/web/src/features/history/history-view.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/sample-rerun.mjs",
         "apps/web/src/features/workspace/sql-sample-view.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
         "apps/web/src/features/workspace/workspace-header-nav.mjs",
@@ -1189,11 +1193,12 @@
         "tests/web/history-contract.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
-        "tests/web/submission-contract.test.mjs"
+        "tests/web/submission-contract.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ]
     },
     {
-      "consumerCount": 1,
+      "consumerCount": 2,
       "directTestReferences": [
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
@@ -1205,6 +1210,7 @@
         "u17-a-value-display"
       ],
       "importedBy": [
+        "apps/web/src/features/workspace/diagnostics-panel.mjs",
         "apps/web/src/features/workspace/workspace-editor-pane.mjs"
       ],
       "imports": [
@@ -1248,10 +1254,11 @@
       ]
     },
     {
-      "consumerCount": 1,
+      "consumerCount": 2,
       "directTestReferences": [
         "tests/e2e/custom-tests.test.mjs",
-        "tests/web/draft-sync-conflict.test.mjs"
+        "tests/web/draft-sync-conflict.test.mjs",
+        "tests/web/testcase-panel.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1259,6 +1266,7 @@
         "u17-a-value-display"
       ],
       "importedBy": [
+        "apps/web/src/features/workspace/testcase-panel.mjs",
         "apps/web/src/features/workspace/workspace-editor-pane.mjs"
       ],
       "imports": [
@@ -1304,11 +1312,12 @@
         "tests/e2e/ide-history.test.mjs",
         "tests/e2e/ide-settings.test.mjs",
         "tests/e2e/recommendations.test.mjs",
-        "tests/web/draft-sync-conflict.test.mjs"
+        "tests/web/draft-sync-conflict.test.mjs",
+        "tests/web/testcase-panel.test.mjs"
       ]
     },
     {
-      "consumerCount": 1,
+      "consumerCount": 3,
       "directTestReferences": [
         "tests/e2e/ide-settings.test.mjs",
         "tests/infra/clean-core-hygiene.test.mjs"
@@ -1319,7 +1328,9 @@
         "u17-a-value-display"
       ],
       "importedBy": [
-        "apps/web/src/features/workspace/workspace-editor-pane.mjs"
+        "apps/web/src/features/workspace/editor-settings-popover.mjs",
+        "apps/web/src/features/workspace/workspace-editor-pane.mjs",
+        "apps/web/src/features/workspace/workspace-prefs-panel.mjs"
       ],
       "imports": [
         {
@@ -1375,13 +1386,14 @@
       ]
     },
     {
-      "consumerCount": 2,
+      "consumerCount": 4,
       "directTestReferences": [
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/ide-history.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/workspace-ide-panels.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -1391,7 +1403,9 @@
       ],
       "importedBy": [
         "apps/web/src/domain/compile-diagnostics.mjs",
-        "apps/web/src/features/workspace/workspace-editor-pane.mjs"
+        "apps/web/src/features/workspace/diagnostics-panel.mjs",
+        "apps/web/src/features/workspace/workspace-editor-pane.mjs",
+        "apps/web/src/features/workspace/workspace-history-panel.mjs"
       ],
       "imports": [
         {
@@ -1457,7 +1471,8 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
-        "tests/spec-models/domain/editor-versioned-diagnostics.mjs"
+        "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
+        "tests/web/workspace-ide-panels.test.mjs"
       ]
     },
     {
@@ -2712,7 +2727,6 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
-        "tests/e2e/design-system.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
         "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
@@ -2721,7 +2735,8 @@
         "tests/web/phase05-web-contracts.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
-        "tests/web/support-ticket.test.mjs"
+        "tests/web/support-ticket.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2737,6 +2752,16 @@
           "kind": "static",
           "resolvedPath": "apps/web/src/components/code-editor-gutter.mjs",
           "specifier": "../../components/code-editor-gutter.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/components/code-editor-viewport.mjs",
+          "specifier": "../../components/code-editor-viewport.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/components/copy-text.mjs",
+          "specifier": "../../components/copy-text.mjs"
         },
         {
           "kind": "static",
@@ -2815,6 +2840,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/diagnostics-panel.mjs",
+          "specifier": "./diagnostics-panel.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/workspace/draft-session.mjs",
           "specifier": "./draft-session.mjs"
         },
@@ -2830,8 +2860,28 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/sample-rerun.mjs",
+          "specifier": "./sample-rerun.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/session-invalid-view.mjs",
+          "specifier": "./session-invalid-view.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/workspace/submission-session.mjs",
           "specifier": "./submission-session.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/testcase-panel.mjs",
+          "specifier": "./testcase-panel.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-debug-bridge.mjs",
+          "specifier": "./workspace-debug-bridge.mjs"
         },
         {
           "kind": "static",
@@ -2845,13 +2895,33 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-ide-cluster.mjs",
+          "specifier": "./workspace-ide-cluster.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/workspace/workspace-lifecycle.mjs",
           "specifier": "./workspace-lifecycle.mjs"
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-reset.mjs",
+          "specifier": "./workspace-reset.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/features/workspace/workspace-run-controller.mjs",
           "specifier": "./workspace-run-controller.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-run-controls.mjs",
+          "specifier": "./workspace-run-controls.mjs"
+        },
+        {
+          "kind": "static",
+          "resolvedPath": "apps/web/src/features/workspace/workspace-shell-class.mjs",
+          "specifier": "./workspace-shell-class.mjs"
         },
         {
           "kind": "static",
@@ -2861,6 +2931,8 @@
       ],
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
+        "apps/web/src/components/code-editor-viewport.mjs",
+        "apps/web/src/components/copy-text.mjs",
         "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
@@ -2876,14 +2948,23 @@
         "apps/web/src/core/state/state.mjs",
         "apps/web/src/core/ui/dom.mjs",
         "apps/web/src/features/workspace/confirm-gate.mjs",
+        "apps/web/src/features/workspace/diagnostics-panel.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/sample-rerun.mjs",
+        "apps/web/src/features/workspace/session-invalid-view.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
+        "apps/web/src/features/workspace/testcase-panel.mjs",
+        "apps/web/src/features/workspace/workspace-debug-bridge.mjs",
         "apps/web/src/features/workspace/workspace-editor-pane.mjs",
         "apps/web/src/features/workspace/workspace-header-nav.mjs",
+        "apps/web/src/features/workspace/workspace-ide-cluster.mjs",
         "apps/web/src/features/workspace/workspace-lifecycle.mjs",
+        "apps/web/src/features/workspace/workspace-reset.mjs",
         "apps/web/src/features/workspace/workspace-run-controller.mjs",
+        "apps/web/src/features/workspace/workspace-run-controls.mjs",
+        "apps/web/src/features/workspace/workspace-shell-class.mjs",
         "apps/web/src/features/workspace/workspace-statement-pane.mjs"
       ],
       "path": "apps/web/src/features/workspace/workspace-view.mjs",
@@ -2898,7 +2979,6 @@
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
         "tests/e2e/dashboard.test.mjs",
-        "tests/e2e/design-system.test.mjs",
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-components.test.mjs",
         "tests/e2e/ide-history.test.mjs",
@@ -2914,7 +2994,8 @@
         "tests/web/phase05-web-contracts.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
-        "tests/web/support-ticket.test.mjs"
+        "tests/web/support-ticket.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ]
     },
     {
@@ -6355,11 +6436,17 @@
           "kind": "css-import",
           "resolvedPath": "apps/web/src/styles/design-system/components/shell-auth.css",
           "specifier": "./design-system/components/shell-auth.css"
+        },
+        {
+          "kind": "css-import",
+          "resolvedPath": "apps/web/src/styles/design-system/components/workspace-ide.css",
+          "specifier": "./design-system/components/workspace-ide.css"
         }
       ],
       "internalDependencies": [
         "apps/web/src/styles/design-system/components/catalog-workspace.css",
-        "apps/web/src/styles/design-system/components/shell-auth.css"
+        "apps/web/src/styles/design-system/components/shell-auth.css",
+        "apps/web/src/styles/design-system/components/workspace-ide.css"
       ],
       "path": "apps/web/src/styles/layout.css",
       "publicExportCount": 0,
@@ -6712,7 +6799,8 @@
         "tests/web/session-invalidation.test.mjs",
         "tests/web/shortcuts-help-focus.test.mjs",
         "tests/web/submission-contract.test.mjs",
-        "tests/web/support-ticket.test.mjs"
+        "tests/web/support-ticket.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ],
       "rollbackSteps": [
         "Dừng mở rộng lát mới; trả router về import điểm vào `main.mjs` và adapter cũ của đợt A trước khi ghép tính năng mới.",
@@ -6743,6 +6831,8 @@
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
         "apps/web/src/components/code-editor-syntax.mjs",
+        "apps/web/src/components/code-editor-viewport.mjs",
+        "apps/web/src/components/copy-text.mjs",
         "apps/web/src/components/diff-view.mjs",
         "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/pattern-studio.mjs",
@@ -6780,14 +6870,23 @@
         "apps/web/src/features/game/level-session.mjs",
         "apps/web/src/features/game/world-diagrams.mjs",
         "apps/web/src/features/workspace/confirm-gate.mjs",
+        "apps/web/src/features/workspace/diagnostics-panel.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/sample-rerun.mjs",
+        "apps/web/src/features/workspace/session-invalid-view.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
+        "apps/web/src/features/workspace/testcase-panel.mjs",
+        "apps/web/src/features/workspace/workspace-debug-bridge.mjs",
         "apps/web/src/features/workspace/workspace-editor-pane.mjs",
         "apps/web/src/features/workspace/workspace-header-nav.mjs",
+        "apps/web/src/features/workspace/workspace-ide-cluster.mjs",
         "apps/web/src/features/workspace/workspace-lifecycle.mjs",
+        "apps/web/src/features/workspace/workspace-reset.mjs",
         "apps/web/src/features/workspace/workspace-run-controller.mjs",
+        "apps/web/src/features/workspace/workspace-run-controls.mjs",
+        "apps/web/src/features/workspace/workspace-shell-class.mjs",
         "apps/web/src/features/workspace/workspace-statement-pane.mjs"
       ],
       "proposedModules": [
@@ -6875,7 +6974,6 @@
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
         "tests/e2e/dashboard.test.mjs",
-        "tests/e2e/design-system.test.mjs",
         "tests/e2e/game-level-drafts.test.mjs",
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-components.test.mjs",
@@ -6899,12 +6997,14 @@
         "tests/spec-models/domain/ui-tokens/token-contracts.mjs",
         "tests/web/confirm-modal.test.mjs",
         "tests/web/editor-undo-syntax.test.mjs",
+        "tests/web/editor-viewport.test.mjs",
         "tests/web/game-level-hints.test.mjs",
         "tests/web/no-full-reload.test.mjs",
         "tests/web/phase05-web-contracts.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
-        "tests/web/support-ticket.test.mjs"
+        "tests/web/support-ticket.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ],
       "rollbackSteps": [
         "Trả `workspace-view.mjs` hoặc `level-view.mjs` về điểm import trước lát vừa tách; chỉ quay lui riêng adapter vừa tách.",
@@ -7143,6 +7243,7 @@
       "internalDependencies": [
         "apps/web/src/styles/design-system/components/catalog-workspace.css",
         "apps/web/src/styles/design-system/components/shell-auth.css",
+        "apps/web/src/styles/design-system/components/workspace-ide.css",
         "apps/web/src/styles/design-system/features/contests-leaderboard.css",
         "apps/web/src/styles/design-system/features/game-level.css",
         "apps/web/src/styles/design-system/features/game-map.css",
@@ -7203,6 +7304,8 @@
       "id": "u17-a-value-display",
       "internalDependencies": [
         "apps/web/src/components/code-editor-gutter.mjs",
+        "apps/web/src/components/code-editor-viewport.mjs",
+        "apps/web/src/components/copy-text.mjs",
         "apps/web/src/components/draft-conflict-modal.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
@@ -7230,14 +7333,23 @@
         "apps/web/src/features/authoring/author-revision-panel.mjs",
         "apps/web/src/features/authoring/author-statement-editor.mjs",
         "apps/web/src/features/workspace/confirm-gate.mjs",
+        "apps/web/src/features/workspace/diagnostics-panel.mjs",
         "apps/web/src/features/workspace/draft-session.mjs",
         "apps/web/src/features/workspace/layout-controller.mjs",
         "apps/web/src/features/workspace/result-panel.mjs",
+        "apps/web/src/features/workspace/sample-rerun.mjs",
+        "apps/web/src/features/workspace/session-invalid-view.mjs",
         "apps/web/src/features/workspace/submission-session.mjs",
+        "apps/web/src/features/workspace/testcase-panel.mjs",
+        "apps/web/src/features/workspace/workspace-debug-bridge.mjs",
         "apps/web/src/features/workspace/workspace-editor-pane.mjs",
         "apps/web/src/features/workspace/workspace-header-nav.mjs",
+        "apps/web/src/features/workspace/workspace-ide-cluster.mjs",
         "apps/web/src/features/workspace/workspace-lifecycle.mjs",
+        "apps/web/src/features/workspace/workspace-reset.mjs",
         "apps/web/src/features/workspace/workspace-run-controller.mjs",
+        "apps/web/src/features/workspace/workspace-run-controls.mjs",
+        "apps/web/src/features/workspace/workspace-shell-class.mjs",
         "apps/web/src/features/workspace/workspace-statement-pane.mjs"
       ],
       "proposedModules": [],
@@ -7381,7 +7493,6 @@
         "tests/e2e/compile-diagnostics.test.mjs",
         "tests/e2e/custom-tests.test.mjs",
         "tests/e2e/dashboard.test.mjs",
-        "tests/e2e/design-system.test.mjs",
         "tests/e2e/i18n-terms.test.mjs",
         "tests/e2e/ide-components.test.mjs",
         "tests/e2e/ide-history.test.mjs",
@@ -7415,7 +7526,10 @@
         "tests/web/phase05-web-hardening.test.mjs",
         "tests/web/session-invalidation.test.mjs",
         "tests/web/submission-contract.test.mjs",
-        "tests/web/support-ticket.test.mjs"
+        "tests/web/support-ticket.test.mjs",
+        "tests/web/testcase-panel.test.mjs",
+        "tests/web/workspace-ide-panels.test.mjs",
+        "tests/web/workspace-phase2-wiring.test.mjs"
       ],
       "rollbackSteps": [
         "Nếu kết quả lệch giữa hai caller, quay lui riêng caller về hàm nội bộ trước gộp trong khi giữ nguyên module API cũ.",
@@ -7546,7 +7660,8 @@
         "tests/spec-models/domain/sysdesign/learning-load.mjs",
         "tests/spec-models/domain/sysdesign/rag-flow-diagram.mjs",
         "tests/spec-models/domain/sysdesign/rag-lab.mjs",
-        "tests/web/phase05-web-hardening.test.mjs"
+        "tests/web/phase05-web-hardening.test.mjs",
+        "tests/web/workspace-ide-panels.test.mjs"
       ],
       "rollbackSteps": [
         "Nếu kết quả diff hoặc reachability lệch, quay lui riêng caller (`diff-view.mjs`, `ide-history.mjs` hoặc `preflight.mjs`/`rag.mjs`/`workbench.mjs`) về thân hàm trước khi nhập helper chung.",
