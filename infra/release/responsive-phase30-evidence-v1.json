@@ -2334,7 +2334,7 @@
       }
     ]
   },
-  "payloadSha256": "bad208711fdc33f3df9bcefacc689676088a83d9287e3c160669a371e19b7ef4",
+  "payloadSha256": "67f1ff4153ad511617803f0c4bb8c87b699e0a104e6edab503b294ec3de32dec",
   "phase": 30,
   "problems": [
     {
@@ -2515,6 +2515,7 @@
     "servedFiles": [
       "apps/web/src/styles/design-system/components/catalog-workspace.css",
       "apps/web/src/styles/design-system/components/shell-auth.css",
+      "apps/web/src/styles/design-system/components/workspace-ide.css",
       "apps/web/src/styles/design-system/tokens/base.css",
       "apps/web/src/styles/design-system/tokens/primitives.css",
       "apps/web/src/styles/design-system/tokens/skins.css",
