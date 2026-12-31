@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { startWorkerProcess } from './spring-worker-spawn.mjs';
 import { readPracticeFixtures } from './spring-web-browser.mjs';
 
 const spring = new URL(process.env.CODENAVI_SPRING_URL);
@@ -14,6 +12,7 @@ assert.equal(spring.hostname, '127.0.0.1');
 assert.ok(spring.port && spring.pathname === '/' && !spring.username && !spring.password && !spring.search && !spring.hash);
 const token = process.env.CN_LOCAL_AUTH_TOKEN;
 const worker = process.env.CN_LOCAL_GO_RUNNER;
+const sqlPython = process.env.CN_LOCAL_SQL_PYTHON;
 assert.ok(token && process.env.CODENAVI_WORKER_TOKEN && worker && isAbsolute(worker));
 const root = new URL('../../../content/problems/', import.meta.url);
 const verifiedRecords = new Map();
@@ -33,7 +32,7 @@ async function request(path, body, expected = 200) {
 }
 
 async function settle(child, intent, source, problemId, mode, runtimeId, verdict) {
-    const path = intent === 'run' ? '/runs' : '/submissions';
+    const path = intent === 'run' ? '/submissions/runs' : '/submissions';
     const requestBody = { problemId, mode, runtimeId, source, idempotencyKey: randomUUID() };
     const accepted = await request(path, requestBody, 202);
     assert.ok(accepted.recordId);
@@ -67,23 +66,22 @@ const fixtures = await readPracticeFixtures(root);
 for (const { problemId, mode, runtimeId, reference, mutant } of fixtures) {
     assert.equal(typeof reference, 'string');
     assert.equal(typeof mutant, 'string');
-    const child = spawn(worker, [
-        '-node', process.execPath,
-        '-local-engine', fileURLToPath(new URL('./spring-judge-engine.mjs', import.meta.url)),
-        '-worker-id', 'local-smoke-' + problemId,
-        '-capability', mode + ':' + runtimeId,
-    ], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
+    const spawned = await startWorkerProcess({
+        mode,
+        runtimeId,
+        name: 'local-smoke-' + problemId,
+        springUrl: spring.origin,
+        token: process.env.CODENAVI_WORKER_TOKEN,
+        goRunner: worker,
+        sqlPython,
+    });
+    const child = spawned.child;
     try {
-        await once(child, 'spawn');
         await settle(child, 'run', reference, problemId, mode, runtimeId, 'AC');
         await settle(child, 'submit', reference, problemId, mode, runtimeId, 'AC');
         await settle(child, 'submit', mutant, problemId, mode, runtimeId, 'WA');
     } finally {
-        if (child.exitCode === null && child.signalCode === null) {
-            const done = once(child, 'exit');
-            child.kill();
-            await done;
-        }
+        await spawned.stop();
     }
 }
 

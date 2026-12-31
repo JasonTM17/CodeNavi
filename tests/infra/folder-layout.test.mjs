@@ -343,7 +343,7 @@ const INFRA_SCRIPT_GROUPS = {
     ],
     local: ['compose.sh', 'polyglot-projection-sync.mjs', 'prepare-local.mjs', 'spring-ide-browser.mjs', 'spring-ide-canvas.mjs', 'spring-ide-faults.mjs',
         'spring-judge-engine.mjs', 'spring-judge-smoke.mjs', 'spring-result-ack.mjs', 'spring-runtime-load.mjs',
-        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-fault-worker.mjs'],
+        'spring-sandbox-check.mjs', 'spring-web-browser.mjs', 'spring-web-proof.mjs', 'spring-fault-worker.mjs', 'spring-worker-spawn.mjs'],
     lib: ['command-runner.mjs', 'local-env.mjs', 'restore-fixture.mjs'],
 };
 

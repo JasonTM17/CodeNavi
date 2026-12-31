@@ -4,16 +4,30 @@ services:
   gateway:
     image: ${CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     ports: ["127.0.0.1:${CODENAVI_HTTP_PORT:-8080}:8080"]
+    # A33: CSP rollback switch. The Caddyfile downgrades to Report-Only with the
+    # identical policy when this is "true"; it can never select a weaker policy.
+    environment:
+      CODENAVI_CSP_REPORT_ONLY: ${CODENAVI_CSP_REPORT_ONLY:-false}
     volumes: ["./gateway/Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
       spring-server: {condition: service_healthy}
     networks: [frontend]
     read_only: true
     tmpfs:
-      - /data
-      - /config
+      - /data:size=64m,noexec,nosuid
+      - /config:size=8m,noexec,nosuid
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 256m
+    healthcheck:
+      # busybox wget ships in the alpine base; /healthz is proxied to spring-server,
+      # which the gateway already waits for, so this is a real serving check.
+      test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     restart: unless-stopped
 
   spring-server:
@@ -52,7 +66,6 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
       redis-cache: {condition: service_healthy, required: false}
-      sql-worker: {condition: service_healthy, required: false}
     networks: [frontend, database, cache, control]
     read_only: true
     tmpfs:
@@ -163,6 +176,10 @@ services:
   postgres-replica:
     profiles: [ha, replica]
     image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
+    # A04: the postgres server refuses to run as UID 0 ("root execution of the
+    # PostgreSQL server is not permitted"). Run as the image's postgres user and
+    # let Docker seed postgres-replica-data with the image's 999:999 ownership.
+    user: "999:999"
     depends_on:
       postgres-primary: {condition: service_healthy}
     environment:
@@ -223,9 +240,14 @@ services:
       - full_page_writes=off
     networks: [sqlsandbox]
     read_only: true
+    # A04: cap_drop ALL removes the CHOWN/SETUID/SETGID/DAC_OVERRIDE the root
+    # entrypoint needs, so run as the postgres image user and give every tmpfs
+    # the same uid/gid instead of privileged capabilities.
+    user: "999:999"
     tmpfs:
-      - /var/lib/postgresql/data:rw,noexec,nosuid,size=1073741824
-      - /var/run/postgresql:rw,noexec,nosuid,size=1048576
+      - /var/lib/postgresql/data:rw,noexec,nosuid,size=1073741824,uid=999,gid=999,mode=700
+      - /var/run/postgresql:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=775
+      - /tmp:rw,noexec,nosuid,size=16777216,uid=999,gid=999,mode=1777
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 256
@@ -260,9 +282,13 @@ services:
       - --log-error-verbosity=1
     networks: [sqlsandbox]
     read_only: true
+    # A04: same non-root rule as sql-sandbox-pg; the mysql image's entrypoint can
+    # only chown/gosu when it holds privileges.
+    user: "999:999"
     tmpfs:
-      - /var/lib/mysql:rw,noexec,nosuid,size=1073741824
-      - /var/run/mysqld:rw,noexec,nosuid,size=1048576
+      - /var/lib/mysql:rw,noexec,nosuid,size=1073741824,uid=999,gid=999,mode=700
+      - /var/run/mysqld:rw,noexec,nosuid,size=1048576,uid=999,gid=999,mode=755
+      - /tmp:rw,noexec,nosuid,size=16777216,uid=999,gid=999,mode=1777
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 256
@@ -304,6 +330,7 @@ services:
       - ${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}:${CODENAVI_SQL_SLOT_ROOT:-/var/lib/codenavi-sql/slots}
       - ../../content/problems:/app/content/problems:ro
     depends_on:
+      spring-server: {condition: service_healthy, required: false}
       sql-sandbox-pg: {condition: service_healthy}
       sql-sandbox-mysql: {condition: service_healthy}
     command: [pull-worker]
@@ -326,7 +353,9 @@ services:
 
   # Opt-in native Go judge runner: slot scheduler + Spring /internal/judging/*
   # bridge. Deny-by-default seccomp allowlist, no privileged mode, no tutor
-  # credentials, and no language toolchains in this image (Phase 7 R1).
+  # credentials. The runtime image (workers/go-runner/Dockerfile) does ship the
+  # approved toolchains from internal/sandbox/profiles.go (python3, node, g++/gcc,
+  # javac/java), so one runner serves one capability:runtime pair per process.
   go-runner:
     profiles: [judge]
     user: "${CODENAVI_RUNNER_UID:-10001}:${CODENAVI_RUNNER_GID:-10001}"

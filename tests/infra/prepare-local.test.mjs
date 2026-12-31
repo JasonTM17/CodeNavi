@@ -17,7 +17,22 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const sourceScript = resolve(projectRoot, 'infra/scripts/local/prepare-local.mjs');
-const secretNames = ['mongo-root', 'mongo-app', 'bootstrap-admin-password', 'session-key', 'sql-token'];
+const composeText = readFileSync(resolve(projectRoot, 'infra/docker/compose.yaml'), 'utf8');
+
+// A05: every compose variable whose only default is "empty" is a value the stack
+// cannot boot without. Documented opt-ins stay allowed to be empty.
+const OPTIONAL_EMPTY_COMPOSE_KEYS = new Set(['DEEPSEEK_API_KEY', 'CODENAVI_REDIS_URL', 'SPRING_PROFILES_ACTIVE']);
+const requiredComposeSecrets = [...new Set([...composeText.matchAll(/\$\{([A-Z0-9_]+):-\}/g)].map((match) => match[1]))]
+    .filter((key) => !OPTIONAL_EMPTY_COMPOSE_KEYS.has(key))
+    .sort();
+const SECRET_ENV_KEYS = [
+    'CODENAVI_PG_PASSWORD',
+    'CODENAVI_SESSION_SECRET',
+    'CODENAVI_WORKER_TOKEN',
+    'CODENAVI_SANDBOX_PG_PASSWORD',
+    'CODENAVI_SANDBOX_MYSQL_PASSWORD',
+];
+const RETIRED_SECRET_FILES = ['mongo-root', 'mongo-app', 'session-key', 'sql-token'];
 const skipRoot = process.getuid?.() === 0 ? 'prepare-local intentionally refuses root; run this behavioral test as an application owner' : false;
 
 function fixture(t) {
@@ -30,7 +45,7 @@ function fixture(t) {
     writeFileSync(join(root, 'infra/docker/images.lock.json'), `${JSON.stringify({
         images: {
             NODE_IMAGE: 'node@example.test',
-            MONGO_IMAGE: 'mongo@example.test',
+            POSTGRES_IMAGE: 'postgres@example.test',
             CADDY_IMAGE: 'caddy@example.test',
         },
     }, null, 2)}\n`);
@@ -51,40 +66,67 @@ function envValue(text, key) {
     return new RegExp(`^${key}=(.*)$`, 'm').exec(text)?.[1];
 }
 
-test('fresh preparation creates private secrets and current local defaults only inside its own root', { skip: skipRoot }, (t) => {
+test('fresh preparation creates the PostgreSQL 17 secret set and current local defaults only inside its own root', { skip: skipRoot }, (t) => {
     const { root, script } = fixture(t);
     const result = prepare(root, script);
     const envPath = join(root, '.env');
     const env = readFileSync(envPath, 'utf8');
 
     assert.equal(envValue(env, 'COMPOSE_PROJECT_NAME'), 'codenavi');
-    assert.equal(envValue(env, 'CODENAVI_SEED_PROBLEMS'), '1');
+    assert.equal(envValue(env, 'CODENAVI_CONTENT_SEED_ON_STARTUP'), 'true');
     assert.equal(envValue(env, 'CODENAVI_SOURCE_COMMIT'), 'dev');
     assert.equal(envValue(env, 'CODENAVI_STATE_ROOT'), join(root, '.codenavi'));
     assert.equal(envValue(env, 'CODENAVI_SQL_SLOT_ROOT'), join(root, '.codenavi', 'slots'));
-    assert.equal(envValue(env, 'NODE_IMAGE'), 'node@example.test');
+    assert.equal(envValue(env, 'POSTGRES_IMAGE'), 'postgres@example.test');
     assert.equal(envValue(env, 'CODENAVI_BOOTSTRAP_ADMIN_EMAIL'), undefined);
     assert.equal(envValue(env, 'CODENAVI_BOOTSTRAP_ADMIN_NAME'), undefined);
 
-    const secrets = secretNames.map((name) => {
-        const path = join(root, '.codenavi/secrets', name);
-        assert.equal(existsSync(path), true, `${name} was not created`);
-        const value = readFileSync(path, 'utf8');
-        assert.match(value, /^[A-Za-z0-9_-]{64}\n$/);
-        if (process.platform !== 'win32') assert.equal(statSync(path).mode & 0o077, 0, `${name} is not private`);
+    // Retired Mongo/lane-gap defaults must not come back.
+    for (const key of ['CODENAVI_SEED_PROBLEMS', 'CODENAVI_DOCKER_GID']) {
+        assert.equal(envValue(env, key), undefined, `${key} is no longer part of the PG17 stack`);
+    }
+
+    // Each generated secret is strong, independent, private to its owner and never logged.
+    const secretValues = SECRET_ENV_KEYS.map((key) => {
+        const value = envValue(env, key);
+        assert.ok(value, `${key} missing from .env`);
+        assert.match(value, /^[A-Za-z0-9_-]{43}$/, `${key} must be a 32-byte url-safe secret`);
+        assert.equal(result.stdout.includes(value), false, `${key} leaked into logs`);
         return value;
     });
-    assert.equal(new Set(secrets).size, secretNames.length, 'secrets must be independently generated');
-    assert.equal(result.stdout.includes(secrets[2]), false, 'admin password leaked into logs');
+    assert.equal(new Set(secretValues).size, secretValues.length, 'secrets must be independently generated');
+
+    // Only the private admin password remains a file secret.
+    const bootstrap = join(root, '.codenavi/secrets/bootstrap-admin-password');
+    assert.equal(existsSync(bootstrap), true, 'admin password was not created');
+    assert.match(readFileSync(bootstrap, 'utf8'), /^[A-Za-z0-9_-]{64}\n$/);
+    assert.equal(result.stdout.includes(readFileSync(bootstrap, 'utf8').trim()), false, 'admin password leaked into logs');
+    for (const retired of RETIRED_SECRET_FILES) {
+        assert.equal(existsSync(join(root, '.codenavi/secrets', retired)), false, `${retired} is a retired secret file`);
+    }
+
     assert.match(result.stdout, /Local admin username: admin/);
     assert.match(result.stdout, /No containers started and no runtime certified/);
     if (process.platform !== 'win32') {
         assert.equal(statSync(envPath).mode & 0o077, 0, '.env is not private');
+        assert.equal(statSync(bootstrap).mode & 0o077, 0, 'admin password is not private');
         assert.equal(statSync(join(root, '.codenavi/secrets')).mode & 0o077, 0, 'secret directory is not private');
     }
 });
 
-test('existing env and secrets are preserved while only a missing seed default is appended', { skip: skipRoot }, (t) => {
+test('the generated .env satisfies every non-optional compose secret the stack needs to boot', { skip: skipRoot }, (t) => {
+    // Cross-file contract: a new `${NAME:-}` reference in compose.yaml fails this test
+    // until prepare-local.mjs generates it (or the key is declared intentionally optional).
+    const { root, script } = fixture(t);
+    prepare(root, script);
+    const env = readFileSync(join(root, '.env'), 'utf8');
+    assert.deepEqual(requiredComposeSecrets, [...SECRET_ENV_KEYS].sort(), 'compose required secrets drifted from prepare-local');
+    for (const key of requiredComposeSecrets) {
+        assert.ok((envValue(env, key) ?? '').length >= 32, `${key} must carry a strong value`);
+    }
+});
+
+test('existing env and secrets are preserved while only missing defaults are appended', { skip: skipRoot }, (t) => {
     const { root, script } = fixture(t);
     mkdirSync(join(root, '.codenavi/secrets'), { recursive: true });
     writeFileSync(join(root, '.codenavi/secrets/bootstrap-admin-password'), 'keep-this-secret\n', { mode: 0o600 });
@@ -95,15 +137,27 @@ test('existing env and secrets are preserved while only a missing seed default i
     assert.match(env, /^CODENAVI_HTTP_PORT=9090$/m);
     assert.match(env, /^CODENAVI_STATE_ROOT=\/custom\/state$/m);
     assert.match(env, /^KEEP_ME=yes$/m);
-    assert.equal([...env.matchAll(/^CODENAVI_SEED_PROBLEMS=(.*)$/gm)].length, 1);
-    assert.equal(envValue(env, 'CODENAVI_SEED_PROBLEMS'), '1');
+    for (const key of requiredComposeSecrets) {
+        assert.equal([...env.matchAll(new RegExp(`^${key}=(.*)$`, 'gm'))].length, 1, `${key} must appear exactly once`);
+    }
+    assert.match(result.stdout, /Existing \.env preserved; added missing local defaults: /);
+    assert.match(result.stdout, /CODENAVI_CONTENT_SEED_ON_STARTUP/);
     assert.equal(readFileSync(join(root, '.codenavi/secrets/bootstrap-admin-password'), 'utf8'), 'keep-this-secret\n');
-    assert.match(result.stdout, /Existing \.env preserved; added missing local defaults: CODENAVI_SEED_PROBLEMS/);
 });
 
 test('an existing complete env is byte-for-byte untouched', { skip: skipRoot }, (t) => {
     const { root, script } = fixture(t);
-    const existing = 'CODENAVI_HTTP_PORT=9090\nCODENAVI_SEED_PROBLEMS=0\nKEEP_ME=yes\n';
+    const existing = [
+        'CODENAVI_HTTP_PORT=9090',
+        'CODENAVI_STATE_ROOT=/custom/state',
+        'CODENAVI_CONTENT_SEED_ON_STARTUP=false',
+        'COMPOSE_PROJECT_NAME=owner-project',
+        'CODENAVI_SQL_SLOT_ROOT=/custom/slots',
+        'CODENAVI_SOURCE_COMMIT=owner-pinned-release',
+        ...requiredComposeSecrets.map((key) => `${key}=owner-supplied-value-for-${key.toLowerCase()}`),
+        'KEEP_ME=yes',
+        '',
+    ].join('\n');
     writeFileSync(join(root, '.env'), existing, { mode: 0o600 });
 
     const result = prepare(root, script);

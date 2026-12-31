@@ -751,7 +751,7 @@ test('the aggregate local judge gate preserves current capability contracts and 
     const patternStep = judges.indexOf("'infra/scripts/certify/certify-local-pattern.mjs'");
     const algorithmStep = judges.indexOf("'infra/scripts/certify/certify-local-algorithm.mjs'");
     assert.ok(sqlStep >= 0 && sqlStep < patternStep && patternStep < algorithmStep);
-    assert.match(judges, /\/codenavi\/api\/v1\/capabilities/);
+    assert.match(judges, /\/codenavi\/api\/v1\/judging\/capabilities/);
 
     const pkg = JSON.parse(read('package.json'));
     assert.deepEqual({

@@ -133,6 +133,28 @@
       "action": "SCMP_ACT_ALLOW"
     },
     {
+      "comment": "Linux loader and runtime primitives every toolchain needs before it can execute a single byte: the dynamic loader maps/mprotects libc (mmap/mprotect/munmap), Go and glibc open headers by path (open/openat), pread/pwrite move file-backed data, lstat inspects the workspace, setpgid is required by workers/go-runner/internal/sandbox/proc_unix.go, setsockopt carries TCP_NODELAY for the Spring bridge, chdir/getrusage/waitid serve process control, and getcpu backs JVM sched_getcpu",
+      "names": [
+        "chdir",
+        "getcpu",
+        "getrusage",
+        "lstat",
+        "mmap",
+        "mmap2",
+        "mprotect",
+        "munmap",
+        "open",
+        "openat",
+        "pread64",
+        "pwrite64",
+        "rt_sigtimedwait",
+        "setpgid",
+        "setsockopt",
+        "waitid"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
       "comment": "filesystem mutations limited to the per-attempt workspace / tmpfs",
       "names": [
         "chmod",
@@ -178,7 +200,7 @@
       "errnoRet": 38
     },
     {
-      "comment": "SOCK_RAW (type 3) is refused; ordinary stream/dgram sockets to spring-server stay usable",
+      "comment": "SOCK_STREAM (type 1) is allowed under a 0xF type mask, so SOCK_CLOEXEC/SOCK_NONBLOCK stay usable on the Spring bridge",
       "names": [
         "socket"
       ],
@@ -186,8 +208,24 @@
       "args": [
         {
           "index": 1,
-          "value": 3,
-          "op": "SCMP_CMP_NE"
+          "value": 15,
+          "valueTwo": 1,
+          "op": "SCMP_CMP_MASKED_EQ"
+        }
+      ]
+    },
+    {
+      "comment": "SOCK_DGRAM (type 2) is allowed under the same 0xF type mask for resolver and datagram traffic",
+      "names": [
+        "socket"
+      ],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {
+          "index": 1,
+          "value": 15,
+          "valueTwo": 2,
+          "op": "SCMP_CMP_MASKED_EQ"
         }
       ]
     },

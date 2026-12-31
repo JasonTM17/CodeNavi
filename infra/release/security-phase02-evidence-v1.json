@@ -871,10 +871,10 @@
       "loopbackAndInternalNetworks": true,
       "privilegedServices": [],
       "seccompAllowlist": {
-        "allowedSyscallCount": 136,
+        "allowedSyscallCount": 152,
         "deniedSyscallCount": 52,
         "issues": [],
-        "syscallRuleCount": 6,
+        "syscallRuleCount": 8,
         "valid": true
       },
       "serviceNames": [
@@ -898,7 +898,7 @@
         "noNewPrivileges": true,
         "notPublished": true,
         "readOnly": true,
-        "tmpfsEntryCount": 2,
+        "tmpfsEntryCount": 3,
         "tmpfsNoexec": true
       },
       "sqlSandboxNetworkInternal": true,
@@ -908,7 +908,7 @@
         "noNewPrivileges": true,
         "notPublished": true,
         "readOnly": true,
-        "tmpfsEntryCount": 2,
+        "tmpfsEntryCount": 3,
         "tmpfsNoexec": true
       },
       "sqlWorkerHasJudgeProfile": true,

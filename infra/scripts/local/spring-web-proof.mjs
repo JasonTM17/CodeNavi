@@ -1,70 +1,27 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { basename, dirname, join, isAbsolute, relative } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { isAbsolute } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { startWorkerProcess } from './spring-worker-spawn.mjs';
 import { runBrowserSmoke, withPracticeBrowser, readPracticeFixtures, createBrowserAttempt, verifyBrowserAttempt } from './spring-web-browser.mjs';
 import { assertStaleAttemptRejected, createBarrier, runProtocolFaultWorker } from './spring-fault-worker.mjs';
 
 const spring = process.env.CODENAVI_SPRING_URL;
 const worker = process.env.CN_LOCAL_GO_RUNNER;
+const sqlPython = process.env.CN_LOCAL_SQL_PYTHON;
 assert.ok(process.env.CODENAVI_WORKER_TOKEN && worker && isAbsolute(worker));
 
-async function startWorker(mode, runtimeId, { name = 'web-' + mode, ttl = 30, deadline, springUrl = spring } = {}) {
-    const child = spawn(worker, [
-        '-worker-id', name,
-        '-spring-url', springUrl,
-        '-token', process.env.CODENAVI_WORKER_TOKEN,
-        '-capability', mode + ':' + runtimeId, '-lease-ttl-seconds', String(ttl),
-        ...(deadline ? ['-task-deadline', deadline] : []),
-    ], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
-    await once(child, 'spawn');
-    return async () => {
-        if (child.exitCode === null && child.signalCode === null) {
-            const stopped = once(child, 'exit');
-            child.kill();
-            await stopped;
-        }
-    };
-}
-
-async function markerEngine(dir, name, stall) {
-    const script = join(dir, name + '.mjs');
-    const marker = join(dir, name + '.json');
-    // This temporary shim observes a claim, then stalls or calls the real adapter.
-    const code = `import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { writeFile } from 'node:fs/promises';
-import { createInterface } from 'node:readline';
-if (process.argv[2] === 'probe') {
-    await import(${JSON.stringify(pathToFileURL(actualEngine).href)});
-} else {
-    const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
-    const closed = once(input, 'close');
-    const [line] = await once(input, 'line');
-    const { taskId, recordId, generation, attempt, leaseHash, jobPayload } = JSON.parse(line);
-    await writeFile(${JSON.stringify(marker)}, JSON.stringify({
-        taskId, recordId, generation, attempt, leaseHash, revisionId: jobPayload.revisionId,
-    }), { flag: 'wx', mode: 0o600 });
-    if (${stall}) {
-        await closed;
-    } else {
-        const engine = spawn(process.execPath, [${JSON.stringify(actualEngine)}, 'execute', process.argv[3]], {
-            stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
-        });
-        engine.stdin.write(line + '\\n');
-        void closed.then(() => engine.stdin.end());
-        const [exit] = await once(engine, 'exit');
-        input.close();
-        process.stdin.pause();
-        process.exitCode = exit ?? 1;
-    }
-}`;
-    await writeFile(script, code, { flag: 'wx' });
-    return { script, marker };
+// A29: sql_query:<dialect> is served by the Python pull worker, every other judged
+// capability by the native Go runner. Both argv shapes live in spring-worker-spawn.
+async function startWorker(mode, runtimeId, { name = 'web-' + mode, ttl = 30, deadline, springUrl = spring, slots = 1 } = {}) {
+    const spawned = await startWorkerProcess({
+        mode, runtimeId, name, springUrl, slots, deadline,
+        token: process.env.CODENAVI_WORKER_TOKEN,
+        goRunner: worker,
+        sqlPython,
+        ttlSeconds: ttl,
+    });
+    return spawned.stop;
 }
 
 async function waitForClaim(path, timeout) {
@@ -80,19 +37,6 @@ async function waitForClaim(path, timeout) {
         await delay(80);
     }
     throw new Error('Timed out waiting for the worker claim marker');
-}
-
-async function removeTempDir(dir, parent, prefix) {
-    const info = await lstat(dir).catch((error) => {
-        if (error.code === 'ENOENT') return null;
-        throw error;
-    });
-    if (!info || info.isSymbolicLink() || !info.isDirectory()) return;
-    const resolved = await realpath(dir);
-    assert.equal(resolved, dir);
-    assert.equal(dirname(resolved), parent);
-    assert.ok(basename(resolved).startsWith(prefix));
-    await rm(resolved, { recursive: true, force: true });
 }
 
 async function recoverLease(page) {

@@ -21,7 +21,7 @@ export const practiceCases = [
     [41, 'system_design', 'sysdesign_sim', 'system-design/01-viral-blog-launch/problem.json'],
 ];
 const submitPaths = {
-    run: new Set([apiPrefix + '/runs', apiPrefix + '/submissions/runs']),
+    run: new Set([apiPrefix + '/submissions/runs']),
     submit: new Set([historyPath]),
 };
 const privateFields = new Set(['jobPayload', 'leaseHash', 'manifestDigest', 'privateResult', 'sourceCode']);
@@ -163,7 +163,7 @@ export async function withPracticeBrowser({
         const navigation = await page.goto(origin + '/codenavi', { waitUntil: 'domcontentloaded' });
         assert.equal(navigation?.status(), 200, 'could not load the CodeNavi SPA');
         try {
-            const sessionRes = await page.request.get(origin + apiPrefix + '/session');
+            const sessionRes = await page.request.get(origin + apiPrefix + '/auth/session');
             assert.equal(sessionRes.status(), 200, 'could not fetch initial session');
             const initialSession = await sessionRes.json();
             const username = 'browser-' + randomUUID().slice(0, 12);
@@ -195,7 +195,7 @@ export async function withPracticeBrowser({
 export async function createBrowserAttempt(page, fixture, intent, source) {
     assert.ok(Object.hasOwn(submitPaths, intent), 'invalid browser action');
     const origin = localOrigin(page.url());
-    const catalogRes = await page.request.get(origin + apiPrefix + '/problems/' + fixture.problemId);
+    const catalogRes = await page.request.get(origin + apiPrefix + '/catalog/problems/' + fixture.problemId);
     assert.equal(catalogRes.status(), 200, `Spring catalog check failed for ${fixture.slug || fixture.problemId}`);
     assertCatalogFixtureMatch(fixture, await catalogRes.json(), { expectedRevisionId: fixture.revisionId });
     await page.goto(origin + '/codenavi/problems/' + fixture.problemId, { waitUntil: 'domcontentloaded' });

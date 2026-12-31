@@ -18,7 +18,18 @@ test('tmpfs mounts use explicit list entries rather than ambiguous flow scalars'
     assert.doesNotMatch(compose, /tmpfs:\s*\[/);
     const entries = [...compose.matchAll(/^\s+- (["']?)(\/[^\s"']*)\1\s*$/gm)].map((match) => match[2]);
     for (const required of ['/data', '/config', '/tmp:size=128m', '/var/tmp:size=32m']) {
-        assert.ok(entries.includes(required), `${required} missing`);
+        assert.ok(entries.some((entry) => entry === required || entry.startsWith(`${required},`)
+            || entry.startsWith(`${required}:`)), `${required} missing`);
+    }
+    // A33: the gateway's writable mounts carry an explicit size cap, noexec/nosuid.
+    const gateway = serviceBlock('gateway');
+    const gatewayTmpfs = [...gateway.matchAll(/^\s+- (\/[^:\n]+):([^\n]*)$/gm)].map((match) => `${match[1]}:${match[2]}`);
+    for (const mount of ['/data', '/config']) {
+        const entry = gatewayTmpfs.find((candidate) => candidate.startsWith(`${mount}:`));
+        assert.ok(entry, `gateway tmpfs ${mount} must declare its options`);
+        assert.match(entry, /size=/);
+        assert.match(entry, /noexec/);
+        assert.match(entry, /nosuid/);
     }
 });
 
@@ -55,16 +66,106 @@ test('polyglot profile isolates redis-cache and mongo-projection behind --profil
     assert.match(spring, /redis-cache:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
 });
 
-test('optional judge dependencies and healthchecks cover spring-server and both judge workers', () => {
-    const spring = serviceBlock('spring-server');
-    assert.match(spring, /sql-worker:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
-    assert.match(spring, /healthcheck:/);
-    assert.doesNotMatch(spring, /sandbox:/, 'the privileged sandbox service is retired');
+function composeServices(text) {
+    const lines = text.split(/\r?\n/);
+    const start = lines.findIndex((line) => /^services:\s*$/.test(line));
+    const blocks = {};
+    if (start === -1) return blocks;
+    let current = null;
+    let buffer = [];
+    for (let index = start + 1; index < lines.length; index += 1) {
+        const line = lines[index];
+        if (/^[A-Za-z]/.test(line)) break;
+        const header = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+        if (header) {
+            if (current) blocks[current] = buffer.join('\n');
+            current = header[1];
+            buffer = [];
+            continue;
+        }
+        if (current) buffer.push(line);
+    }
+    if (current) blocks[current] = buffer.join('\n');
+    return blocks;
+}
 
+function dependenciesOf(block) {
+    const section = /^\s+depends_on:\s*\n((?:[ \t]+[^\n]*\n?)*)/m.exec(block);
+    if (!section) return [];
+    return [...section[1].matchAll(/^([ \t]+)([A-Za-z0-9_-]+):\s*(\{.*\}|.*)$/gm)].map((match) => match[2]);
+}
+
+function startupCycleEdges(services) {
+    const edges = new Map();
+    for (const [name, block] of Object.entries(services)) {
+        const declared = dependenciesOf(block);
+        edges.set(name, declared.filter((target) => Object.hasOwn(services, target)));
+    }
+    return edges;
+}
+
+function findStartupCycle(edges) {
+    const state = new Map();
+    const stack = [];
+    const walk = (name) => {
+        if (state.get(name) === 'done') return null;
+        if (state.get(name) === 'active') return [...stack.slice(stack.indexOf(name)), name].join(' -> ');
+        state.set(name, 'active');
+        stack.push(name);
+        for (const target of edges.get(name) ?? []) {
+            const cycle = walk(target);
+            if (cycle) return cycle;
+        }
+        stack.pop();
+        state.set(name, 'done');
+        return null;
+    };
+    for (const name of edges.keys()) {
+        const cycle = walk(name);
+        if (cycle) return cycle;
+    }
+    return null;
+}
+
+test('A01 judge startup order is acyclic: spring-server never waits for a judge worker', () => {
+    const spring = serviceBlock('spring-server');
+    assert.doesNotMatch(
+        spring,
+        /sql-worker:\s*\{condition/,
+        'spring-server must not wait for sql-worker: the worker heartbeats Spring before Spring is allowed to start',
+    );
     const sql = serviceBlock('sql-worker');
     assert.match(sql, /profiles:\s*\[judge\]/);
-    assert.match(sql, /healthcheck:[\s\S]*\/tmp\/sql-worker-alive/);
+    assert.match(sql, /depends_on:[\s\S]*spring-server:\s*\{condition:\s*service_healthy,\s*required:\s*false\}/);
+    assert.match(sql, /depends_on:[\s\S]*sql-sandbox-pg:\s*\{condition:\s*service_healthy\}/);
+    assert.match(spring, /postgres:\s*\{condition:\s*service_healthy\}/);
+    assert.match(spring, /healthcheck:/);
+    assert.doesNotMatch(spring, /sandbox:/, 'the privileged sandbox service is retired');
+    assert.match(serviceBlock('sql-worker'), /healthcheck:[\s\S]*\/tmp\/sql-worker-alive/);
     assert.doesNotMatch(sql, /127\.0\.0\.1:8110\/healthz/, 'the pull worker never listens on 8110');
+
+    const cycle = findStartupCycle(startupCycleEdges(composeServices(compose)));
+    assert.equal(cycle, null, `compose depends_on must stay acyclic, found ${cycle}`);
+});
+
+test('A04 postgres-replica and both SQL sandboxes start non-root inside cap_drop ALL', () => {
+    const replica = serviceBlock('postgres-replica');
+    assert.match(replica, /user:\s*"999:999"/, 'postgres refuses to run as UID 0');
+    assert.match(replica, /chmod 700 \/var\/lib\/postgresql\/data/);
+    assert.match(replica, /exec postgres -c hot_standby=on/);
+
+    for (const name of ['sql-sandbox-pg', 'sql-sandbox-mysql']) {
+        const block = serviceBlock(name);
+        assert.match(block, /user:\s*"999:999"/, `${name} must not rely on root-only CHOWN/SETUID entrypoint steps`);
+        assert.match(block, /cap_drop:\s*\[ALL\]/, `${name} keeps cap_drop ALL`);
+        const entries = [...block.matchAll(/^\s+- (\/[^:\n]+):([^\n]*)$/gm)].map((match) => `${match[1]}:${match[2]}`);
+        assert.ok(entries.length >= 3, `${name} declares its writable tmpfs mounts`);
+        assert.ok(entries.some((entry) => entry.startsWith('/tmp:')), `${name} needs a writable /tmp`);
+        for (const entry of entries) {
+            assert.match(entry, /noexec/, `${name} tmpfs ${entry} must stay noexec`);
+            assert.match(entry, /uid=999,gid=999/, `${name} tmpfs ${entry} must be owned by the runtime uid`);
+        }
+    }
 });
 
 test('compose judge profile is least privilege: no privileged service, no docker socket, no GID 0 fallback', () => {
@@ -175,14 +276,17 @@ test('go-runner judge profile keeps containment posture, bridge wiring and the L
         assert.ok(denied.has(syscall), `${syscall} must be denied by seccomp-go-runner.json`);
     }
     for (const action of rules) assert.notEqual(action.defaultAction, 'SCMP_ACT_ALLOW');
-    const socketRule = rules.find((rule) => (rule.names || []).includes('socket'));
-    assert.ok(socketRule, 'socket must be allowed only for bridge traffic');
+    const socketRules = rules.filter((rule) => rule.action === 'SCMP_ACT_ALLOW' && (rule.names || []).includes('socket'));
+    assert.ok(socketRules.length >= 1, 'socket must be allowed only for bridge traffic');
+    // A02: the type nibble is masked (0xF) so SOCK_RAW carries every flag combination
+    // into the fail-closed default; only SOCK_STREAM (1) and SOCK_DGRAM (2) are allowed.
     assert.deepEqual(
-        socketRule.args.map((arg) => [arg.index, arg.op]),
+        socketRules.map((rule) => rule.args.map((arg) => [arg.index, arg.op, arg.value, arg.valueTwo])),
         [
-            [1, 'SCMP_CMP_NE'],
+            [[1, 'SCMP_CMP_MASKED_EQ', 15, 1]],
+            [[1, 'SCMP_CMP_MASKED_EQ', 15, 2]],
         ],
-        'raw SOCK_RAW (type 3) must be refused by a masked socket rule',
+        'SOCK_RAW must be refused by masked socket rules (tests/infra/seccomp-allowlist.test.mjs proves the mask arithmetic)',
     );
     assert.ok(allowed.has('execve'), 'execve stays allowed so a toolchain variant can exec approved argv');
     assert.ok(allowed.has('clone'), 'clone stays allowed behind the namespace mask rule');

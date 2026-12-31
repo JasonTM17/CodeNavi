@@ -31,7 +31,7 @@ runStep('certifying Algorithm execution evidence and activating Compose', [
 
 const envText = readFileSync(envPath, 'utf8');
 const port = /^CODENAVI_HTTP_PORT=(.+)$/m.exec(envText)?.[1]?.trim() || '8080';
-const response = await fetch(`http://127.0.0.1:${port}/codenavi/api/v1/capabilities`);
+const response = await fetch(`http://127.0.0.1:${port}/codenavi/api/v1/judging/capabilities`);
 if (!response.ok) throw new Error(`capability probe failed with HTTP ${response.status}`);
 const capabilities = (await response.json()).capabilities || [];
 const required = [

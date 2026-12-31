@@ -11,7 +11,10 @@ const state = resolve(root, '.codenavi');
 for (const dir of ['secrets', 'data', 'certificates', 'slots']) {
     await mkdir(resolve(state, dir), { recursive: true, mode: 0o700 });
 }
-for (const file of ['mongo-root', 'mongo-app', 'bootstrap-admin-password', 'session-key', 'sql-token']) {
+// The local admin password stays a private file: no service reads it from .env and
+// nothing is printed. Everything else the PostgreSQL 17 stack needs is generated
+// below as a compose-level secret.
+for (const file of ['bootstrap-admin-password']) {
     const path = resolve(state, 'secrets', file);
     try {
         await stat(path);
@@ -23,13 +26,19 @@ for (const file of ['mongo-root', 'mongo-app', 'bootstrap-admin-password', 'sess
         });
     }
 }
-let dockerGid = 0;
-try {
-    dockerGid = (await stat('/var/run/docker.sock')).gid;
-} catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    console.log('Docker socket absent: set CODENAVI_DOCKER_GID from the target host before starting SQL workers.');
-}
+
+// A05: compose.yaml boots PostgreSQL 17 + Spring + both judge workers only when these
+// values exist. Each one has an empty default in compose, so a missing value is an
+// unauthenticated or unbootable service rather than a documented fallback.
+const SECRET_ENV_KEYS = [
+    'CODENAVI_PG_PASSWORD',
+    'CODENAVI_SESSION_SECRET',
+    'CODENAVI_WORKER_TOKEN',
+    'CODENAVI_SANDBOX_PG_PASSWORD',
+    'CODENAVI_SANDBOX_MYSQL_PASSWORD',
+];
+const secrets = Object.fromEntries(SECRET_ENV_KEYS.map((key) => [key, randomBytes(32).toString('base64url')]));
+
 const images = JSON.parse(await readFile(resolve(root, 'infra/docker/images.lock.json'), 'utf8')).images;
 let sourceCommit = 'dev';
 try {
@@ -43,12 +52,22 @@ const values = {
     CODENAVI_SQL_SLOT_ROOT: resolve(state, 'slots'),
     CODENAVI_UID: process.getuid?.() ?? 1000,
     CODENAVI_GID: process.getgid?.() ?? 1000,
-    CODENAVI_DOCKER_GID: dockerGid,
     CODENAVI_SOURCE_COMMIT: sourceCommit,
-    CODENAVI_SEED_PROBLEMS: '1',
+    CODENAVI_CONTENT_SEED_ON_STARTUP: 'true',
+    ...secrets,
     ...images,
 };
-const localDefaults = ['CODENAVI_SEED_PROBLEMS'];
+// Appended to an existing .env only when absent, so an owner-edited value is never
+// overwritten and an already complete file stays byte-for-byte untouched.
+const requiredKeys = [
+    'COMPOSE_PROJECT_NAME',
+    'CODENAVI_HTTP_PORT',
+    'CODENAVI_STATE_ROOT',
+    'CODENAVI_SQL_SLOT_ROOT',
+    'CODENAVI_SOURCE_COMMIT',
+    'CODENAVI_CONTENT_SEED_ON_STARTUP',
+    ...SECRET_ENV_KEYS,
+];
 const env = `${Object.entries(values).map(([key, value]) => `${key}=${value}`).join('\n')}\n`;
 const envPath = resolve(root, '.env');
 try {
@@ -56,7 +75,7 @@ try {
 } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     const existing = await readFile(envPath, 'utf8');
-    const missing = localDefaults.filter((key) => !new RegExp(`^${key}=`, 'm').test(existing));
+    const missing = requiredKeys.filter((key) => !new RegExp(`^${key}=`, 'm').test(existing));
     if (missing.length) {
         const suffix = missing.map((key) => `${key}=${values[key]}`).join('\n');
         await writeFile(envPath, `${existing.replace(/\s*$/, '\n')}${suffix}\n`);

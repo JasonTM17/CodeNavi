@@ -56,6 +56,8 @@ jobs:
         run: npm run build -- --force
       - name: Static gates and boundaries
         run: npm run check
+      - name: Docker Compose judge profile parses
+        run: docker compose -f infra/docker/compose.yaml --profile judge config --quiet
       - name: Unit and API tests
         env:
           CGO_ENABLED: '1'

@@ -43,7 +43,7 @@ async function create(page, fixture, intent, source) {
     // Wait for a real heartbeat before the shell reads capabilities.
     const until = performance.now() + 30000;
     for (;;) {
-        const response = await page.request.get(origin + '/codenavi/api/v1/capabilities');
+        const response = await page.request.get(origin + '/codenavi/api/v1/judging/capabilities');
         const { capabilities } = await response.json();
         if (capabilities.some(c => c.available && c.mode === fixture.mode && c.runtimeId === fixture.runtimeId)) break;
         assert.ok(performance.now() < until, 'No matching worker heartbeat for ' + fixture.mode);
@@ -57,7 +57,7 @@ async function create(page, fixture, intent, source) {
         if (await runtime.inputValue() !== fixture.runtimeId) await runtime.selectOption(fixture.runtimeId);
         await page.locator('textarea.cn-editor').fill(source, { timeout: 12000 });
     }
-    const endpoint = '/codenavi/api/v1/' + (intent === 'run' ? 'runs' : 'submissions');
+    const endpoint = '/codenavi/api/v1/' + (intent === 'run' ? 'submissions/runs' : 'submissions');
     const [response] = await Promise.all([
         page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === endpoint),
         page.locator('.cn-runbar [data-action="' + intent + '"]:visible').first().click(),

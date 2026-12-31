@@ -23,6 +23,15 @@ if [[ ! -f "$DUMP_FILE" ]]; then
   exit 2
 fi
 
+# A29: the database and role names are interpolated into SQL, so any value outside an
+# unquoted SQL identifier is refused before it can reach psql.
+identifier_re='^[a-zA-Z_][a-zA-Z0-9_]*$'
+digits_re='^[0-9]+$'
+[[ "$PG_DATABASE" =~ $identifier_re ]] \
+  || { echo "Invalid PG_DATABASE (expected an unquoted SQL identifier): refusing." >&2; exit 2; }
+[[ "$PG_USER" =~ $identifier_re ]] \
+  || { echo "Invalid PG_USER (expected an unquoted SQL identifier): refusing." >&2; exit 2; }
+
 SHA_FILE="${DUMP_FILE}.sha256"
 if [[ ! -f "$SHA_FILE" ]]; then
   echo "Checksum manifest not found: $SHA_FILE" >&2
@@ -51,7 +60,9 @@ docker exec -i "$PG_CONTAINER" pg_restore \
   --no-acl < "$DUMP_FILE"
 
 # Post-restore verification: platform.immutable_unaccent, Flyway history, and schema count.
-docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DATABASE" -v ON_ERROR_STOP=1 -Atc "
+# A29: a restore that produces zero of any of these is an empty or wrong snapshot, so the
+# captured counts are asserted before the script may report success (exit 2 otherwise).
+counts="$(docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DATABASE" -v ON_ERROR_STOP=1 -Atc "
 SELECT 'immutable_unaccent=' || count(*) FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'platform' AND p.proname = 'immutable_unaccent';
@@ -59,6 +70,15 @@ SELECT 'flyway_tables=' || count(*) FROM information_schema.tables
   WHERE table_name = 'flyway_schema_history';
 SELECT 'user_schemas=' || count(*) FROM information_schema.schemata
   WHERE schema_name NOT LIKE 'pg_%' AND schema_name <> 'information_schema';
-"
+")"
+
+for name in immutable_unaccent flyway_tables user_schemas; do
+  value="$(printf '%s\n' "$counts" | sed -n "s/^${name}=//p" | tail -n 1)"
+  if [[ ! "$value" =~ $digits_re || "$value" -eq 0 ]]; then
+    echo "Restore verification failed: ${name}=${value:-missing}; the restored database is empty or from the wrong snapshot." >&2
+    exit 2
+  fi
+done
 
 printf 'Restore and verification completed for database: %s\n' "$PG_DATABASE"
+printf '%s\n' "$counts"

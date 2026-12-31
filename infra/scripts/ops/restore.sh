@@ -145,4 +145,6 @@ printf 'Isolated restore project: %s\nPostgres container: %s\nRestored counts: %
   "$restore_project" "$container" "$restore_state"
 printf 'HTTP acceptance is NOT_RUN by this script. Run it explicitly once the restored stack answers:\n'
 printf '  node infra/scripts/ops/restore-acceptance.mjs verify "http://127.0.0.1:%s" <fixture.json> [--execute-smoke]\n' "$restore_port"
+printf 'With --execute-smoke the restored stack needs a live worker for capability system_design:sysdesign_sim\n'
+printf '  (go-runner -capability system_design:sysdesign_sim -spring-url http://127.0.0.1:%s -worker-id restore-smoke) plus CODENAVI_WORKER_TOKEN.\n' "$restore_port"
 printf 'Matching catalog counts do not prove ACL, verdicts or storage integrity; keep this project isolated until the acceptance gate passes.\n'

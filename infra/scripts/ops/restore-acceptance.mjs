@@ -98,7 +98,7 @@ class ApiClient {
     }
 
     async init() {
-        return this.request('GET', '/session');
+        return this.request('GET', '/auth/session');
     }
 
     get(path, expected = [200]) {
@@ -170,13 +170,13 @@ async function prepare(origin, fixturePath) {
     await owner.register(ownerName, 'Restore Owner', fixture.ownerPassword);
     await other.register(otherName, 'Restore Other', fixture.otherPassword);
 
-    const problem = await owner.get(`/problems/${fixture.problemId}`);
+    const problem = await owner.get(`/catalog/problems/${fixture.problemId}`);
     assert(problem?.revisionId, 'fixture problem is not published', problem);
     assert(problem.mode === 'system_design', 'fixture problem is not system_design', problem);
     fixture.revisionId = problem.revisionId;
     fixture.expectedTitle = problem.title;
 
-    await owner.post(`/problems/${fixture.problemId}/bookmark`, { bookmarked: true });
+    await owner.post(`/catalog/problems/${fixture.problemId}/bookmark`, { bookmarked: true });
     const source = await referenceSource();
     const submitted = await owner.post('/submissions', {
         problemId: fixture.problemId,
@@ -232,7 +232,7 @@ async function verify(origin, fixturePath) {
     await other.login(fixture.otherUsername, fixture.otherPassword);
     await admin.login(fixture.adminUsername || 'admin', fixture.adminPassword);
 
-    const problem = await owner.get(`/problems/${fixture.problemId}`);
+    const problem = await owner.get(`/catalog/problems/${fixture.problemId}`);
     assert(problem.revisionId === fixture.revisionId, 'active revision changed or missing after restore', { expected: fixture.revisionId, actual: problem.revisionId });
     assert(problem.progress === 'solved', 'owner progress was not restored as solved', problem);
     assert(problem.bookmarked === true, 'owner bookmark was not restored', problem);
