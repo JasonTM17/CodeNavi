@@ -458,10 +458,36 @@ function shaTraceId(text) {
     return block.repeat(2).slice(0, 32);
 }
 
+function medianOfValues(values) {
+    const sorted = [...values].sort((a, b) => a - b);
+    if (sorted.length === 0) return null;
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 /**
- * Real wall-clock timer probe: measures alert latency with performance.now() on a
- * scaled window config (explicitly labelled scaled-real-timer-probe, NOT production
- * 5-minute windows). Uses sequential real async work so no event-loop busy-wait.
+ * Real wall-clock timer probe: the alert fires only after at least one full window
+ * budget of real slow samples and clears once the fault is removed. Explicitly
+ * labelled scaled-real-timer-probe; NOT the production 5-minute windows. Uses
+ * sequential real async work, never an event-loop busy-wait.
+ *
+ * Host calibration (root cause of a real flake): the healthy sampling interval is the
+ * platform timer floor, not the requested `baselineSleepMs` (measured ~15.6 ms per
+ * sample on Windows). A fixed 25 ms trigger therefore sat only ~9 ms above the
+ * *healthy* p95, and nearest-rank p95 of a 13-sample window is its max, so one late
+ * timer callback turned a healthy window into a BREACH: the alert fired a window
+ * early and, worse, never read as OK again after the fault was removed. The probe
+ * now measures the healthy p95 on the host itself (median of `calibrationWindows`
+ * real windows) and then:
+ *   - keeps the trigger at >= minThresholdMs (never weaker than the original 25 ms)
+ *     and >= 2x the measured healthy p95;
+ *   - drives the fault latency to >= 3x the measured healthy p95;
+ *   - widens the probe window so a fault window still carries >= 2 samples
+ *     (window >= 2.5x fault latency) and the fault lasts >= 4 such windows.
+ * Firing still requires the real 2-consecutive-window p95 breach rule on real
+ * measured samples, and it can start only after `calibrationWindows` fully healthy
+ * baseline windows, so it can never fire before one full window budget after onset.
+ * Missing samples never pass: they stay INSUFFICIENT_DATA.
  */
 export async function runRealTimerAlertProbe(options = {}) {
     const {
@@ -469,63 +495,108 @@ export async function runRealTimerAlertProbe(options = {}) {
         windowMs = 200,
         tickMinSamples = 2,
         consecutiveWindows = 2,
-        thresholdMs = 25,
+        minThresholdMs = 25,
+        calibrationWindows = 3,
+        thresholdMarginFactor = 2,
+        faultMarginFactor = 3,
+        samplesPerWindowFloor = 2.5,
         baselineSleepMs = 3,
-        faultSleepMs = 50,
-        onsetDelayMs = 230,
-        faultDurationMs = 900,
+        minFaultSleepMs = 50,
+        faultDurationWindows = 4,
+        minFaultDurationMs = 900,
         overallTimeoutMs = 10_000,
     } = options;
 
     const startMono = performance.now();
     const samples = [];
-    const windows = [];
-    let faultActive = false;
-    let faultOnsetMono = null;
-    let faultClearMono = null;
+    let windows = [];
+    let gridStartRelMs = 0;
+    let effectiveWindowMs = windowMs;
+    let thresholdMs = minThresholdMs;
+    let faultSleepMs = minFaultSleepMs;
+    let faultDurationMs = minFaultDurationMs;
+    let baselineP95Ms = null;
+    let baselineWindowsHealthyFlag = false;
+    let calibrationP95s = [];
+    let onsetBoundaryMs = null;
+    let faultClearRelMs = null;
     let firedAtMono = null;
+    let firingWindowP95Ms = null;
+    let firedStages = null;
     let resolvedAtMono = null;
     let firing = false;
     let stopProducer = false;
 
+    const nowRel = () => performance.now() - startMono;
+    const faultActive = () => onsetBoundaryMs !== null && faultClearRelMs === null;
+
     const producer = (async () => {
         while (!stopProducer) {
-            const now = performance.now();
-            if (faultOnsetMono === null && now - startMono >= onsetDelayMs) {
-                faultOnsetMono = now;
-                faultActive = true;
-            }
-            if (faultOnsetMono !== null && faultClearMono === null && now - faultOnsetMono >= faultDurationMs) {
-                faultClearMono = now;
-                faultActive = false;
+            const rel = nowRel();
+            if (faultActive() && rel - onsetBoundaryMs >= faultDurationMs) {
+                faultClearRelMs = nowRel();
             }
             const m0 = performance.now();
-            await new Promise((r) => setTimeout(r, faultActive ? faultSleepMs : baselineSleepMs));
+            await new Promise((r) => setTimeout(r, faultActive() ? faultSleepMs : baselineSleepMs));
             const elapsedMs = performance.now() - m0;
-            const completedAtMono = performance.now() - startMono;
-            samples.push({ durationMs: elapsedMs, completedAtMs: completedAtMono, stage: targetStage });
-            if (faultClearMono !== null && resolvedAtMono !== null && completedAtMono - (resolvedAtMono - startMono) > 300) {
-                break;
-            }
-            if (completedAtMono > overallTimeoutMs - 500) break;
+            const completedAtMs = nowRel();
+            samples.push({ durationMs: elapsedMs, completedAtMs, stage: targetStage });
+            if (faultClearRelMs !== null && resolvedAtMono !== null && completedAtMs - resolvedAtMono > 300) break;
+            if (completedAtMs > overallTimeoutMs - 500) break;
         }
     })();
 
     const evaluatorTimer = setInterval(() => {
-        const nowMs = performance.now() - startMono;
-        // Tumbling windows [k*windowMs, (k+1)*windowMs) evaluated once per completed window.
-        const completedWindows = Math.floor(nowMs / windowMs);
+        const rel = nowRel() - gridStartRelMs;
+        // Tumbling windows [k*W, (k+1)*W) on the current grid, evaluated once per completed window.
+        const completedWindows = Math.floor(rel / effectiveWindowMs);
         while (windows.length < completedWindows) {
             const wIdx = windows.length;
-            const wStart = wIdx * windowMs;
-            const wEnd = wStart + windowMs;
-            const winSamples = samples.filter((s) => s.completedAtMs >= wStart && s.completedAtMs < wEnd);
+            const wStart = wIdx * effectiveWindowMs;
+            const wEnd = wStart + effectiveWindowMs;
+            const winSamples = samples.filter((s) => {
+                const sampleRel = s.completedAtMs - gridStartRelMs;
+                return sampleRel >= wStart && sampleRel < wEnd;
+            });
             windows.push({ windowStartMs: wStart, windowEndMs: wEnd, samples: winSamples });
         }
         const latest = windows.length - 1;
         if (latest < 0 || windows[latest].evaluated) return;
         // Only evaluate once window has actually ended and samples are populated.
         windows[latest].evaluated = true;
+
+        if (onsetBoundaryMs === null) {
+            // Calibration phase: measure the healthy p95 on this host from real windows.
+            // The trigger is derived from the median healthy window p95 (robust to one
+            // spiky window) and the last calibrating window must sit under that trigger,
+            // otherwise the probe waits for a calmer window (bounded by
+            // calibrationWindows * 3) and reports the failure honestly.
+            const eligible = windows.filter((w) => w.samples.length >= tickMinSamples);
+            if (eligible.length < calibrationWindows) return;
+            const chosen = eligible.slice(-calibrationWindows);
+            calibrationP95s = chosen.map((w) => percentile95(w.samples.map((s) => s.durationMs)));
+            const medianHealthyP95Ms = Number(medianOfValues(calibrationP95s).toFixed(3));
+            // Never under-read the noise still present at the end of calibration: the
+            // trigger must clear the worst of the last calibration window as well.
+            const calibrationP95Ms = Number(Math.max(medianHealthyP95Ms, calibrationP95s[calibrationP95s.length - 1]).toFixed(3));
+            const candidateThresholdMs = Math.max(minThresholdMs, Math.ceil(calibrationP95Ms * thresholdMarginFactor));
+            const baselineWindowsHealthy = calibrationP95s.every((p95) => p95 <= candidateThresholdMs);
+            const calibrationExhausted = eligible.length >= calibrationWindows * 3;
+            if (!baselineWindowsHealthy && !calibrationExhausted) return;
+            baselineP95Ms = calibrationP95Ms;
+            thresholdMs = candidateThresholdMs;
+            faultSleepMs = Math.max(minFaultSleepMs, Math.ceil(baselineP95Ms * faultMarginFactor));
+            effectiveWindowMs = Math.max(windowMs, Math.ceil(faultSleepMs * samplesPerWindowFloor));
+            faultDurationMs = Math.max(minFaultDurationMs, effectiveWindowMs * faultDurationWindows);
+            baselineWindowsHealthyFlag = baselineWindowsHealthy;
+            // The fault grid starts on the next full calibration-window boundary; the
+            // calibration windows themselves stay baseline and are re-derived here.
+            onsetBoundaryMs = windows.length * windowMs;
+            gridStartRelMs = onsetBoundaryMs;
+            windows = [];
+            return;
+        }
+
         const rule = STAGE_SLO_RULES.find((r) => r.stage === targetStage) ?? STAGE_SLO_RULES[2];
         const scaledRule = { ...rule, thresholdMs };
         const history = windows.map((w) => ({ windowStartMs: w.windowStartMs, windowEndMs: w.windowEndMs, samples: w.samples }));
@@ -536,14 +607,17 @@ export async function runRealTimerAlertProbe(options = {}) {
         });
         if (!firing && evalRes.firing) {
             firing = true;
-            firedAtMono = performance.now() - startMono;
-        } else if (firing && faultClearMono !== null && evalRes.status === 'OK') {
+            firedAtMono = nowRel();
+            firingWindowP95Ms = Math.min(...evalRes.p95MsPerWindow);
+            const breachStages = new Set(history.slice(-2).flatMap((w) => w.samples.map((s) => s.stage)));
+            firedStages = [...breachStages];
+        } else if (firing && faultClearRelMs !== null && evalRes.status === 'OK') {
             const lastTwoOk = history.slice(-2).length === 2 && history.slice(-2).every((w) => {
                 const r = evaluateRuleOnWindows(scaledRule, [w], { ...WINDOW_ALERT_CONFIG, minSamplesPerWindow: tickMinSamples, consecutiveWindows: 1 });
                 return r.status === 'OK';
             });
             if (lastTwoOk) {
-                resolvedAtMono = performance.now() - startMono;
+                resolvedAtMono = nowRel();
                 stopProducer = true;
             }
         }
@@ -560,22 +634,36 @@ export async function runRealTimerAlertProbe(options = {}) {
         await producer.catch(() => {});
     }
 
-    const faultOnsetRelMs = faultOnsetMono !== null ? faultOnsetMono - startMono : null;
-    const faultClearRelMs = faultClearMono !== null ? faultClearMono - startMono : null;
+    const faultOnsetRelMs = onsetBoundaryMs;
+    const signalSeparatedFromHealthyNoise = firingWindowP95Ms !== null
+        && baselineP95Ms !== null
+        && firingWindowP95Ms >= baselineP95Ms * 2
+        && firingWindowP95Ms >= thresholdMs;
     return {
         evidenceLabel: 'scaled-real-timer-probe',
         targetStage,
-        windowMs,
+        windowMs: effectiveWindowMs,
+        calibrationWindowMs: windowMs,
         thresholdMs,
+        minThresholdMs,
+        calibratedThresholdAboveFloor: thresholdMs > minThresholdMs,
+        baselineP95Ms,
+        baselineCalibrationWindowCount: calibrationP95s.length,
+        baselineCalibratedHealthy: baselineWindowsHealthyFlag,
         minSamplesPerWindow: tickMinSamples,
         consecutiveWindows,
+        faultSleepMs,
+        faultDurationMs,
+        firingWindowP95Ms,
+        signalSeparatedFromHealthyNoise,
         fired: firedAtMono !== null,
-        firedStage: targetStage,
+        firedStage: firedStages !== null && firedStages.length === 1 ? firedStages[0] : null,
+        firedStages,
         resolved: resolvedAtMono !== null,
         alertLatencyMs: firedAtMono !== null && faultOnsetRelMs !== null ? Number((firedAtMono - faultOnsetRelMs).toFixed(3)) : null,
         clearLatencyMs: resolvedAtMono !== null && faultClearRelMs !== null ? Number((resolvedAtMono - faultClearRelMs).toFixed(3)) : null,
-        firedAfterMinWindowBudget: firedAtMono !== null && faultOnsetRelMs !== null ? (firedAtMono - faultOnsetRelMs) >= windowMs - 5 : false,
-        firedWithinGenerousBound: firedAtMono !== null && faultOnsetRelMs !== null ? (firedAtMono - faultOnsetRelMs) < (windowMs * (consecutiveWindows + 4) + 1500) : false,
+        firedAfterMinWindowBudget: firedAtMono !== null && faultOnsetRelMs !== null ? (firedAtMono - faultOnsetRelMs) >= effectiveWindowMs - 5 : false,
+        firedWithinGenerousBound: firedAtMono !== null && faultOnsetRelMs !== null ? (firedAtMono - faultOnsetRelMs) < (effectiveWindowMs * (consecutiveWindows + 4) + 1500) : false,
         sampleCount: samples.length,
     };
 }

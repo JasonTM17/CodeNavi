@@ -651,8 +651,21 @@ export async function buildObservabilityPhase96Evidence() {
             resolvedAfterFaultRemoved: p.resolved,
             firedAfterMinWindowBudget: p.firedAfterMinWindowBudget,
             firedWithinGenerousBound: p.firedWithinGenerousBound,
+            baselineCalibratedHealthyBeforeFault: p.baselineCalibratedHealthy,
+            signalSeparatedFromHealthyNoise: p.signalSeparatedFromHealthyNoise,
+            triggerKeptAtOrAboveMinThreshold: p.thresholdMs >= p.minThresholdMs,
         };
-        assertCondition(row.fired && row.resolvedAfterFaultRemoved && row.firedStageMatchesTarget && row.firedAfterMinWindowBudget && row.firedWithinGenerousBound, `real timer probe failed for ${targetStage}`);
+        assertCondition(
+            row.fired
+            && row.resolvedAfterFaultRemoved
+            && row.firedStageMatchesTarget
+            && row.firedAfterMinWindowBudget
+            && row.firedWithinGenerousBound
+            && row.baselineCalibratedHealthyBeforeFault
+            && row.signalSeparatedFromHealthyNoise
+            && row.triggerKeptAtOrAboveMinThreshold,
+            `real timer probe failed for ${targetStage}`,
+        );
         realTimerProbes.push(row);
     }
 
@@ -748,7 +761,7 @@ export async function buildObservabilityPhase96Evidence() {
         o1AndJ5MetricMapping: metricToObjectiveMapping,
         stageDelayInjectionAndAlerts: alerts,
         realTimerAlertProbes: {
-            configNote: 'Probe thời gian thật dùng cửa sổ rút gọn 200 ms, ngưỡng 25 ms, tối thiểu 2 mẫu (chỉ kiểm định timer thật bắn và tự khỏi đúng chặng, không thay thế cửa sổ 2x5 phút của rule chính). Chỉ ghi boolean vào evidence canonical.',
+            configNote: 'Probe thời gian thật tự hiệu chỉnh theo máy: đo p95 khỏe (median 3 cửa sổ thật) trước khi bơm lỗi, rồi đặt ngưỡng >= max(25 ms, 2x p95 khỏe) và biên độ lỗi >= 3x p95 khỏe, nới cửa sổ để mỗi cửa sổ lỗi còn >= 2 mẫu. Bắn alert vẫn theo đúng luật p95 vượt ngưỡng 2 cửa sổ liên tiếp, chỉ sau >= 1 cửa sổ ngân sách kể từ lúc bơm lỗi, và tự khỏi sau khi gỡ lỗi (không thay thế cửa sổ 2x5 phút của rule chính). Chỉ ghi boolean vào evidence canonical.',
             results: realTimerProbes,
             rawMeasuredNumbersRecordedInEvidence: false,
         },

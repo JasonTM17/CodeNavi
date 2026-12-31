@@ -448,6 +448,10 @@ test('P96 real wall-clock timer probe confirms alert fires in expected window an
     assert.ok(probe.alertLatencyMs >= probe.windowMs - 5, `latency ${probe.alertLatencyMs} must respect window budget`);
     assert.ok(probe.alertLatencyMs < 4_000, `latency ${probe.alertLatencyMs} bounded`);
     assert.ok(probe.clearLatencyMs >= 0 && probe.clearLatencyMs < 5_000, `clear latency ${probe.clearLatencyMs} bounded`);
+    assert.ok(probe.thresholdMs >= 25, `probe trigger ${probe.thresholdMs} ms must never drop below the original 25 ms floor`);
+    assert.ok(probe.baselineP95Ms > 0, 'healthy baseline p95 must be measured on the host before the fault');
+    assert.equal(probe.baselineCalibratedHealthy, true, 'baseline windows must be healthy before the fault is injected');
+    assert.equal(probe.signalSeparatedFromHealthyNoise, true, 'slow burst p95 must stand clear of measured healthy noise');
 });
 
 test('P96 log privacy: code/token/PII canaries scrubbed, HMAC learner identity irreversible and stable, correlation fields kept', () => {
