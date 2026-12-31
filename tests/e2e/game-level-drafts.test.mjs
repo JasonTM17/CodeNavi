@@ -5,6 +5,29 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createGameDraftController } from '../../apps/web/src/core/state/draft-store.mjs';
+
+test('unsaved game edits survive quota failure and clear the warning only after all retries', () => {
+    const storage = memoryStorage();
+    const changes = [];
+    const options = { levelId: '1', storage, onUnsavedChange: value => changes.push(value) };
+    const drafts = createGameDraftController(options);
+    drafts.patternDrafts.set('java', 'old');
+    const save = storage.setItem;
+    storage.setItem = () => { throw new Error('quota'); };
+    assert.equal(drafts.patternDrafts.set('java', 'new'), drafts.patternDrafts);
+    drafts.patternDrafts.set('python', '');
+    assert.equal(drafts.patternDrafts.get('java'), 'new');
+    assert.equal(createGameDraftController(options).patternDrafts.get('java'), 'old');
+    storage.setItem = save;
+    drafts.patternDrafts.set('java', 'new');
+    assert.deepEqual(changes, [true]);
+    drafts.patternDrafts.set('python', '');
+    assert.deepEqual(changes, [true, false]);
+    const reopened = createGameDraftController(options);
+    assert.equal(reopened.patternDrafts.get('java'), 'new');
+    assert.equal(reopened.patternDrafts.get('python'), '');
+});
 
 const previousLocation = globalThis.location;
 if (!globalThis.location || typeof globalThis.location.pathname !== 'string') {
@@ -19,6 +42,37 @@ const {
 } = await import('../../apps/web/src/features/game/level-view.mjs');
 if (previousLocation === undefined) delete globalThis.location;
 else globalThis.location = previousLocation;
+
+test('opening the pattern editor never writes starter code over a draft', async (t) => {
+    const { createPatternArena } = await import('../../apps/web/src/features/game/level-arena-pattern.mjs');
+    const previous = globalThis.document;
+    const previousObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+    t.after(() => {
+        if (previousObserver === undefined) delete globalThis.ResizeObserver;
+        else globalThis.ResizeObserver = previousObserver;
+        if (previous === undefined) delete globalThis.document;
+        else globalThis.document = previous;
+    });
+    const element = () => Object.assign(new EventTarget(), {
+        children: [], style: { setProperty() {} }, classList: { add() {}, remove() {} },
+        append() {}, replaceChildren() {}, setAttribute() {}, hasAttribute: () => false,
+    });
+    globalThis.document = { createElement: element, createDocumentFragment: element, createTextNode: element };
+    for (const saved of ['my solution', '', undefined]) {
+        const patternDrafts = new Map(saved === undefined ? [] : [['java', saved]]);
+        const arena = createPatternArena({
+            problem: { starterCode: { java: 'starter' } }, patternRuntimes: ['java'],
+            getRuntime: () => 'java', setRuntime() {}, patternDrafts, controlHint: element(),
+        });
+        assert.equal(arena.editor.value, saved ?? 'starter');
+        assert.equal(patternDrafts.get('java'), saved);
+        arena.editor.value = 'edited';
+        arena.editor.dispatchEvent(new Event('input'));
+        assert.equal(patternDrafts.get('java'), 'edited');
+        arena.dispose();
+    }
+});
 
 function memoryStorage(seed = {}) {
     const map = new Map(Object.entries(seed));

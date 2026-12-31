@@ -16,19 +16,42 @@ export const WORKBENCH_SIMULATION_LABS = Object.freeze({
     renderTickTableHtml,
 });
 
-export function wireExistingTypeFromApp({ topology, type, appId, reachable }) {
-    if (!appId) return false;
-    let changed = false;
-    for (const node of topology.nodes) {
-        if (node.type !== type) continue;
-        const nodeId = String(node.id);
-        if (reachable.has(nodeId)) continue;
-        if (!topology.edges.some((e) => String(e.from) === appId && String(e.to) === nodeId)) {
-            topology.edges.push({ from: appId, to: nodeId });
-            changed = true;
+function wireTargets({ topology, type, appId, reachable }) {
+    if (!appId) return [];
+    return topology.nodes
+        .filter((node) => node.type === type && !reachable.has(String(node.id)))
+        .map((node) => String(node.id))
+        .filter((nodeId) => !topology.edges.some((e) => String(e.from) === appId && String(e.to) === nodeId));
+}
+
+export function wireExistingTypeFromApp({
+    topology,
+    type,
+    appId,
+    reachable,
+    pushHistory = null,
+    addEdge = null,
+    emitChange = null,
+    renderAll = null,
+}) {
+    const targets = wireTargets({ topology, type, appId, reachable });
+    if (!targets.length) return false;
+    if (typeof addEdge === 'function') {
+        let recorded = false;
+        let changed = false;
+        for (const nodeId of targets) {
+            if (addEdge(appId, nodeId, 'sync', { recordHistory: !recorded })) {
+                changed = true;
+                recorded = true;
+            }
         }
+        return changed;
     }
-    return changed;
+    pushHistory?.();
+    for (const nodeId of targets) topology.edges.push({ from: appId, to: nodeId });
+    emitChange?.();
+    renderAll?.();
+    return true;
 }
 
 export function repairRedisConfigAndWire({
@@ -37,8 +60,12 @@ export function repairRedisConfigAndWire({
     reachable,
     semanticCache = false,
     singleflightLock = false,
+    pushHistory = null,
+    addEdge = null,
+    emitChange = null,
+    renderAll = null,
 } = {}) {
-    let changed = false;
+    const configChanges = [];
     for (const node of topology.nodes) {
         if (node.type !== 'redis_cache') continue;
         const prevConfig = node.config && typeof node.config === 'object' ? node.config : {};
@@ -52,22 +79,37 @@ export function repairRedisConfigAndWire({
             nextConfig.singleflightLock = true;
             configChanged = true;
         }
-        if (configChanged) {
-            node.config = nextConfig;
-            changed = true;
+        if (configChanged) configChanges.push({ node, config: nextConfig });
+    }
+    const edgeTargets = wireTargets({ topology, type: 'redis_cache', appId, reachable });
+    if (!configChanges.length && !edgeTargets.length) return false;
+    let recorded = false;
+    if (configChanges.length) {
+        pushHistory?.();
+        recorded = true;
+        for (const change of configChanges) change.node.config = change.config;
+    }
+    if (typeof addEdge !== 'function') {
+        if (edgeTargets.length) {
+            if (!recorded) pushHistory?.();
+            for (const nodeId of edgeTargets) topology.edges.push({ from: appId, to: nodeId });
         }
-        if (appId) {
-            const nodeId = String(node.id);
-            if (
-                !reachable.has(nodeId) &&
-                !topology.edges.some((e) => String(e.from) === appId && String(e.to) === nodeId)
-            ) {
-                topology.edges.push({ from: appId, to: nodeId });
-                changed = true;
-            }
+        emitChange?.();
+        renderAll?.();
+        return true;
+    }
+    let edgeAdded = false;
+    for (const nodeId of edgeTargets) {
+        if (addEdge(appId, nodeId, 'sync', { recordHistory: !recorded })) {
+            edgeAdded = true;
+            recorded = true;
         }
     }
-    return changed;
+    if (!edgeAdded && configChanges.length) {
+        emitChange?.();
+        renderAll?.();
+    }
+    return configChanges.length > 0 || edgeAdded;
 }
 
 export function renderRagReadinessPanel({
@@ -79,6 +121,8 @@ export function renderRagReadinessPanel({
     findReachableAppServerId,
     reachableNodeIds,
     addNode,
+    pushHistory = () => {},
+    addEdge = null,
     emitChange,
     renderAll,
 }) {
@@ -127,10 +171,10 @@ export function renderRagReadinessPanel({
                         'data-rag-add': type,
                         text: type === 'vector_db' ? t('+ Nối Vector DB', '+ Wire Vector DB') : t('+ Nối LLM Router', '+ Wire LLM Router'),
                         onclick: () => {
-                            if (wireExistingTypeFromApp({ topology, type, appId: findReachableAppServerId(), reachable: reachableNodeIds() })) {
-                                emitChange();
-                                renderAll();
-                            }
+                            wireExistingTypeFromApp({
+                                topology, type, appId: findReachableAppServerId(), reachable: reachableNodeIds(),
+                                pushHistory, addEdge, emitChange, renderAll,
+                            });
                         },
                     });
                 }
@@ -150,10 +194,11 @@ export function renderRagReadinessPanel({
                           'data-rag-add': 'redis_cache',
                           text: t('+ Bật semanticCache & nối Redis', '+ Enable semanticCache & wire Redis'),
                           onclick: () => {
-                              if (repairRedisConfigAndWire({ topology, appId: findReachableAppServerId(), reachable: reachableNodeIds(), semanticCache: true, singleflightLock: true })) {
-                                  emitChange();
-                                  renderAll();
-                              }
+                              repairRedisConfigAndWire({
+                                  topology, appId: findReachableAppServerId(), reachable: reachableNodeIds(),
+                                  semanticCache: true, singleflightLock: true,
+                                  pushHistory, addEdge, emitChange, renderAll,
+                              });
                           },
                       });
             } else if (check.id === 'singleflight_lock' && allowedSet.has('redis_cache')) {
@@ -165,10 +210,10 @@ export function renderRagReadinessPanel({
                         'data-rag-add': 'singleflight_lock',
                         text: t('+ Bật singleflightLock', '+ Enable singleflightLock'),
                         onclick: () => {
-                            if (repairRedisConfigAndWire({ topology, appId: findReachableAppServerId(), reachable: reachableNodeIds(), singleflightLock: true })) {
-                                emitChange();
-                                renderAll();
-                            }
+                            repairRedisConfigAndWire({
+                                topology, appId: findReachableAppServerId(), reachable: reachableNodeIds(), singleflightLock: true,
+                                pushHistory, addEdge, emitChange, renderAll,
+                            });
                         },
                     });
                 }

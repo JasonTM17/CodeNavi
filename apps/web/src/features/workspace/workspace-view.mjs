@@ -1,7 +1,7 @@
 import { el, button, select, empty, toast, skeleton } from '../../core/ui/dom.mjs';
 import { t, getLocale, createLocaleBinder, RUNTIME_LABELS, errorMessage } from '../../core/i18n/i18n.mjs';
 import { displayProblemTitle } from '../../core/i18n/strings/problem-titles.mjs';
-import { base, clientState, guardedApi, renderAccountChangeNotice, setSessionNoticeSink } from '../../core/http/api.mjs';
+import { base, clientState, guardedApi, freshSession, renderAccountChangeNotice, setSessionNoticeSink } from '../../core/http/api.mjs';
 import { navigateTo } from '../../core/router/navigation.mjs';
 import { problemTrack } from '../../core/state/state.mjs';
 import { createDraftSyncClient } from '../../core/http/draft-sync-client.mjs';
@@ -27,6 +27,7 @@ import {
     WORKSPACE_PILLAR_MODULES,
 } from './workspace-run-controller.mjs';
 import { createWorkspaceHeader, tryMountMonacoEditor } from './workspace-header-nav.mjs';
+import { bindWorkspaceLifecycle } from './workspace-lifecycle.mjs';
 
 export { WORKSPACE_IDE_CAPABILITIES, WORKSPACE_PILLAR_MODULES };
 
@@ -231,6 +232,7 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
                 localCode,
                 deleted: conflict.deleted,
                 updatedAt: conflict.updatedAt,
+                returnFocusTo: typeof document !== 'undefined' ? document.activeElement : null,
                 onKeepServer: () => {
                     editorFacade?.setValue?.(conflict.serverCode ?? '');
                     client.setBaseVersion(conflict.serverVersion);
@@ -474,15 +476,16 @@ export async function renderWorkspaceView(main, app, pid, ctx) {
             if (window.__codenavi && window.__codenavi.workspace === workspaceActions) delete window.__codenavi.workspace;
         });
 
-        const onPagehide = () => { draftSession?.flushDraft(); draftSession?.flushCustomInput(); submissionSession?.clearPollTimer(); };
-        window.addEventListener('pagehide', onPagehide, { once: true });
-        onDispose(() => window.removeEventListener('pagehide', onPagehide));
-        const onVisibility = () => {
-            if (timer?.isRunning()) timer.paintTimer();
-            if (document.hidden) { draftSession?.flushDraft(); draftSession?.flushCustomInput(); }
-        };
-        document.addEventListener('visibilitychange', onVisibility);
-        onDispose(() => document.removeEventListener('visibilitychange', onVisibility));
+        const lifecycle = bindWorkspaceLifecycle({
+            win: window, doc: document, live,
+            onPagehide: () => { draftSession?.flushDraft(); draftSession?.flushCustomInput(); submissionSession?.clearPollTimer(); },
+            onVisibility: () => {
+                if (timer?.isRunning()) timer.paintTimer();
+                if (document.hidden) { draftSession?.flushDraft(); draftSession?.flushCustomInput(); }
+            },
+            onResume: () => { freshSession(main).catch(() => {}); timer?.paintTimer(); refreshView(); },
+        });
+        onDispose(() => lifecycle.dispose());
 
         const onEditorEnter = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submissionSession?.submit(e.shiftKey ? 'submit' : 'run'); } };
         textarea.addEventListener('keydown', onEditorEnter);

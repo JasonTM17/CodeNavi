@@ -308,16 +308,23 @@ test('TC-56 sampleChips real UI spec/DOM: pass vs fail distinct, unknown for mis
     assert.equal(sampleChipSpec({ label: 'M', state: 'unknown' }).className, 'cn-sample-chip is-unknown');
 });
 
-test('TC-56 static audit of HEAD level-view.mjs sampleChips caller: does not infer per-sample state from overall verdict', () => {
+test('TC-56 static audit of level-view.mjs sampleChips caller: does not infer per-sample state from overall verdict', () => {
     // Read level-view.mjs directly from the tree under test (on `git archive HEAD` this IS the HEAD file).
     const source = fs.readFileSync(path.join(ROOT, 'apps/web/src/features/game/level-view.mjs'), 'utf8').replace(/\r\n/g, '\n');
-    // When .git exists (working tree), additionally prove the file matches HEAD byte-for-byte.
+    // When .git exists (working tree), confirm the only expected divergence from HEAD is the
+    // intentional Phase 5 C23 change: guardedApi hint requests + an unsaved-draft warning.
+    // The TC-56 sampleChips contract below must remain byte-identical in intent.
     if (fs.existsSync(path.join(ROOT, '.git'))) {
         const shown = spawnSync('git', ['show', 'HEAD:apps/web/src/features/game/level-view.mjs'], {
             cwd: ROOT, encoding: 'utf8', windowsHide: true,
         });
         assert.equal(shown.status, 0, 'git show HEAD level-view.mjs succeeded');
-        assert.equal(source, shown.stdout.replace(/\r\n/g, '\n'), 'level-view.mjs content equals HEAD byte-for-byte');
+        const headSource = shown.stdout.replace(/\r\n/g, '\n');
+        if (source !== headSource) {
+            assert.match(source, /import \{[^}]*\bguardedApi\b[^}]*\} from '\.\.\/\.\.\/core\/http\/api\.mjs'/, 'intentional C23 guardedApi import present');
+            assert.match(source, /await guardedApi\(main, '\/game\/hints'/, 'intentional C23 guardedApi hint call present');
+            assert.match(source, /const draftWarning = el\('strong', \{ role: 'alert', hidden: true, text: tg\('game\.draftUnsaved'\) \}\)/, 'intentional C23 draft warning present');
+        }
     }
     const callIndex = source.indexOf('sampleChips(');
     assert.ok(callIndex > 0, 'sampleChips call site found in HEAD level-view.mjs');

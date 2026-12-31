@@ -15,6 +15,12 @@ import { attachCanvasInteractions } from './sd-canvas-interaction.mjs';
 
 export { CANVAS_GRAPH_EDITOR_CONTROLLER };
 
+const escapeSelector = (value) =>
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(String(value))
+        : String(value).replace(/["\\]/g, '\\$&');
+const nodeSelector = (nodeId) => `[data-node-id="${escapeSelector(nodeId)}"]`;
+
 /** Canvas rendering and view interactions; topology mutations stay in the workbench. */
 export function createSysDesignCanvas({
     t,
@@ -45,6 +51,7 @@ export function createSysDesignCanvas({
     toggleEdge,
     deleteEdgeByKey = () => {},
     deleteSelected = () => {},
+    deleteNodeById = () => {},
     undo = () => {},
     redo = () => {},
     renderAll,
@@ -154,13 +161,17 @@ export function createSysDesignCanvas({
 
     let activeTickState = null;
     let animFrame = null;
+    let stopVisibilityCleanup = null;
     let edgeRecords = [];
     let wirePreviewPath = null;
     let pulseTimer = null;
     let hoveredTargetId = null;
+    const activeGestures = new Set();
 
     function stopParticles() {
         if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+        stopVisibilityCleanup?.();
+        stopVisibilityCleanup = null;
     }
 
     function applyTickHighlights() {
@@ -229,8 +240,7 @@ export function createSysDesignCanvas({
         if (hoveredTargetId === nodeId) return;
         clearWireTargetHighlight();
         if (!nodeId) return;
-        const safeNodeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(nodeId)) : String(nodeId).replace(/"/g, '\\"');
-        nodesLayer.querySelector(`[data-node-id="${safeNodeId}"]`)?.classList.add('is-wire-target');
+        nodesLayer.querySelector(nodeSelector(nodeId))?.classList.add('is-wire-target');
         hoveredTargetId = nodeId;
     }
     function previewWireKind(fromId, targetNodeId = null) {
@@ -289,7 +299,7 @@ export function createSysDesignCanvas({
         const ny = clamp(8, CANVAS_H - NODE_H - 8, Math.round(pos.y + dy));
         if (nx === pos.x && ny === pos.y) return;
         positions[nodeId] = { x: nx, y: ny };
-        const card = nodesLayer.querySelector(`[data-node-id="${nodeId}"]`);
+        const card = nodesLayer.querySelector(nodeSelector(nodeId));
         if (card) {
             card.style.left = `${(nx / CANVAS_W) * 100}%`;
             card.style.top = `${(ny / CANVAS_H) * 100}%`;
@@ -352,6 +362,8 @@ export function createSysDesignCanvas({
                 getRoot,
                 duplicateSelected,
                 deleteSelected,
+                deleteNodeById,
+                activeGestures,
                 selectNodeInPlace,
                 nudgeNode,
                 getPositions,
@@ -385,6 +397,7 @@ export function createSysDesignCanvas({
         });
         edgeRecords = edgeRes.edgeRecords;
         wirePreviewPath = edgeRes.wirePreviewPath;
+        stopVisibilityCleanup = edgeRes.stopVisibility || null;
         applyTickHighlights();
         drawMinimap();
     }
@@ -415,7 +428,7 @@ export function createSysDesignCanvas({
         }
         const sRect = stage.getBoundingClientRect();
         if (sRect.top < 0 || sRect.bottom > window.innerHeight) stage.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
-        const card = nodesLayer.querySelector(`[data-node-id="${nodeId}"]`);
+        const card = nodesLayer.querySelector(nodeSelector(nodeId));
         if (card) {
             card.classList.add('is-pulse');
             clearTimeout(pulseTimer);
@@ -443,6 +456,8 @@ export function createSysDesignCanvas({
         setToolMode,
         duplicateSelected,
         deleteSelected,
+        deleteNodeById,
+        activeGestures,
         undo,
         redo,
         isDisposed,
@@ -481,6 +496,8 @@ export function createSysDesignCanvas({
             clearTimeout(pulseTimer);
             clearTimeout(zoomHintTimer);
             detachInteractions();
+            for (const cleanup of [...activeGestures]) cleanup();
+            activeGestures.clear();
             resizeObserver?.disconnect();
         },
     };

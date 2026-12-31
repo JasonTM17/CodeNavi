@@ -1,6 +1,6 @@
 import { el, skeleton, verdictBadge, showTable } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
-import { api, base, clientState } from '../../core/http/api.mjs';
+import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
 import { errorMessage, getLocale, RUNTIME_LABELS } from '../../core/i18n/i18n.mjs';
 import { tg, displayGameLevelTitle } from '../../core/i18n/strings/game.mjs';
 import { starGlyphs, cellText } from '../../core/state/state.mjs';
@@ -190,7 +190,9 @@ export async function renderGameLevelView(main, levelId, ctx) {
     const nextLevel = currentIdx >= 0 && currentIdx < pillarLevels.length - 1 ? pillarLevels[currentIdx + 1] : null;
     const nextLevelInfo = nextLevel ? { levelId: String(nextLevel.levelId), title: nextLevel.title || tg('game.levelFallback', { id: nextLevel.levelId }), href: `${base}/game/level/${encodeURIComponent(nextLevel.levelId)}` } : null;
 
+    const draftWarning = el('strong', { role: 'alert', hidden: true, text: tg('game.draftUnsaved') });
     const levelDrafts = createLevelDrafts({
+        onUnsavedChange: (unsaved) => { draftWarning.hidden = !unsaved; },
         levelId,
         getRevisionId: () => problem.revisionId ?? level.revisionId,
         getSession: () => clientState.session,
@@ -369,7 +371,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
         engineStars: currentEngineStars(),
         hints: buildHintContent(problem, getLocale()),
         onOpen: async (tier) => {
-            const result = await api('/game/hints', { levelId: Number(levelId), tier });
+            const result = await guardedApi(main, '/game/hints', { levelId: Number(levelId), tier });
             if (!live()) return result;
             if (Array.isArray(result?.tiers)) level.hintTiers = result.tiers;
             if (Number.isSafeInteger(result?.stars)) level.stars = result.stars;
@@ -399,7 +401,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     if (isPattern) {
         patternArena = createPatternArena({ levelId, problem, patternRuntimes, getRuntime: () => runtime, setRuntime: (r) => { runtime = r; }, patternDrafts: levelDrafts.patternDrafts, controlHint, resultHost, localizedProblemText, onSubmit: submit });
     } else if (isCode) {
-        codeArena = createCodeArena({ levelId, problem, level, base, codeRuntimes, getRuntime: () => runtime, setRuntime: (r) => { runtime = r; }, levelDrafts, codeDrafts: levelDrafts.codeDrafts, controlHint, resultHost, localizedProblemText, difficultyLabel, onSubmit: submit, onDraftRestored: () => setStatus('game.code.draftRestored', {}, 'running') });
+        codeArena = createCodeArena({ levelId, problem, level, base, codeRuntimes, getRuntime: () => runtime, setRuntime: (r) => { runtime = r; }, codeDrafts: levelDrafts.codeDrafts, controlHint, resultHost, localizedProblemText, difficultyLabel, onSubmit: submit, onDraftRestored: () => setStatus('game.code.draftRestored', {}, 'running') });
     } else {
         sysDesignArena = createSysDesignArena({ levelId, problem, level, levelDrafts, controlHint, resultHost, localizedProblemText, difficultyLabel, isDesktopStudio, isPhoneViewport, getHintSheet: () => hintSheet, onSubmit: submit, onDraftRestored: () => setStatus('game.draftRestored', {}, 'running') });
         boardHost.append(sysDesignArena.workbench.root);
@@ -410,7 +412,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
     const tutorDrawer = createTutorDrawer({ problem, mode: 'learn' });
     const headRight = el('div', { class: 'cn-game-level-head-right' }, [!isSysDesign ? levelNav : null, tutorDrawer.triggerBtn, sysDesignArena?.controls || null].filter(Boolean));
     const header = el('header', { class: `cn-game-level-head${isSysDesign ? ' is-studio-hud' : ''}` }, [titleRow, sysDesignArena?.hudSlot || null, headRight].filter(Boolean));
-    const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [quota, status, statusLive, isSysDesign ? controlHint : null].filter(Boolean));
+    const subBar = el('div', { class: `cn-game-subbar${isSysDesign ? ' is-below-board' : ''}` }, [draftWarning, quota, status, statusLive, isSysDesign ? controlHint : null].filter(Boolean));
     const node = el('section', {
         class: `cn-game cn-game-level${isPattern ? ' cn-game-level-pattern' : isCode ? ' cn-game-level-code' : ' cn-game-level-studio'}`,
         role: 'region',
@@ -544,6 +546,7 @@ export async function renderGameLevelView(main, levelId, ctx) {
             }
             kicker.textContent = tg(kickerKey());
             backLabel.textContent = tg('game.backToMap');
+            draftWarning.textContent = tg('game.draftUnsaved');
             back.setAttribute('aria-label', tg('game.backToMap'));
             note.textContent = tg(isPattern ? 'game.pattern.note' : isCode ? 'game.code.note' : 'game.note');
             paintQuota();

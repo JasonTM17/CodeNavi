@@ -53,6 +53,7 @@ export function createSysDesignInspector({
     getSelectedNodeId,
     getSelectedEdgeKey = () => null,
     getRequiredTokens = () => 1500,
+    pushHistory = () => {},
     emitChange,
     renderCanvas,
     deleteNode,
@@ -147,6 +148,7 @@ export function createSysDesignInspector({
             'aria-label': t('Cấu hình tier', 'Node tier'),
             'data-focus-key': 'tier',
             onchange: (e) => {
+                pushHistory();
                 node.tier = e.target.value;
                 mutate();
             },
@@ -172,6 +174,7 @@ export function createSysDesignInspector({
             text: '−',
             disabled: replicas <= 1 || node.type === 'client_ingress',
             onclick: () => {
+                pushHistory();
                 node.replicas = Math.max(1, replicas - 1);
                 mutate();
             },
@@ -185,6 +188,7 @@ export function createSysDesignInspector({
             text: '+',
             disabled: replicas >= 32 || node.type === 'client_ingress',
             onclick: () => {
+                pushHistory();
                 node.replicas = Math.min(32, replicas + 1);
                 mutate();
             },
@@ -250,6 +254,7 @@ export function createSysDesignInspector({
                 ...describedBy(key),
                 'data-focus-key': `toggle:${key}`,
                 onchange: () => {
+                    pushHistory();
                     setConfig(key, input.checked);
                     mutate();
                 },
@@ -278,13 +283,19 @@ export function createSysDesignInspector({
             });
             // P3: oninput updates only the readout + budget/draft; the full re-render
             // happens on `change` (pointer release / keyboard commit).
+            let historyPushed = false;
             input.addEventListener('input', () => {
+                if (!historyPushed) {
+                    pushHistory();
+                    historyPushed = true;
+                }
                 const num = Number(input.value);
                 setConfig(key, num);
                 readout.textContent = format(num);
                 emitChange();
             });
             input.addEventListener('change', () => {
+                historyPushed = false;
                 mutate();
             });
             controls.push(
@@ -307,6 +318,7 @@ export function createSysDesignInspector({
                         ...describedBy(key),
                         'data-focus-key': `select:${key}`,
                         onchange: (e) => {
+                            pushHistory();
                             setConfig(key, parse(e.target.value));
                             mutate();
                         },

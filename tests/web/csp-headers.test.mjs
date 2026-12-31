@@ -95,12 +95,57 @@ test('oracle is non-vacuous: unsafe-inline, wildcard and scheme script sources a
 
 test('HSTS is conditional on a real HTTPS request and never sent over plain http', () => {
     const hstsLines = CADDY.split(/\r?\n/).filter((line) => line.includes('Strict-Transport-Security'));
-    assert.equal(hstsLines.length, 1, 'exactly one HSTS line');
-    const line = hstsLines[0];
-    assert.match(line, /@https_request/, 'HSTS must be attached to a matcher, not applied unconditionally');
-    assert.match(line, /max-age=31536000/, 'HSTS max-age must be one year');
-    assert.match(line, /includeSubDomains/, 'HSTS must cover subdomains');
-    assert.match(CADDY, /@https_request\s+expression\s+\{http\.request\.scheme\} == "https"/, 'the matcher must test the request scheme');
+    assert.equal(hstsLines.length, 2, 'exactly two HSTS lines: direct TLS and opted-in trusted proxy');
+    for (const line of hstsLines) {
+        assert.match(line, /@https_(?:direct|forwarded)/, 'HSTS must be attached to a matcher, not applied unconditionally');
+        assert.match(line, /max-age=31536000/, 'HSTS max-age must be one year');
+        assert.match(line, /includeSubDomains/, 'HSTS must cover subdomains');
+    }
+    assert.match(hstsLines[0], /@https_direct/);
+    assert.match(hstsLines[1], /@https_forwarded/);
+    assert.match(CADDY, /@https_direct\s+expression\s+\{http\.request\.scheme\} == "https"/, 'the direct matcher must test the request scheme');
+    const forwarded = /@https_forwarded\s*\{([\s\S]*?)\n\s*\}/.exec(CADDY)?.[1] ?? '';
+    assert.match(forwarded, /remote_ip\s+\{\$CODENAVI_TRUSTED_PROXY_CIDRS:\}/, 'trusted proxy CIDRs must default to empty');
+    assert.match(forwarded, /header X-Forwarded-Proto https/, 'forwarded HSTS requires X-Forwarded-Proto https');
+    assert.equal(/private_ranges/.test(CADDY), false, 'private_ranges must never be trusted implicitly for HSTS');
+    assert.doesNotMatch(CADDY, /@https_request\b/, 'the ungated pre-C27 matcher must be gone');
+});
+
+test('C27 negative: untrusted client spoofing X-Forwarded-Proto never receives HSTS', () => {
+    // Mirror the Caddyfile matcher semantics: direct TLS scheme OR (explicit trusted CIDR AND XFP=https).
+    const hstsFor = ({ scheme, remoteIp, forwardedProto, trustedCidrs = '' }) => {
+        if (scheme === 'https') return true;
+        const trusted = trustedCidrs.split(/\s+/).filter(Boolean);
+        if (trusted.length === 0) return false;
+        const inCidr = trusted.some((cidr) => cidr === `${remoteIp}/32`);
+        return inCidr && forwardedProto === 'https';
+    };
+    assert.equal(hstsFor({ scheme: 'http', remoteIp: '203.0.113.9', forwardedProto: 'https' }), false);
+    assert.equal(hstsFor({ scheme: 'http', remoteIp: '10.0.0.5', forwardedProto: 'https' }), false, 'private IP alone is not trusted by default');
+    assert.equal(hstsFor({ scheme: 'http', remoteIp: '203.0.113.9', forwardedProto: 'https', trustedCidrs: '10.0.0.5/32' }), false);
+    assert.equal(hstsFor({ scheme: 'http', remoteIp: '10.0.0.5', forwardedProto: 'https', trustedCidrs: '10.0.0.5/32' }), true);
+    assert.equal(hstsFor({ scheme: 'https', remoteIp: '203.0.113.9', forwardedProto: 'http' }), true);
+});
+
+test('C23/C27: origin baseline CSP matches the edge policy and rollback strips upstream headers', () => {
+    const origin = readFileSync(join(ROOT, 'apps/server/app/src/main/kotlin/vn/codenavi/app/config/AntiAiSecurityHeadersFilter.kt'), 'utf8');
+    const directives = POLICY.split(';').map((part) => part.trim()).filter(Boolean);
+    for (const directive of directives) {
+        const [name, ...values] = directive.split(/\s+/);
+        assert.ok(origin.includes(name) && origin.includes(values.join(' ')), `origin CSP missing ${directive}`);
+    }
+    assert.match(origin, /Content-Security-Policy-Report-Only/);
+    assert.match(origin, /Content-Security-Policy/);
+    assert.match(origin, /cspReportOnly/);
+    assert.match(CADDY, /header_down -Content-Security-Policy\b/);
+    assert.match(CADDY, /header_down -Content-Security-Policy-Report-Only\b/);
+    const compose = readFileSync(join(ROOT, 'infra/docker/compose.yaml'), 'utf8');
+    const spring = compose.slice(compose.indexOf('\n  spring-server:'), compose.indexOf('\n  postgres:'));
+    const gateway = compose.slice(compose.indexOf('\n  gateway:'), compose.indexOf('\n  spring-server:'));
+    assert.match(gateway, /CODENAVI_CSP_REPORT_ONLY:\s*\$\{CODENAVI_CSP_REPORT_ONLY:-false\}/);
+    assert.match(spring, /CODENAVI_CSP_REPORT_ONLY:\s*\$\{CODENAVI_CSP_REPORT_ONLY:-false\}/);
+    const appYml = readFileSync(join(ROOT, 'apps/server/app/src/main/resources/application.yml'), 'utf8');
+    assert.match(appYml, /csp-report-only:\s*\$\{CODENAVI_CSP_REPORT_ONLY:false\}/);
 });
 
 test('cache policy: ES modules are edge-cached with a bounded policy, HTML is never cached', () => {

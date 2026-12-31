@@ -92,10 +92,11 @@ export function engagementCacheKey(domainId, uid) {
 }
 
 /** Fetch every page (capped) of a paginated list endpoint; flatten to items. A
- *  failed page rejects the whole read so stats are never silently undercounted. */
-async function fetchAllPages(api, path, signal) {
+ *  failed page rejects the whole read so stats are never silently undercounted.
+ *  The shared cache fetch is not bound to any one caller's AbortSignal. */
+async function fetchAllPages(api, path) {
     const sep = path.includes('?') ? '&' : '?';
-    const first = await api(`${path}${sep}page=1`, undefined, { signal });
+    const first = await api(`${path}${sep}page=1`);
     const items = [...(Array.isArray(first.items) ? first.items : [])];
     const pageSize = Number.isFinite(first.pageSize) && first.pageSize > 0 ? first.pageSize : 20;
     const total = Number.isFinite(first.total) ? first.total : items.length;
@@ -103,7 +104,7 @@ async function fetchAllPages(api, path, signal) {
     if (pages > 1) {
         const rest = await Promise.all(
             Array.from({ length: pages - 1 }, (_, i) =>
-                api(`${path}${sep}page=${i + 2}`, undefined, { signal }),
+                api(`${path}${sep}page=${i + 2}`),
             ),
         );
         for (const page of rest) {
@@ -118,16 +119,16 @@ export function pickEasyProblems(problems) {
     return (Array.isArray(problems) ? problems : []).filter((problem) => problem?.difficulty === 'easy');
 }
 
-function loadEngagement(identity, api, signal) {
+function loadEngagement(identity, api, signal, raceWithAbort) {
     const key = engagementCacheKey(identity?.domainId, identity?.uid);
     const now = Date.now();
     const hit = engagementCache.get(key);
-    if (hit && now - hit.at < ENGAGEMENT_TTL_MS) return hit.promise;
+    if (hit && now - hit.at < ENGAGEMENT_TTL_MS) return raceWithAbort(hit.promise, signal);
     const entry = { at: now, promise: null };
     entry.promise = Promise.all([
-        fetchAllPages(api, '/submissions', signal),
-        api('/leaderboard?limit=100', undefined, signal ? { signal } : undefined).catch(() => null),
-        fetchAllPages(api, '/catalog/problems?pageSize=100', signal)
+        fetchAllPages(api, '/submissions'),
+        api('/leaderboard?limit=100').catch(() => null),
+        fetchAllPages(api, '/catalog/problems?pageSize=100')
             .then(pickEasyProblems)
             .catch(() => null),
     ])
@@ -141,7 +142,7 @@ function loadEngagement(identity, api, signal) {
             throw error;
         });
     engagementCache.set(key, entry);
-    return entry.promise;
+    return raceWithAbort(entry.promise, signal);
 }
 
 /**
@@ -171,7 +172,7 @@ export function renderProfileStrip(container, { signal } = {}) {
     async function load() {
         if (!container) return;
         // Lazy import: core/http/api.mjs reads `location` at module scope.
-        const { api, clientState } = await import('../core/http/api.mjs');
+        const { api, clientState, raceWithAbort } = await import('../core/http/api.mjs');
         if (disposed || controller.signal.aborted) return;
         const user = clientState.session?.user;
         if (!user) {
@@ -185,6 +186,7 @@ export function renderProfileStrip(container, { signal } = {}) {
                 { domainId: clientState.session?.domainId, uid: user.id },
                 api,
                 controller.signal,
+                raceWithAbort,
             );
             if (disposed || controller.signal.aborted) return;
             container.removeAttribute('aria-busy');

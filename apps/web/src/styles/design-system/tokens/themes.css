@@ -51,6 +51,11 @@ body:has(.cn-app[data-theme='dark']) {
     --danger-soft: #fdecef;
     --danger-ink: #b01735;
     --on-accent: #ffffff;
+    --brand-gold: #ffa116;
+    --on-brand-gold: #141b18;
+    --submit: #1b873f;
+    --submit-hover: #166534;
+    --on-submit: #ffffff;
     --on-danger: #ffffff;
     --disabled-bg: #e2e7e5;
     --disabled-ink: #535f59;
@@ -215,6 +220,11 @@ html[data-theme='dark'] .cn-app {
     --danger-soft: #351b1d;
     --danger-ink: #ffb4ab;
     --on-accent: #04170f;
+    --brand-gold: #ffa116;
+    --on-brand-gold: #141b18;
+    --submit: #1b873f;
+    --submit-hover: #166534;
+    --on-submit: #ffffff;
     --on-danger: #3a0910;
     --disabled-bg: #252b33;
     --disabled-ink: #a3adba;

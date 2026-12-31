@@ -202,6 +202,7 @@ export function createSysDesignWorkbench({
         toggleEdge,
         deleteEdgeByKey,
         deleteSelected: () => { if (selectedEdgeKey) deleteEdgeByKey(selectedEdgeKey); else if (selectedNodeId) deleteNode(selectedNodeId); },
+        deleteNodeById: (nodeId) => deleteNode(nodeId),
         undo,
         redo,
         renderAll,
@@ -243,6 +244,7 @@ export function createSysDesignWorkbench({
             canvasView.setActiveTick(null);
             persistLayout();
             onResetStarter?.();
+            emitChange();
             renderAll();
         },
         onApplyRawJson: applyRawJson,
@@ -257,6 +259,7 @@ export function createSysDesignWorkbench({
         getSelectedNodeId: () => selectedNodeId,
         getSelectedEdgeKey: () => selectedEdgeKey,
         getRequiredTokens: () => requiredTokensPerReq(publicWaves),
+        pushHistory,
         emitChange,
         renderCanvas: () => renderCanvas(),
         deleteNode,
@@ -336,6 +339,8 @@ export function createSysDesignWorkbench({
         findReachableAppServerId,
         reachableNodeIds,
         addNode,
+        pushHistory,
+        addEdge,
         emitChange,
         renderAll,
     });
@@ -390,7 +395,7 @@ export function createSysDesignWorkbench({
         renderAll();
     }
 
-    function addEdge(fromId, toId, explicitKind = null) {
+    function addEdge(fromId, toId, explicitKind = null, { recordHistory = true } = {}) {
         const result = addEdgeCommand({ topology, fromId, toId, explicitKind, activeWireKind });
         if (!result.ok) {
             wiringFromId = null;
@@ -403,7 +408,7 @@ export function createSysDesignWorkbench({
             renderAll();
             return false;
         }
-        pushHistory();
+        if (recordHistory) pushHistory();
         topology = result.topology;
         wiringFromId = null;
         selectedEdgeKey = result.selectedEdgeKey;
@@ -481,6 +486,7 @@ export function createSysDesignWorkbench({
             return false;
         }
         toolbarCtrl.clearJsonError();
+        pushHistory();
         topology = result.topology;
         positions = result.positions;
         if (result.layoutChanged) persistLayout();

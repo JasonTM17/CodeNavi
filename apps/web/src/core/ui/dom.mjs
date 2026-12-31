@@ -11,26 +11,45 @@ export const storage = {
 };
 
 const BLOCKED_EL_KEYS = new Set(['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc', 'style']);
-const URL_ATTR_KEYS = new Set(['href', 'src', 'action', 'formAction']);
+const BLOCKED_EL_LOOKUP = new Set([...BLOCKED_EL_KEYS].map((key) => key.toLowerCase()));
+const BLOCKED_TAGS = new Set(['script', 'style', 'foreignobject', 'object', 'embed', 'iframe', 'base', 'meta']);
+const URL_ATTR_KEYS = new Set(['href', 'xlink:href', 'src', 'srcset', 'action', 'formaction', 'data', 'poster']);
+const RASTER_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif);base64,/;
 
-function isUnsafeUrl(raw) {
+function isSafeUrl(raw) {
     const cleaned = String(raw ?? '').replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
-    return cleaned.startsWith('javascript:') || cleaned.startsWith('vbscript:') || cleaned.startsWith('data:text/html');
+    if (!cleaned || cleaned.startsWith('#') || RASTER_DATA_URL.test(cleaned)) return true;
+    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) return true;
+    return cleaned.startsWith('/') && !cleaned.startsWith('//') && !cleaned.includes('\\');
+}
+
+function isUnsafeUrlAttr(key, value) {
+    const normalized = String(key).toLowerCase();
+    if (!URL_ATTR_KEYS.has(normalized)) return false;
+    if (normalized !== 'srcset') return !isSafeUrl(value);
+    return String(value ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+        .some((part) => !isSafeUrl(part.split(/\s+/)[0]));
+}
+
+function assertSafeTag(tag) {
+    if (!BLOCKED_TAGS.has(String(tag ?? '').toLowerCase())) return;
+    throw Object.assign(new Error(`Unsafe tag blocked: ${tag}`), { code: 'UNSAFE_TAG' });
 }
 
 export function el(tag, props = {}, children = []) {
+    assertSafeTag(tag);
     const n = document.createElement(tag);
     const signal = props && typeof props === 'object' ? props.signal : undefined;
     for (const [key, value] of Object.entries(props)) {
         if (key === 'signal' || value === undefined || value === null) continue;
-        if (BLOCKED_EL_KEYS.has(key)) continue;
+        const normalizedKey = String(key).toLowerCase();
+        if (BLOCKED_EL_LOOKUP.has(normalizedKey)) continue;
         if (key === 'text') n.textContent = value;
         else if (key === 'class') n.className = value;
-        else if (key.startsWith('on') && typeof value === 'function') {
-            n.addEventListener(key.slice(2), value, signal ? { signal } : undefined);
-        } else if (URL_ATTR_KEYS.has(key) && isUnsafeUrl(value)) {
-            continue;
-        } else if (key in n && !key.startsWith('aria')) n[key] = value;
+        else if (normalizedKey.startsWith('on')) {
+            if (typeof value === 'function') n.addEventListener(normalizedKey.slice(2), value, signal ? { signal } : undefined);
+        } else if (isUnsafeUrlAttr(key, value)) continue;
+        else if (key in n && !normalizedKey.startsWith('aria')) n[key] = value;
         else n.setAttribute(key, value);
     }
     const list = Array.isArray(children) ? children : [children];
@@ -39,9 +58,17 @@ export function el(tag, props = {}, children = []) {
 }
 
 export function svgEl(tag, attrs = {}, children = []) {
+    assertSafeTag(tag);
     const n = document.createElementNS(SVG_NS, tag);
+    const signal = attrs && typeof attrs === 'object' ? attrs.signal : undefined;
     for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'signal' || v === undefined || v === null) continue;
+        const normalizedKey = String(k).toLowerCase();
+        if (BLOCKED_EL_LOOKUP.has(normalizedKey)) continue;
         if (k === 'text') n.textContent = String(v);
+        else if (normalizedKey.startsWith('on')) {
+            if (typeof v === 'function') n.addEventListener(normalizedKey.slice(2), v, signal ? { signal } : undefined);
+        } else if (isUnsafeUrlAttr(k, v)) continue;
         else n.setAttribute(k, String(v));
     }
     const list = Array.isArray(children) ? children : [children];
@@ -479,11 +506,16 @@ export function runOutputBlock(runOutput) {
 }
 
 /** D5: set aria-current="page" on the matching shell nav link, clear the rest. */
-export function setActiveNav(key) {
+export function setActiveNav(key) { let active;
     document.querySelectorAll('.cn-nav a[data-nav]').forEach((a) => {
-        if (key && a.getAttribute('data-nav') === key) a.setAttribute('aria-current', 'page');
+        if (key && a.getAttribute('data-nav') === key) { a.setAttribute('aria-current', 'page'); active = a; }
         else a.removeAttribute('aria-current');
     });
+    // Move only the navigation rail, leaving route scroll restoration intact.
+    const rail = active?.parentElement;
+    if (!rail || rail.scrollWidth <= rail.clientWidth) return;
+    const item = active.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) rail.scrollLeft += item.left - bounds.left - (rail.clientWidth - item.width) / 2;
 }
 
 /** D10: loading placeholder for view-level loading states. */

@@ -230,6 +230,32 @@ export function deleteNode(doc, id) {
     return makeDoc(next, view, [...doc.past, snapshot], [], { ok: true, code: null, deletedNodeId: sid });
 }
 
+/** Delete several nodes (and their edges) as one semantic undo step. */
+export function deleteNodes(doc, ids) {
+    const requested = [...new Set((Array.isArray(ids) ? ids : [ids]).map(String))];
+    const existing = new Set(doc.semantic.nodes.map((n) => String(n.id)));
+    const targets = requested.filter((id) => existing.has(id));
+    if (!targets.length) return makeDoc(doc.semantic, doc.view, doc.past, doc.future, { ok: false, code: 'INVALID_NODE' });
+    const targetSet = new Set(targets);
+    const next = {
+        nodes: doc.semantic.nodes.filter((n) => !targetSet.has(String(n.id))),
+        edges: doc.semantic.edges.filter((e) => !targetSet.has(String(e.from)) && !targetSet.has(String(e.to))),
+    };
+    const positions = { ...doc.view.nodePositions };
+    for (const id of targets) delete positions[id];
+    const view = {
+        ...doc.view,
+        selectedIds: doc.view.selectedIds.filter((item) => !targetSet.has(String(item))),
+        connectDraft:
+            doc.view.connectDraft && (targetSet.has(String(doc.view.connectDraft.fromId)) || targetSet.has(String(doc.view.connectDraft.toId)))
+                ? null
+                : doc.view.connectDraft,
+        nodePositions: positions,
+    };
+    const snapshot = freezeSemanticSnapshot(doc.semantic);
+    return makeDoc(next, view, [...doc.past, snapshot], [], { ok: true, code: null, deletedNodeIds: targets });
+}
+
 export function undo(doc) {
     if (!doc.past.length) return makeDoc(doc.semantic, doc.view, doc.past, doc.future, { ok: false, code: 'NOTHING_TO_UNDO' });
     const previous = doc.past[doc.past.length - 1];

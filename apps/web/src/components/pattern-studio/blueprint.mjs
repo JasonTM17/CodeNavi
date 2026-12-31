@@ -29,6 +29,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
 
     let activeStep = 0;
     let playing = false;
+    let disposed = false;
     let stopPlay = null;
     let selectedUmlId = umlNodes[0]?.id || null;
     // UML view transform {x, y, scale} applied to the world <g> (wheel zoom + drag pan).
@@ -108,6 +109,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     umlBox.addEventListener(
         'wheel',
         (ev) => {
+            if (disposed || !umlBox.isConnected) return;
             const svg = umlBox.querySelector('svg.cn-ps-uml-svg');
             if (!svg) return;
             ev.preventDefault();
@@ -120,6 +122,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     // Drag empty UML space to pan.
     let activeDragCleanup = null;
     umlBox.addEventListener('pointerdown', (ev) => {
+        if (disposed || !umlBox.isConnected) return;
         if (ev.button !== 0) return;
         if (ev.target.closest('.cn-ps-uml-node')) return;
         const svg = umlBox.querySelector('svg.cn-ps-uml-svg');
@@ -133,6 +136,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         const toVbX = vb.width / Math.max(1, rect.width);
         const toVbY = vb.height / Math.max(1, rect.height);
         const onMove = (moveEv) => {
+            if (disposed || !umlBox.isConnected) { onUp(); return; }
             umlView.x = origX + (moveEv.clientX - startX) * toVbX;
             umlView.y = origY + (moveEv.clientY - startY) * toVbY;
             applyUmlView();
@@ -140,12 +144,14 @@ export function createPatternBlueprint(problem, getLocaleFn) {
         const onUp = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
             if (activeDragCleanup === onUp) activeDragCleanup = null;
         };
         activeDragCleanup?.();
         activeDragCleanup = onUp;
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     });
 
     // Re-fit the viewBox to the real container width once the box is laid out
@@ -302,10 +308,12 @@ export function createPatternBlueprint(problem, getLocaleFn) {
             nameText.textContent = node.label || node.id;
             g.append(stText, nameText);
             g.addEventListener('click', () => {
+                if (disposed || !umlBox.isConnected) return;
                 selectedUmlId = node.id;
                 renderUml();
             });
             g.addEventListener('keydown', (ev) => {
+                if (disposed || !umlBox.isConnected) return;
                 if (ev.key === 'Enter' || ev.key === ' ') {
                     ev.preventDefault();
                     ev.stopPropagation();
@@ -496,6 +504,7 @@ export function createPatternBlueprint(problem, getLocaleFn) {
     // Preserve the element return shape used by workspace-view while exposing
     // explicit cleanup for callers that dispose tab content.
     explorer.dispose = () => {
+        disposed = true;
         activeDragCleanup?.();
         activeDragCleanup = null;
         if (umlResizeRaf) {

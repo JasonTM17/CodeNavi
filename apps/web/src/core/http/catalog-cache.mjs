@@ -1,4 +1,4 @@
-import { api, clearEtagCache } from './api.mjs';
+import { api, clearEtagCache, raceWithAbort } from './api.mjs';
 import { getClientState } from '../state/state.mjs';
 
 /**
@@ -119,11 +119,11 @@ export function loadCatalogPage(params = {}, { signal, force = false } = {}) {
     if (!force && existing && Date.now() - existing.at < CATALOG_TTL_MS) {
         catalogPageCache.delete(key);
         catalogPageCache.set(key, existing);
-        return existing.promise;
+        return raceWithAbort(existing.promise, signal);
     }
     const path = query ? `/catalog/problems?${query}` : '/catalog/problems';
     const entry = { at: Date.now(), promise: null };
-    const promise = api(path, undefined, signal ? { signal } : undefined).catch((err) => {
+    const promise = api(path).catch((err) => {
         if (catalogPageCache.get(key) === entry) catalogPageCache.delete(key);
         throw err;
     });
@@ -131,7 +131,7 @@ export function loadCatalogPage(params = {}, { signal, force = false } = {}) {
     catalogPageCache.delete(key);
     catalogPageCache.set(key, entry);
     trimCache(catalogPageCache, CATALOG_PAGE_CACHE_MAX);
-    return promise;
+    return raceWithAbort(promise, signal);
 }
 
 /**
@@ -148,10 +148,10 @@ export function fetchProblemCached(problemId, { signal, force = false } = {}) {
     if (!force && existing && Date.now() - existing.at < PROBLEM_TTL_MS) {
         problemCache.delete(key);
         problemCache.set(key, existing);
-        return existing.promise;
+        return raceWithAbort(existing.promise, signal);
     }
     const entry = { at: Date.now(), data: null, promise: null };
-    const promise = api(`/catalog/problems/${pid}`, undefined, signal ? { signal } : undefined)
+    const promise = api(`/catalog/problems/${pid}`)
         .then((data) => {
             if (problemCache.get(key) === entry) entry.data = data;
             return data;
@@ -164,7 +164,7 @@ export function fetchProblemCached(problemId, { signal, force = false } = {}) {
     problemCache.delete(key);
     problemCache.set(key, entry);
     trimCache(problemCache, PROBLEM_CACHE_MAX);
-    return promise;
+    return raceWithAbort(promise, signal);
 }
 
 /** Fire-and-forget hover/focus prefetch; never throws unhandled rejections. */

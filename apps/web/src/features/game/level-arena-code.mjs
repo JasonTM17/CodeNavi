@@ -17,7 +17,6 @@ export function createCodeArena({
     codeRuntimes,
     getRuntime,
     setRuntime,
-    levelDrafts,
     codeDrafts,
     controlHint,
     resultHost,
@@ -75,13 +74,9 @@ export function createCodeArena({
     };
 
     const starterForRuntime = (runtimeId) => String(problem.starterCode?.[runtimeId] ?? '');
-    const restoreCodeDraft = (runtimeId) => {
-        const saved = levelDrafts.readCode(runtimeId);
-        return saved !== null && saved !== '' ? saved : starterForRuntime(runtimeId);
-    };
     const persistCodeDraft = () => {
         if (!codeEditor || !codeRuntimes.includes(getRuntime())) return;
-        levelDrafts.writeCode(getRuntime(), codeEditor.value);
+        codeDrafts.set(getRuntime(), codeEditor.value);
     };
 
     const codeRuntimeSelect = el('select', {
@@ -92,12 +87,10 @@ export function createCodeArena({
         onchange: () => {
             const next = codeRuntimeSelect.value;
             if (!codeRuntimes.includes(next)) return;
-            codeDrafts.set(getRuntime(), codeEditor.value);
             persistCodeDraft();
             setRuntime(next);
             writeStorageValue(runtimeStorageKey, next);
-            codeEditor.value = codeDrafts.has(next) ? codeDrafts.get(next) : restoreCodeDraft(next);
-            codeDrafts.set(next, codeEditor.value);
+            codeEditor.value = codeDrafts.get(next) ?? starterForRuntime(next);
             codeEditorGutter?.sync();
             if (problem.mode === 'sql_query') paintCodeExtras();
         },
@@ -111,19 +104,11 @@ export function createCodeArena({
         const cur = codeRuntimes.includes(getRuntime()) ? getRuntime() : codeRuntimes[0];
         setRuntime(cur);
         codeRuntimeSelect.value = cur;
-        for (const runtimeId of codeRuntimes) {
-            const saved = levelDrafts.readCode(runtimeId);
-            const value = saved !== null && saved !== '' ? saved : starterForRuntime(runtimeId);
-            codeDrafts.set(runtimeId, value);
-            if (saved !== null && saved !== '' && saved !== starterForRuntime(runtimeId)) restoredCodeDraft = true;
-        }
-        codeEditor.value = codeDrafts.get(cur) || '';
+        const saved = codeDrafts.get(cur);
+        codeEditor.value = saved ?? starterForRuntime(cur);
+        restoredCodeDraft = saved != null && saved !== starterForRuntime(cur);
     }
-    codeEditor.addEventListener('input', () => {
-        if (!codeRuntimes.length) return;
-        codeDrafts.set(getRuntime(), codeEditor.value);
-        persistCodeDraft();
-    });
+    codeEditor.addEventListener('input', persistCodeDraft);
     codeEditor.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
         event.preventDefault();
@@ -133,7 +118,7 @@ export function createCodeArena({
         textarea: codeEditor,
         runtimeId: () => getRuntime(),
         commentPrefix: () => commentPrefixForRuntime(getRuntime()),
-        onInput: () => { if (codeRuntimes.length) { codeDrafts.set(getRuntime(), codeEditor.value); persistCodeDraft(); } },
+        onInput: persistCodeDraft,
         runtimeLabel: () => (getRuntime() ? RUNTIME_LABELS[getRuntime()] || getRuntime() : ''),
     });
 

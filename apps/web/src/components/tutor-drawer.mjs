@@ -5,7 +5,16 @@
  */
 import { el } from '../core/ui/dom.mjs';
 import { t } from '../core/i18n/i18n.mjs';
-import { api } from '../core/http/api.mjs';
+import { api as sendApi, guardedApi } from '../core/http/api.mjs';
+
+/** Reads stay on raw api(); authenticated mutations use guardedApi() for CSRF refresh. */
+const api = (path, body, options) => {
+    const method =
+        options?.method === undefined
+            ? body === undefined ? 'GET' : 'POST'
+            : String(options.method).toUpperCase();
+    return method === 'GET' ? sendApi(path, body, options) : guardedApi(null, path, body, options);
+};
 
 const PILLAR_BY_MODE = Object.freeze({
     stdin_stdout: 'algorithm',
@@ -35,6 +44,35 @@ export function consentLabelFor(state, translate = t) {
         default:
             return translate('Chưa bật lưu ngữ cảnh AI', 'AI context retention off');
     }
+}
+
+export function tutorDeniedMessage(reason, translate = t) {
+    switch (String(reason || '')) {
+        case 'contest-active-locked':
+            return translate('AI Tutor tạm khóa trong lúc đang diễn ra kỳ thi.', 'AI Tutor is locked while a contest is active.');
+        case 'consent-not-granted':
+            return translate('Bật lưu ngữ cảnh AI để dùng AI Tutor.', 'Enable AI context retention to use AI Tutor.');
+        case 'level-not-unlocked':
+            return translate('Hoàn thành màn chơi trước để mở khóa AI Tutor.', 'Complete the previous level to unlock AI Tutor.');
+        case 'exam-mode-locked':
+            return translate('AI Tutor tạm khóa trong chế độ thi.', 'AI Tutor is locked in exam mode.');
+        default:
+            return translate('Yêu cầu bị từ chối bởi chính sách an toàn.', 'Request was denied by the safety policy.');
+    }
+}
+
+export function isTutorAuthError(error) {
+    return (
+        error?.status === 401 ||
+        ['SESSION_REQUIRED', 'UNAUTHORIZED', 'AUTHENTICATION_REQUIRED', 'SESSION_CHANGED'].includes(error?.code)
+    );
+}
+
+export function tutorAuthMessage(translate = t) {
+    return translate(
+        'Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập. Hãy đăng nhập lại để dùng AI Tutor.',
+        'Your session expired or you are signed out. Sign in again to use AI Tutor.',
+    );
 }
 
 export function createTutorDrawer({ problem, mode = 'practice' }) {
@@ -186,10 +224,12 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
             consentUpdateFailed = true;
             consentToggle.disabled = false;
             consentBadge.className = 'cn-tutor-consent is-unavailable';
-            consentBadge.textContent = t(
-                'Không cập nhật được đồng ý — thử lại sau.',
-                'Could not update consent — try again later.',
-            );
+            consentBadge.textContent = isTutorAuthError(err)
+                ? tutorAuthMessage()
+                : t(
+                    'Không cập nhật được đồng ý — thử lại sau.',
+                    'Could not update consent — try again later.',
+                );
         }
     }
 
@@ -217,9 +257,7 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
             badgeEl.textContent = t('Bị khóa chính sách', 'Policy Locked');
             badgeEl.className = 'cn-tutor-badge is-denied';
             statusEl.hidden = false;
-            statusEl.textContent = data?.policyReason === 'contest-active-locked'
-                ? t('AI Tutor tạm khóa trong lúc đang diễn ra kỳ thi.', 'AI Tutor is locked while a contest is active.')
-                : t('Yêu cầu bị từ chối bởi chính sách an toàn.', 'Request was denied by the safety policy.');
+            statusEl.textContent = tutorDeniedMessage(data?.policyReason);
             answerEl.replaceChildren();
             citationsEl.replaceChildren();
             citationsEl.hidden = true;
@@ -277,6 +315,16 @@ export function createTutorDrawer({ problem, mode = 'practice' }) {
             renderResponse(data);
         } catch (err) {
             if (disposed || controller.signal.aborted || err?.name === 'AbortError') return;
+            if (isTutorAuthError(err)) {
+                badgeEl.textContent = t('Cần đăng nhập', 'Sign in required');
+                badgeEl.className = 'cn-tutor-badge is-denied';
+                statusEl.hidden = false;
+                statusEl.textContent = tutorAuthMessage();
+                answerEl.replaceChildren();
+                citationsEl.replaceChildren();
+                citationsEl.hidden = true;
+                return;
+            }
             badgeEl.textContent = t('Gợi ý tĩnh', 'Static Hint');
             badgeEl.className = 'cn-tutor-badge is-static';
             statusEl.hidden = false;

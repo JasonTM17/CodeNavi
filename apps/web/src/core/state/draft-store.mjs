@@ -315,7 +315,7 @@ export function removeGameDraft(key, storage) {
  * Persistent Map-compatible scoped draft store so switching tabs or remounting
  * a pillar view never loses buffered edits (GAP-PDRAFT, STATE-01..02).
  */
-export function createScopedDraftMap({ keyForRuntime, ownerStillMatches = () => true, storage } = {}) {
+export function createScopedDraftMap({ keyForRuntime, ownerStillMatches = () => true, storage, onWrite } = {}) {
     const cache = new Map();
 
     const syncFromStorage = (runtimeId) => {
@@ -341,10 +341,9 @@ export function createScopedDraftMap({ keyForRuntime, ownerStillMatches = () => 
         set(runtimeId, value) {
             const text = value === undefined || value === null ? '' : String(value);
             cache.set(runtimeId, text);
-            if (ownerStillMatches()) {
-                const key = keyForRuntime?.(runtimeId);
-                if (key) writeDraftRaw(key, text, storage);
-            }
+            const key = ownerStillMatches() && keyForRuntime?.(runtimeId);
+            const saved = Boolean(key) && writeDraftRaw(key, text, storage);
+            onWrite?.(runtimeId, saved);
             return this;
         },
         delete(runtimeId) {
@@ -388,7 +387,16 @@ export function createGameDraftController({
     getSession,
     isSessionInvalid = () => false,
     storage,
+    onUnsavedChange,
 }) {
+    const unsaved = new Set();
+    const track = (id, saved) => {
+        const wasUnsaved = unsaved.size > 0;
+        if (saved) unsaved.delete(id);
+        else unsaved.add(id);
+        if (wasUnsaved !== (unsaved.size > 0)) onUnsavedChange?.(!wasUnsaved);
+        return saved;
+    };
     const initialOwnerSegment = gameDraftOwnerSegment(getSession?.());
     const ownerStillMatches = () =>
         !isSessionInvalid() && gameDraftOwnerSegment(getSession?.()) === initialOwnerSegment;
@@ -400,11 +408,13 @@ export function createGameDraftController({
     });
 
     const patternDrafts = createScopedDraftMap({
+        onWrite: (id, saved) => track(`pattern:${id}`, saved),
         keyForRuntime: (runtimeId) => gamePatternDraftKey(scope(runtimeId)),
         ownerStillMatches,
         storage,
     });
     const codeDrafts = createScopedDraftMap({
+        onWrite: (id, saved) => track(`code:${id}`, saved),
         keyForRuntime: (runtimeId) => gameCodeDraftKey(scope(runtimeId)),
         ownerStillMatches,
         storage,
@@ -419,8 +429,8 @@ export function createGameDraftController({
         codeKey: (runtimeId) => gameCodeDraftKey(scope(runtimeId)),
         patternKey: (runtimeId) => gamePatternDraftKey(scope(runtimeId)),
         readSysDesign: () => readGameDraft(gameDraftKey(scope()), storage),
-        writeSysDesign: (json) => (ownerStillMatches() ? writeGameDraft(gameDraftKey(scope()), json, storage) : false),
-        removeSysDesign: () => (ownerStillMatches() ? removeGameDraft(gameDraftKey(scope()), storage) : false),
+        writeSysDesign: (json) => track('design', ownerStillMatches() && writeGameDraft(gameDraftKey(scope()), json, storage)),
+        removeSysDesign: () => track('design', ownerStillMatches() && removeGameDraft(gameDraftKey(scope()), storage)),
         readCode: (runtimeId) => readGameDraft(gameCodeDraftKey(scope(runtimeId)), storage),
         writeCode: (runtimeId, value) =>
             ownerStillMatches() ? writeGameDraft(gameCodeDraftKey(scope(runtimeId)), value, storage) : false,

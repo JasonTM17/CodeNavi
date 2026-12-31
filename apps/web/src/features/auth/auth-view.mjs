@@ -1,7 +1,8 @@
 import { el, button, notice, skeleton } from '../../core/ui/dom.mjs';
 import { icon } from '../../core/ui/icons.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
-import { api, base } from '../../core/http/api.mjs';
+import { api, base, guardedApi } from '../../core/http/api.mjs';
+import { setSession } from '../../core/state/state.mjs';
 import { navigateTo } from '../../core/router/navigation.mjs';
 import {
     field,
@@ -17,7 +18,6 @@ import {
 
 async function refreshAndGo(path = '/history') {
     const fresh = await api('/auth/session');
-    const { setSession } = await import('../../core/state/state.mjs');
     setSession(fresh);
     navigateTo(`${base}${path}`);
 }
@@ -277,7 +277,7 @@ export function renderAuthView(main) {
         );
         const controller = new AbortController();
         oidcController = controller;
-        fetch(`${base}/api/v1/auth/oidc/providers`, { signal: controller.signal })
+        fetch(`${base}/api/v1/auth/oidc/providers`, { signal: controller.signal, cache: 'no-cache' })
             .then((response) => {
                 const isJson = response.headers?.get?.('content-type')?.includes('json');
                 return response.ok && isJson ? response.json() : { providers: [] };
@@ -309,7 +309,7 @@ export function renderAuthView(main) {
         const logout = button(t('Đăng xuất', 'Sign out'), async () => {
             logout.disabled = true;
             try {
-                await api('/auth/logout', {});
+                await guardedApi(main, '/auth/logout', {});
                 navigateTo(`${base}/account`, { restartSession: true });
             } catch (error) {
                 notice(errorMessage(error), true);
@@ -331,7 +331,7 @@ export function renderAuthView(main) {
                 newPasswordField.clearError();
                 change.disabled = true;
                 try {
-                    await api('/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
+                    await guardedApi(main, '/auth/password/change', { currentPassword: currentPassword.value, newPassword: newPassword.value });
                     navigateTo(reauthenticationPath(), { restartSession: true });
                 } catch (error) {
                     showFieldError(
@@ -361,7 +361,7 @@ export function renderAuthView(main) {
             verifySend.disabled = true;
             notice('');
             try {
-                const result = await api('/auth/email/verify/request', {});
+                const result = await guardedApi(main, '/auth/email/verify/request', {});
                 notice(result.deliverable
                     ? t('Liên kết xác nhận đã được gửi tới email của bạn.', 'A verification link has been sent to your email.')
                     : t('Chưa thể gửi xác nhận — hãy lưu email trước.', 'Verification cannot be sent yet — save an email first.'), !result.deliverable);
@@ -392,7 +392,7 @@ export function renderAuthView(main) {
                 emailSave.disabled = true;
                 notice('');
                 try {
-                    await api('/auth/email/update', { email: emailInput.value });
+                    await guardedApi(main, '/auth/email/update', { email: emailInput.value });
                     const fresh = await api('/auth/email/status');
                     renderEmailStatus(fresh);
                     notice(t('Email đã được lưu.', 'Email saved.'));
@@ -474,6 +474,7 @@ export function renderAuthView(main) {
         card.replaceChildren(skeleton('block'));
         api('/auth/session').then((session) => {
             if (disposed.value) return;
+            setSession(session);
             if (session.user) renderSignedIn(session.user);
             else renderSignedOut();
         }).catch((error) => {

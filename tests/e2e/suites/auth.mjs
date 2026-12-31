@@ -239,8 +239,13 @@ export async function runAuthSuite(ctx) {
             await page.close();
             page = await openPage(context, '', 'Học viên Mới');
             // The pre-switch load ran as Dev Engineer (who has real submissions), which
-            // silently sets codenavi.toured — clear it so the learner boot can start the tour.
-            await page.evaluate(() => localStorage.removeItem('codenavi.toured'));
+            // silently sets the scoped tour flag - clear every coded tour flag so the
+            // learner boot can start the tour.
+            await page.evaluate(() => {
+                for (const key of Object.keys(localStorage)) {
+                    if (key.startsWith('codenavi.toured')) localStorage.removeItem(key);
+                }
+            });
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Học viên Mới' }).waitFor();
             await page.locator('.cn-table tbody tr').first().waitFor();
@@ -249,10 +254,21 @@ export async function runAuthSuite(ctx) {
             assert.equal(await page.locator('.cn-tour-progress').textContent(), '1/4');
             assert.equal(await page.locator('#cn-tour-title').textContent(), 'Bắt đầu nhanh với CodeNavi');
             assert.equal(await card.evaluate((node) => node.contains(document.activeElement)), true, 'tour moves keyboard focus into its dialog card');
-            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.toured')), null, 'not set until dismissed');
+            assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('codenavi.toured')).length), 0, 'no dismissal flag is stored until dismissed');
             await page.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
             await card.waitFor({ state: 'hidden' });
-            assert.equal(await page.evaluate(() => localStorage.getItem('codenavi.toured')), '1');
+            const touredFlag = await page.evaluate(() => {
+                const keys = Object.keys(localStorage).filter((key) => key.startsWith('codenavi.toured'));
+                return {
+                    keys,
+                    legacy: localStorage.getItem('codenavi.toured'),
+                    values: keys.map((key) => localStorage.getItem(key)),
+                };
+            });
+            assert.equal(touredFlag.keys.length, 1, 'dismissal is stored under one per-account key');
+            assert.match(touredFlag.keys[0], /^codenavi\.toured:[^:]+:\d+$/, 'the flag is scoped to domain and user id');
+            assert.deepEqual(touredFlag.values, ['1'], 'the scoped flag records the dismissal');
+            assert.equal(touredFlag.legacy, null, 'the legacy global flag is never written again');
             await page.reload();
             await page.locator('#cn-account').filter({ hasText: 'Học viên Mới' }).waitFor();
             await page.locator('.cn-table tbody tr').first().waitFor();

@@ -10,13 +10,16 @@
  * design-system classes (no inline style, no HTML sink). `renderTickTableHtml` and
  * `renderLoadQueueChartHtml` stay pure *string* serializers for the pinned Phase 72/73
  * harness oracle; nothing here assigns them into a DOM.
- */import {
+ */
+import {
     HYPOTHESIS_GATE_RULE,
-    evaluateConservationAnswer,
-    validateHypothesisSubmission,
-    buildHypothesisComparison,
     resolveChartGeometry,
 } from '../../domain/sysdesign/simulation-labs.mjs';
+import {
+    wireConservationGate,
+    wireHypothesisGates,
+    wireLeverDetails,
+} from './simulation-labs-wiring.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BOOLEAN_ATTRS = new Set(['disabled', 'checked', 'selected']);
@@ -447,113 +450,6 @@ function redundancyTableNode(doc, model) {
     ];
 }
 
-// ── Wiring (P72-2 gate, P73-1 hypothesis-first, P73-2 lever detail) ──────────────────
-
-/** P72-2: percentile + cost panels stay absent from the DOM until the gate unlocks. */
-function wireConservationGate(root, gateEl, queueSteps, tickModel) {
-    const doc = root.ownerDocument;
-    const form = gateEl.querySelector('#conservation-form');
-    const select = gateEl.querySelector('#conservation-tick-select');
-    const input = gateEl.querySelector('#conservation-answer');
-    const feedback = gateEl.querySelector('#conservation-feedback');
-    const deltaOut = gateEl.querySelector('#conservation-delta');
-    const unlockedHost = root.querySelector('#conservation-unlocked-panels');
-
-    select.addEventListener('change', () => {
-        const step = queueSteps[Number(select.value)];
-        for (const field of ['queueStart', 'inflow', 'served', 'dropped']) gateEl.querySelector(`[data-field="${field}"]`).textContent = String(step[field]);
-    });
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const result = evaluateConservationAnswer(queueSteps[Number(select.value)], input.value);
-        feedback.dataset.correct = String(result.correct);
-        feedback.textContent = result.feedbackVi;
-        deltaOut.dataset.delta = result.delta === null ? 'null' : String(result.delta);
-        deltaOut.dataset.highlight = result.correct ? 'conserved' : (result.reason === 'NON_NUMERIC_OR_EMPTY' ? 'invalid' : 'mismatch');
-        deltaOut.textContent = result.correct
-            ? `delta = ${result.deltaText} requests (bảo toàn)`
-            : `delta lệch = ${result.deltaText} ${result.delta === null ? '' : result.unit}`.trim();
-        if (!result.unlocked || root.querySelector('#percentile-panel')) return;
-        gateEl.dataset.unlocked = 'true';
-        unlockedHost.replaceChildren(percentilePanelNode(doc, tickModel.percentilePanel), costPanelNode(doc, tickModel.costPanel));
-    });
-}
-
-/** P73-1: validate the hypothesis first, run the real simulator only when it is valid. */
-function wireHypothesisGates(root, scenarios, runScenario) {
-    const doc = root.ownerDocument;
-    const cssEscape = (value) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"'));
-    for (const scenario of scenarios) {
-        const escapedId = cssEscape(String(scenario.id));
-        const section = root.querySelector(`[data-hyp-section="${escapedId}"]`);
-        if (!section) continue;
-        const form = section.querySelector('.hypothesis-form');
-        const textarea = form.querySelector('.hypothesis-statement');
-        const feedback = section.querySelector('.hypothesis-feedback');
-        const submitBtn = form.querySelector('.hypothesis-submit');
-        let busy = false;
-
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (busy) return;
-            const checked = form.querySelector(`input[name="outcome-${escapedId}"]:checked`);
-            const check = validateHypothesisSubmission({ statement: textarea.value, predictedOutcome: checked ? checked.value : null });
-            if (!check.ok) {
-                feedback.dataset.errorCode = check.code;
-                feedback.dataset.submitted = 'false';
-                feedback.textContent = check.feedbackVi;
-                return;
-            }
-            busy = true;
-            submitBtn.disabled = true;
-            feedback.dataset.errorCode = '';
-            feedback.textContent = 'Giả thuyết hợp lệ — đang chạy simulator trên public wave...';
-            try {
-                if (typeof runScenario !== 'function') throw new Error('runScenario adapter missing');
-                const cmp = buildHypothesisComparison(
-                    { scenarioId: scenario.id, statement: check.normalizedStatement, predictedOutcome: check.predictedOutcome },
-                    await runScenario(scenario.id),
-                    scenario,
-                );
-                const outcomeEl = el(doc, 'div', {
-                    class: 'hypothesis-outcome',
-                    dataset: {
-                        scenario: scenario.id, predicted: cmp.predictedOutcome, observedVerdict: cmp.observedOutcome,
-                        match: String(cmp.match), reasonCode: cmp.observed.reasonCode,
-                    },
-                }, [hypothesisOutcomeNode(doc, cmp)]);
-                const existing = section.querySelector('.hypothesis-outcome');
-                if (existing) existing.replaceWith(outcomeEl);
-                else section.appendChild(outcomeEl);
-                feedback.dataset.submitted = 'true';
-                feedback.textContent = 'Đã chạy simulator xong — kết quả quan sát hiển thị cạnh giả thuyết.';
-            } catch (err) {
-                feedback.dataset.errorCode = err && err.code ? String(err.code) : 'SIMULATOR_RUN_FAILED';
-                feedback.textContent = `Không thể lấy kết quả simulator: ${err && err.message ? err.message : 'lỗi không rõ'}`;
-            } finally {
-                busy = false;
-                submitBtn.disabled = false;
-            }
-        });
-    }
-}
-
-/** P73-2: keyboard-friendly lever detail buttons update one status line. */
-function wireLeverDetails(root, resilienceModel) {
-    const detailEl = root.querySelector('#lever-detail');
-    const byId = new Map(resilienceModel.experiments.map((experiment) => [experiment.id, experiment]));
-    for (const btn of root.querySelectorAll('.lever-inspect')) {
-        btn.addEventListener('click', () => {
-            const experiment = byId.get(btn.dataset.leverKey);
-            if (!experiment || !detailEl) return;
-            detailEl.dataset.activeLever = experiment.id;
-            detailEl.textContent = `${experiment.groupVi} | ${experiment.configPath}: ${experiment.beforeValue} → ${experiment.afterValue}; `
-                + `${experiment.metricLabel}: ${experiment.metricBefore} → ${experiment.metricAfter} (thay đổi đầu ra thật: ${experiment.behaviorChanged}); `
-                + `chi phí ${experiment.monthlyCostUsdBefore} → ${experiment.monthlyCostUsdAfter} USD/tháng.`;
-        });
-    }
-}
-
 // ── Mount ─────────────────────────────────────────────────────────────────────────
 
 /** Mount the full lab view into `root` and return a diagnostics handle; no import side effects. */
@@ -590,8 +486,10 @@ export function mountSimulationLabs(root, options = {}) {
     root.replaceChildren(...shell);
 
     const gateEl = root.querySelector('#conservation-gate');
-    if (gateEl && queueSteps.length > 0) wireConservationGate(root, gateEl, queueSteps, tickModel);
-    wireHypothesisGates(root, scenarios, options.runScenario);
+    if (gateEl && queueSteps.length > 0) {
+        wireConservationGate(root, gateEl, queueSteps, tickModel, { percentilePanelNode, costPanelNode });
+    }
+    wireHypothesisGates(root, scenarios, options.runScenario, { el, hypothesisOutcomeNode });
     if (options.resilienceModel) wireLeverDetails(root, options.resilienceModel);
 
     return { root, get unlocked() { return gateEl ? gateEl.dataset.unlocked === 'true' : false; } };

@@ -16,6 +16,7 @@
 import { el } from '../core/ui/dom.mjs';
 import { t } from '../core/i18n/i18n.mjs';
 import { createFocusTrap, lockBackgroundScroll, setBackgroundInert } from '../core/ui/overlay.mjs';
+import { setModal } from '../core/interactions/shortcuts.mjs';
 
 function previewCode(code, maxLines = 12) {
     const text = String(code ?? '');
@@ -86,6 +87,8 @@ export function createDraftConflictModal({
         type: 'button',
         class: 'cn-button primary',
         text: copy.keepLabel,
+        disabled: Boolean(deleted),
+        hidden: Boolean(deleted),
         onclick: () => settle('keep-server'),
     });
     const overwriteBtn = el('button', {
@@ -126,9 +129,13 @@ export function createDraftConflictModal({
     ]);
 
     const backdrop = el('div', { class: 'cn-draft-conflict-backdrop', hidden: true }, [dialog]);
+    backdrop.addEventListener('click', (event) => {
+        if (event?.target === backdrop) settle('cancel');
+    });
 
     function settle(choice) {
         if (!open) return;
+        if (choice === 'keep-server' && deleted) return;
         close();
         if (choice === 'keep-server') onKeepServer();
         else if (choice === 'overwrite') onOverwrite();
@@ -146,11 +153,12 @@ export function createDraftConflictModal({
         open = true;
         backdrop.hidden = false;
         dialog.hidden = false;
+        setModal('draft-conflict', true);
         restoreInert = setBackgroundInert(backdrop);
         restoreScroll = lockBackgroundScroll(documentRef?.body ?? null);
         focusTrap = createFocusTrap(dialog, { scope: 'document' });
         focusTrap.activate();
-        keepBtn.focus?.({ preventScroll: true });
+        (deleted ? overwriteBtn : keepBtn).focus?.({ preventScroll: true });
         documentRef?.addEventListener?.('keydown', onKeydown);
     }
 
@@ -159,6 +167,7 @@ export function createDraftConflictModal({
         open = false;
         dialog.hidden = true;
         backdrop.hidden = true;
+        setModal('draft-conflict', false);
         documentRef?.removeEventListener?.('keydown', onKeydown);
         focusTrap?.deactivate();
         focusTrap = null;

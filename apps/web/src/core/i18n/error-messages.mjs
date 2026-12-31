@@ -57,6 +57,9 @@ export const ERROR_MESSAGES = Object.freeze({
     CONTEST_ENDED: ['Contest đã kết thúc, không thể đăng ký.', 'The contest has ended; registration is closed.'],
     CONTEST_REGISTRATION_UNAVAILABLE: ['Không xác nhận được đăng ký contest.', 'The contest registration could not be confirmed.'],
     CONTEST_NOT_RUNNING: ['Clarification chỉ mở khi contest đang diễn ra.', 'Clarifications open only while the contest is running.'],
+    CONTEST_ENTRY_NOT_RUNNING: ['Contest chỉ nhận bài khi đang diễn ra.', 'The contest only accepts entries while it is running.'],
+    CONTEST_NOT_REGISTERED: ['Bạn cần đăng ký contest trước khi nộp bài.', 'Register for the contest before submitting.'],
+    PROBLEM_NOT_IN_CONTEST: ['Bài này không thuộc contest đang mở.', 'That problem is not part of this contest.'],
     CLARIFICATION_NOT_FOUND: ['Clarification không tồn tại.', 'Clarification not found.'],
     INVALID_VERIFICATION_TOKEN: [
         'Liên kết xác nhận email không hợp lệ hoặc đã hết hạn.',

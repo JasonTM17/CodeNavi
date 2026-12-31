@@ -145,7 +145,16 @@ test('simulation-labs modules are browser-safe pure ESM (domain) and clean layer
     assert.doesNotMatch(viewSrc, /from\s+['"]node:/);
     assert.doesNotMatch(viewSrc, /apps\/api|packages\/judge/);
     const importSpecs = [...viewSrc.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
-    assert.deepEqual(importSpecs, ['../../domain/sysdesign/simulation-labs.mjs'], 'view imports only its pure domain module');
+    assert.deepEqual(
+        importSpecs,
+        ['../../domain/sysdesign/simulation-labs.mjs', './simulation-labs-wiring.mjs'],
+        'view imports only its pure domain module and the local wiring helper',
+    );
+    const wiringSrc = stripComments(readText('apps/web/src/components/system-design/simulation-labs-wiring.mjs'));
+    assert.doesNotMatch(wiringSrc, /from\s+['"]node:/);
+    assert.doesNotMatch(wiringSrc, /apps\/api|packages\/judge/);
+    const wiringImports = [...wiringSrc.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    assert.deepEqual(wiringImports, ['../../domain/sysdesign/simulation-labs.mjs'], 'wiring helper imports only its pure domain module');
 
     assert.equal(typeof globalThis.document, 'undefined', 'Node import of browser modules did not touch DOM');
 });

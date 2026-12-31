@@ -228,10 +228,12 @@ test('A32: easy-problem badge input filters the ignored ?difficulty query client
     assert.deepEqual(pickEasyProblems(items).map((p) => p.problemId), [1]);
 });
 
-test('A32: engagement reads signal-forwarded pages and clears cache on restart', () => {
+test('A32: engagement shared fetch is signal-decoupled via raceWithAbort and clears cache on restart', () => {
     const strip = readSource('components/profile-strip.mjs');
-    assert.match(strip, /fetchAllPages\(api, '\/submissions', signal\)/);
-    assert.match(strip, /fetchAllPages\(api, '\/catalog\/problems\?pageSize=100', signal\)/);
+    assert.match(strip, /raceWithAbort\(entry\.promise, signal\)/);
+    assert.match(strip, /raceWithAbort\(hit\.promise, signal\)/);
+    assert.match(strip, /fetchAllPages\(api, '\/submissions'\)/);
+    assert.match(strip, /fetchAllPages\(api, '\/catalog\/problems\?pageSize=100'\)/);
     const main = readSource('main.mjs');
     const restartAt = main.indexOf('async function restartApplication');
     const invalidateAt = main.indexOf('invalidateProfileStrip();', restartAt);

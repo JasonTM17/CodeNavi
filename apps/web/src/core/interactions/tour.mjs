@@ -16,7 +16,35 @@ import { api, clientState } from '../http/api.mjs';
 import { registerShortcut, anyModalOpen } from './shortcuts.mjs';
 
 const TOURED_KEY = 'codenavi.toured';
+const LEGACY_TOURED_KEY = 'codenavi.toured';
 const POLL_MS = 400;
+
+/** Scope the onboarding dismissal flag to (domainId, userId). */
+export function touredKeyFor(domainId, userId) {
+    const domain = domainId === undefined || domainId === null ? '' : String(domainId).trim();
+    const uid =
+        typeof userId === 'number'
+            ? (Number.isSafeInteger(userId) && userId > 0 ? String(userId) : '')
+            : (typeof userId === 'string' ? userId.trim() : '');
+    return domain && uid ? `${TOURED_KEY}:${encodeURIComponent(domain)}:${encodeURIComponent(uid)}` : null;
+}
+
+function currentTourKey() {
+    return touredKeyFor(clientState.session?.domainId, clientState.session?.user?.id);
+}
+
+function hasToured(key) {
+    if (!key) return false;
+    if (storage.get(key) === '1') return true;
+    // One-time migration of the pre-scope global flag: re-key it to this account
+    // and remove the legacy key so it can never leak across tenants/users again.
+    if (storage.get(LEGACY_TOURED_KEY) === '1') {
+        storage.set(key, '1');
+        storage.remove(LEGACY_TOURED_KEY);
+        return true;
+    }
+    return false;
+}
 const EDGE_MARGIN = 8;
 const GAP = 10;
 const NARROW_VIEWPORT_MAX = 390;
@@ -69,6 +97,8 @@ let renderedStep = -1;
 let renderedLocale = null;
 let renderedAnchor = null;
 let returnFocus = null;
+let startController = null;
+let activeTourKey = null;
 
 function overlayRoot() {
     return document.querySelector('#cn-overlay-root') || document.body;
@@ -356,10 +386,9 @@ function next() {
     poll();
 }
 
-function finish() {
+function teardownTour() {
     if (!active) return;
     active = false;
-    storage.set(TOURED_KEY, '1');
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = 0;
     window.removeEventListener('resize', reposition);
@@ -372,6 +401,7 @@ function finish() {
     hide();
     renderedStep = -1;
     renderedLocale = null;
+    renderedAnchor = null;
     if (focusWasInside) {
         const target =
             returnFocus && returnFocus.isConnected && returnFocus !== document.body
@@ -380,6 +410,22 @@ function finish() {
         target?.focus?.({ preventScroll: true });
     }
     returnFocus = null;
+    activeTourKey = null;
+}
+
+/** Lifecycle cleanup (route/unmount/session): never records the tour as done. */
+function stop() {
+    startController?.abort();
+    startController = null;
+    teardownTour();
+}
+
+/** User-driven skip/done: records `toured` for the active (domainId, userId). */
+function finish() {
+    if (!active) return;
+    const key = activeTourKey || currentTourKey();
+    if (key) storage.set(key, '1');
+    teardownTour();
 }
 
 function reposition() {
@@ -388,8 +434,9 @@ function reposition() {
     if (anchor) position(anchor);
 }
 
-function begin() {
+function begin(tourKey = currentTourKey()) {
     active = true;
+    activeTourKey = tourKey;
     stepIndex = 0;
     renderedStep = -1;
     renderedLocale = null;
@@ -413,20 +460,27 @@ function begin() {
  * zero submissions and no codenavi.toured flag. Failures stay silent.
  */
 async function start() {
-    if (storage.get(TOURED_KEY) === '1') return;
-    if (!clientState.session?.user?.id) return;
+    const tourKey = currentTourKey();
+    if (!tourKey || hasToured(tourKey)) return;
+    startController?.abort();
+    const controller = new AbortController();
+    startController = controller;
     try {
-        const data = await api('/submissions?page=1&pageSize=1');
+        const data = await api('/submissions?page=1&pageSize=1', undefined, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         const items = Array.isArray(data?.items) ? data.items : [];
         const total = Number(data?.total) || 0;
         if (items.length > 0 || total > 0) {
-            storage.set(TOURED_KEY, '1'); // experienced account: never ask again
+            storage.set(tourKey, '1'); // experienced account: never ask again
             return;
         }
     } catch {
-        return; // offline / session hiccup: do not nag
+        return; // offline / session hiccup / aborted start: do not nag
+    } finally {
+        if (startController === controller) startController = null;
     }
-    begin();
+    if (controller.signal.aborted) return;
+    begin(tourKey);
 }
 
 /**
@@ -442,9 +496,11 @@ export function mountTour(_opts) {
     window.addEventListener(LOCALE_EVENT, onLocaleChange);
     const api = {
         start,
+        stop,
+        finish,
         isActive: () => active,
         dispose() {
-            finish();
+            stop();
             renderedStep = -1;
             renderedLocale = null;
             renderedAnchor = null;

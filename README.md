@@ -55,6 +55,8 @@ Ngoài luyện tập tự do, CodeNavi có **ACM Contest** với đăng ký thí
 
 ## Lớp game campaign & trải nghiệm giao diện
 
+Trình soạn thảo Code và Design Pattern mở lại bản nháp theo từng ngôn ngữ, kể cả khi bạn đã xóa hết nội dung. Nếu thấy cảnh báo **Chưa lưu được bản nháp**, hãy sao chép bài ra ngoài trước khi tải lại hoặc rời trang. Cảnh báo chỉ biến mất khi mọi bản nháp đang báo lỗi trong màn chơi đã được lưu lại thành công.
+
 Bốn trụ cột còn được gói trong một **lớp game campaign** (`/codenavi/game`; hành vi tham chiếu nằm trong oracle đã đóng băng `apps/api/src/contexts/game/`, backend sản xuất phục vụ qua `apps/server`):
 
 - **Campaign map công khai — đủ 4 trụ cột**: 12 world / 14 chương / 99 level thuộc bốn pillar `system_design`, `design_pattern`, `algorithm`, `sql`, lọc theo từng pillar và mở khóa world độc lập trong từng pillar (sao của pillar này không mở khóa world của pillar khác). Level card hiển thị sao (★), độ khó, topic; level hiện tại có viền glow (`is-here`), boss có viền vàng (`is-boss`), level đã qua viền xanh (`is-cleared`). Hero hiển thị **thanh tiến độ toàn chiến dịch** (`role="progressbar"`, ARIA đầy đủ) suy ra từ projection công khai — server vẫn authoritative cho sao và trạng thái unlock.

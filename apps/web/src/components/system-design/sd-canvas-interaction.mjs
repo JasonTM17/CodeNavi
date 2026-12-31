@@ -32,6 +32,8 @@ export function attachCanvasInteractions({
     setToolMode,
     duplicateSelected,
     deleteSelected,
+    deleteNodeById = () => {},
+    activeGestures = null,
     undo,
     redo,
     isDisposed,
@@ -79,6 +81,7 @@ export function attachCanvasInteractions({
     };
 
     const onStagePointerDown = (ev) => {
+        if (isDisposed() || !getRoot().isConnected) return;
         if (ev.button !== 0) return;
         if (ev.target.closest('.cn-sd-node, [data-edge], .cn-sd-edge-group, .cn-sd-zoom, .cn-sd-minimap, .cn-sd-live-hud')) return;
         const startX = ev.clientX;
@@ -91,6 +94,8 @@ export function attachCanvasInteractions({
             stage.classList.remove('is-panning');
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onCancel);
+            activeGestures?.delete(cleanup);
         };
         const onMove = (moveEv) => {
             if (isDisposed() || !getRoot().isConnected) { cleanup(); return; }
@@ -107,8 +112,11 @@ export function attachCanvasInteractions({
             else if (getWiringFromId()) { setWiringFromId(null); renderCanvas(); }
             else if (getSelectedEdgeKey()) { setSelectedEdgeKey(null); renderAll(); }
         };
+        const onCancel = () => { cleanup(); };
+        activeGestures?.add(cleanup);
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
     };
 
     function panToMinimapEvent(ev) {
@@ -125,6 +133,7 @@ export function attachCanvasInteractions({
     }
 
     const onMinimapPointerDown = (ev) => {
+        if (isDisposed() || !getRoot().isConnected) return;
         if (ev.button !== 0) return;
         ev.stopPropagation();
         ev.preventDefault();
@@ -132,14 +141,19 @@ export function attachCanvasInteractions({
         const cleanup = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onCancel);
+            activeGestures?.delete(cleanup);
         };
         const onMove = (moveEv) => {
             if (isDisposed() || !getRoot().isConnected) { cleanup(); return; }
             panToMinimapEvent(moveEv);
         };
         const onUp = () => { cleanup(); persistView(); };
+        const onCancel = () => { cleanup(); };
+        activeGestures?.add(cleanup);
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
     };
 
     const onStagePointerMove = (ev) => {
@@ -148,6 +162,7 @@ export function attachCanvasInteractions({
 
     const onWindowKeyDown = (ev) => {
         if (isDisposed() || !getRoot().isConnected) return;
+        if (ev.defaultPrevented) return;
         if (typeof document !== 'undefined' && document.body?.classList?.contains('cn-modal-open')) return;
         if (ev.key === 'Escape') {
             if (getWiringFromId()) { setWiringFromId(null); clearWireTargetHighlight(); renderCanvas(); }
@@ -174,6 +189,15 @@ export function attachCanvasInteractions({
             if (k === 'd' && getSelectedNodeId()) { ev.preventDefault(); duplicateSelected(); return; }
         }
         if ((ev.key === 'Delete' || ev.key === 'Backspace') && getRoot().contains(ev.target)) {
+            const focusedNode = ev.target?.closest?.('.cn-sd-node');
+            if (focusedNode) {
+                const nodeId = focusedNode.getAttribute('data-node-id');
+                if (nodeId) {
+                    ev.preventDefault();
+                    deleteNodeById(nodeId);
+                    return;
+                }
+            }
             if (getSelectedEdgeKey() || (getSelectedNodeId() && ev.target === getRoot())) {
                 ev.preventDefault();
                 deleteSelected();
@@ -192,6 +216,7 @@ export function attachCanvasInteractions({
     window.addEventListener('keydown', onWindowKeyDown);
 
     return () => {
+        for (const cleanup of [...(activeGestures || [])]) cleanup();
         minimapSvg.removeEventListener('pointerdown', onMinimapPointerDown);
         stage.removeEventListener('dragover', onStageDragOver);
         stage.removeEventListener('dragleave', onStageDragLeave);

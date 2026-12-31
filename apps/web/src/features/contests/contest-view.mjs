@@ -11,11 +11,13 @@ import {
 } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, clientState, guardedApi } from '../../core/http/api.mjs';
+import { fetchProblemCached } from '../../core/http/catalog-cache.mjs';
 import { navigateTo } from '../../core/router/navigation.mjs';
 import { countdown, serverClockOffset } from '../../domain/server-time.mjs';
 import { contestStateLabel, stopStops, durationText } from './contest-time.mjs';
 import { closeCreationModal, creationPanel } from './contest-creation-modal.mjs';
 import { problemList, scoreboardTable, lobbyTabs, clarificationsPanel } from './contest-clarifications.mjs';
+import { contestEntryAllowed, createContestSubmitButton, createContestSubmitController } from './contest-submit.mjs';
 
 export function projectionRecordCount(board) {
     const authoritative = Number(board?.projection?.authoritativeRecords);
@@ -98,7 +100,7 @@ export async function renderContestListView(main, ctx) {
     closeCreationModal();
     main.replaceChildren(skeleton('table'));
     let data;
-    try { data = await api('/contests'); }
+    try { data = await api('/contests', undefined, { signal: ctx?.signal }); }
     catch (error) {
         if (!routeActive()) return { dispose() {} };
         main.replaceChildren(empty(t('Không tải được danh sách contest', 'Could not load contests'), errorMessage(error)), button(t('Thử lại', 'Retry'), () => renderContestListView(main, ctx)));
@@ -113,7 +115,7 @@ export async function renderContestListView(main, ctx) {
     const section = el('section', { class: 'cn-contest-section' }, [
         el('div', { class: 'cn-page-head' }, [
             el('h1', { text: t('Contest lập trình', 'Programming contests') }),
-            el('p', { class: 'cn-page-sub', text: t('Thi đấu ACM theo thời gian thực với bảng điểm tự động, đóng băng và hỏi đáp công khai.', 'Compete in timed ACM contests with live scoreboards, freeze windows, and clarifications.') }),
+            el('p', { class: 'cn-page-sub', text: t('Thi đấu theo thời gian thực với bảng điểm tự động, đóng băng và hỏi đáp công khai.', 'Compete in timed contests with live scoreboards, freeze windows, and clarifications.') }),
         ]),
     ]);
     if (allContests.length) {
@@ -141,7 +143,7 @@ export async function renderContestListView(main, ctx) {
 
     let stateFilter = 'all';
     let searchQuery = '';
-    const tableHost = el('div');
+    const tableHost = el('div', { class: 'cn-contest-list' });
     const searchInput = el('input', { type: 'search', class: 'cn-input cn-contest-search', placeholder: t('Tìm kỳ thi...', 'Search contests...'), 'aria-label': t('Tìm kỳ thi', 'Search contests') });
     const tabButtons = [
         ['all', `${t('Tất cả', 'All')} (${allContests.length})`],
@@ -176,14 +178,15 @@ export async function renderContestListView(main, ctx) {
             }, true)));
             return;
         }
+        const headers = [t('Kỳ thi', 'Contest'), t('Trạng thái', 'State'), t('Bắt đầu UTC+7', 'Starts UTC+7'), t('Bài', 'Problems'), t('Thí sinh', 'Participants'), ''];
         tableHost.replaceChildren(showTable(
-            [t('Contest', 'Contest'), t('Trạng thái', 'State'), t('Bắt đầu UTC+7', 'Starts UTC+7'), t('Bài', 'Problems'), t('Thí sinh', 'Participants'), ''],
+            headers,
             filtered.map((contest) => el('tr', {}, [
-                el('td', {}, [el('a', { class: 'cn-problem-title', href: `${base}/contests/${contest.contestId}`, text: contest.title }), el('div', { class: 'cn-contest-row-meta' }, [el('span', { class: 'cn-contest-format-tag', text: 'ACM' }), el('span', { text: formatDuration(contest.startAt, contest.endAt) })])]),
+                el('td', {}, [el('a', { class: 'cn-problem-title', href: `${base}/contests/${contest.contestId}`, text: contest.title }), el('div', { class: 'cn-contest-row-meta' }, [el('span', { class: 'cn-contest-format-tag', text: String(contest.scoring || 'acm').toUpperCase() }), el('span', { text: formatDuration(contest.startAt, contest.endAt) })])]),
                 el('td', {}, [el('span', { class: `cn-contest-state ${contest.state}`, text: contestStateLabel(contest.state) })]),
-                el('td', { text: formatDateTime(contest.startAt) }),
-                el('td', { text: String(contest.problemIds?.length ?? 0) }),
-                el('td', { text: String(contest.participantCount) }),
+                el('td', { 'data-label': headers[2], text: formatDateTime(contest.startAt) }),
+                el('td', { 'data-label': headers[3], text: String(contest.problemIds?.length ?? 0) }),
+                el('td', { 'data-label': headers[4], text: String(contest.participantCount) }),
                 el('td', { class: 'cn-contest-action-cell' }, [el('a', { class: `cn-button small${contest.state === 'running' ? ' primary' : ''}`, href: `${base}/contests/${contest.contestId}`, text: contest.state === 'running' ? t('Vào thi →', 'Enter →') : contest.state === 'upcoming' ? t('Chi tiết', 'Details') : t('Bảng điểm', 'Standings') })]),
             ])),
         ));
@@ -244,6 +247,22 @@ export async function renderContestDetailView(main, contestId, ctx, lifecycle = 
     }
 
     const ownRow = board.rows.find((row) => clientState.session?.user && row.uid === clientState.session.user.id) || null;
+    // A13: a contest entry is a real submission on the contest route. The
+    // scoreboard has no local verdict to invent, so an accepted entry only
+    // triggers the same poller the tab already runs.
+    let refreshBoard = () => {};
+    const submitController = createContestSubmitController({
+        contestId,
+        getSession: () => clientState.session,
+        apiFn: (path, body) => guardedApi(main, path, body),
+        fetchProblem: (problemId) => fetchProblemCached(problemId, { force: true }),
+        onAccepted: ({ recordId }) => {
+            if (!live()) return;
+            notice(t(`Đã nhận bài nộp ${recordId} cho contest. Bảng điểm sẽ cập nhật.`, `Contest entry ${recordId} accepted. The scoreboard will update.`));
+            refreshBoard();
+        },
+        onMessage: (message, isError) => { if (live()) notice(message, isError); },
+    });
     const participantNode = el('span', { text: t(`${detail.participantCount} thí sinh`, `${detail.participantCount} participants`) });
     const hero = el('div', { class: 'cn-contest-hero' }, [
         el('div', {}, [
@@ -262,7 +281,14 @@ export async function renderContestDetailView(main, contestId, ctx, lifecycle = 
     const scoreboardHost = el('div', {}, [scoreboardTable(detail, board), projectionMeta(board)]);
     const tabs = lobbyTabs([
         { id: 'overview', label: t('Tổng quan', 'Overview'), node: el('div', {}, [hero, ...(detail.description ? [markdown(detail.description)] : []), windowProgress(detail, stops)]) },
-        { id: 'problems', label: t('Bài thi', 'Problems'), node: el('div', {}, [el('h2', { text: t('Bài thi', 'Contest problems') }), problemList(detail, ownRow)]) },
+        { id: 'problems', label: t('Bài thi', 'Problems'), node: el('div', {}, [
+            el('h2', { text: t('Bài thi', 'Contest problems') }),
+            problemList(detail, ownRow, {
+                problemAction: (problem) => (contestEntryAllowed(detail, problem)
+                    ? createContestSubmitButton({ problem, submit: (row) => submitController.submit(row) })
+                    : null),
+            }),
+        ]) },
         { id: 'scoreboard', label: t('Bảng điểm', 'Scoreboard'), node: el('div', {}, [freezeHost, el('h2', { text: t('Bảng điểm', 'Scoreboard') }), scoreboardHost]) },
         { id: 'clarifications', label: t('Giải đáp', 'Clarifications'), node: clarificationsPanel(main, contestId, clarifications, rerender) },
     ], previousTabId);
@@ -294,6 +320,9 @@ export async function renderContestDetailView(main, contestId, ctx, lifecycle = 
         };
         stopPolling = selfCleaningInterval(tick, 20000, scoreboardHost);
         stops.push(stopPolling);
+        // A13: an accepted contest entry refreshes through the same poller so
+        // the projection (not a fabricated local verdict) becomes the truth.
+        refreshBoard = () => { void tick(); };
     }
     return { dispose() { lifecycle.disposed = true; stopOwn(); } };
 }

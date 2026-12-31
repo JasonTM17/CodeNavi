@@ -1,7 +1,7 @@
 import {
     createGraphDocument,
     addNode,
-    deleteNode,
+    deleteNodes,
     connectSelected,
     undo,
     redo,
@@ -209,10 +209,14 @@ export function mountGraphEditor(rootEl, {
         }
         const nodesBefore = doc.semantic.nodes.map((n) => String(n.id));
         const remaining = nodesBefore.filter((id) => !toDelete.includes(id));
-        let next = doc;
-        for (const id of toDelete) next = deleteNode(next, id);
-        next = setSelection(next, remaining.slice(0, Math.min(remaining.length, toDelete.length)));
-        const fallbackId = remaining.length ? (remaining[Math.max(0, nodesBefore.indexOf(toDelete[0]) - 1)] || remaining[0]) : null;
+        const firstIndex = nodesBefore.indexOf(toDelete[0]);
+        const previousRemaining = nodesBefore
+            .slice(0, Math.max(0, firstIndex))
+            .reverse()
+            .find((id) => remaining.includes(id));
+        const fallbackId = remaining.length ? (previousRemaining || remaining[0]) : null;
+        let next = deleteNodes(doc, toDelete);
+        next = setSelection(next, fallbackId ? [fallbackId] : []);
         applyDoc(next, `Đã xóa ${toDelete.length} nút (${toDelete.join(', ')}).`, {
             focus: fallbackId ? { kind: 'node', id: fallbackId } : { kind: 'canvas' },
         });
@@ -299,10 +303,11 @@ export function mountGraphEditor(rootEl, {
         const nextSelected = already
             ? (doc.view.selectedIds || []).filter((s) => String(s) !== id)
             : [...(doc.view.selectedIds || []).map(String), id].slice(-2);
+        const selectedDoc = setSelection(doc, nextSelected);
         const next = {
-            ...setSelection(doc, nextSelected),
+            ...selectedDoc,
             view: {
-                ...doc.view,
+                ...selectedDoc.view,
                 selectedIds: nextSelected,
                 connectDraft: nextSelected.length === 2 ? { fromId: nextSelected[0], toId: nextSelected[1] } : null,
             },
@@ -349,12 +354,16 @@ export function mountGraphEditor(rootEl, {
             case 'redo': doRedo(); break;
             case 'delete': doDelete(); break;
             case 'connect': doConnect(); break;
-            case 'zoom-in':
-                applyDoc(setZoom(doc, doc.view.camera.zoom + 0.2), `Zoom = ${doc.view.camera.zoom.toFixed(2)}`, { focus: { kind: 'canvas' } });
+            case 'zoom-in': {
+                const next = setZoom(doc, doc.view.camera.zoom + 0.2);
+                applyDoc(next, `Zoom = ${next.view.camera.zoom.toFixed(2)}`, { focus: { kind: 'canvas' } });
                 break;
-            case 'zoom-out':
-                applyDoc(setZoom(doc, doc.view.camera.zoom - 0.2), `Zoom = ${doc.view.camera.zoom.toFixed(2)}`, { focus: { kind: 'canvas' } });
+            }
+            case 'zoom-out': {
+                const next = setZoom(doc, doc.view.camera.zoom - 0.2);
+                applyDoc(next, `Zoom = ${next.view.camera.zoom.toFixed(2)}`, { focus: { kind: 'canvas' } });
                 break;
+            }
             case 'rotate-tablet': doRotate(90); break;
             case 'clear-selection':
                 highlightedNodeId = null;

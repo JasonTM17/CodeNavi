@@ -4,7 +4,11 @@ import { t, createLocaleBinder, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
 import { navigateTo } from '../../core/router/navigation.mjs';
 import { readDraft, writeDraft, clearDraft } from './author-draft.mjs';
-import { authorCodeLabel as codeLabel } from './author-import.mjs';
+import {
+    authorCodeLabel as codeLabel,
+    normalizeRevisionId,
+    authoringRevisionPath,
+} from './author-import.mjs';
 import {
     createAuthorStatementEditor,
     setFieldError,
@@ -44,7 +48,7 @@ export async function renderAuthorView(main, ctx) {
 
     let editor = null;
     let problemId = Number(new URLSearchParams(location.search).get('problemId')) || null;
-    let revisionId = new URLSearchParams(location.search).get('revisionId');
+    let revisionId = normalizeRevisionId(new URLSearchParams(location.search).get('revisionId'));
 
     const draftEligible = () => {
         const session = clientState.session;
@@ -166,7 +170,7 @@ export async function renderAuthorView(main, ctx) {
         navigateTo(`${base}/author?problemId=${id}`);
     };
     const loadExisting = button('', loadExistingProblem);
-    tx(loadExisting, 'Tải đề', 'Load');
+    tx(loadExisting, 'Xem phiên bản', 'View revisions');
     const updateExistingLink = () => {
         const id = existingProblemId();
         existingLink.setAttribute('aria-disabled', String(id === null));
@@ -320,13 +324,12 @@ export async function renderAuthorView(main, ctx) {
     tx(formHeading, 'Biên soạn đề bài', 'Author a problem');
     const headerLead = el('p', { class: 'cn-author-lead' });
     tx(headerLead, 'Nhập gói JSON hoặc soạn mới, xem trước Markdown rồi lưu bản nháp trước khi kiểm định và xuất bản.', 'Import a JSON package or start fresh, preview Markdown, then save a draft before validating and publishing.');
-    const headerMeta = el('p', { class: 'cn-author-meta' });
-    tx(headerMeta, 'JSON · Markdown · VI/EN', 'JSON · Markdown · VI/EN');
 
     const form = el('form', { class: 'cn-form cn-author-page', novalidate: true }, [
-        el('header', { class: 'cn-author-header' }, [formHeading, headerLead, headerMeta]),
+        el('header', { class: 'cn-author-header' }, [formHeading, headerLead]),
         draftStatusBanner,
         existingToolbar,
+        revisionPanel.revisionSection,
         el('div', { class: 'cn-author-section cn-author-import-section' }, [importPicker.filePicker]),
         editor.titleSection,
         editor.editorCard,
@@ -382,7 +385,8 @@ export async function renderAuthorView(main, ctx) {
             if (clientState.sessionInvalid || !live()) return;
             const cleanAfterSave = editGeneration === saveGeneration;
             problemId = result.problemId || problemId;
-            revisionId = result.revisionId;
+            revisionId = normalizeRevisionId(result.revisionId);
+            if (!revisionId) throw Object.assign(new Error('Invalid revision id'), { code: 'INVALID_REVISION_ID' });
             if (cleanAfterSave || existingProblem.value === existingProblemAtSave) existingProblem.value = String(problemId);
             updateExistingLink();
             if (cleanAfterSave || editor.raw.value === rawAtSave) editor.raw.value = stringifyJson(manifest, 2);
@@ -396,7 +400,7 @@ export async function renderAuthorView(main, ctx) {
                 scheduleDraftSave();
             }
             status.textContent = `${t('Đã lưu bản nháp', 'Draft saved')}: #${problemId} · ${revisionId}`;
-            history.replaceState(null, '', `${base}/author?problemId=${encodeURIComponent(String(problemId))}&revisionId=${encodeURIComponent(String(revisionId))}`);
+            history.replaceState(null, '', `${base}/author?problemId=${encodeURIComponent(String(problemId))}&revisionId=${encodeURIComponent(revisionId)}`);
             updateActions();
             notice('');
             revisionPanel.revisionSection.hidden = false;
@@ -417,12 +421,14 @@ export async function renderAuthorView(main, ctx) {
 
     async function action(name) {
         if (busy || !revisionId) return;
+        const targetPath = authoringRevisionPath(problemId, revisionId, name);
+        if (!targetPath) return;
         busy = true;
         updateActions();
         try {
             await freshSession(main);
             if (!live()) return;
-            const result = await api(`/authoring/problems/${problemId}/revisions/${revisionId}/${name}`, {});
+            const result = await api(targetPath, {});
             if (clientState.sessionInvalid || !live()) return;
             status.textContent = `${t('Trạng thái', 'Status')}: ${codeLabel(result.status || name)}`;
             notice(t('Thao tác đã hoàn tất.', 'Operation completed.'));
@@ -438,12 +444,13 @@ export async function renderAuthorView(main, ctx) {
     }
 
     async function loadExistingRevision() {
-        if (!problemId || !revisionId || !live()) return false;
+        const targetPath = authoringRevisionPath(problemId, revisionId);
+        if (!targetPath || !live()) return false;
         bootRetry.hidden = true;
         const generationAtStart = editGeneration;
         const protectedAtStart = draftProtected;
         try {
-            const result = await api(`/authoring/problems/${problemId}/revisions/${revisionId}`);
+            const result = await api(targetPath);
             if (clientState.sessionInvalid || !live()) return false;
             if (protectedAtStart || draftProtected || editGeneration !== generationAtStart) {
                 if (dirty) flushDraft();
@@ -536,7 +543,7 @@ export async function renderAuthorView(main, ctx) {
     };
 
     if (!live()) return { dispose, refresh };
-    main.replaceChildren(form, revisionPanel.revisionSection);
+    main.replaceChildren(form);
     restoreDraftOnMount();
     bindDraftLifecycle();
     if (problemId && revisionId) await loadExistingRevision();

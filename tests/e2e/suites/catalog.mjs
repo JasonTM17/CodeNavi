@@ -1,5 +1,5 @@
 /**
- * Modular E2E suite: catalog (13 scenarios).
+ * Modular E2E suite: catalog.
  */
 export async function runCatalogSuite(ctx) {
     const {
@@ -243,6 +243,30 @@ export async function runCatalogSuite(ctx) {
             await page.close();
         } finally {
             await page.close().catch(() => {});
+        }
+    });
+
+    await check('375px shell keeps the current author link in view without wrapping actions', async () => {
+        const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'vi-VN' });
+        try {
+            await attachInterceptor(phone);
+            const page = await openPage(phone, '/author');
+            const active = page.locator('.cn-nav a[data-nav="author"][aria-current="page"]');
+            await active.waitFor({ timeout: 10000 });
+            await settleFrontend(page);
+            const layout = await active.evaluate(link => {
+                const rail = link.parentElement.getBoundingClientRect();
+                const item = link.getBoundingClientRect();
+                const brand = document.querySelector('.cn-brand').getBoundingClientRect();
+                const actions = document.querySelector('.cn-actions').getBoundingClientRect();
+                return {
+                    visible: item.left >= rail.left - 1 && item.right <= rail.right + 1,
+                    sameRow: actions.top < brand.bottom && actions.bottom > brand.top,
+                };
+            });
+            assert.deepEqual(layout, { visible: true, sameRow: true });
+        } finally {
+            await phone.close();
         }
     });
 

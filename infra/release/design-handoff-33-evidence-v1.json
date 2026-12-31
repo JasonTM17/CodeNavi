@@ -1322,18 +1322,18 @@
       {
         "fileCount": 7,
         "id": "u16-a-router-lifecycle",
-        "internalDependencyCount": 28,
-        "publicApiCount": 62,
-        "regressionTestCount": 42,
+        "internalDependencyCount": 29,
+        "publicApiCount": 63,
+        "regressionTestCount": 45,
         "rollbackStepCount": 3,
         "wave": "U16.A"
       },
       {
         "fileCount": 8,
         "id": "u16-b-workspace-game",
-        "internalDependencyCount": 43,
+        "internalDependencyCount": 44,
         "publicApiCount": 31,
-        "regressionTestCount": 27,
+        "regressionTestCount": 29,
         "rollbackStepCount": 4,
         "wave": "U16.B"
       },
@@ -1342,16 +1342,16 @@
         "id": "u16-c-studio-shared",
         "internalDependencyCount": 31,
         "publicApiCount": 20,
-        "regressionTestCount": 24,
+        "regressionTestCount": 25,
         "rollbackStepCount": 3,
         "wave": "U16.C"
       },
       {
         "fileCount": 6,
         "id": "u16-d-catalog-authoring-contest",
-        "internalDependencyCount": 29,
-        "publicApiCount": 8,
-        "regressionTestCount": 14,
+        "internalDependencyCount": 30,
+        "publicApiCount": 9,
+        "regressionTestCount": 17,
         "rollbackStepCount": 3,
         "wave": "U16.D"
       },
@@ -1367,9 +1367,9 @@
       {
         "fileCount": 9,
         "id": "u17-a-value-display",
-        "internalDependencyCount": 34,
+        "internalDependencyCount": 35,
         "publicApiCount": 132,
-        "regressionTestCount": 36,
+        "regressionTestCount": 38,
         "rollbackStepCount": 2,
         "wave": "U17.A"
       },
@@ -1378,7 +1378,7 @@
         "id": "u17-b-shared-algorithms",
         "internalDependencyCount": 22,
         "publicApiCount": 52,
-        "regressionTestCount": 23,
+        "regressionTestCount": 24,
         "rollbackStepCount": 3,
         "wave": "U17.B"
       }

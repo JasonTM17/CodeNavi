@@ -229,8 +229,10 @@ export async function renderHistoryView(main, ctx) {
         const compareBtn = toolbar.querySelector('#cn-history-compare');
         if (compareBtn) { compareBtn.disabled = true; compareBtn.setAttribute('aria-busy', 'true'); }
         try {
-            const [fullA, fullB] = await Promise.all([fetchSubmission(picks[0].recordId, controller.signal), fetchSubmission(picks[1].recordId, controller.signal)]);
+            const [rawA, rawB] = await Promise.all([fetchSubmission(picks[0].recordId, controller.signal), fetchSubmission(picks[1].recordId, controller.signal)]);
             if (requestId !== compareSeq || controller.signal.aborted || !live() || clientState.sessionInvalid) return;
+            const fullA = normalizeSubmissionRecord(rawA);
+            const fullB = normalizeSubmissionRecord(rawB);
             if (fullA.problemId !== fullB.problemId) { notice(t('Chỉ so sánh được hai bài nộp của cùng một bài tập.', 'Only two submissions of the same problem can be compared.'), true); return; }
             renderHistoryDiff({ a: fullA, b: fullB, detail, problemLabel, disposeMonaco, scrollToDetail });
         } catch (e) {

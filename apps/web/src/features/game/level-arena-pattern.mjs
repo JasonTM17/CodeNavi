@@ -39,8 +39,6 @@ export function createPatternArena({
     if (problem.designPattern) {
         blueprint = createPatternBlueprint(problem, getLocale);
         blueprintBody.append(blueprint);
-    } else {
-        blueprintDetails.hidden = true;
     }
 
     const runtimeText = el('span', { class: 'cn-game-pattern-runtime-label', text: tg('game.pattern.language') });
@@ -55,8 +53,7 @@ export function createPatternArena({
             if (!patternRuntimes.includes(next)) return;
             patternDrafts.set(getRuntime(), patternEditor.value);
             setRuntime(next);
-            patternEditor.value = patternDrafts.has(next) ? patternDrafts.get(next) : starterFor(next);
-            patternDrafts.set(next, patternEditor.value);
+            patternEditor.value = patternDrafts.get(next) ?? starterFor(next);
             patternEditorGutter?.sync();
         },
     }, patternRuntimes.length
@@ -74,8 +71,7 @@ export function createPatternArena({
         const cur = patternRuntimes.includes(getRuntime()) ? getRuntime() : patternRuntimes[0];
         setRuntime(cur);
         patternRuntimeSelect.value = cur;
-        patternDrafts.set(cur, starterFor(cur));
-        patternEditor.value = patternDrafts.get(cur);
+        patternEditor.value = patternDrafts.get(cur) ?? starterFor(cur);
     }
     patternEditor.addEventListener('input', () => {
         if (patternRuntimes.length) patternDrafts.set(getRuntime(), patternEditor.value);
@@ -105,7 +101,7 @@ export function createPatternArena({
             patternExplainer,
             el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
             editorialNote,
-            el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]),
+            blueprint ? el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]) : null,
         ]),
         el('div', { class: 'cn-game-arena-studio cn-game-pattern-studio' }, [
             unavailable,

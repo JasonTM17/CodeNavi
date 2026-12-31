@@ -67,6 +67,53 @@ export function api(path, body, options) {
     return request(path, body, options);
 }
 
+function abortReason(signal) {
+    const reason = signal?.reason;
+    if (reason && (reason.name === 'AbortError' || reason instanceof Error)) return reason;
+    if (typeof DOMException === 'function') {
+        try { return new DOMException('Aborted', 'AbortError'); } catch {}
+    }
+    const error = new Error('Aborted');
+    error.name = 'AbortError';
+    return error;
+}
+
+/**
+ * Race one caller's AbortSignal against a shared promise without poisoning
+ * the shared promise: the shared work keeps running for other callers and
+ * only this caller observes an AbortError.
+ */
+export function raceWithAbort(sharedPromise, signal) {
+    if (!signal) return sharedPromise;
+    if (signal.aborted) {
+        Promise.resolve(sharedPromise).catch(() => {});
+        return Promise.reject(abortReason(signal));
+    }
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const onAbort = () => {
+            if (settled) return;
+            settled = true;
+            reject(abortReason(signal));
+        };
+        signal.addEventListener('abort', onAbort, { once: true });
+        Promise.resolve(sharedPromise).then(
+            (value) => {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                resolve(value);
+            },
+            (error) => {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            },
+        );
+    });
+}
+
 async function request(path, body, { method, timeoutMs, signal } = {}) {
     const resolvedMethod =
         method === undefined ? (body === undefined ? 'GET' : 'POST') : String(method).trim().toUpperCase();
@@ -98,6 +145,7 @@ async function request(path, body, { method, timeoutMs, signal } = {}) {
             method: resolvedMethod,
             credentials: 'same-origin',
             redirect: 'error',
+            cache: isGet ? 'no-cache' : 'no-store',
             signal: effective,
             headers: {
                 Accept: 'application/json',

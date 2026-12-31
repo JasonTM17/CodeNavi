@@ -20,10 +20,16 @@ export function contestProblemEntries(detail) {
                 if (!problem || typeof problem !== 'object') return null;
                 const problemId = Number(problem.problemId ?? problem.id ?? problem.docId);
                 if (!Number.isSafeInteger(problemId) || problemId < 1) return null;
+                // The contest read publishes the problem's `availability`; older
+                // shapes used `available`. Either spelling can hide the row, and
+                // an absent flag keeps it visible (the server still decides).
+                const unavailable = problem.available === false
+                    || problem.availability === false
+                    || problem.availability === 'unavailable';
                 return {
                     problemId,
                     title: String(problem.title ?? ''),
-                    available: problem.available !== false,
+                    available: !unavailable,
                 };
             })
             .filter(Boolean);
@@ -41,7 +47,7 @@ function problemText(problem, suffix = '') {
     return `${baseText}${title}${suffix}`;
 }
 
-export function problemList(detail, ownRow) {
+export function problemList(detail, ownRow, { problemAction = null } = {}) {
     const problems = contestProblemEntries(detail);
     if (!problems.length) {
         return empty(t('Chưa có bài thi', 'No contest problems'), t('Ban tổ chức sẽ công bố bài thi trước giờ bắt đầu.', 'Contest staff publish the problems before the start.'));
@@ -61,7 +67,8 @@ export function problemList(detail, ownRow) {
             const link = problem.available
                 ? el('a', { class: 'cn-contest-problem', href: `${base}/problems/${problem.problemId}`, text: problemText(problem) })
                 : el('span', { class: 'cn-contest-problem unavailable', text: problemText(problem, ` ${t('không khả dụng', 'unavailable')}`) });
-            return el('div', { class: 'cn-contest-problem-item' }, [link, status]);
+            const action = problemAction ? problemAction(problem) : null;
+            return el('div', { class: 'cn-contest-problem-item' }, [link, status, action]);
         }));
 }
 

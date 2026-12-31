@@ -235,6 +235,7 @@ export function renderCanvasEdges({
     });
     stageSvg.append(wirePreviewPath);
 
+    let stopVisibility = null;
     if (lastPreview && particlePaths.length > 0 && !reducedMotion()) {
         const particles = [];
         particlePaths.forEach(({ path, kind, hot, warn }, idx) => {
@@ -247,7 +248,16 @@ export function renderCanvasEdges({
                 particles.push({ path, circle, speed, phase: ((slot / 3) + idx * 0.17) % 1 });
             }
         });
+        let rafPending = false;
         let lastTs = performance.now();
+        const schedule = () => {
+            if (rafPending || isDisposed() || !getRoot().isConnected || document.hidden || reducedMotion()) return;
+            rafPending = true;
+            startAnimFrame(requestAnimationFrame((now) => {
+                rafPending = false;
+                step(now);
+            }));
+        };
         const step = (now) => {
             if (isDisposed() || !getRoot().isConnected || document.hidden || reducedMotion()) {
                 startAnimFrame(null);
@@ -264,12 +274,17 @@ export function renderCanvasEdges({
                     p.circle.setAttribute('cy', pt.y.toFixed(1));
                 } catch {}
             }
-            startAnimFrame(requestAnimationFrame(step));
+            schedule();
         };
-        startAnimFrame(requestAnimationFrame(step));
+        const onVisibility = () => {
+            if (!document.hidden) schedule();
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+        stopVisibility = () => document.removeEventListener('visibilitychange', onVisibility);
+        schedule();
     }
 
-    return { edgeRecords, wirePreviewPath };
+    return { edgeRecords, wirePreviewPath, stopVisibility };
 }
 
 export function buildNodeCard({
@@ -297,6 +312,8 @@ export function buildNodeCard({
     getRoot,
     duplicateSelected,
     deleteSelected,
+    deleteNodeById = () => {},
+    activeGestures = null,
     selectNodeInPlace,
     nudgeNode,
     getPositions,
@@ -350,6 +367,7 @@ export function buildNodeCard({
     });
 
     outPort.addEventListener('pointerdown', (ev) => {
+        if (isDisposed() || !getRoot().isConnected) return;
         if (ev.button !== 0) return;
         ev.stopPropagation();
         outPort._cnDragged = false;
@@ -359,7 +377,9 @@ export function buildNodeCard({
         const cleanup = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onCancel);
             clearWireTargetHighlight();
+            activeGestures?.delete(cleanup);
         };
         const onMove = (moveEv) => {
             if (isDisposed() || !getRoot().isConnected) { cleanup(); return; }
@@ -382,8 +402,15 @@ export function buildNodeCard({
             if (targetId && targetId !== node.id) connectEdge(node.id, targetId);
             else { setWiringFromId(null); renderCanvas(); }
         };
+        const onCancel = () => {
+            cleanup();
+            outPort._cnDragged = false;
+            if (getWiringFromId() === node.id) { setWiringFromId(null); renderCanvas(); }
+        };
+        activeGestures?.add(cleanup);
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
     });
 
     const meterBar = metrics
@@ -470,11 +497,18 @@ export function buildNodeCard({
         else if (ev.key === 'ArrowRight') nudgeNode(node.id, step, 0);
         else if (ev.key === 'ArrowUp') nudgeNode(node.id, 0, -step);
         else if (ev.key === 'ArrowDown') nudgeNode(node.id, 0, step);
-        else handled = false;
+        else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+            if (!canDeleteNode) handled = false;
+            else {
+                ev.stopPropagation();
+                deleteNodeById(node.id);
+            }
+        } else handled = false;
         if (handled) ev.preventDefault();
     });
 
     card.addEventListener('pointerdown', (ev) => {
+        if (isDisposed() || !getRoot().isConnected) return;
         if (ev.target.closest('button')) return;
         if (getToolMode() === 'wire') {
             ev.stopPropagation();
@@ -503,6 +537,8 @@ export function buildNodeCard({
         const cleanup = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onCancel);
+            activeGestures?.delete(cleanup);
         };
         const onMove = (moveEv) => {
             if (isDisposed() || !getRoot().isConnected) { cleanup(); return; }
@@ -521,8 +557,11 @@ export function buildNodeCard({
             drawMinimap();
         };
         const onUp = () => { cleanup(); if (moved) persistLayout(); renderAll(); };
+        const onCancel = () => { cleanup(); if (moved) persistLayout(); };
+        activeGestures?.add(cleanup);
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
     });
 
     return card;

@@ -53,3 +53,21 @@ export function parseImportManifest(rawText) {
         return { ok: false, manifest: null, code: 'INVALID_JSON' };
     }
 }
+
+const REVISION_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Accept only a canonical UUID revision id; rejects traversal/control input. */
+export function normalizeRevisionId(raw) {
+    if (typeof raw !== 'string') return null;
+    const value = raw.trim();
+    return REVISION_UUID_PATTERN.test(value) ? value.toLowerCase() : null;
+}
+
+/** Build a validated, encoded authoring revision API path (null when ids are invalid). */
+export function authoringRevisionPath(problemId, revisionId, action = null) {
+    const pid = Number(problemId);
+    const rid = normalizeRevisionId(revisionId);
+    if (!Number.isSafeInteger(pid) || pid < 1 || !rid) return null;
+    const basePath = `/authoring/problems/${encodeURIComponent(String(pid))}/revisions/${encodeURIComponent(rid)}`;
+    return action === null || action === undefined ? basePath : `${basePath}/${encodeURIComponent(String(action))}`;
+}

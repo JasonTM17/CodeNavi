@@ -1,5 +1,5 @@
 import { uid } from '../../core/ui/dom.mjs';
-import { api } from '../../core/http/api.mjs';
+import { api, guardedApi } from '../../core/http/api.mjs';
 import { boundedDelay, isTerminalLifecycle, normalizeSubmissionRecord } from '../../core/state/state.mjs';
 
 /**
@@ -25,6 +25,7 @@ export function createGameLevelSession({
     onResult = async () => {},
     onProfileRefresh = () => {},
     apiFn = api,
+    guardedApiFn = null,
     createId = () => uid(''),
     setTimer = (fn, ms) => setTimeout(fn, ms),
     clearTimer = (id) => clearTimeout(id),
@@ -37,6 +38,14 @@ export function createGameLevelSession({
     let activeController = null;
     let pendingOperation = null;
     const pollWaiters = new Set();
+    // Injected apiFn keeps unit harnesses deterministic; production mutations
+    // refresh the session/CSRF token first so cross-tab sessions stay valid.
+    const mutate =
+        typeof guardedApiFn === 'function'
+            ? guardedApiFn
+            : apiFn === api
+              ? (path, body, options) => guardedApi(null, path, body, options)
+              : apiFn;
 
     function waitForNextPoll(ms, signal) {
         if (signal?.aborted) return Promise.resolve();
@@ -132,7 +141,7 @@ export function createGameLevelSession({
             if (!recordId) {
                 const started =
                     purpose === 'submit'
-                        ? await apiFn(
+                        ? await mutate(
                               '/game/runs',
                               {
                                   levelId: Number(levelId),
@@ -143,7 +152,7 @@ export function createGameLevelSession({
                               },
                               { signal: controller.signal },
                           )
-                        : await apiFn('/submissions/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
+                        : await mutate('/submissions/runs', { ...request, idempotencyKey: key }, { signal: controller.signal });
                 if (!live() || seq !== runSeq || controller.signal.aborted) return;
                 recordId = started.recordId || started._id || started.id;
                 if (!recordId) throw Object.assign(new Error('RUN_TIMEOUT'), { code: 'RUN_TIMEOUT' });

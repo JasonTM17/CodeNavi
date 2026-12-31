@@ -6,7 +6,12 @@ import { stringifyJson } from '../../core/state/state.mjs';
 import { el, button, field, showTable, formatDateTime, skeleton } from '../../core/ui/dom.mjs';
 import { t, errorMessage } from '../../core/i18n/i18n.mjs';
 import { api, base, freshSession, clientState } from '../../core/http/api.mjs';
-import { authorCodeLabel as codeLabel, validateImportFile, parseImportManifest } from './author-import.mjs';
+import {
+    authorCodeLabel as codeLabel,
+    normalizeRevisionId,
+    validateImportFile,
+    parseImportManifest,
+} from './author-import.mjs';
 import { setFieldError, clearFieldError } from './author-statement-editor.mjs';
 
 export function createAuthorRevisionPanel({ main, getProblemId, live, tx, attrTx }) {
@@ -37,22 +42,25 @@ export function createAuthorRevisionPanel({ main, getProblemId, live, tx, attrTx
     function renderRevisionTable() {
         if (!lastRevisionView) return;
         const { problem: requestedProblem, page, items } = lastRevisionView;
-        const rows = items.map((revision) =>
-            el('tr', {}, [
+        const rows = items.map((revision) => {
+            const validRevisionId = normalizeRevisionId(revision.revisionId);
+            return el('tr', {}, [
                 el('td', { class: 'cn-revision-id', text: revision.revisionId }),
                 el('td', { text: codeLabel(revision.status) }),
                 el('td', { text: formatDateTime(revision.createdAt) }),
                 el('td', {}, [
-                    el('a', {
-                        class: 'cn-button',
-                        target: '_blank',
-                        rel: 'noopener',
-                        href: `${base}/author?problemId=${requestedProblem}&revisionId=${encodeURIComponent(revision.revisionId)}`,
-                        text: t('Mở trong tab mới', 'Open in new tab'),
-                    }),
+                    validRevisionId
+                        ? el('a', {
+                              class: 'cn-button',
+                              target: '_blank',
+                              rel: 'noopener',
+                              href: `${base}/author?problemId=${encodeURIComponent(String(requestedProblem))}&revisionId=${encodeURIComponent(validRevisionId)}`,
+                              text: t('Mở trong tab mới', 'Open in new tab'),
+                          })
+                        : el('span', { class: 'cn-result-meta', text: '—' }),
                 ]),
-            ]),
-        );
+            ]);
+        });
         revisionRows.replaceChildren(
             rows.length
                 ? showTable(
