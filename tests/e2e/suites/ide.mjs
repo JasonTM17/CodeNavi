@@ -571,6 +571,9 @@ export async function runIdeSuite(ctx) {
         const page = await openPage(desktop, '/problems/41');
         page.on('dialog', (d) => d.accept());
         await page.getByRole('button', { name: 'Đặt lại', exact: true }).click();
+        // Reset opens the design-system confirm gate (it no longer uses a native dialog),
+        // which marks the shell inert; answer it before submitting.
+        await answerDirtySwitchPrompt(page);
         await page.getByRole('button', { name: 'Nộp bài →', exact: true }).click();
         await page.locator('.cn-sd-stamp.crashed').waitFor();
         await page.locator('.cn-sd-node.bottleneck[data-node-id="app"]').waitFor();
