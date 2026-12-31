@@ -300,7 +300,7 @@ export async function renderGameMapView(main, ctx) {
                             el('div', { class: 'cn-game-campaign-card' }, [
                                 el('div', { class: 'cn-game-campaign-head' }, [
                                     el('span', { class: 'cn-game-campaign-label', text: tg('game.campaignProgress') }),
-                                    el('span', { class: 'cn-game-campaign-stars', text: `${totalStars}/${campaignMax} ★` }),
+                                    el('span', { class: 'cn-game-campaign-stars', text: `${campaignPercent}%` }),
                                 ]),
                                 el('div', {
                                     class: 'cn-game-progress cn-game-campaign-progress',

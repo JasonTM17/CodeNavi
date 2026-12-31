@@ -31,7 +31,7 @@ export function createPatternArena({
 
     const blueprintSummary = el('span', { text: tg('game.pattern.blueprint') });
     const blueprintBody = el('div', { class: 'cn-game-pattern-blueprint-body' });
-    const blueprintDetails = el('details', { class: 'cn-game-pattern-blueprint' }, [
+    const blueprintDetails = el('details', { class: 'cn-game-pattern-blueprint', open: true }, [
         el('summary', { class: 'cn-game-pattern-blueprint-summary' }, [blueprintSummary]),
         blueprintBody,
     ]);
@@ -40,6 +40,39 @@ export function createPatternArena({
         blueprint = createPatternBlueprint(problem, getLocale);
         blueprintBody.append(blueprint);
     }
+
+    const statementSection = el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody, editorialNote]);
+    const blueprintSection = blueprint ? el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]) : null;
+    let activeBriefTab = 'all';
+    const tabBriefBtn = el('button', {
+        type: 'button',
+        class: 'cn-game-pattern-tab',
+        role: 'tab',
+        'aria-selected': 'true',
+        onclick: () => setBriefTab('all'),
+    });
+    const tabUmlBtn = el('button', {
+        type: 'button',
+        class: 'cn-game-pattern-tab',
+        role: 'tab',
+        'aria-selected': 'false',
+        onclick: () => setBriefTab('uml'),
+    });
+    function setBriefTab(tab) {
+        activeBriefTab = tab;
+        const umlOnly = tab === 'uml' && Boolean(blueprintSection);
+        tabBriefBtn.setAttribute('aria-selected', String(!umlOnly));
+        tabUmlBtn.setAttribute('aria-selected', String(umlOnly));
+        statementSection.hidden = umlOnly;
+        if (blueprintSection) {
+            blueprintSection.hidden = !umlOnly;
+            if (umlOnly) blueprintDetails.open = true;
+        }
+    }
+    if (blueprintSection) blueprintSection.hidden = true;
+    const briefTabs = blueprintSection
+        ? el('div', { class: 'cn-game-pattern-tabs', role: 'tablist' }, [tabBriefBtn, tabUmlBtn])
+        : null;
 
     const runtimeText = el('span', { class: 'cn-game-pattern-runtime-label', text: tg('game.pattern.language') });
     const patternRuntimeSelect = el('select', {
@@ -99,10 +132,10 @@ export function createPatternArena({
             patternMeta,
             patternTitle,
             patternExplainer,
-            el('div', { class: 'cn-game-pattern-section' }, [statementHeading, statementBody]),
-            editorialNote,
-            blueprint ? el('div', { class: 'cn-game-pattern-section' }, [blueprintDetails]) : null,
-        ]),
+            briefTabs,
+            statementSection,
+            blueprintSection,
+        ].filter(Boolean)),
         el('div', { class: 'cn-game-arena-studio cn-game-pattern-studio' }, [
             unavailable,
             el('div', { class: 'cn-game-pattern-toolbar' }, [
@@ -122,11 +155,13 @@ export function createPatternArena({
             patternName ? el('span', { class: 'cn-game-badge', text: String(patternName) }) : null,
             family ? el('span', { class: 'cn-game-badge muted', text: gameTopicLabel(family, getLocale()) }) : null,
         ].filter(Boolean));
-        patternTitle.textContent = tg('game.pattern.heading');
+        patternTitle.textContent = patternName ? String(patternName) : tg('game.pattern.heading');
         patternExplainer.textContent = tg('game.pattern.explainer');
         statementHeading.textContent = tg('game.pattern.statement');
         editorialNote.textContent = tg('game.pattern.editorialHintNote');
         blueprintSummary.textContent = tg('game.pattern.blueprint');
+        tabBriefBtn.textContent = getLocale() === 'en' ? 'Brief & UML' : 'Đề bài & Yêu cầu';
+        tabUmlBtn.textContent = getLocale() === 'en' ? 'UML & Call-Flow' : 'Sơ đồ UML & Call-Flow';
         runtimeText.textContent = tg('game.pattern.language');
         patternRuntimeSelect.setAttribute('aria-label', tg('game.pattern.language'));
         patternEditor.setAttribute('aria-label', tg('game.pattern.solutionSource'));

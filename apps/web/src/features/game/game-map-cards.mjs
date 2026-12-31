@@ -245,7 +245,7 @@ export function nextRecommendationBanner(rec, meta) {
         'data-level-id': level.levelId,
     }, [
         el('div', { class: 'cn-game-next-rec-head' }, [
-            el('span', { class: 'cn-game-next-rec-num', 'aria-hidden': 'true', text: String(level.levelId) }),
+            el('span', { class: 'cn-game-next-rec-num', 'aria-hidden': 'true' }, [gameGlyphSvg('target', 16)]),
             el('p', { class: 'cn-game-next-rec-eyebrow', text: tg('game.nextRec.label') }),
             level.isBoss
                 ? el('span', { class: 'cn-game-level-boss', title: tg('game.boss'), 'aria-hidden': 'true' }, [gameGlyphSvg('crown', 16)])

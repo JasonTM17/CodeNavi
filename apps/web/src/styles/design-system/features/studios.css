@@ -485,7 +485,7 @@ html[data-skin='sketch'] .cn-app .cn-sd-cat-pill { border-radius: 3px; }
 .cn-sd-node.is-orphan .cn-sd-shape-frame { stroke: var(--warn); stroke-dasharray: 5 3; }
 .cn-sd-node.is-wire-target .cn-sd-shape-frame { stroke: var(--ok); stroke-width: 2.4; }
 .cn-sd-node-shape-heads { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 1; }
-.cn-sd-ingress-head { fill: var(--panel); stroke: var(--info); stroke-width: 1.6; }
+.cn-sd-ingress-head { fill: var(--game-surface-3, var(--code)); stroke: var(--game-line-strong, var(--line-strong)); stroke-width: 1.1; }
 .cn-sd-node-shape-leds { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); pointer-events: none; z-index: 1; }
 .cn-sd-server-led { fill: var(--accent); opacity: 0.55; }
 .cn-sd-node.bottleneck .cn-sd-server-led, .cn-sd-node.is-tick-overloaded .cn-sd-server-led { fill: var(--danger); opacity: 1; }
@@ -554,8 +554,8 @@ html[data-skin='sketch'] .cn-app .cn-sd-cat-pill { border-radius: 3px; }
 .cn-ps-explorer { display: flex; flex-direction: column; gap: var(--space-4); }
 .cn-ps-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .cn-ps-card { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--panel); }
-.cn-ps-card.smell { border-color: color-mix(in srgb, var(--danger-ink) 25%, var(--line)); background: color-mix(in srgb, var(--danger-soft) 38%, var(--panel)); }
-.cn-ps-card.clean { border-color: color-mix(in srgb, var(--ok) 25%, var(--line)); background: color-mix(in srgb, var(--ok-soft) 38%, var(--panel)); }
+.cn-ps-card.smell { border-color: var(--line); border-left: 3px solid var(--danger-ink); background: var(--code); }
+.cn-ps-card.clean { border-color: var(--line); border-left: 3px solid var(--ok); background: var(--code); }
 .cn-ps-card-badge { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: var(--radius-xs); font-size: var(--text-2xs); font-weight: var(--w-750); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-2); }
 .cn-ps-list { margin: var(--space-2) 0 0; padding-left: 0; list-style: none; font-size: var(--text-md); }
 .cn-ps-marker { display: inline-block; margin-right: 6px; color: var(--muted); font-weight: var(--w-700); }
@@ -601,7 +601,7 @@ html[data-skin='sketch'] .cn-app .cn-sd-cat-pill { border-radius: 3px; }
 .cn-ps-phase-card.pass { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
 .cn-ps-phase-card.fail { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--danger-soft); }
 .cn-ps-phase-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: var(--text-md); margin-bottom: var(--space-1); }
-.cn-ps-card-badge { text-transform: none; letter-spacing: 0.01em; display: inline-flex; align-items: center; min-height: 24px; padding: 2px var(--space-2); border-radius: var(--radius-pill); border: 1px solid var(--line); font-weight: var(--w-600); }
+.cn-ps-card-badge { text-transform: none; letter-spacing: 0.01em; display: inline-flex; align-items: center; min-height: 22px; padding: 2px var(--space-2); border-radius: var(--radius-xs); border: 1px solid var(--line); font-weight: var(--w-600); }
 .cn-ps-card-badge.smell { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 32%, var(--line)); color: var(--warn); }
 .cn-ps-card-badge.clean { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 32%, var(--line)); color: var(--ok); }
 html[data-skin='sketch'] .cn-app .cn-ps-cards, html[data-skin='sketch'] .cn-app .cn-ps-cards > * { border-radius: 3px; }
