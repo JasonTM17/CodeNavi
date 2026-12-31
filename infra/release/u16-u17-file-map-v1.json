@@ -155,6 +155,7 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/web/phase05-web-hardening.test.mjs"
       ],
@@ -197,6 +198,7 @@
       "regressionTests": [
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
@@ -541,6 +543,7 @@
     {
       "consumerCount": 1,
       "directTestReferences": [
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
@@ -667,6 +670,7 @@
         "tests/e2e/sysdesign-domain.test.mjs",
         "tests/e2e/sysdesign-rag.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
@@ -2168,7 +2172,8 @@
       "directTestReferences": [
         "tests/e2e/appearance.test.mjs",
         "tests/e2e/pattern-content.test.mjs",
-        "tests/infra/pattern-curriculum-69-ext.test.mjs"
+        "tests/infra/pattern-curriculum-69-ext.test.mjs",
+        "tests/infra/screen-inventory.test.mjs"
       ],
       "existsAtHead": true,
       "format": "mjs",
@@ -2227,6 +2232,7 @@
         "tests/e2e/pattern-content.test.mjs",
         "tests/e2e/view-lifecycle.test.mjs",
         "tests/infra/pattern-curriculum-69-ext.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs"
       ]
     },
@@ -2829,6 +2835,7 @@
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
         "tests/web/hashed-assets.test.mjs",
         "tests/web/no-full-reload.test.mjs",
@@ -2994,6 +3001,7 @@
         "tests/infra/folder-layout.test.mjs",
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
         "tests/web/hashed-assets.test.mjs",
@@ -6509,6 +6517,7 @@
         "tests/infra/navigation-phase26.test.mjs",
         "tests/infra/navigation-tc26.test.mjs",
         "tests/infra/operation-feedback-tc31.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
         "tests/spec-models/domain/editor-versioned-diagnostics.mjs",
@@ -6693,6 +6702,7 @@
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/operation-feedback-tc31.test.mjs",
         "tests/infra/pattern-curriculum-69-ext.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/ui-interaction-tc28-29-33.test.mjs",
         "tests/infra/ux-protocol-tc25-34.test.mjs",
@@ -6800,6 +6810,7 @@
         "tests/infra/lcs-shared-u17b.test.mjs",
         "tests/infra/pattern-curriculum-69-ext.test.mjs",
         "tests/infra/pattern-scenarios-tc65-68.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sql-pedagogy-tc59-62.test.mjs",
         "tests/infra/sysdesign-learning-tc70-74.test.mjs",
@@ -7326,6 +7337,7 @@
         "tests/infra/algorithm-debug-transfer-tc56-57.test.mjs",
         "tests/infra/editor-feedback-tc31-32.test.mjs",
         "tests/infra/lcs-shared-u17b.test.mjs",
+        "tests/infra/screen-inventory.test.mjs",
         "tests/infra/service-boundaries.test.mjs",
         "tests/infra/sysdesign-learning-tc70-74.test.mjs",
         "tests/infra/sysdesign-reachability-u17b.test.mjs",
