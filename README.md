@@ -4,7 +4,7 @@
 
 CodeNavi là **monorepo full-stack 4 trụ cột** với một backend sản xuất, một oracle tham chiếu đã đóng băng và hai client:
 
-- **Backend đích:** [apps/server/](apps/server/README.md) — **Spring Boot 3.4.5 + Kotlin 2.1.21 + PostgreSQL 17** (Spring JDBC `JdbcClient`, Flyway, 13 schema), modular monolith gồm 10 module nghiệp vụ và shared kernel `platform`; **không MongoDB, không JPA/Hibernate**. Xem [ADR 0015](docs/adr/0015-spring-pure-postgresql-modular-monolith.md), [kiến trúc backend](docs/backend/README.md) và [danh mục module](apps/server/modules/README.md).
+- **Backend đích:** [apps/server/](apps/server/README.md) — **Spring Boot 3.4.5 + Kotlin 2.1.21 + PostgreSQL 17** (Spring JDBC `JdbcClient`, Flyway, 13 schema), modular monolith gồm 12 module nghiệp vụ và shared kernel `platform`; **không MongoDB, không JPA/Hibernate**. Xem [ADR 0015](docs/adr/0015-spring-pure-postgresql-modular-monolith.md), [kiến trúc backend](docs/backend/README.md) và [danh mục module](apps/server/modules/README.md).
 - **Oracle tham chiếu đã đóng băng (sealed, không deploy):** `apps/api/` — Node.js 24 native TypeScript trên `node:http`, 9 bounded context trong `src/contexts/`, dùng `MemoryStore` khi phát triển và MongoDB ở production; đóng băng ngày **2026-12-30** tại base commit `6c1c4050f`, chỉ-đọc và chỉ dùng làm **contract/behavior oracle** trong giai đoạn chuyển đổi. Không sửa, không import từ runtime; gate `legacy-api-sealed` giữ điều đó. Xem [`apps/api/SEALED.md`](apps/api/SEALED.md) và [ADR 0020](docs/adr/0020-legacy-api-sealed-reference.md).
 - **Client:** `apps/web/` (ESM thuần, không framework) và `apps/android/` (Jetpack Compose).
 - **Dùng chung, chấm bài và worker:** `packages/contracts`, `packages/judge-algorithm`, `packages/judge-patterns`, `packages/judge-sysdesign`; `workers/sql`, `workers/go-runner`, `workers/tutor-index`; ngân hàng bài `content/`.
@@ -28,7 +28,7 @@ Mã người học không bao giờ chạy trên giao diện; mọi lượt ch�
 
 ## Backend Spring Boot & PostgreSQL 17
 
-Backend đích thay thế dần prototype Node: **modular monolith** một tiến trình Spring Boot, 10 module nghiệp vụ (`audit`, `authoring`, `catalog`, `contest`, `game`, `identity`, `judging`, `leaderboard`, `submission`, `tutor`) cộng shared kernel `platform` và entrypoint `app`. Mỗi module sở hữu một schema PostgreSQL trong tổng số **13 schema / 42 bảng** và giao tiếp chéo qua interface trong gói `api` của module đó.
+Backend đích thay thế dần prototype Node: **modular monolith** một tiến trình Spring Boot, 12 module nghiệp vụ (`audit`, `authoring`, `catalog`, `contest`, `game`, `identity`, `judging`, `leaderboard`, `learning`, `submission`, `support`, `tutor`) cộng shared kernel `platform` và entrypoint `app`. Mỗi module sở hữu một schema PostgreSQL trong tổng số **13 schema / 48 bảng logic (53 đối tượng vật lý tính cả 5 partition của `audit.events`)** và giao tiếp chéo qua interface trong gói `api` của module đó.
 
 - [Kiến trúc backend & luồng request/worker](docs/backend/README.md)
 - [Khuôn thư mục module & phụ thuộc](docs/backend/module-layout.md)
@@ -137,7 +137,7 @@ npm run test:split   # Oracle lịch sử: hai tiến trình thật của `apps/
 npm run test:game:browser    # Chromium journey campaign map → level → run → hint (kèm assertion progressbar hero)
 npm run test:game:appearance # Ma trận 8 skin×theme, contrast, 390px overflow cho game UI
 npm run start:http   # Chỉ serving (CODENAVI_ROLE=http) — cần dispatcher chạy kèm
-npm run start:worker # Chỉ judging (CODENAVI_ROLE=worker) — không mở port, không cần session secret
+npm run start:worker # Chỉ judging (CODENAVI_ROLE=worker) — không cần session secret; tiến trình vẫn khởi động web server nên vẫn mở port, hãy chặn port ở tầng triển khai
 ```
 
 Hai cờ hỗ trợ khi chẩn đoán lỗi E2E (không thay đổi hành vi mặc định): `--continue-on-fail` chạy hết các kịch bản và liệt kê từng lỗi trong báo cáo, còn `CODENAVI_E2E_ONLY="<đoạn tên kịch bản>"` chỉ chạy kịch bản khớp — một lượt có lọc luôn trả exit `2` (BLOCKED) để không thể nhầm với cổng E2E đầy đủ.

@@ -19,7 +19,7 @@ apps/server/
         domain/                    # policy thuần (không Spring/SQL/JDBC/servlet)
         service/                   # use case điều phối (khi cần)
         dto/                       # HTTP request/response DTO
-        controller/                # REST adapter Spring MVC (learning chưa có)
+        controller/                # REST adapter Spring MVC (mọi module nghiệp vụ, gồm learning)
         infrastructure/postgres/   # repository JDBC (JdbcClient) cài đặt interface api
       src/test/kotlin/vn/codenavi/<module>/   # unit test policy/repository
   app/
