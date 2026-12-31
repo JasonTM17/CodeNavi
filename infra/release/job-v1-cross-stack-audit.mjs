@@ -24,7 +24,24 @@ export const EVIDENCE_FILENAME = 'job-v1-cross-stack-evidence-v1.json';
 export const SCHEMA_VERSION = 'job-v1-cross-stack-evidence-v1';
 export const CONTAINER_PREFIX = 'codenavi-j1xs-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 16;
+// Derived from the shipped `V*__*.sql` files so a future V0031 cannot silently invalidate this
+// harness; fails closed when the migration directory is missing or empty.
+export function countFlywayMigrations(repoRoot = DEFAULT_REPO_ROOT) {
+    const dir = path.join(repoRoot, 'apps', 'server', 'app', 'src', 'main', 'resources', 'db', 'migration');
+    let names;
+    try {
+        names = fs.readdirSync(dir);
+    } catch {
+        throw new Error(`Flyway migration directory missing or unreadable: ${dir}`);
+    }
+    const migrations = names.filter((name) => /^V\d+__.*\.sql$/.test(name));
+    if (migrations.length === 0) throw new Error(`No Flyway migrations found under ${dir}`);
+    return migrations.length;
+}
+export const EXPECTED_FLYWAY_MIGRATIONS = countFlywayMigrations();
+// Pinned to `bootJar { archiveFileName.set("app.jar") }` in apps/server/app/build.gradle.kts.
+// The build no longer emits a `*-SNAPSHOT.jar`, and the release image copies this exact name.
+export const SPRING_BOOT_JAR_FILENAME = 'app.jar';
 
 export const EXPECTED_LABELS = Object.freeze({
     crossStackScope: 'real-local-spring-pg17-go-python-loopback-http',
@@ -333,7 +350,7 @@ export function evaluateInvariants(ev) {
 }
 
 export async function runAudit({ repoRoot = DEFAULT_REPO_ROOT, outputPath = null } = {}) {
-    const jarPath = path.join(repoRoot, 'apps', 'server', 'app', 'build', 'libs', 'app-0.1.0-SNAPSHOT.jar');
+    const jarPath = path.join(repoRoot, 'apps', 'server', 'app', 'build', 'libs', SPRING_BOOT_JAR_FILENAME);
     if (!fs.existsSync(jarPath)) throw new Error(`Missing Spring jar: ${jarPath}`);
 
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codenavi-j1xs-'));
@@ -382,6 +399,12 @@ export async function runAudit({ repoRoot = DEFAULT_REPO_ROOT, outputPath = null
                 CODENAVI_PG_URL: `jdbc:postgresql://127.0.0.1:${pgPort}/codenavi_test?prepareThreshold=0`,
                 CODENAVI_PG_USER: 'codenavi_migrator',
                 CODENAVI_PG_PASSWORD: pgPass,
+                // Flyway migrates through its own direct datasource (contract:
+                // apps/server/app/src/main/resources/application.yml:80-82), so the migration
+                // path must target this throwaway container instead of the localhost:5432 default.
+                CODENAVI_PG_DIRECT_URL: `jdbc:postgresql://127.0.0.1:${pgPort}/codenavi_test?prepareThreshold=0`,
+                CODENAVI_PG_DIRECT_USER: 'codenavi_migrator',
+                CODENAVI_PG_DIRECT_PASSWORD: pgPass,
                 CODENAVI_WORKER_TOKEN: workerToken,
                 CODENAVI_ATTESTATION_TOKEN: attestToken,
                 CODENAVI_SESSION_SECRET: sessionSecret,

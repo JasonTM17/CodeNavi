@@ -34,7 +34,23 @@ export const SCHEMA_VERSION = 'android-spring-handoff-phase77-evidence-v1';
 export const SCOPE = 'local-spring-pg17-live-http-and-android-jvm-client-handoff';
 export const CONTAINER_PREFIX = 'codenavi-tc77-';
 export const FORBIDDEN_PORT = 8888;
-export const EXPECTED_FLYWAY_MIGRATIONS = 13;
+// Derived from the shipped `V*__*.sql` files so a future V0031 cannot silently invalidate this
+// harness; fails closed when the migration directory is missing or empty.
+export function countFlywayMigrations(repoRoot = DEFAULT_REPO_ROOT) {
+    const dir = path.join(repoRoot, 'apps', 'server', 'app', 'src', 'main', 'resources', 'db', 'migration');
+    let names;
+    try {
+        names = fs.readdirSync(dir);
+    } catch {
+        throw new Error(`Flyway migration directory missing or unreadable: ${dir}`);
+    }
+    const migrations = names.filter((name) => /^V\d+__.*\.sql$/.test(name));
+    if (migrations.length === 0) throw new Error(`No Flyway migrations found under ${dir}`);
+    return migrations.length;
+}
+export const EXPECTED_FLYWAY_MIGRATIONS = countFlywayMigrations();
+// Pinned to `bootJar { archiveFileName.set("app.jar") }` in apps/server/app/build.gradle.kts.
+export const SPRING_BOOT_JAR_FILENAME = 'app.jar';
 export const EXPECTED_ANDROID_TEST_CLASS = 'dev.codenavi.app.core.network.AndroidSpringLiveCompatibilityTest';
 export const EXPECTED_ANDROID_TEST_METHOD = 'liveSpringLoginBookmarkAndExistingClientCompatibility';
 export const EXPECTED_OFFLINE_COMPAT_TEST_CLASS = 'dev.codenavi.app.core.network.SpringCompatDualContractTest';
@@ -1386,11 +1402,14 @@ export async function runLiveAudit(options = {}) {
     const containerName = `${CONTAINER_PREFIX}${suffix}`;
     const password = crypto.randomBytes(18).toString('hex');
     const sessionSecret = crypto.randomBytes(24).toString('hex');
+    // `secretStartupValidator` refuses to boot a worker-capable role without a >=24 char
+    // CODENAVI_WORKER_TOKEN (SecretStartupValidator.kt:42-53); env-only, audit-scoped.
+    const workerToken = crypto.randomBytes(24).toString('hex');
     const testPasswords = Object.values(TEST_PASSWORDS);
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tc77audit-'));
     const logPath = path.join(tempRoot, 'spring.log');
     const roots = [repoRoot, tempRoot];
-    const secrets = [password, sessionSecret, ...testPasswords];
+    const secrets = [password, sessionSecret, workerToken, ...testPasswords];
     let containerId = '';
     let springChild = null;
     let springLogFd = null;
@@ -1438,7 +1457,7 @@ export async function runLiveAudit(options = {}) {
     try {
         const jarPath = options.jarPath
             ? path.resolve(options.jarPath)
-            : path.join(repoRoot, 'apps', 'server', 'app', 'build', 'libs', 'app-0.1.0-SNAPSHOT.jar');
+            : path.join(repoRoot, 'apps', 'server', 'app', 'build', 'libs', SPRING_BOOT_JAR_FILENAME);
         if (!fs.existsSync(jarPath) || options.rebuildJar === true) {
             buildBootJar(repoRoot, process.env, roots, secrets);
         }
@@ -1488,6 +1507,13 @@ export async function runLiveAudit(options = {}) {
             CODENAVI_PG_URL: `jdbc:postgresql://127.0.0.1:${pgPort}/codenavi_test?prepareThreshold=0`,
             CODENAVI_PG_USER: 'codenavi_migrator',
             CODENAVI_PG_PASSWORD: password,
+            // Flyway migrates through its own direct datasource (contract:
+            // apps/server/app/src/main/resources/application.yml:80-82), so the migration
+            // path must target this throwaway container instead of the localhost:5432 default.
+            CODENAVI_PG_DIRECT_URL: `jdbc:postgresql://127.0.0.1:${pgPort}/codenavi_test?prepareThreshold=0`,
+            CODENAVI_PG_DIRECT_USER: 'codenavi_migrator',
+            CODENAVI_PG_DIRECT_PASSWORD: password,
+            CODENAVI_WORKER_TOKEN: workerToken,
             CODENAVI_SESSION_SECRET: sessionSecret,
             CODENAVI_SECURE_COOKIES: 'true',
             CODENAVI_ROLE: 'all',
