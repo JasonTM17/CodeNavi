@@ -25,6 +25,12 @@ import threading
 from typing import Any, Callable
 
 _CONTAINER_ID = re.compile(r"[a-f0-9]{64}\Z")
+# A slot is created with `docker create` on a Unix socket, and with
+# `docker run --detach` on Windows loopback TCP (`slots._base_create_args`).
+# Both print the full container id on stdout, so both are creation verbs here;
+# counting only `create` made every Windows-only invariant in the fault probe
+# pass over an empty `created_ids` set.
+_CREATE_VERBS = ("create", "run")
 _SLOT_NAME = re.compile(r"[a-f0-9]{32}\Z")
 _THREAD_STATE = threading.local()
 _MODULE_STATES: dict[int, dict] = {}
@@ -203,13 +209,13 @@ class DockerSubprocessShim:
                 rewritten.append(value)
         if changed:
             self.translated_commands += 1
-        if verb == "create":
+        if verb in _CREATE_VERBS:
             self.create_attempts += 1
             for index, value in enumerate(arguments):
                 if value == "--publish" and index + 1 < len(arguments) and isinstance(arguments[index + 1], str) and arguments[index + 1].startswith("127.0.0.1::"):
                     self.loopback_publish_requested += 1
         result = subprocess.run(rewritten, *args, **kwargs)
-        if verb == "create" and getattr(result, "returncode", 1) == 0:
+        if verb in _CREATE_VERBS and getattr(result, "returncode", 1) == 0:
             stdout = getattr(result, "stdout", "")
             if isinstance(stdout, bytes):
                 stdout = stdout.decode("ascii", "ignore")
