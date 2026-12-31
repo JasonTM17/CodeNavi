@@ -924,7 +924,7 @@
     },
     "imageLock": {
       "allDigestPinned": true,
-      "imageCount": 10
+      "imageCount": 13
     },
     "nodeLock": {
       "allResolvedHaveIntegrity": true,

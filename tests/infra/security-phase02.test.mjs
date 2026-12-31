@@ -282,7 +282,9 @@ test('S1-S6 checks expose offline passes, documented exception and honest partia
     assert.equal(committed.sourceAudit.pythonLock.ciInstallUsesRequireHashes, true);
     assert.equal(committed.sourceAudit.pythonLock.allPinsHaveSha256Hash, true);
     assert.equal(committed.sourceAudit.imageLock.allDigestPinned, true);
-    assert.equal(committed.sourceAudit.imageLock.imageCount, 10);
+    // 13 lock entries = 11 distinct images: PgBouncer joined the lock and the two
+    // SQL-sandbox keys reuse the already-locked postgres/mysql values.
+    assert.equal(committed.sourceAudit.imageLock.imageCount, 13);
 
     assert.equal(committed.threatModel.boundaries.length, 4);
     assert.deepStrictEqual(committed.threatModel.boundaries.map((item) => item.id), THREAT_MODEL_BOUNDARIES.map((item) => item.id));
