@@ -737,7 +737,7 @@
       ]
     },
     {
-      "consumerCount": 29,
+      "consumerCount": 30,
       "directTestReferences": [
         "tests/contracts/build-codenavi-openapi.mjs",
         "tests/contracts/kotlin-mobile-client/generate-models.mjs",
@@ -761,6 +761,7 @@
         "u16-a-router-lifecycle"
       ],
       "importedBy": [
+        "apps/web/src/components/mobile-nav-drawer.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/support-ticket-modal.mjs",
@@ -930,7 +931,7 @@
       ]
     },
     {
-      "consumerCount": 11,
+      "consumerCount": 12,
       "directTestReferences": [
         "tests/infra/editor-phase32.test.mjs",
         "tests/infra/folder-layout.test.mjs",
@@ -946,6 +947,7 @@
       "importedBy": [
         "apps/web/src/components/confirm-modal.mjs",
         "apps/web/src/components/draft-conflict-modal.mjs",
+        "apps/web/src/components/mobile-nav-drawer.mjs",
         "apps/web/src/components/problem-drawer.mjs",
         "apps/web/src/components/support-ticket-modal.mjs",
         "apps/web/src/core/interactions/palette-commands.mjs",
@@ -2968,6 +2970,11 @@
         },
         {
           "kind": "static",
+          "resolvedPath": "apps/web/src/components/mobile-nav-drawer.mjs",
+          "specifier": "./components/mobile-nav-drawer.mjs"
+        },
+        {
+          "kind": "static",
           "resolvedPath": "apps/web/src/core/http/api.mjs",
           "specifier": "./core/http/api.mjs"
         },
@@ -3028,6 +3035,7 @@
         }
       ],
       "internalDependencies": [
+        "apps/web/src/components/mobile-nav-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/core/http/api.mjs",
         "apps/web/src/core/i18n/i18n.mjs",
@@ -4068,7 +4076,7 @@
       "path": "apps/web/src/styles/design-system/components/shell-auth.css",
       "publicExportCount": 0,
       "publicExports": [],
-      "publicSelectorCount": 610,
+      "publicSelectorCount": 648,
       "publicSelectors": [
         "#cn-skin",
         ".cn-actions",
@@ -4089,6 +4097,8 @@
         ".cn-app",
         ".cn-app .cn-actions",
         ".cn-app .cn-actions #cn-account",
+        ".cn-app .cn-actions #cn-account[data-signed-in='1']",
+        ".cn-app .cn-actions #cn-account[data-signed-in='1']::before",
         ".cn-app .cn-actions #cn-cmdk",
         ".cn-app .cn-actions #cn-locale",
         ".cn-app .cn-actions #cn-skin",
@@ -4193,9 +4203,10 @@
         ".cn-app .cn-modal-head",
         ".cn-app .cn-nav",
         ".cn-app .cn-nav a",
-        ".cn-app .cn-nav a:first-child",
-        ".cn-app .cn-nav a:last-child",
         ".cn-app .cn-nav a[aria-current='page']::after",
+        ".cn-app .cn-nav-toggle",
+        ".cn-app .cn-nav-toggle:hover",
+        ".cn-app .cn-nav-toggle[aria-expanded='true']",
         ".cn-app .cn-palette-inputrow .cn-palette-input",
         ".cn-app .cn-palette-inputrow .cn-palette-input:focus-visible",
         ".cn-app .cn-palette-meta",
@@ -4498,6 +4509,38 @@
         ".cn-leaderboard-section .cn-page-head",
         ".cn-loading",
         ".cn-mark",
+        ".cn-mnav-account",
+        ".cn-mnav-account-chev",
+        ".cn-mnav-account-copy",
+        ".cn-mnav-account-name",
+        ".cn-mnav-account-sub",
+        ".cn-mnav-account:hover",
+        ".cn-mnav-active-dot",
+        ".cn-mnav-avatar",
+        ".cn-mnav-body",
+        ".cn-mnav-brand",
+        ".cn-mnav-close",
+        ".cn-mnav-close:hover",
+        ".cn-mnav-foot",
+        ".cn-mnav-head",
+        ".cn-mnav-link",
+        ".cn-mnav-link-icon",
+        ".cn-mnav-link-text",
+        ".cn-mnav-link:hover",
+        ".cn-mnav-link[aria-current='page']",
+        ".cn-mnav-link[aria-current='page'] .cn-mnav-active-dot",
+        ".cn-mnav-list",
+        ".cn-mnav-overlay",
+        ".cn-mnav-overlay .cn-backdrop",
+        ".cn-mnav-overlay[hidden]",
+        ".cn-mnav-panel",
+        ".cn-mnav-pref-label",
+        ".cn-mnav-pref-row",
+        ".cn-mnav-prefs",
+        ".cn-mnav-section-label",
+        ".cn-mnav-seg",
+        ".cn-mnav-seg-btn",
+        ".cn-mnav-seg-btn[aria-pressed='true']",
         ".cn-modal",
         ".cn-modal-close",
         ".cn-modal-close:hover",
@@ -4509,6 +4552,7 @@
         ".cn-nav a:hover",
         ".cn-nav a[aria-current='page']",
         ".cn-nav a[aria-current='page']::after",
+        ".cn-nav-toggle",
         ".cn-oidc-link",
         ".cn-oidc-providers .cn-muted",
         ".cn-oidc-providers:not(:empty)",
@@ -4661,6 +4705,8 @@
         "html[data-skin='sketch'] .cn-app .cn-history-card",
         "html[data-skin='sketch'] .cn-app .cn-history-inspector",
         "html[data-skin='sketch'] .cn-app .cn-kbd",
+        "html[data-skin='sketch'] .cn-app .cn-mnav-account",
+        "html[data-skin='sketch'] .cn-app .cn-mnav-panel",
         "html[data-skin='sketch'] .cn-app .cn-modal",
         "html[data-skin='sketch'] .cn-app .cn-nav a",
         "html[data-skin='sketch'] .cn-app .cn-palette-item",
@@ -6485,6 +6531,7 @@
       ],
       "id": "u16-a-router-lifecycle",
       "internalDependencies": [
+        "apps/web/src/components/mobile-nav-drawer.mjs",
         "apps/web/src/components/profile-strip.mjs",
         "apps/web/src/components/ui-widgets-catalog.mjs",
         "apps/web/src/core/http/api.mjs",
