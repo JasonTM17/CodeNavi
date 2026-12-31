@@ -447,6 +447,3 @@ volumes:
   postgres-ha-data:
   postgres-replica-data:
   mongo-projection-data:
-
-secrets:
-  sql_token: {file: "${CODENAVI_STATE_ROOT:-../../.codenavi}/secrets/sql-token"}
