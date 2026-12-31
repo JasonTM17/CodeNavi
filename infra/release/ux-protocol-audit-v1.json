@@ -1,6 +1,6 @@
 {
   "auditId": "ux-protocol-audit-v1",
-  "auditTimestampUtc": "2026-12-31T06:36:31.906Z",
+  "auditTimestampUtc": "2026-12-31T11:27:23.493Z",
   "browserTechnicalAudit": {
     "cases": [
       {
@@ -30,12 +30,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "catalog -> workspace (main.mjs router)",
-        "taskEndElapsedMs": 3776.7,
+        "taskEndElapsedMs": 3842.7,
         "taskId": "find_problem",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 26.8,
-        "timeToRunMs": 26.8,
+        "timeToFinishedVerdictMs": 54,
+        "timeToRunMs": 54,
         "urlAfterBackOnline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
       },
       {
@@ -70,12 +70,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "catalog -> workspace offline draft (main.mjs router)",
-        "taskEndElapsedMs": 2833.6,
+        "taskEndElapsedMs": 2930,
         "taskId": "find_problem",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 30.1,
+        "timeToRunMs": 31.7,
         "timeToRunMsSemantics": "Offline branch: ms from native Run click to error notice feedback; no judge verdict was produced offline (timeToFinishedVerdictMs=null).",
         "urlAfterBackOffline": "http://codenavi-ux34.test/codenavi?difficulty=medium&page=1&track=algorithm&mode=stdin_stdout&q=T%E1%BB%95ng+ki%E1%BB%87n"
       },
@@ -123,12 +123,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena",
-        "taskEndElapsedMs": 1455.3,
+        "taskEndElapsedMs": 1242.7,
         "taskId": "run_sample",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 51.6,
-        "timeToRunMs": 51.6
+        "timeToFinishedVerdictMs": 43.7,
+        "timeToRunMs": 43.7
       },
       {
         "autoRunOrSubmitAfterReconnectCount": 0,
@@ -160,12 +160,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena offline draft",
-        "taskEndElapsedMs": 2065,
+        "taskEndElapsedMs": 1844.7,
         "taskId": "run_sample",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 34.1,
+        "timeToRunMs": 34,
         "timeToRunMsSemantics": "Offline branch: Run never reached judge (blocked at offline session probe); timeToRunMs is ms from native Run click to error notice via performance.now(), timeToFinishedVerdictMs=null."
       },
       {
@@ -179,12 +179,12 @@
           "noticeText": "",
           "reasonCodeAttr": "COMPILE_ERROR",
           "reasonText": "Lỗi biên dịch",
-          "resultText": "CE C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Lỗi biên dịch Ví dụ 1 ✗ Xem lịch sử bài nộp →",
+          "resultText": "CE C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB Lỗi biên dịch Ví dụ 1 ? Xem lịch sử bài nộp →",
           "sampleChipStates": [
-            "fail"
+            "unknown"
           ],
           "sampleChipTexts": [
-            "Ví dụ 1 ✗"
+            "Ví dụ 1 ?"
           ],
           "showsActualOutputZero": false,
           "showsCompilerMessage": false,
@@ -248,17 +248,17 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace code arena WA / CE / custom Run / service 503",
-        "taskEndElapsedMs": 2368.9,
+        "taskEndElapsedMs": 2540.7,
         "taskId": "read_error",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 48.3,
-        "timeToFirstRunResultMs": 48.3,
-        "timeToRunMs": 48.3,
+        "timeToFinishedVerdictMs": 48.1,
+        "timeToFirstRunResultMs": 48.1,
+        "timeToRunMs": 48.1,
         "timingBreakdownMs": {
-          "ceClickToVerdictMs": 32.4,
-          "customClickToResultMs": 34.7,
-          "waClickToVerdictMs": 48.3
+          "ceClickToVerdictMs": 34.7,
+          "customClickToResultMs": 97.1,
+          "waClickToVerdictMs": 48.1
         },
         "wa": {
           "badgeText": "WA",
@@ -268,12 +268,12 @@
           "noticeText": "",
           "reasonCodeAttr": "WRONG_ANSWER",
           "reasonText": "WRONG_ANSWER",
-          "resultText": "WA C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB WRONG_ANSWER Ví dụ 1 ✗ Xem lịch sử bài nộp →",
+          "resultText": "WA C++ · Run 1. Chờ chấm 2. Đang chấm 3. Hoàn tất Thời gian 11.3 ms Bộ nhớ 8192 KiB WRONG_ANSWER Ví dụ 1 ? Xem lịch sử bài nộp →",
           "sampleChipStates": [
-            "fail"
+            "unknown"
           ],
           "sampleChipTexts": [
-            "Ví dụ 1 ✗"
+            "Ví dụ 1 ?"
           ],
           "showsActualOutputZero": false,
           "showsCompilerMessage": false,
@@ -314,12 +314,12 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace read WA offline, edit draft, reconnect and reload",
-        "taskEndElapsedMs": 2014.2,
+        "taskEndElapsedMs": 2050.3,
         "taskId": "read_error",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
         "timeToFinishedVerdictMs": null,
-        "timeToRunMs": 48.2,
+        "timeToRunMs": 47.2,
         "timeToRunMsSemantics": "timeToRunMs is online WA click-to-verdict used to seed the error-reading surface before going offline; offline Run never produced a verdict.",
         "waCeBadgesDistinct": null
       },
@@ -348,13 +348,13 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace next problem then browser Back",
-        "taskEndElapsedMs": 1940.9,
+        "taskEndElapsedMs": 2209.3,
         "taskId": "continue_learning",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
-        "timeToFinishedVerdictMs": 49.3,
-        "timeToFirstRunResultMs": 49.3,
-        "timeToRunMs": 49.3,
+        "timeToFinishedVerdictMs": 47.8,
+        "timeToFirstRunResultMs": 47.8,
+        "timeToRunMs": 47.8,
         "timeToRunMsSemantics": "Time from native Run click to AC sample verdict of the seed Run that establishes initial result before continuing; task completion timing is taskEndElapsedMs."
       },
       {
@@ -387,7 +387,7 @@
         },
         "offlineNoticeRole": "status",
         "offlineNoticeText": null,
-        "offlineRecoveryRoundTripMs": 4254.4,
+        "offlineRecoveryRoundTripMs": 4516,
         "offlineRunPostAttemptCount": null,
         "offlineToastRole": "alert",
         "offlineToastText": "Không tải được danh sách bài.",
@@ -397,7 +397,7 @@
         "submitPostCount": 0,
         "supportSubstitutions": 0,
         "surface": "workspace offline next-problem attempt, reconnect return and reload",
-        "taskEndElapsedMs": 4254.4,
+        "taskEndElapsedMs": 4516.1,
         "taskId": "continue_learning",
         "technicalCompleted": true,
         "technicalCompletedCount": 1,
@@ -449,7 +449,7 @@
           "reasonTextRendered": "WRONG_ANSWER",
           "runOutputPresentInDto": true,
           "sampleChipStates": [
-            "fail"
+            "unknown"
           ],
           "sampleCountInProblem1": 1,
           "sourceRefs": [
@@ -592,10 +592,10 @@
         "pageErrors": [],
         "panelAfterEditorTabClick": "editor",
         "runButtonRectInEditorPanel": {
-          "bottom": 754.796875,
+          "bottom": 715.5,
           "height": 36,
-          "top": 718.796875,
-          "width": 126.53125
+          "top": 679.5,
+          "width": 124.359375
         }
       }
     }
@@ -1839,7 +1839,7 @@
     "protocolModel": "normative-protocol-model-from-plan-phase-25-34-and-u15",
     "screenReaderAssistiveTechConclusion": "NOT_RUN"
   },
-  "payloadSha256": "dc580cb3bb9b332efeece142dcec27cf0422da126b6eb77185adffcd33d96e36",
+  "payloadSha256": "304aeba258f0f8d5a019f7406838aa51764848e0167b3fc6adfc778a923061c0",
   "protocol": {
     "abandonInactivityLimitMs": 300000,
     "deviceClasses": [

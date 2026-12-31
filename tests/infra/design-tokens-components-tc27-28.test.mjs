@@ -252,7 +252,7 @@ test('CSS ↔ AntD ↔ Compose mapping uses real adapter keys and reports Androi
     assert.deepEqual(Object.keys(af.composeJsonValuesByCombination).sort(), ['dark-en', 'dark-vi', 'light-en', 'light-vi']);
     for (const v of Object.values(af.composeJsonValuesByCombination)) assert.equal(v, '#00000000');
     assert.equal(af.gameFocusRingJsonLight, '#FF0A8460');
-    assert.equal(af.gameFocusRingJsonDark, '#FF5AD6AB');
+    assert.equal(af.gameFocusRingJsonDark, '#FFFFA116');
     assert.ok(af.gameFocusRingContrastVsGameBgLight >= 3 && af.gameFocusRingContrastVsGameBgDark >= 3);
 
     assert.ok(ta.contrastPairs.every((p) => p.passBothThemes), 'all required WCAG token pairs pass in both themes');

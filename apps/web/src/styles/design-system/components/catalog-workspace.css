@@ -212,7 +212,7 @@ textarea.cn-input { height: auto; padding: var(--space-2) var(--space-3); }
 .cn-input:focus, .cn-select:focus, .cn-app textarea:focus { box-shadow: var(--focus-ring); }
 .cn-search { flex: 1; min-width: 180px; }
 .cn-button { height: 32px; border: 1px solid var(--line); color: var(--text); background: var(--code); border-radius: var(--control-radius, var(--radius-md)); padding: 0 var(--space-3); font-size: var(--text-sm); font-weight: var(--w-500); display: inline-flex; justify-content: center; align-items: center; gap: var(--space-2); line-height: 1; transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
-.cn-button:hover { border-color: var(--surface-edge); background: var(--soft); }
+.cn-button:hover { border-color: var(--line-strong); background: var(--soft); }
 .cn-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: var(--w-600); box-shadow: none; }
 .cn-button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); border-color: color-mix(in srgb, var(--accent) 88%, var(--text)); box-shadow: none; }
 .cn-button.danger { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); color: var(--danger-ink); background: var(--danger-soft); }

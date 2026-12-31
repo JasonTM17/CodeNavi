@@ -51,7 +51,9 @@ body:has(.cn-app[data-theme='dark']) {
     --danger-soft: #fdecef;
     --danger-ink: #b01735;
     --on-accent: #ffffff;
-    --brand-gold: #ffa116;
+    /* Amber signal used as a state edge (tab/nav/plan underlines): needs >= 3:1 on light
+       paper (WCAG SC 1.4.11), so light steps down to amber-700. Dark keeps #ffa116 on #09090b. */
+    --brand-gold: #b45309;
     --on-brand-gold: #141b18;
     --submit: #1b873f;
     --submit-hover: #166534;

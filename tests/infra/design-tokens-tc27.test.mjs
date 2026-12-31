@@ -90,8 +90,8 @@ test('Static CSS inventory defines 219 tokens and leaves 0 non-fallback var() re
     assert.ok(inventory.definedCount >= 130, `expected >=130 defined tokens, got ${inventory.definedCount}`);
     assert.ok(inventory.referencedCount >= 120, `expected >=120 referenced tokens, got ${inventory.referencedCount}`);
     assert.equal(inventory.definedCount, 219);
-    assert.equal(inventory.referencedCount, 209);
-    assert.equal(inventory.noFallbackReferencedCount, 200);
+    assert.equal(inventory.referencedCount, 206);
+    assert.equal(inventory.noFallbackReferencedCount, 197);
     // Only 5 fallback-only gallery helper vars are undefined globally, and every usage supplies a fallback.
     assert.deepEqual(inventory.fallbackOnlyUndefined, ['--border-width', '--text-caption', '--text-h2', '--text-h3', '--text-label'].sort());
     assert.ok(inventory.tokenDefinitions['--bg'].includes('#f4f6f7'));

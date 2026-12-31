@@ -945,10 +945,10 @@ const USAGE_EXAMPLE_DEFS = Object.freeze([
     {
         inventoryGroups: ['font-weight-scale'],
         group: 'font-weight-scale',
-        tokens: ['--w-600'],
+        tokens: ['--w-500'],
         selector: '.cn-button',
-        expectedDecls: [{ property: 'font-weight', token: '--w-600' }],
-        rightVi: 'Nhãn nút dùng bậc weight token --w-600.',
+        expectedDecls: [{ property: 'font-weight', token: '--w-500' }],
+        rightVi: 'Nhãn nút dùng bậc weight token --w-500 (nút .primary nâng lên --w-600).',
         wrongKind: 'hardcoded-literal',
         wrongVi: 'Hardcode font-weight 900 ngoài bảng weight token.',
         wrongCss: 'font-weight: 900;',

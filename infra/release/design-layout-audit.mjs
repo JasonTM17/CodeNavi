@@ -533,38 +533,66 @@ export async function measureContrastMatrix(page) {
         const tabSel = '[data-component="tab"] .cn-track-tab.active';
         const tabSample = await readSample(tabSel);
         pushText('selected', 'track-tab-selected-label', tabSample, tabSel);
+        // The selected tab is edge-marked with a single visible side (2px underline in the current
+        // markup), so sample the widest non-transparent side instead of assuming a 4-sided border:
+        // borderTopColor of a `border-bottom`-only tab is currentColor, which measured the label
+        // instead of the indicator. Zero visible edge yields ratio 0 and fails the 3.0 floor.
         const tabBorderObj = await page.locator(tabSel).first().evaluate(
             async (el) => {
                 const C = await import('/src/domain/ui-layout/contrast.mjs');
+                const parse = (s) => C.parseCssColor(s);
                 const cs = getComputedStyle(el);
+                const sides = ['Top', 'Right', 'Bottom', 'Left'].map((side) => {
+                    const color = cs[`border${side}Color`];
+                    return {
+                        side: side.toLowerCase(),
+                        width: parseFloat(cs[`border${side}Width`]) || 0,
+                        style: cs[`border${side}Style`],
+                        color,
+                        alpha: parse(color).a,
+                    };
+                });
+                const visibleSides = sides.filter((s) => s.width > 0 && s.style !== 'none' && s.alpha > 0);
+                const edge = visibleSides.sort((a, b) => b.width - a.width)[0] ?? null;
                 const layers = [];
                 let n = el.parentElement;
                 while (n) {
-                    const c = C.parseCssColor(getComputedStyle(n).backgroundColor);
+                    const c = parse(getComputedStyle(n).backgroundColor);
                     if (c.a > 0) layers.push(c);
                     n = n.parentElement;
                 }
-                let wrapBg = C.parseCssColor('#ffffff');
+                let wrapBg = parse('#ffffff');
                 for (let i = layers.length - 1; i >= 0; i -= 1) wrapBg = C.compositeColor(layers[i], wrapBg);
+                let ownBg = parse('#ffffff');
+                const ownLayers = [];
+                for (let node = el; node; node = node.parentElement) {
+                    const c = parse(getComputedStyle(node).backgroundColor);
+                    if (c.a > 0) ownLayers.push(c);
+                }
+                for (let i = ownLayers.length - 1; i >= 0; i -= 1) ownBg = C.compositeColor(ownLayers[i], ownBg);
                 return {
-                    vsOwn: C.contrastRatio(cs.borderTopColor, cs.backgroundColor),
-                    vsWrap: C.contrastRatio(cs.borderTopColor, wrapBg),
+                    edge,
+                    vsOwn: edge ? C.contrastRatio(edge.color, ownBg) : 0,
+                    vsWrap: edge ? C.contrastRatio(edge.color, wrapBg) : 0,
+                    ownBgCss: `rgb(${Math.round(ownBg.r)}, ${Math.round(ownBg.g)}, ${Math.round(ownBg.b)})`,
                 };
             },
         );
         pushIndicator(
             'selected-tab-border-inner',
-            'selected tab --accent border vs selected tab fill',
+            'selected tab state edge (border-* colour) vs selected tab fill',
             tabBorderObj.vsOwn,
-            tabSample.borderColor,
-            tabSample.effectiveBgCss,
+            tabBorderObj.edge?.color ?? 'none',
+            tabBorderObj.ownBgCss,
+            { edgeSide: tabBorderObj.edge?.side ?? 'none', edgeWidthPx: tabBorderObj.edge?.width ?? 0 },
         );
         pushIndicator(
             'selected-tab-border-adjacent',
-            'selected tab --accent border vs adjacent tab strip bg',
+            'selected tab state edge (border-* colour) vs adjacent tab strip bg',
             tabBorderObj.vsWrap,
-            tabSample.borderColor,
+            tabBorderObj.edge?.color ?? 'none',
             'adjacent tab strip background',
+            { edgeSide: tabBorderObj.edge?.side ?? 'none', edgeWidthPx: tabBorderObj.edge?.width ?? 0 },
         );
         const treeSel = '.cn-drawer-item.is-current .cn-drawer-item-title';
         pushText('selected', 'tree-selected-label', await readSample(treeSel), treeSel);
