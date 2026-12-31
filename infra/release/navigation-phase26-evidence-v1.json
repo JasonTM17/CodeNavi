@@ -136,16 +136,16 @@
       "title": "Game — CodeNavi"
     },
     {
-      "ariaCurrentNav": "history",
+      "ariaCurrentNav": null,
       "focus": "MAIN#cn-main",
-      "hrefBefore": "/codenavi/history",
+      "hrefBefore": "/codenavi/account",
       "id": "topbar-account-dev-signed-in",
-      "path": "/codenavi/history",
+      "path": "/codenavi/account",
       "search": "",
       "selector": "#cn-account",
       "spaSurvived": true,
       "start": "/codenavi/game",
-      "title": "Lịch sử bài nộp — CodeNavi"
+      "title": "Tài khoản — CodeNavi"
     },
     {
       "ariaCurrentNav": "author",
@@ -644,7 +644,7 @@
         },
         "emptyDetail": null,
         "emptyHeading": "Không tìm thấy level phù hợp.",
-        "h1": "Chinh phục kỹ năng kỹ sư.99 thử thách thực chiến.",
+        "h1": "Lộ trình luyện tập",
         "httpStatus": null,
         "mainLinkCount": null,
         "navCurrent": "game",
@@ -744,7 +744,7 @@
         "navCurrent": "practice",
         "pathname": "/codenavi",
         "returnHref": "/codenavi",
-        "returnText": "</>CodeNavi",
+        "returnText": "CodeNavi",
         "search": "",
         "title": "CodeNavi"
       },
@@ -1174,7 +1174,7 @@
     "NOT_RUN_PROD_DEPLOYED_EDGE (deployed reverse proxy / CDN cache behavior)",
     "NOT_RUN_CI (GitHub Actions CI run)"
   ],
-  "payloadSha256": "6bb226cd42fbad553fcf3dab16b49b24ce3c5b4a3468e9a0bb8aa64c8a7eedf8",
+  "payloadSha256": "18df3783f8852be32382ff321888a06d96a21f88919482bef86ea7702b42b096",
   "quickFindAndShortcuts": {
     "paletteButtonOpen": {
       "focusClass": "cn-palette-input",

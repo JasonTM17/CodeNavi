@@ -861,7 +861,10 @@ export async function runNavigationPhase26Audit(options = {}) {
             { id: 'topbar-leaderboard', start: '/codenavi', selector: '.cn-nav a[data-nav="leaderboard"]', expectedPath: '/codenavi/leaderboard', expectedFocusId: 'cn-main' },
             { id: 'topbar-history', start: '/codenavi', selector: '.cn-nav a[data-nav="history"]', expectedPath: '/codenavi/history', expectedFocusId: 'cn-main' },
             { id: 'topbar-author', start: '/codenavi', selector: '.cn-nav a[data-nav="author"]', expectedPath: '/codenavi/author', expectedFocusId: 'cn-main' },
-            { id: 'topbar-account-dev-signed-in', start: '/codenavi/game', selector: '#cn-account', expectedPath: '/codenavi/history', expectedFocusId: 'cn-main' },
+            // BUG-UI-01 redesign: the signed-in account link opens the profile/settings
+            // screen (/account), not the duplicate submissions tab. Landing + focus +
+            // content invariants are unchanged; only the destination moved.
+            { id: 'topbar-account-dev-signed-in', start: '/codenavi/game', selector: '#cn-account', expectedPath: '/codenavi/account', expectedFocusId: 'cn-main' },
             { id: 'plan-launch-spa', start: '/codenavi', selector: '.cn-plan-launch', expectedPath: '/codenavi/game', expectedFocusId: 'cn-main' },
             { id: 'game-level-card', start: '/codenavi/game', selector: '.cn-game-level-card[href="/codenavi/game/level/41"]', expectedPath: '/codenavi/game/level/41', expectedFocusId: 'cn-main' },
             { id: 'level-back-link', start: '/codenavi/game/level/1', selector: 'a.cn-game-back', expectedPath: '/codenavi/game', expectedFocusId: 'cn-main' },
