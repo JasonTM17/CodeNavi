@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -37,6 +38,7 @@ class SecurityConfig {
         clock: Clock,
         mapper: ObjectMapper,
         environment: Environment,
+        sharedRateLimitBucket: ObjectProvider<SharedRateLimitBucket>,
         @Value("\${codenavi.rate-limit.enabled:true}") rateLimitEnabled: Boolean,
         @Value("\${codenavi.rate-limit.max-requests:120}") rateLimitMaxRequests: Int,
         @Value("\${codenavi.rate-limit.auth-max-requests:60}") rateLimitAuthMaxRequests: Int,
@@ -81,6 +83,7 @@ class SecurityConfig {
                     clock = clock,
                     mapper = mapper,
                     authMaxRequests = rateLimitAuthMaxRequests,
+                    sharedBucket = sharedRateLimitBucket.ifAvailable,
                 ),
                 DatabaseRoleFilter::class.java,
             )

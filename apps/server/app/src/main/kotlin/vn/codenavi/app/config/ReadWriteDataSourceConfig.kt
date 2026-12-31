@@ -54,6 +54,7 @@ class ReadWriteDataSourceConfig {
         @Value("\${spring.datasource.hikari.idle-timeout:300000}") idleTimeout: Long,
         @Value("\${spring.datasource.hikari.max-lifetime:1800000}") maxLifetime: Long,
         @Value("\${spring.datasource.hikari.leak-detection-threshold:10000}") leakDetectionThreshold: Long,
+        @Value("\${spring.datasource.hikari.connection-init-sql:}") connectionInitSql: String,
     ): HikariDataSource = HikariDataSource().apply {
         this.jdbcUrl = url
         this.username = username
@@ -65,6 +66,10 @@ class ReadWriteDataSourceConfig {
         this.idleTimeout = idleTimeout
         this.maxLifetime = maxLifetime
         this.leakDetectionThreshold = leakDetectionThreshold
+        // Session-level tuning only (production leaves this blank): the integration suite raises
+        // `lock_timeout` globally to surface lock waits, while a blocking advisory lock must wait
+        // like it does in production.
+        this.connectionInitSql = connectionInitSql.ifBlank { null }
     }
 
     @Bean(name = ["flywayDataSource"], destroyMethod = "close")

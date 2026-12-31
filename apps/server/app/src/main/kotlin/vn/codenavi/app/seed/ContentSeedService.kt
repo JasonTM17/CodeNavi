@@ -10,6 +10,7 @@ import vn.codenavi.authoring.api.AuthoringApi
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.catalog.api.SeedProblemCommand
 import vn.codenavi.platform.domain.CryptoDigest
+import vn.codenavi.platform.postgres.AdvisoryLocks
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Timestamp
@@ -35,6 +36,11 @@ class ContentSeedService(
 
     @Transactional
     fun seedFromRepo(repoRoot: Path, domainId: String = "default", gitSha: String = "0".repeat(40), now: Instant = Instant.now()): ContentSeedSummary {
+        // LBUG-04: a fleet booting against one database must not seed the same domain twice at
+        // once. The transaction-scoped advisory lock serializes concurrent seeds (PgBouncer
+        // transaction pooling safe, released on commit/rollback); the loser then sees the
+        // committed revisions and only re-verifies them.
+        AdvisoryLocks.lockInTransaction(jdbc, "content:seed:$domainId")
         val problemsRoot = repoRoot.resolve("content/problems")
         val pillarDirs = listOf(
             Triple("algorithms", "algorithm", "problem.json"),

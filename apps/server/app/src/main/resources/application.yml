@@ -107,6 +107,9 @@ codenavi:
     max-requests: ${CODENAVI_RATE_LIMIT_MAX:120}
     auth-max-requests: ${CODENAVI_AUTH_RATE_LIMIT_MAX:60}
     window-seconds: ${CODENAVI_RATE_LIMIT_WINDOW_SECONDS:60}
+    # ARCH-03: the in-memory bucket is the local fast guard; this PostgreSQL bucket
+    # (platform.rate_limits) is the fleet-shared budget when no Redis limiter is set.
+    shared-bucket-enabled: ${CODENAVI_RATE_LIMIT_SHARED_BUCKET_ENABLED:true}
   outbox:
     enabled: ${CODENAVI_OUTBOX_ENABLED:false}
     batch-size: ${CODENAVI_OUTBOX_BATCH_SIZE:50}
@@ -147,3 +150,17 @@ codenavi:
   judging:
     requeue-scheduler:
       enabled: ${CODENAVI_REQUEUE_SCHEDULER_ENABLED:false}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev | local
+
+codenavi:
+  # LBUG-04: a fresh dev/local PostgreSQL 17 checkout boots with the Git content catalog seeded.
+  # Production keeps the base document default `false`, and an explicit
+  # CODENAVI_CONTENT_SEED_ON_STARTUP value still wins over this profile default. The startup
+  # runner itself still requires a non-blank codenavi.local-content-root with content/problems,
+  # and ContentSeedService holds the `content:seed:<domain>` advisory lock so a fleet seeds once.
+  content-seed-on-startup: ${CODENAVI_CONTENT_SEED_ON_STARTUP:true}

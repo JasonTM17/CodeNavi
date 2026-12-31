@@ -25,12 +25,12 @@ apps/server/
   app/
     src/main/kotlin/vn/codenavi/app/
       CodeNaviServerApplication.kt
-      config/                      # AppConfiguration, CatalogCacheInvalidationBus, DomainEventListeners, LearningSupportConfiguration, OutboxConfiguration, PublicRevisionReadAdapter, ReadWriteDataSourceConfig, SecretStartupValidator, SecurityConfig, WriteRateLimitFilter
+      config/                      # AppConfiguration, CatalogCacheInvalidationBus, DomainEventListeners, LearningSupportConfiguration, OutboxConfiguration, PostgresRateLimitBucket, PublicRevisionReadAdapter, ReadWriteDataSourceConfig, SecretStartupValidator, SecurityConfig, SharedRateLimitBucket, WriteRateLimitFilter
       seed/                        # ContentSeedService, LocalJudgeSeedConfiguration
       system/                      # GlobalExceptionHandler, SystemController
       worker/                      # InternalCertificationController, InternalJudgingWorkerController, JobV1WireCodec, JudgingRequeueScheduler, LocalJudgeWorkflow, OutboxDispatcher
     src/main/resources/
-      application.yml              # datasource, Flyway, Actuator, compression; profile dev|test|local tách riêng
+      application.yml              # datasource, Flyway, Actuator, compression; profile dev|test|local tách riêng, dev|local bật content-seed-on-startup
       db/migration/V0001..V0030    # 30 migration Flyway bất biến
     src/integrationTest/kotlin/vn/codenavi/integration/  # Testcontainers postgres:17-alpine
   architecture-tests/              # ArchUnit: biên module/layer, cấm JPA/Hibernate/Mongo

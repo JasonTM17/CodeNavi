@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service
 import vn.codenavi.catalog.api.ProblemCard
 import vn.codenavi.catalog.api.ProblemReadPort
 import vn.codenavi.game.api.GameApi
-import vn.codenavi.game.api.GameHintRow
 import vn.codenavi.game.api.RebuiltProgression
 import vn.codenavi.game.api.TutorProgressionContext
 import vn.codenavi.game.domain.CampaignLevel
@@ -16,8 +15,6 @@ import vn.codenavi.game.domain.CampaignWorld
 import vn.codenavi.game.dto.GameBadgeDto
 import vn.codenavi.game.dto.GameHintRequest
 import vn.codenavi.game.dto.GameHintResponse
-import vn.codenavi.game.dto.GameLevelDto
-import vn.codenavi.game.dto.GameMapPositionDto
 import vn.codenavi.game.dto.GameMapResponse
 import vn.codenavi.game.dto.GameProfileResponse
 import vn.codenavi.game.dto.GameQuotaDto
@@ -27,7 +24,6 @@ import vn.codenavi.game.dto.GameRunResponse
 import vn.codenavi.game.dto.GameWeekWindowDto
 import vn.codenavi.game.dto.GameWeeklyEntryDto
 import vn.codenavi.game.dto.GameWeeklyResponse
-import vn.codenavi.game.dto.GameWorldDto
 import vn.codenavi.identity.api.IdentityApi
 import vn.codenavi.leaderboard.api.LeaderboardApi
 import vn.codenavi.platform.domain.CanonicalJson
@@ -71,12 +67,19 @@ class GameService(
         maxEntries = MAX_MANIFEST_CACHE_ENTRIES,
         clock = { clock.instant() },
     )
+
+    /** LBUG-05: one pass over the learner's best stars and hint unlocks feeds both projections. */
+    private val projection = ProgressionProjection(gameApi, gameRecordReadPort)
     fun profile(principal: Principal): GameProfileResponse {
         val domainId = principal.domainId
         val now = clock.instant()
         val manifest = manifestFor(domainId)
-        val snapshot = snapshotFor(domainId, principal.uid, manifest)
-        val rebuilt = rebuildProgression(domainId, principal.uid, manifest)
+        // LBUG-05: one progression pass (best stars + hint unlocks) feeds both the campaign
+        // snapshot and the pillar rebuild. Reading the snapshot and then rebuilding re-ran the
+        // same two port queries, so one profile request cost four reads instead of two.
+        val pass = projection.pass(domainId, principal.uid, manifest)
+        val snapshot = pass.snapshot
+        val rebuilt = pass.rebuilt
         val totalStars = rebuilt.totalStars
         val rank = CampaignProgression.titleRankOf(totalStars)
         val progress = CampaignProgression.rankProgressOf(totalStars)
@@ -110,9 +113,9 @@ class GameService(
         val domainId = principal?.domainId ?: DEFAULT_DOMAIN
         val manifest = manifestFor(domainId)
         val snapshot = if (principal != null) {
-            snapshotFor(domainId, principal.uid, manifest)
+            projection.snapshot(domainId, principal.uid, manifest)
         } else {
-            emptySnapshot(manifest)
+            projection.empty(manifest)
         }
         val totalStars = snapshot.effectiveByLevel.values.sum()
         return GameMapResponse(
@@ -190,7 +193,7 @@ class GameService(
         val levelKey = levelId.toString()
         val manifestLevel = manifest.levels.firstOrNull { it.levelId == levelKey }
         if (manifest.levels.isNotEmpty() && manifestLevel == null) throw NotFoundError("LEVEL_NOT_FOUND")
-        if (manifestLevel != null && manifestLevel.worldId !in snapshotFor(domainId, principal.uid, manifest).unlocked) {
+        if (manifestLevel != null && manifestLevel.worldId !in projection.snapshot(domainId, principal.uid, manifest).unlocked) {
             throw ForbiddenError("WORLD_LOCKED")
         }
         val problem = problemReadPort.findPublishedByDocId(domainId, levelId) ?: throw NotFoundError("PROBLEM_NOT_FOUND")
@@ -307,7 +310,7 @@ class GameService(
         if (manifest.levels.isNotEmpty() && manifestLevel == null) {
             throw NotFoundError("LEVEL_NOT_FOUND")
         }
-        if (manifestLevel != null && manifestLevel.worldId !in snapshotFor(domainId, principal.uid, manifest).unlocked) {
+        if (manifestLevel != null && manifestLevel.worldId !in projection.snapshot(domainId, principal.uid, manifest).unlocked) {
             throw ForbiddenError("WORLD_LOCKED")
         }
         if (!isHintPillar(detail.pillar, detail.mode)) throw ValidationError("HINT_UNSUPPORTED")
@@ -321,19 +324,19 @@ class GameService(
             tier = tier,
             now = now,
         )
-        val snapshot = snapshotFor(domainId, principal.uid, manifest)
-        val tiers = hintRowsFor(snapshot.hintRows, levelKey)
+        val pass = projection.pass(domainId, principal.uid, manifest)
+        val snapshot = pass.snapshot
+        val tiers = projection.hintRowsFor(snapshot.hintRows, levelKey)
             .mapNotNull { CampaignProgression.hintTierName(it.tier) }
             .distinct()
             .sortedBy { CampaignProgression.HINT_TIERS.indexOf(it) }
-        val rebuilt = rebuildProgression(domainId, principal.uid, manifest)
         return GameHintResponse(
             opened = opened,
             tiers = tiers,
             capped = tiers.contains(CampaignProgression.SOLUTION_TIER),
             levelId = levelKey,
             stars = snapshot.effectiveByLevel[levelKey] ?: 0,
-            totalStars = rebuilt.totalStars,
+            totalStars = pass.rebuilt.totalStars,
         )
     }
 
@@ -367,16 +370,6 @@ class GameService(
         return pillar in HINT_PILLARS
     }
 
-    private data class ProgressionSnapshot(
-        val hintRows: List<GameHintRow>,
-        val effectiveByLevel: Map<String, Int>,
-        val hintTiersByLevel: Map<String, List<String>>,
-        val engineByLevel: Map<String, Int>,
-        val totals: Map<String, CampaignProgression.WorldTotals>,
-        val unlocked: Set<String>,
-        val clearedLevels: Set<String>,
-    )
-
     private fun resolveDisplayNames(domainId: String, uids: List<Long>): Map<Long, String> {
         if (uids.isEmpty()) return emptyMap()
         val base = identityApi.findDisplayNamesByUids(domainId, uids)
@@ -405,123 +398,17 @@ class GameService(
         val manifest = manifestFor(domainId)
         val level = manifest.levels.firstOrNull { it.levelId == problemId.toString() }
             ?: return TutorProgressionContext(levelUnlocked = true, hintCapTier = 1)
-        val snapshot = snapshotFor(domainId, uid, manifest)
-        val highestTier = hintRowsFor(snapshot.hintRows, level.levelId).map { it.tier }.maxOrNull() ?: 0
+        val snapshot = projection.snapshot(domainId, uid, manifest)
+        val highestTier = projection.hintRowsFor(snapshot.hintRows, level.levelId).map { it.tier }.maxOrNull() ?: 0
         return TutorProgressionContext(
             levelUnlocked = level.worldId in snapshot.unlocked,
             hintCapTier = highestTier.coerceIn(1, 4),
         )
     }
 
-    private fun rebuildProgression(domainId: String, uid: Long, manifest: CampaignManifest): RebuiltProgression {
-        val rows = gameRecordReadPort.bestStarsByPillarAndProblem(domainId, uid)
-        val solutionHintLevels = gameApi.findSolutionHintLevelIds(domainId, uid)
-        val cap = CampaignProgression.solutionHintStarCapOf(manifest)
-        val starsByPillar = linkedMapOf<String, Int>()
-        val clearedByPillar = linkedMapOf<String, MutableSet<Int>>()
-        var totalStars = 0
-        for (row in rows) {
-            val solutionUnlocked = row.pid.toString() in solutionHintLevels || "lvl-${row.pid}" in solutionHintLevels
-            val effective = CampaignProgression.effectiveStars(cap, row.bestStars, solutionUnlocked)
-            starsByPillar[row.pillar] = (starsByPillar[row.pillar] ?: 0) + effective
-            clearedByPillar.getOrPut(row.pillar) { linkedSetOf() }.add(row.pid)
-            totalStars += effective
-        }
-        return RebuiltProgression(
-            domainId = domainId,
-            uid = uid,
-            totalStars = totalStars,
-            starsByPillar = starsByPillar,
-            clearedByPillar = clearedByPillar,
-        )
-    }
+    private fun rebuildProgression(domainId: String, uid: Long, manifest: CampaignManifest): RebuiltProgression =
+        projection.rebuild(domainId, uid, manifest)
 
-    private fun snapshotFor(domainId: String, uid: Long, manifest: CampaignManifest): ProgressionSnapshot {
-        val bestByPid = gameRecordReadPort.bestStarsByProblem(domainId, uid)
-        val hintRows = gameApi.hintUnlocksFor(domainId, uid)
-        val cap = CampaignProgression.solutionHintStarCapOf(manifest)
-        val effective = linkedMapOf<String, Int>()
-        val engine = linkedMapOf<String, Int>()
-        val tiersByLevel = linkedMapOf<String, List<String>>()
-        for (level in manifest.levels) {
-            val pid = level.levelId.toIntOrNull()
-            val rawStars = if (pid != null) bestByPid[pid] ?: 0 else 0
-            val engineStars = rawStars.coerceIn(0, 3)
-            val rows = hintRowsFor(hintRows, level.levelId)
-            val solutionUnlocked = rows.any { it.tier >= 3 }
-            val tierNames = rows.mapNotNull { CampaignProgression.hintTierName(it.tier) }
-                .distinct()
-                .sortedBy { CampaignProgression.HINT_TIERS.indexOf(it) }
-            tiersByLevel[level.levelId] = tierNames
-            engine[level.levelId] = engineStars
-            effective[level.levelId] = CampaignProgression.effectiveStars(cap, engineStars, solutionUnlocked)
-        }
-        val totals = CampaignProgression.worldTotals(manifest, effective)
-        return ProgressionSnapshot(
-            hintRows = hintRows,
-            effectiveByLevel = effective,
-            hintTiersByLevel = tiersByLevel,
-            engineByLevel = engine,
-            totals = totals,
-            unlocked = CampaignProgression.unlockedWorldIds(manifest, effective, engine),
-            clearedLevels = effective.filterValues { it > 0 }.keys,
-        )
-    }
-
-    private fun emptySnapshot(manifest: CampaignManifest): ProgressionSnapshot {
-        val effective = manifest.levels.associate { it.levelId to 0 }
-        return ProgressionSnapshot(
-            hintRows = emptyList(),
-            effectiveByLevel = effective,
-            hintTiersByLevel = manifest.levels.associate { it.levelId to emptyList() },
-            engineByLevel = effective,
-            totals = CampaignProgression.worldTotals(manifest, effective),
-            unlocked = CampaignProgression.unlockedWorldIds(manifest, effective, effective),
-            clearedLevels = emptySet(),
-        )
-    }
-
-    private fun hintRowsFor(rows: List<GameHintRow>, levelId: String): List<GameHintRow> {
-        val alias = "lvl-$levelId"
-        return rows.filter { it.levelId == levelId || it.levelId == alias }
-    }
-
-    private fun worldDtos(manifest: CampaignManifest, snapshot: ProgressionSnapshot): List<GameWorldDto> =
-        manifest.worlds.map { world ->
-            val totals = snapshot.totals[world.id]
-            GameWorldDto(
-                id = world.id,
-                title = world.title,
-                pillar = world.pillar,
-                maxStars = world.maxStars,
-                earned = totals?.earned ?: 0,
-                cleared = totals?.cleared ?: 0,
-                levels = totals?.levels ?: 0,
-                unlocked = world.id in snapshot.unlocked,
-            )
-        }
-
-    private fun toLevelDto(level: CampaignLevel, snapshot: ProgressionSnapshot): GameLevelDto = GameLevelDto(
-        levelId = level.levelId,
-        worldId = level.worldId,
-        chapterId = level.chapterId,
-        isBoss = level.isBoss,
-        pillar = level.pillar,
-        title = level.title,
-        difficulty = level.difficulty,
-        topics = level.topics,
-        hintTiers = snapshot.hintTiersByLevel[level.levelId] ?: emptyList(),
-        engineStars = snapshot.engineByLevel[level.levelId] ?: 0,
-        worldUnlocked = level.worldId in snapshot.unlocked,
-        stars = snapshot.effectiveByLevel[level.levelId] ?: 0,
-    )
-
-    private fun toPositionDto(position: CampaignProgression.MapPosition): GameMapPositionDto = GameMapPositionDto(
-        levelId = position.levelId,
-        worldId = position.worldId,
-        chapterId = position.chapterId,
-        last = position.last,
-    )
 
     private fun manifestFor(domainId: String): CampaignManifest {
         manifestProvider.loadFromRepo()?.let { return it }

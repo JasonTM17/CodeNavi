@@ -13,10 +13,17 @@ import vn.codenavi.platform.http.RequestIdFilter
 import java.time.Clock
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Bounded in-process fixed-window rate limiter protecting write-heavy judging endpoints
  * (POST /submissions, POST /submissions/runs, POST /game/runs) without touching read-heavy catalog traffic.
+ *
+ * ARCH-03: the in-memory bucket is the fast local guard. When a [SharedRateLimitBucket] is wired
+ * (PostgreSQL `platform.rate_limits` when no Redis limiter is configured), every allowed request
+ * also counts toward the fleet-shared window, so N instances share one budget instead of N.
+ * If the shared backend is unavailable the filter fails open to the local guard only, and a
+ * bounded circuit breaker stops paying the datastore timeout for every write during an outage.
  */
 class WriteRateLimitFilter(
     private val enabled: Boolean,
@@ -26,6 +33,9 @@ class WriteRateLimitFilter(
     private val mapper: ObjectMapper,
     private val maxBuckets: Int = 10_000,
     private val authMaxRequests: Int = 60,
+    private val sharedBucket: SharedRateLimitBucket? = null,
+    private val sharedFailureThreshold: Int = 3,
+    private val sharedCooldownMillis: Long = 5_000L,
 ) : OncePerRequestFilter() {
 
     private data class Bucket(
@@ -36,6 +46,8 @@ class WriteRateLimitFilter(
     private val urlPathHelper = UrlPathHelper()
     private val buckets = ConcurrentHashMap<String, Bucket>()
     private val pruneCounter = AtomicInteger(0)
+    private val sharedFailures = AtomicInteger(0)
+    private val sharedCircuitOpenUntilMillis = AtomicLong(0)
 
     private fun normalizedPath(request: HttpServletRequest): String {
         val raw = urlPathHelper.getPathWithinApplication(request).ifBlank { request.requestURI.orEmpty() }
@@ -90,16 +102,61 @@ class WriteRateLimitFilter(
             }
         }!!
         if (bucket.count.incrementAndGet() > limit) {
-            val retryAfter = ((windowStart + windowSeconds) - nowSec).coerceAtLeast(1L)
-            val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
-            response.status = 429
-            response.contentType = "application/json; charset=utf-8"
-            response.setHeader("Cache-Control", "no-store")
-            response.setHeader("Retry-After", retryAfter.toString())
-            response.writer.write(mapper.writeValueAsString(ErrorEnvelope(ErrorBody("RATE_LIMITED", reqId))))
+            writeRateLimited(request, response, windowStart, nowSec)
             return
         }
+        // ARCH-03: the local bucket allowed the request; the shared bucket decides whether the
+        // fleet-wide budget is already spent. An unavailable shared backend falls back to the
+        // local guard (fail open), and a small circuit breaker keeps an outage from costing the
+        // datastore timeout on every write.
+        if (!sharedBudgetAllows(request, response, key, limit, windowStart, nowSec)) return
         filterChain.doFilter(request, response)
+    }
+
+    private fun sharedBudgetAllows(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        key: String,
+        limit: Int,
+        windowStart: Long,
+        nowSec: Long,
+    ): Boolean {
+        val shared = sharedBucket ?: return true
+        val nowMillis = clock.millis()
+        if (nowMillis < sharedCircuitOpenUntilMillis.get()) return true
+        val sharedHits = try {
+            shared.hit(key, windowStart, windowStart + windowSeconds)
+        } catch (_: RuntimeException) {
+            null
+        }
+        if (sharedHits == null) {
+            if (sharedFailures.incrementAndGet() >= sharedFailureThreshold) {
+                sharedCircuitOpenUntilMillis.set(nowMillis + sharedCooldownMillis)
+                sharedFailures.set(0)
+            }
+            return true
+        }
+        sharedFailures.set(0)
+        if (sharedHits > limit) {
+            writeRateLimited(request, response, windowStart, nowSec)
+            return false
+        }
+        return true
+    }
+
+    private fun writeRateLimited(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        windowStart: Long,
+        nowSec: Long,
+    ) {
+        val retryAfter = ((windowStart + windowSeconds) - nowSec).coerceAtLeast(1L)
+        val reqId = request.getAttribute(RequestIdFilter.ATTR) as? String
+        response.status = 429
+        response.contentType = "application/json; charset=utf-8"
+        response.setHeader("Cache-Control", "no-store")
+        response.setHeader("Retry-After", retryAfter.toString())
+        response.writer.write(mapper.writeValueAsString(ErrorEnvelope(ErrorBody("RATE_LIMITED", reqId))))
     }
 
     private fun pruneExpired(currentWindowStart: Long) {
