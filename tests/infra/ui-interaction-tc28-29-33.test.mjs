@@ -207,6 +207,16 @@ function attachSysDesignApi(route, url, apiPath, state) {
             body: JSON.stringify({ error: 'not_found', path: apiPath }),
         });
     }
+    // D6/C23: every production mutation refreshes GET /auth/session before the
+    // canonical call. The harness boots without a known session, so serve an empty
+    // session: sameSession(undefined, {}) stays true and the Run path proceeds.
+    if (apiPath === '/auth/session' && method === 'GET') {
+        return route.fulfill({
+            status: 200,
+            contentType: 'application/json; charset=utf-8',
+            body: '{}',
+        });
+    }
     if (apiPath.startsWith('/catalog/problems/') && method === 'GET') {
         const id = Number(apiPath.split('/')[3]) || 9101;
         return route.fulfill({
