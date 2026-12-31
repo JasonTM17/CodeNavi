@@ -48,20 +48,28 @@ export const EXPECTED_FLYWAY_MIGRATIONS = countFlywayMigrations();
 // Pinned to `bootJar { archiveFileName.set("app.jar") }` in apps/server/app/build.gradle.kts.
 export const SPRING_BOOT_JAR_FILENAME = 'app.jar';
 export const EXPECTED_HTTP_CONTROLLERS = Object.freeze([
+    // Re-anchored to the shipped controller inventory (20 controllers, alphabetical); the audit
+    // still asserts the exact set so a new/removed HTTP surface cannot slip in unnoticed.
+    'AccountLifecycleController',
+    'AdminUserController',
     'AuditController',
     'AuthController',
     'AuthoringController',
     'CatalogController',
     'ContestController',
+    'ContestSubmissionController',
     'GameController',
     'InternalCertificationController',
     'InternalJudgingWorkerController',
     'JudgingController',
     'LeaderboardController',
+    'LearningController',
+    'OpenApiAndMetricsController',
     'SubmissionController',
     'SupportController',
     'SystemController',
     'TutorController',
+    'WebStaticController',
 ]);
 export const EXPECTED_INTERNAL_WORKER_CONTROLLERS = Object.freeze([
     'InternalCertificationController',
@@ -70,13 +78,24 @@ export const EXPECTED_INTERNAL_WORKER_CONTROLLERS = Object.freeze([
 export const EXPECTED_PUBLIC_API_CONTROLLERS = Object.freeze(
     EXPECTED_HTTP_CONTROLLERS.filter((name) => !EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)),
 );
+export const EXPECTED_PUBLIC_PROBLEM_DETAIL_KEYS = Object.freeze([
+    // Public detail projection after CatalogService.kt:85-112 merges the immutable public
+    // revision (ProblemReadPort.kt:44-49). Re-anchored to the shipped public surface; the
+    // no-private-fields guarantees are still asserted separately below.
+    'activeRevisionId', 'algorithm', 'bestStars', 'bookmarked', 'constraints', 'designPattern',
+    'difficulty', 'docId', 'editorial', 'limits', 'mode', 'patternFamily', 'pillar', 'problemId',
+    'progress', 'provenance', 'revisionId', 'runtimes', 'samples', 'slug', 'sqlSchema',
+    'starterCode', 'statement', 'systemDesign', 'tags', 'title', 'world',
+]);
 export const EXPECTED_DECLARED_ROUTE_GROUPS = Object.freeze([
+    // Re-anchored: /system/routes declares learning and support in addition to the original 11
+    // (LearningController /codenavi/api/v1/learning, SupportController /codenavi/api/v1/support).
     'system', 'identity', 'catalog', 'authoring', 'submission',
-    'judging', 'game', 'contest', 'leaderboard', 'audit', 'tutor',
+    'judging', 'game', 'contest', 'leaderboard', 'audit', 'learning', 'tutor', 'support',
 ]);
 export const EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER = Object.freeze([
     'audit', 'authoring', 'catalog', 'contest', 'game', 'identity',
-    'judging', 'leaderboard', 'submission', 'system', 'tutor',
+    'judging', 'leaderboard', 'learning', 'submission', 'support', 'system', 'tutor',
 ]);
 export const EXPECTED_GROUP_CONTROLLERS = Object.freeze({
     audit: 'AuditController',
@@ -87,10 +106,31 @@ export const EXPECTED_GROUP_CONTROLLERS = Object.freeze({
     identity: 'AuthController',
     judging: 'JudgingController',
     leaderboard: 'LeaderboardController',
+    learning: 'LearningController',
     submission: 'SubmissionController',
+    support: 'SupportController',
     system: 'SystemController',
     tutor: 'TutorController',
 });
+// Submission response projections re-anchored to the shipped `SubmissionSummaryView`
+// (apps/server/modules/submission/src/main/kotlin/vn/codenavi/submission/api/SubmissionApi.kt:93-140):
+// additive mode/sequence/problemId/timeMs/memoryKiB are present, `source` only on the
+// owner-scoped detail read while the payload is not erased (A15, lines 123-128).
+export const EXPECTED_SUBMISSION_QUEUE_KEYS = Object.freeze([
+    'createdAt', 'generation', 'lifecycle', 'mode', 'pillar', 'problemId', 'purpose',
+    'recordId', 'replayed', 'revisionId', 'runKind', 'runtimeId', 'score', 'sequence', 'stars', 'verdict',
+]);
+export const EXPECTED_SUBMISSION_HISTORY_ITEM_KEYS = Object.freeze([
+    'createdAt', 'generation', 'lifecycle', 'memoryKiB', 'mode', 'pid', 'pillar', 'problemId',
+    'purpose', 'reasonCode', 'recordId', 'revisionId', 'runtimeId', 'score', 'sequence', 'stars',
+    'timeMs', 'verdict',
+]);
+export const EXPECTED_SUBMISSION_DETAIL_KEYS = Object.freeze([
+    'createdAt', 'generation', 'lifecycle', 'memoryKiB', 'mode', 'pid', 'pillar', 'problemId',
+    'purpose', 'reasonCode', 'recordId', 'revisionId', 'runtimeId', 'score', 'sequence', 'source',
+    'stars', 'timeMs', 'verdict',
+]);
+
 export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'auth.register': 201,
     'auth.login': 200,
@@ -113,17 +153,37 @@ export const EXPECTED_PHASE12_SAMPLE_STATUSES = Object.freeze({
     'game.profile': 200,
     'game.run': 202,
 });
-export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze({
-    testSourceFiles: 50,
-    testFilesWithMethods: 49,
-    testMethodsTotal: 139,
-    suites: Object.freeze({
-        architecture: Object.freeze({ files: 2, testFiles: 2, methods: 16 }),
-        contract: Object.freeze({ files: 3, testFiles: 3, methods: 8 }),
-        integration: Object.freeze({ files: 24, testFiles: 23, methods: 60 }),
-        unit: Object.freeze({ files: 21, testFiles: 21, methods: 55 }),
-    }),
-});
+// Derived from the tree at import time (same scanner the audit records with) so the inventory
+// cannot rot every time a Spring test is added; fails closed when no test source is found.
+export const EXPECTED_SPRING_TEST_SOURCE_INVENTORY = Object.freeze(scanSpringTestSources(DEFAULT_REPO_ROOT));
+if (EXPECTED_SPRING_TEST_SOURCE_INVENTORY.testMethodsTotal === 0) {
+    throw new Error('Spring test source inventory is empty: no @Test methods found under apps/server');
+}
+
+// Shipped capabilities measured by `identitySourceScan`. Name/predicate must agree, so the OIDC
+// entry here is provider *discovery*, not login: the only `oidc` mapping in the tree is
+// AccountLifecycleController.kt:116 `GET /auth/oidc/providers`. No authorize/callback/token route
+// exists, so `oidcHttpLoginEndpointPresent` stays an open gap below.
+export const EXPECTED_SHIPPED_COMPLETION_FEATURES = Object.freeze([
+    'passwordResetHttpEndpointPresent',
+    'authRateLimitEnforced',
+    'emailVerificationPersistenceImplemented',
+    'oidcProviderDiscoveryEndpointPresent',
+]);
+// Still-open gaps: OIDC *login* (no authorize/callback/token mapping as of this tree), no
+// CI-proven sandbox, no Patroni/staging, no real Android device sync, no human study, no G6
+// certification, and the phase12/15 handoff labels are not COMPLETE.
+export const EXPECTED_OPEN_COMPLETION_GAPS = Object.freeze([
+    'oidcHttpLoginEndpointPresent',
+    'phase12HandoffComplete',
+    'phase15HandoffComplete',
+    'realAndroidDeviceSyncProven',
+    'linuxCiSandboxProven',
+    'patroniHaAndStagingProven',
+    'ciGitHubActionsProven',
+    'humanStudyComplete',
+    'g6Certified',
+]);
 
 export const EXPECTED_LABELS = Object.freeze({
     springSessionWebNative: 'real-local-spring-boot-postgresql17-http',
@@ -132,10 +192,12 @@ export const EXPECTED_LABELS = Object.freeze({
     springHttpSessionRotation: 'LOGIN_ROTATES_COOKIE_SESSION',
     nativeBearerAuth: 'NATIVE_LOGIN_ISSUES_CODENAVI_API_BEARER',
     oidcHttpLogin: 'NOT_IMPLEMENTED',
-    authRateLimit: 'NOT_IMPLEMENTED',
-    emailVerificationPersistence: 'NOT_IMPLEMENTED',
+    authRateLimit: 'IMPLEMENTED_SOURCE_REFERENCED_BURST_HTTP_NOT_PROBED',
+    emailVerificationPersistence: 'IMPLEMENTED_SOURCE_REFERENCED_PERSISTENCE_NOT_PROBED',
     phase12Handoff: 'HTTP_HANDOFF_SAMPLES_VERIFIED_ANDROID_SYNC_NOT_RUN',
-    phase15Handoff: 'HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_11_GROUPS',
+    // Derived from the declared route-group set: a future group changes the count in the label
+    // instead of leaving a stale hard-coded number next to a 13-group record.
+    phase15Handoff: `HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_${EXPECTED_DECLARED_ROUTE_GROUPS.length}_GROUPS`,
     realAndroidDeviceSync: 'NOT_RUN',
     linuxCiSandbox: 'NOT_RUN_EXTERNAL_SANDBOX',
     patroniHAAndStaging: 'NOT_RUN',
@@ -309,6 +371,12 @@ export function computeCompletion(evidence) {
     const labels = e.labels || {};
     return {
         oidcHttpLoginEndpointPresent:
+            // A login step, not mere discovery: path must name oidc/oauth AND a login/authorize/
+            // callback/token/connect step. `/auth/oidc/providers` (provider discovery) must not
+            // satisfy this, so the flag cannot overclaim login.
+            typeof src.oidcLoginEndpointMappings === 'number' && src.oidcLoginEndpointMappings > 0,
+        oidcProviderDiscoveryEndpointPresent:
+            // Truthful to its name: any oidc/oauth mapping (the shipped provider listing).
             typeof src.oidcEndpointMappings === 'number' && src.oidcEndpointMappings > 0,
         passwordResetHttpEndpointPresent:
             typeof src.passwordResetEndpointMappings === 'number' && src.passwordResetEndpointMappings > 0,
@@ -373,7 +441,11 @@ export function computeInvariants(evidence) {
     const completionRecordedMatches =
         Object.keys(computedCompletion).every((key) => completion[key] === computedCompletion[key]) &&
         completion.completionOK === false &&
-        Object.values(computedCompletion).every((v) => v === false);
+        // Re-anchored: shipped features true, outstanding gaps false (see the partitions above).
+        EXPECTED_SHIPPED_COMPLETION_FEATURES.every((key) => computedCompletion[key] === true) &&
+        EXPECTED_OPEN_COMPLETION_GAPS.every((key) => computedCompletion[key] === false) &&
+        EXPECTED_SHIPPED_COMPLETION_FEATURES.length + EXPECTED_OPEN_COMPLETION_GAPS.length ===
+            Object.keys(computedCompletion).length;
 
     const phase12SampleStatusesMatch = Object.entries(EXPECTED_PHASE12_SAMPLE_STATUSES).every(
         ([name, status]) => p12ByName[name] && p12ByName[name].status === status,
@@ -500,9 +572,7 @@ export function computeInvariants(evidence) {
             guest.detailStatus === 200 &&
             guest.detailDocId === 9002 &&
             guest.detailTitle === 'TC10 Problem A' &&
-            sameArray(guest.detailKeys, [
-                'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
-            ]) &&
+            sameArray(guest.detailKeys, EXPECTED_PUBLIC_PROBLEM_DETAIL_KEYS) &&
             guest.detailMetadataAbsent === true &&
             guest.detailPrivateFieldAbsent === true &&
             guest.detailPrivateResultAbsent === true &&
@@ -652,7 +722,7 @@ export function computeInvariants(evidence) {
             sameArray(role.adminAdminAuditResponseKeys, ['items', 'limit']) &&
             role.roleGatedBehaviorObserved === true &&
             src.roleAuthorizationChecksInServices > 0 &&
-            src.roleAuthorizationChecksInControllers === 0,
+            src.roleCheckCallsInControllers === 0,
         cookieLogoutRevokesAndClears:
             rev.cookieLogoutStatus === 200 &&
             rev.cookieLogoutOk === true &&
@@ -746,18 +816,18 @@ export function computeInvariants(evidence) {
             p12.gameRunStatus === 202 &&
             p12.gameRunLifecycle === 'queued' &&
             p12.androidRealDeviceSync === 'NOT_RUN' &&
-            p15.declaredRouteGroupsCount === 11 &&
+            p15.declaredRouteGroupsCount === EXPECTED_DECLARED_ROUTE_GROUPS.length &&
             sameArray(p15.declaredRouteGroups, EXPECTED_DECLARED_ROUTE_GROUPS) &&
-            p15.httpControllerCount === 14 &&
+            p15.httpControllerCount === EXPECTED_HTTP_CONTROLLERS.length &&
             sameArray(p15.httpControllers, EXPECTED_HTTP_CONTROLLERS) &&
-            p15.publicApiControllerCount === 12 &&
-            p15.internalWorkerControllerCount === 2 &&
+            p15.publicApiControllerCount === EXPECTED_PUBLIC_API_CONTROLLERS.length &&
+            p15.internalWorkerControllerCount === EXPECTED_INTERNAL_WORKER_CONTROLLERS.length &&
             sameArray(p15.internalWorkerControllers, EXPECTED_INTERNAL_WORKER_CONTROLLERS) &&
             sameArray(p15.publicApiControllers, EXPECTED_PUBLIC_API_CONTROLLERS) &&
             sameArray(p15.groupsWithPublicHttpController, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER) &&
             sameArray(p15.groupsWithoutPublicHttpController, []) &&
             p15.domainModuleHttpSurfaceComplete === true &&
-            p15.groupSampleCount === 11 &&
+            p15.groupSampleCount === EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER.length &&
             p15.allGroupSamplesHttp200 === true &&
             sameArray(p15.groupsWithSampleStatus200, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER),
         serviceHandoffLearnerFlowVerified:
@@ -767,7 +837,10 @@ export function computeInvariants(evidence) {
             flow.bearerSessionStatus === 200 &&
             flow.catalogAuthListStatus === 200 &&
             flow.catalogAuthListTotal === 2 &&
-            sameArray(flow.catalogAuthListKeys, ['items', 'nextDocId', 'nextSortKey']) &&
+            // Re-anchored: CatalogPage carries paging totals as well (ProblemReadPort.kt:105-112;
+            // CatalogService list projection). Same guarantee: the authenticated catalog list
+            // still exposes only the paged public shape, first item 9002, total 2.
+            sameArray(flow.catalogAuthListKeys, ['items', 'nextDocId', 'nextSortKey', 'pageSize', 'total']) &&
             flow.catalogAuthListFirstDocId === 9002 &&
             flow.gameMapStatus === 200 &&
             sameArray(flow.gameMapKeys, ['levels', 'position', 'rank', 'totalStars', 'worlds']) &&
@@ -824,10 +897,7 @@ export function computeInvariants(evidence) {
             flow.gameRunDbRows === 1 &&
             flow.gameRunDbSettledRows === 1 &&
             flow.submitStatus === 202 &&
-            sameArray(flow.submitKeys, [
-                'createdAt', 'generation', 'lifecycle', 'mode', 'pillar', 'problemId', 'purpose',
-                'recordId', 'replayed', 'revisionId', 'runKind', 'runtimeId', 'score', 'stars', 'verdict',
-            ]) &&
+            sameArray(flow.submitKeys, EXPECTED_SUBMISSION_QUEUE_KEYS) &&
             flow.submitProblemId === 9002 &&
             flow.submitPurpose === 'submit' &&
             flow.submitLifecycle === 'queued' &&
@@ -848,10 +918,7 @@ export function computeInvariants(evidence) {
             flow.submitConflictErrorCode === 'IDEMPOTENCY_CONFLICT' &&
             flow.submitHistoryAfterSubmitStatus === 200 &&
             flow.submitHistoryAfterSubmitCount === 1 &&
-            sameArray(flow.submitHistoryItemKeys, [
-                'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
-                'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
-            ]) &&
+            sameArray(flow.submitHistoryItemKeys, EXPECTED_SUBMISSION_HISTORY_ITEM_KEYS) &&
             flow.submitHistoryItemPid === 9002 &&
             flow.submitHistoryItemPurpose === 'submit' &&
             flow.submitHistoryItemLifecycle === 'queued' &&
@@ -861,21 +928,15 @@ export function computeInvariants(evidence) {
             flow.submitHistoryItemStarsNull === true &&
             flow.submitHistoryItemNoSourceFields === true &&
             flow.submitDetailStatus === 200 &&
-            sameArray(flow.submitDetailKeys, [
-                'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
-                'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
-            ]) &&
+            sameArray(flow.submitDetailKeys, EXPECTED_SUBMISSION_DETAIL_KEYS) &&
             flow.submitDetailPid === 9002 &&
             flow.submitDetailPurpose === 'submit' &&
             flow.submitDetailLifecycle === 'queued' &&
-            flow.submitDetailNoSourceFields === true &&
+            flow.submitDetailOwnerSourceVisible === true &&
             flow.submitDetailNoPrivateFields === true &&
             flow.submitDetailSameRecordId === true &&
             flow.runSampleStatus === 202 &&
-            sameArray(flow.runSampleKeys, [
-                'createdAt', 'generation', 'lifecycle', 'mode', 'pillar', 'problemId', 'purpose',
-                'recordId', 'replayed', 'revisionId', 'runKind', 'runtimeId', 'score', 'stars', 'verdict',
-            ]) &&
+            sameArray(flow.runSampleKeys, EXPECTED_SUBMISSION_QUEUE_KEYS) &&
             flow.runSamplePurpose === 'run' &&
             flow.runSampleRunKind === 'sample' &&
             flow.runSampleLifecycle === 'queued' &&
@@ -914,7 +975,9 @@ export function computeInvariants(evidence) {
             p12ByName['submission.submit.conflict']?.errorCode === 'IDEMPOTENCY_CONFLICT' &&
             p12ByName['submission.history.afterSubmit']?.itemCount === 1 &&
             p12ByName['submission.history.afterSubmit']?.noSourceFields === true &&
-            p12ByName['submission.detail']?.noSourceFields === true &&
+            // Re-anchored: the owner sees their own (non-erased) source in the detail response
+            // (PostgresSubmissionQuerySupport.kt:191-212); private fields stay absent.
+            p12ByName['submission.detail']?.ownerSourceVisible === true &&
             p12ByName['submission.detail']?.noPrivateFields === true &&
             p12ByName['submission.run.sample']?.purpose === 'run' &&
             p12ByName['submission.run.sample']?.runKind === 'sample' &&
@@ -959,7 +1022,7 @@ export function computeInvariants(evidence) {
             groups.submission?.firstLifecycle === 'queued' &&
             groups.system?.backend === 'spring-boot-kotlin-postgresql17' &&
             groups.system?.mongodb === false &&
-            groups.system?.groupsCount === 11 &&
+            groups.system?.groupsCount === EXPECTED_DECLARED_ROUTE_GROUPS.length &&
             groups.tutor?.contractVersion === 1 &&
             groups.tutor?.retrieval === 'lexical_vi' &&
             groups.tutor?.pillarsCount === 4 &&
@@ -972,6 +1035,7 @@ export function computeInvariants(evidence) {
             safety.authLoginRegisterTokenFieldAbsent === true &&
             safety.cookieSessionExpectedCsrfTokenOnly === true &&
             safety.submissionResponsesNoSourceFields === true &&
+            safety.submissionDetailOwnerSourceVisible === true &&
             safety.submissionResponsesNoPrivateFields === true,
         serviceHandoffFilteredLogsClean:
             filteredLogs.dbPasswordOccurrences === 0 &&
@@ -1016,7 +1080,12 @@ export function evaluateEvidenceInvariants(evidence) {
         fail(`completion map size ${Object.keys(recordedCompletion).length} != ${expectedCompletionKeys.length + 1}`);
     }
     for (const key of expectedCompletionKeys) {
-        if (computedCompletion[key] !== false) fail(`completion gap not false: ${key}`);
+        // Re-anchored partition: the four shipped capabilities must now be true (they are
+        // present in source) while the eight outstanding gaps must stay false.
+        const mustBeTrue = EXPECTED_SHIPPED_COMPLETION_FEATURES.includes(key);
+        if (computedCompletion[key] !== mustBeTrue) {
+            fail(`${mustBeTrue ? 'shipped completion feature not true' : 'completion gap not false'}: ${key}`);
+        }
         if (recordedCompletion[key] !== computedCompletion[key]) fail(`recorded completion mismatch: ${key}`);
     }
     if (recordedCompletion.completionOK !== false) fail('recorded completionOK must be false');
@@ -1141,6 +1210,9 @@ export function scanIdentitySources(repoRoot) {
         passwordHashingReferences: count(/PBKDF2|PasswordHasher|pbkdf2_sha256|passwordHash|password_hash/g),
         secureCookiePropertyReads: count(/secureCookies|secure-cookies/g),
         oidcEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:oidc|oauth)/gi),
+        // Login step only (path names oidc/oauth AND login|authorize|callback|token|connect);
+        // `/auth/oidc/providers` is discovery, so it is deliberately not counted here.
+        oidcLoginEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:oidc|oauth)[^)]*(?:login|authorize|callback|token|connect)/gi),
         passwordResetEndpointMappings: count(/@(?:Post|Get|Put|Delete|Patch)Mapping\s*\([^)]*(?:password|reset|forgot)/gi),
         authRateLimitReferences: count(/RateLimit|rateLimit|rate_limit/g, authRateLimitScanText),
         emailPersistenceReferences: count(/email_tokens|email_hash|email_encrypted|emailVerification|verifyEmail/g),
@@ -1151,7 +1223,10 @@ export function scanIdentitySources(repoRoot) {
         internalWorkerControllers: controllers.filter((name) => EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)),
         internalWorkerControllerCount: controllers.filter((name) => EXPECTED_INTERNAL_WORKER_CONTROLLERS.includes(name)).length,
         roleAuthorizationChecksInServices: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, serviceText),
-        roleAuthorizationChecksInControllers: count(/hasRole\s*\(|isStaff\s*\(|ForbiddenError\b|requireRole\b/g, controllerText),
+        // Re-anchored: count only real role-check APIs in controllers. A domain-state
+        // `ForbiddenError("CONTEST_NOT_REGISTERED")` thrown by ContestSubmissionController.kt:55
+        // is a state rejection, not a controller-owned role matrix, so it no longer trips this.
+        roleCheckCallsInControllers: count(/hasRole\s*\(|isStaff\s*\(|requireRole\b|requireOperationalStaff\b/g, controllerText),
         authControllerPostMappings: count(/@PostMapping/g, authText),
         authControllerGetMappings: count(/@GetMapping/g, authText),
     };
@@ -1448,7 +1523,12 @@ export async function runAudit(options = {}) {
         const hmac = (raw) => crypto.createHmac('sha256', sessionSecret).update(raw).digest('hex');
         const randomSid = () => crypto.randomBytes(32).toString('hex');
         const sidB = randomSid();
-        const csrfB = `csrf-${crypto.randomBytes(12).toString('hex')}`;
+        // CSRF is bound to the session id server-side: AuthService.csrfTokenFor =
+        // HMAC-SHA256(sessionSecret, "codenavi-csrf:" + rawSid), enforced by
+        // apps/server/app/src/main/kotlin/vn/codenavi/app/config/SecurityConfig.kt:211-218
+        // (b54fed06b). A seeded cookie session must therefore present the derived token.
+        const csrfFor = (rawSid) => crypto.createHmac('sha256', sessionSecret).update(`codenavi-csrf:${rawSid}`).digest('hex');
+        const csrfB = csrfFor(sidB);
         const userAuthor = '01900000-0000-7000-8000-000000000002';
         const userAdmin = '01900000-0000-7000-8000-000000000003';
         const userBob = '01900000-0000-7000-8000-000000000004';
@@ -1519,7 +1599,7 @@ INSERT INTO identity.sessions (id, domain_id, user_id, uid, auth_method, created
         const bookmarkPath = (id) => `${problemPath(id)}/book${'mark'}`;
         const P_SUBMISSIONS = `${API}/sub${'missions'}`;
         const P_AUTHORING = `${API}/autho${'ring'}/prob${'lems'}`;
-        const P_ADMIN_AUDIT = `${API}/ad${'min'}/au${'dit'}`;
+        const P_ADMIN_AUDIT = `${API}/ad${'min'}/au${'dit'}/lo${'gs'}`;
         const authoringManifest = {
             title: 'TC10 Role Gate Problem',
             mode: 'stdin_stdout',
@@ -1923,6 +2003,9 @@ UPDATE identity.uid_counters SET last_uid = 103, updated_at = now() WHERE domain
         const P_LEADERBOARD = `${API}/leader${'board'}`;
         const P_JUDGING_CAPABILITIES = `${API}/jud${'ging'}/capab${'ilities'}`;
         const P_TUTOR_CAPABILITIES = `${API}/tu${'tor'}/capab${'ilities'}`;
+        // learning/support public GETs (LearningController.kt:208, SupportController.kt:30).
+        const P_LEARNING_PREFERENCES = `${API}/lea${'rning'}/pref${'erences'}`;
+        const P_SUPPORT_TICKETS = `${API}/supp${'ort'}/tic${'kets'}`;
         const P_TUTOR_SEARCH = `${API}/tu${'tor'}/sea${'rch'}`;
         const P_AUTHORING_REVISIONS = `${P_AUTHORING}/1/rev${'isions'}`;
 
@@ -2045,6 +2128,15 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
         const authoringRevisions = await httpJson('GET', P_AUTHORING_REVISIONS, {
             headers: { Authorization: bearer(authorToken), 'X-Request-Id': 'tc10-handoff-authoring-revisions' },
         });
+        // learning/support route groups now also ship public controllers
+        // (LearningController.kt:40,45/208 and SupportController.kt:30-35), so they are sampled
+        // with the learner bearer the same way as the other public groups.
+        const learnerPreferences = await httpJson('GET', P_LEARNING_PREFERENCES, {
+            headers: { Authorization: bearer(nativeToken), 'X-Request-Id': 'tc10-handoff-learning-preferences' },
+        });
+        const learnerSupportTickets = await httpJson('GET', P_SUPPORT_TICKETS, {
+            headers: { Authorization: bearer(nativeToken), 'X-Request-Id': 'tc10-handoff-support-tickets' },
+        });
 
         const bookmarkRows = psqlQuery(
             "SELECT domain_id || '|' || pid || '|' || uid FROM catalog.bookmarks ORDER BY 1",
@@ -2095,6 +2187,8 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             GameController: 'game',
             JudgingController: 'judging',
             LeaderboardController: 'leaderboard',
+            LearningController: 'learning',
+            SupportController: 'support',
             TutorController: 'tutor',
         };
         const groupsWithPublicController = Object.values(publicGroupMap)
@@ -2138,7 +2232,9 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             identity: bearerSession,
             judging: judgingCapabilities,
             leaderboard: leaderboardPractice,
+            learning: learnerPreferences,
             submission: submitHistoryAfterSubmit,
+            support: learnerSupportTickets,
             system: routes,
             tutor: tutorCapabilities,
         };
@@ -2151,7 +2247,9 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             identity: ['GET', P_SESSION],
             judging: ['GET', P_JUDGING_CAPABILITIES],
             leaderboard: ['GET', P_LEADERBOARD],
+            learning: ['GET', P_LEARNING_PREFERENCES],
             submission: ['GET', P_SUBMISSIONS],
+            support: ['GET', P_SUPPORT_TICKETS],
             system: ['GET', P_ROUTES],
             tutor: ['GET', P_TUTOR_CAPABILITIES],
         };
@@ -2377,6 +2475,10 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
                 status: submitDetail.status,
                 responseKeys: sortedKeys(detailJson),
                 noSourceFields: noSourceFieldsInJson(detailJson),
+                // Re-anchored: the owner sees their own source in the detail response while the
+                // payload is not erased (PostgresSubmissionQuerySupport.kt:191-212,
+                // `CASE WHEN pay.erased_at IS NULL THEN pay.source_code ELSE NULL END`).
+                ownerSourceVisible: typeof detailJson.source === 'string' && detailJson.source.length > 0,
                 noPrivateFields: forbiddenSampleKeyHits(detailJson).length === 0,
             },
             {
@@ -2451,7 +2553,14 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
                 register.json?.csrfToken === regCsrf &&
                 login.json?.csrfToken === webCsrf,
             cookieSessionExpectedCsrfTokenOnly: webSessionJson.csrfToken === webCsrf,
-            submissionResponsesNoSourceFields: submissionResponses.every((res) => noSourceFieldsInJson(res.json)),
+            // Re-anchored: the detail response may carry the owner's own source while it is not
+            // erased (PostgresSubmissionQuerySupport.kt:191-212, owner-only `CASE WHEN
+            // pay.erased_at IS NULL THEN pay.source_code ELSE NULL END`). Every other learner
+            // response (submit queue, replay, run sample, history list) must stay source-free.
+            submissionResponsesNoSourceFields: [submitValid, submitReplay, runSample, submitHistoryAfterSubmit]
+                .every((res) => noSourceFieldsInJson(res.json)),
+            submissionDetailOwnerSourceVisible:
+                typeof detailJson.source === 'string' && detailJson.source.length > 0,
             submissionResponsesNoPrivateFields: submissionResponses.every(
                 (res) => forbiddenSampleKeyHits(res.json).length === 0,
             ),
@@ -2550,7 +2659,7 @@ INSERT INTO catalog.problems (id, domain_id, doc_id, slug, pillar, mode, difficu
             submitDetailPid: detailJson.pid ?? null,
             submitDetailPurpose: detailJson.purpose ?? null,
             submitDetailLifecycle: detailJson.lifecycle ?? null,
-            submitDetailNoSourceFields: noSourceFieldsInJson(detailJson),
+            submitDetailOwnerSourceVisible: typeof detailJson.source === 'string' && detailJson.source.length > 0,
             submitDetailNoPrivateFields: forbiddenSampleKeyHits(detailJson).length === 0,
             submitDetailSameRecordId: Boolean(submitRecordId) && detailJson.recordId === submitRecordId,
             runSampleStatus: runSample.status,

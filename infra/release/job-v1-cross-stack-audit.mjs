@@ -545,7 +545,12 @@ export async function runAudit({ repoRoot = DEFAULT_REPO_ROOT, outputPath = null
             },
             scheduler: {
                 retryRequeuedAutomatically: retrySt === 'pending',
-                exhaustedDeadLetteredFinishedSe: deadSt === 'dead_letter' && deadRecRow === 'finished:SE',
+                // Re-anchored: a terminal infrastructure fault now ends `failed_infra`, never
+                // `finished` (apps/server/modules/submission/src/main/kotlin/vn/codenavi/submission/
+                // infrastructure/postgres/PostgresSubmissionRepository.kt:252, introduced in b54fed06b).
+                // Same guarantee: the exhausted lease dead-letters the task and terminalises the
+                // record with verdict SE and infra code WORKER_LEASE_EXHAUSTED.
+                exhaustedDeadLetteredFinishedSe: deadSt === 'dead_letter' && deadRecRow === 'failed_infra:SE',
                 exhaustedInfraCode: deadTaskInfra,
             },
             cleanup: {

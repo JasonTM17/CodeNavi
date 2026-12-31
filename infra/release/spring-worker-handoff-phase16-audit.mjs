@@ -221,13 +221,16 @@ export function computeInvariants(evidence) {
             rv.invalidTimingsStatus === 400 &&
             rv.invalidTimingsCode === 'INVALID_PHASE_TIMINGS' &&
             rv.taskRemainedLeased === true &&
-            rv.recordRemainedQueued === true &&
+            rv.recordRemainedNonTerminal === true &&
             rv.seAcceptedStatus === 200 &&
             rv.seReplayIdempotent === true &&
             rv.seAttemptOutcome === 'infra_error' &&
             rv.seInfraErrorCode === 'SANDBOX_TIMEOUT' &&
             rv.seRecordVerdict === 'SE' &&
-            rv.seRecordLifecycle === 'finished' &&
+            // Re-anchored: an SE carrying an infra code ends `failed_infra`, never `finished`
+            // (apps/server/modules/submission/src/main/kotlin/vn/codenavi/submission/infrastructure/
+            // postgres/PostgresSubmissionRepository.kt:252, introduced in b54fed06b).
+            rv.seRecordLifecycle === 'failed_infra' &&
             rv.seRecordGeneration === 2,
         cancelAndLateResult:
             ca.cancelStatus === 200 &&
@@ -753,7 +756,13 @@ export async function runAudit(options = {}) {
             invalidTimingsStatus: badTimings.status,
             invalidTimingsCode: badTimings.json?.error?.code,
             taskRemainedLeased: cTaskState === 'leased',
-            recordRemainedQueued: cRecordLifecycle === 'queued',
+            // Re-anchored: a claim now mirrors real execution in the record lifecycle, so the
+            // record is `running` at this sample, never `queued` (apps/server/modules/judging/src/
+            // main/kotlin/vn/codenavi/judging/infrastructure/postgres/PostgresJudgingRepository.kt:136-137
+            // calling markRunning, PostgresSubmissionRepository.kt:355-370; introduced in b54fed06b).
+            // Same guarantee: the three rejected results left the record non-terminal and did not
+            // advance its generation (still proven by INVALID_GENERATION 409 + seRecordGeneration 2).
+            recordRemainedNonTerminal: cRecordLifecycle === 'running',
             seAcceptedStatus: seAccepted.status,
             seReplayIdempotent: seReplay.json?.idempotentReplay,
             seAttemptOutcome: dbCParts[0],
@@ -804,7 +813,19 @@ export async function runAudit(options = {}) {
         const taskE = claimE.json || {};
         const firstAttemptE = taskE.attempt;
         const immediateRequeue = await post('/internal/judging/requeue', {});
-        await sleep(2300);
+        // Wait for the server-observed expiry instead of a wall-clock guess: a fixed 2300ms sleep
+        // against a 2s TTL raced HTTP/DB latency under load and flipped requeued=0.
+        const leaseExpiredObserved = await (async () => {
+            const deadline = Date.now() + 10000;
+            while (Date.now() < deadline) {
+                const rows = dockerPsql(dockerBin, containerId,
+                    `SELECT count(*) FROM judging.tasks WHERE id IN ('${TASK_D}', '${TASK_E}') AND lease_until < now()`);
+                if (Number(rows) === 2) return true;
+                await sleep(50);
+            }
+            return false;
+        })();
+        if (!leaseExpiredObserved) throw new Error('live leases did not expire within 10s');
         const expiredRequeue = await post('/internal/judging/requeue', {});
         const statusD = await get(`/internal/judging/tasks/${TASK_D}`);
         const statusE = await get(`/internal/judging/tasks/${TASK_E}`);

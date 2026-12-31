@@ -18,6 +18,7 @@ import {
     DEFAULT_REPO_ROOT,
     EVIDENCE_FILENAME,
     SCHEMA_VERSION,
+    EXPECTED_FLYWAY_MIGRATIONS,
     EXPECTED_LABELS,
     canonicalJson,
     evaluateEvidenceInvariants,
@@ -42,7 +43,9 @@ test('committed spring queue phase 47 evidence is canonical and all invariants h
     for (const [key, value] of Object.entries(EXPECTED_LABELS)) {
         assert.equal(evidence.labels[key], value, `label ${key}`);
     }
-    assert.equal(evidence.spring.flywayMigrationsApplied, 16);
+    // Re-anchored: the audit derives the applied migration count from the tree it boots
+    // (countFlywayMigrations), so pinning a literal here would rot on the next migration.
+    assert.equal(evidence.spring.flywayMigrationsApplied, EXPECTED_FLYWAY_MIGRATIONS);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);

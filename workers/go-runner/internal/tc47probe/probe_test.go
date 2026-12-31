@@ -289,6 +289,29 @@ func waitFor(timeout time.Duration, interval time.Duration, fn func() bool) bool
 	}
 }
 
+// observeFreeSlotPublish polls the live heartbeat row until it publishes free_slots=1 or the
+// window expires.
+//
+// The published value is only written on heartbeats: the worker's completion heartbeat (with the
+// slot released), the periodic TTL/3 ticker, and shutdown (which deliberately publishes 0). Because
+// the idle loop takes a gate reservation around every claim round trip, the ticker can stamp 0 if
+// it fires inside a reservation. This samples every ~25ms across at least two ticker periods and
+// stops as soon as a post-completion 1 is observed.
+func observeFreeSlotPublish(t *testing.T, container, slotCap string, window time.Duration) bool {
+	t.Helper()
+	deadline := time.Now().Add(window)
+	for {
+		free := atoiOrZero(strings.Split(psqlQuery(t, container, fmt.Sprintf("SELECT free_slots FROM judging.executor_capabilities WHERE capability_key='%s' AND instance_id='tc47-slot-inst'", slotCap)), "|")[0])
+		if free == 1 {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+}
+
 func atoiOrZero(s string) int {
 	var n int
 	if _, err := fmt.Sscanf(strings.TrimSpace(s), "%d", &n); err != nil {
@@ -653,10 +676,27 @@ func TestLiveSpringQueueProbe(t *testing.T) {
 	if !expired {
 		t.Fatalf("lease did not expire in time")
 	}
+	// Observe the expired-lease state BEFORE the stale worker writes, in ONE statement so the
+	// task row and its attempt rows come from a single snapshot: a claim recovering the expired
+	// lease closes the previous attempt and starts a new one, so per-statement reads could see a
+	// half-transitioned pair. The invariant is about the state the stale worker writes against.
+	expParts := strings.Split(psqlQuery(t, container, fmt.Sprintf(`
+		SELECT t.status || '|' || t.attempt || '|' || (t.lease_until < now()) || '|' ||
+		       coalesce((SELECT count(*) FROM judging.task_attempts a
+		                 WHERE a.task_id = t.id AND a.finished_at IS NULL), -1) || '|' ||
+		       coalesce((SELECT count(*) FROM judging.task_attempts a WHERE a.task_id = t.id), -1)
+		FROM judging.tasks t WHERE t.id = '%s'`, expTask.TaskID)), "|")
+	if len(expParts) != 5 {
+		t.Fatalf("expired lease snapshot malformed: %q", strings.Join(expParts, "|"))
+	}
+	expRow := expParts[:3]
+	openAttempts := atoiOrZero(expParts[3])
+	if openAttempts != 1 {
+		t.Logf("expired lease attempt rows: total=%s open=%s (task status=%s attempt=%s expired=%s)",
+			expParts[4], expParts[3], expParts[0], expParts[1], expParts[2])
+	}
 	_, renewExpErr := expClient.Renew(ctx, expTask.TaskID, expTask.Attempt, expTask.LeaseHash)
 	resultExpErr := expClient.ReportResult(ctx, resultPayload(*expTask, expTasks[0].RevisionID))
-	expRow := strings.Split(psqlQuery(t, container, fmt.Sprintf("SELECT status||'|'||attempt||'|'||(lease_until < now()) FROM judging.tasks WHERE id='%s'", expTask.TaskID)), "|")
-	openAttempts := atoiOrZero(psqlQuery(t, container, fmt.Sprintf("SELECT count(*) FROM judging.task_attempts WHERE task_id='%s' AND finished_at IS NULL", expTask.TaskID)))
 	expSecond, err := springclient.NewClient(springclient.Config{
 		BaseURL: baseURL, Token: token, WorkerID: "tc47-exp-w2", CapabilityKey: expCap,
 		ExecutorVersion: "v1", RuntimeDigest: "sha-1", ProfileDigest: "prof-1",
@@ -688,6 +728,16 @@ func TestLiveSpringQueueProbe(t *testing.T) {
 
 	// --- 6. Slot gating through the real springclient.WorkerLoop ---
 	slotCap := capKey + ":slot"
+	// Single source for the slot client heartbeat TTL: the republish path for a released slot is
+	// the periodic heartbeat at TTL/3, so the observation window below is derived from it.
+	const slotHeartbeatTTLSeconds = 30
+	const slotHeartbeatTick = time.Duration(slotHeartbeatTTLSeconds) * time.Second / 3
+	// Idle poll interval. The loop takes a one-slot gate reservation around every claim round trip
+	// and republishes free_slots from that live gate state, so a 15ms poll makes the gate look busy
+	// for most of the wall clock and a heartbeat tick can legitimately stamp free_slots=0. A
+	// production-paced 1s poll keeps the idle reservation duty cycle ~1%, so a released slot is
+	// actually observable in the heartbeat row instead of being republished as 0.
+	const slotPollInterval = 1 * time.Second
 	slotTasks := seedTasks(t, container, domain, slotCap, []seedSpec{{Priority: 5, Seq: 1}, {Priority: 5, Seq: 2}}, baseTime)
 	slotByID := make(map[string]seededTask, len(slotTasks))
 	for _, st := range slotTasks {
@@ -696,7 +746,7 @@ func TestLiveSpringQueueProbe(t *testing.T) {
 	slotClient, err := springclient.NewClient(springclient.Config{
 		BaseURL: baseURL, Token: token, WorkerID: "tc47-slot-w1", InstanceID: "tc47-slot-inst",
 		CapabilityKey: slotCap, ExecutorVersion: "v1", RuntimeDigest: "sha-1", ProfileDigest: "prof-1",
-		TotalSlots: 1, MaxPriority: 50, LeaseTTLSeconds: 30, HeartbeatTTL: 30, PollInterval: 15 * time.Millisecond, HTTPTimeout: 5 * time.Second,
+		TotalSlots: 1, MaxPriority: 50, LeaseTTLSeconds: 30, HeartbeatTTL: slotHeartbeatTTLSeconds, PollInterval: slotPollInterval, HTTPTimeout: 5 * time.Second,
 	})
 	if err != nil {
 		t.Fatalf("slot client: %v", err)
@@ -755,10 +805,11 @@ func TestLiveSpringQueueProbe(t *testing.T) {
 	if !completedReady {
 		t.Fatalf("worker loop did not complete both tasks")
 	}
-	finalHbReady := waitFor(3*time.Second, 25*time.Millisecond, func() bool {
-		row := psqlQuery(t, container, fmt.Sprintf("SELECT free_slots FROM judging.executor_capabilities WHERE capability_key='%s' AND instance_id='tc47-slot-inst'", slotCap))
-		return row == "1"
-	})
+	// The completion heartbeat publishes free_slots=1 with the slot released, but the idle loop's
+	// per-claim gate reservation can make a later ticker republish 0, so a single read can race that
+	// overwrite. observeFreeSlotPublish samples every ~25ms across two ticker periods (2*TTL/3+2s)
+	// and stops at the first post-completion 1, which is only publishable if the slot was released.
+	finalHbReady := observeFreeSlotPublish(t, container, slotCap, 2*slotHeartbeatTick+2*time.Second)
 	loopCancel()
 	select {
 	case runErr := <-loopDone:

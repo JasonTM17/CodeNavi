@@ -97,15 +97,16 @@
     "tempDirectoryCleaned": true
   },
   "completion": {
-    "authRateLimitEnforced": false,
+    "authRateLimitEnforced": true,
     "ciGitHubActionsProven": false,
     "completionOK": false,
-    "emailVerificationPersistenceImplemented": false,
+    "emailVerificationPersistenceImplemented": true,
     "g6Certified": false,
     "humanStudyComplete": false,
     "linuxCiSandboxProven": false,
     "oidcHttpLoginEndpointPresent": false,
-    "passwordResetHttpEndpointPresent": false,
+    "oidcProviderDiscoveryEndpointPresent": true,
+    "passwordResetHttpEndpointPresent": true,
     "patroniHaAndStagingProven": false,
     "phase12HandoffComplete": false,
     "phase15HandoffComplete": false,
@@ -147,13 +148,32 @@
     "detailDocId": 9002,
     "detailKeys": [
       "activeRevisionId",
+      "algorithm",
+      "bestStars",
+      "bookmarked",
+      "constraints",
+      "designPattern",
       "difficulty",
       "docId",
+      "editorial",
+      "limits",
       "mode",
+      "patternFamily",
       "pillar",
+      "problemId",
+      "progress",
+      "provenance",
+      "revisionId",
+      "runtimes",
+      "samples",
       "slug",
+      "sqlSchema",
+      "starterCode",
+      "statement",
+      "systemDesign",
       "tags",
-      "title"
+      "title",
+      "world"
     ],
     "detailMetadataAbsent": true,
     "detailPrivateFieldAbsent": true,
@@ -231,11 +251,13 @@
         "contest",
         "leaderboard",
         "audit",
-        "tutor"
+        "learning",
+        "tutor",
+        "support"
       ],
-      "declaredRouteGroupsCount": 11,
+      "declaredRouteGroupsCount": 13,
       "domainModuleHttpSurfaceComplete": true,
-      "groupSampleCount": 11,
+      "groupSampleCount": 13,
       "groupsWithPublicHttpController": [
         "audit",
         "authoring",
@@ -245,7 +267,9 @@
         "identity",
         "judging",
         "leaderboard",
+        "learning",
         "submission",
+        "support",
         "system",
         "tutor"
       ],
@@ -258,100 +282,127 @@
         "identity",
         "judging",
         "leaderboard",
+        "learning",
         "submission",
+        "support",
         "system",
         "tutor"
       ],
       "groupsWithoutPublicHttpController": [],
-      "httpControllerCount": 14,
+      "httpControllerCount": 20,
       "httpControllers": [
+        "AccountLifecycleController",
+        "AdminUserController",
         "AuditController",
         "AuthController",
         "AuthoringController",
         "CatalogController",
         "ContestController",
+        "ContestSubmissionController",
         "GameController",
         "InternalCertificationController",
         "InternalJudgingWorkerController",
         "JudgingController",
         "LeaderboardController",
+        "LearningController",
+        "OpenApiAndMetricsController",
         "SubmissionController",
         "SupportController",
         "SystemController",
-        "TutorController"
+        "TutorController",
+        "WebStaticController"
       ],
       "internalWorkerControllerCount": 2,
       "internalWorkerControllers": [
         "InternalCertificationController",
         "InternalJudgingWorkerController"
       ],
-      "publicApiControllerCount": 12,
+      "publicApiControllerCount": 18,
       "publicApiControllers": [
+        "AccountLifecycleController",
+        "AdminUserController",
         "AuditController",
         "AuthController",
         "AuthoringController",
         "CatalogController",
         "ContestController",
+        "ContestSubmissionController",
         "GameController",
         "JudgingController",
         "LeaderboardController",
+        "LearningController",
+        "OpenApiAndMetricsController",
         "SubmissionController",
         "SupportController",
         "SystemController",
-        "TutorController"
+        "TutorController",
+        "WebStaticController"
       ]
     }
   },
   "identitySourceScan": {
     "authControllerGetMappings": 1,
     "authControllerPostMappings": 3,
-    "authRateLimitReferences": 0,
-    "emailPersistenceReferences": 0,
-    "httpControllerCount": 14,
+    "authRateLimitReferences": 11,
+    "emailPersistenceReferences": 23,
+    "httpControllerCount": 20,
     "httpControllers": [
+      "AccountLifecycleController",
+      "AdminUserController",
       "AuditController",
       "AuthController",
       "AuthoringController",
       "CatalogController",
       "ContestController",
+      "ContestSubmissionController",
       "GameController",
       "InternalCertificationController",
       "InternalJudgingWorkerController",
       "JudgingController",
       "LeaderboardController",
+      "LearningController",
+      "OpenApiAndMetricsController",
       "SubmissionController",
       "SupportController",
       "SystemController",
-      "TutorController"
+      "TutorController",
+      "WebStaticController"
     ],
     "internalWorkerControllerCount": 2,
     "internalWorkerControllers": [
       "InternalCertificationController",
       "InternalJudgingWorkerController"
     ],
-    "kotlinFilesScanned": 97,
-    "oidcEndpointMappings": 0,
-    "passwordHashingReferences": 24,
-    "passwordResetEndpointMappings": 0,
-    "publicApiControllerCount": 12,
+    "kotlinFilesScanned": 139,
+    "oidcEndpointMappings": 1,
+    "oidcLoginEndpointMappings": 0,
+    "passwordHashingReferences": 37,
+    "passwordResetEndpointMappings": 3,
+    "publicApiControllerCount": 18,
     "publicApiControllers": [
+      "AccountLifecycleController",
+      "AdminUserController",
       "AuditController",
       "AuthController",
       "AuthoringController",
       "CatalogController",
       "ContestController",
+      "ContestSubmissionController",
       "GameController",
       "JudgingController",
       "LeaderboardController",
+      "LearningController",
+      "OpenApiAndMetricsController",
       "SubmissionController",
       "SupportController",
       "SystemController",
-      "TutorController"
+      "TutorController",
+      "WebStaticController"
     ],
-    "roleAuthorizationChecksInControllers": 0,
-    "roleAuthorizationChecksInServices": 51,
+    "roleAuthorizationChecksInServices": 50,
+    "roleCheckCallsInControllers": 0,
     "secureCookiePropertyReads": 5,
-    "setCookieCalls": 4
+    "setCookieCalls": 7
   },
   "invariants": {
     "authIssuanceEndpointsImplemented": true,
@@ -382,9 +433,9 @@
   },
   "invariantsOK": true,
   "labels": {
-    "authRateLimit": "NOT_IMPLEMENTED",
+    "authRateLimit": "IMPLEMENTED_SOURCE_REFERENCED_BURST_HTTP_NOT_PROBED",
     "ciGitHubActions": "NOT_RUN_CI",
-    "emailVerificationPersistence": "NOT_IMPLEMENTED",
+    "emailVerificationPersistence": "IMPLEMENTED_SOURCE_REFERENCED_PERSISTENCE_NOT_PROBED",
     "g6Certification": "NOT_RUN",
     "gradleSuiteThisAudit": "NOT_RUN",
     "humanStudy": "NOT_RUN_HUMAN_STUDY",
@@ -393,7 +444,7 @@
     "oidcHttpLogin": "NOT_IMPLEMENTED",
     "patroniHAAndStaging": "NOT_RUN",
     "phase12Handoff": "HTTP_HANDOFF_SAMPLES_VERIFIED_ANDROID_SYNC_NOT_RUN",
-    "phase15Handoff": "HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_11_GROUPS",
+    "phase15Handoff": "HTTP_HANDOFF_SAMPLES_VERIFIED_ALL_13_GROUPS",
     "realAndroidDeviceSync": "NOT_RUN",
     "springHttpSessionRotation": "LOGIN_ROTATES_COOKIE_SESSION",
     "springLoginHttpEndpoints": "IMPLEMENTED_VERIFIED_HTTP",
@@ -577,6 +628,7 @@
       "learnerResponseSecretOccurrences": 0,
       "routeGroupPrivateKeyHits": 0,
       "routeGroupSecretOccurrences": 0,
+      "submissionDetailOwnerSourceVisible": true,
       "submissionResponsesNoPrivateFields": true,
       "submissionResponsesNoSourceFields": true
     },
@@ -595,7 +647,9 @@
       "catalogAuthListKeys": [
         "items",
         "nextDocId",
-        "nextSortKey"
+        "nextSortKey",
+        "pageSize",
+        "total"
       ],
       "catalogAuthListStatus": 200,
       "catalogAuthListTotal": 2,
@@ -706,6 +760,7 @@
         "runKind",
         "runtimeId",
         "score",
+        "sequence",
         "stars",
         "verdict"
       ],
@@ -726,19 +781,26 @@
         "createdAt",
         "generation",
         "lifecycle",
+        "memoryKiB",
+        "mode",
         "pid",
         "pillar",
+        "problemId",
         "purpose",
+        "reasonCode",
         "recordId",
         "revisionId",
         "runtimeId",
         "score",
+        "sequence",
+        "source",
         "stars",
+        "timeMs",
         "verdict"
       ],
       "submitDetailLifecycle": "queued",
       "submitDetailNoPrivateFields": true,
-      "submitDetailNoSourceFields": true,
+      "submitDetailOwnerSourceVisible": true,
       "submitDetailPid": 9002,
       "submitDetailPurpose": "submit",
       "submitDetailSameRecordId": true,
@@ -753,14 +815,20 @@
         "createdAt",
         "generation",
         "lifecycle",
+        "memoryKiB",
+        "mode",
         "pid",
         "pillar",
+        "problemId",
         "purpose",
+        "reasonCode",
         "recordId",
         "revisionId",
         "runtimeId",
         "score",
+        "sequence",
         "stars",
+        "timeMs",
         "verdict"
       ],
       "submitHistoryItemLifecycle": "queued",
@@ -784,6 +852,7 @@
         "runKind",
         "runtimeId",
         "score",
+        "sequence",
         "stars",
         "verdict"
       ],
@@ -984,6 +1053,7 @@
           "runKind",
           "runtimeId",
           "score",
+          "sequence",
           "stars",
           "verdict"
         ],
@@ -1009,6 +1079,7 @@
           "runKind",
           "runtimeId",
           "score",
+          "sequence",
           "stars",
           "verdict"
         ],
@@ -1031,14 +1102,20 @@
           "createdAt",
           "generation",
           "lifecycle",
+          "memoryKiB",
+          "mode",
           "pid",
           "pillar",
+          "problemId",
           "purpose",
+          "reasonCode",
           "recordId",
           "revisionId",
           "runtimeId",
           "score",
+          "sequence",
           "stars",
+          "timeMs",
           "verdict"
         ],
         "method": "GET",
@@ -1052,20 +1129,28 @@
         "method": "GET",
         "name": "submission.detail",
         "noPrivateFields": true,
-        "noSourceFields": true,
+        "noSourceFields": false,
+        "ownerSourceVisible": true,
         "path": "/codenavi/api/v1/submissions/{recordId}",
         "responseKeys": [
           "createdAt",
           "generation",
           "lifecycle",
+          "memoryKiB",
+          "mode",
           "pid",
           "pillar",
+          "problemId",
           "purpose",
+          "reasonCode",
           "recordId",
           "revisionId",
           "runtimeId",
           "score",
+          "sequence",
+          "source",
           "stars",
+          "timeMs",
           "verdict"
         ],
         "status": 200
@@ -1091,6 +1176,7 @@
           "runKind",
           "runtimeId",
           "score",
+          "sequence",
           "stars",
           "verdict"
         ],
@@ -1171,7 +1257,7 @@
         "itemKeys": [],
         "limit": 50,
         "method": "GET",
-        "path": "/codenavi/api/v1/admin/audit",
+        "path": "/codenavi/api/v1/admin/audit/logs",
         "privateKeyHits": 0,
         "responseKeys": [
           "items",
@@ -1213,7 +1299,9 @@
         "responseKeys": [
           "items",
           "nextDocId",
-          "nextSortKey"
+          "nextSortKey",
+          "pageSize",
+          "total"
         ],
         "responseShape": "object",
         "secretOccurrences": 0,
@@ -1314,6 +1402,22 @@
         "status": 200,
         "total": 0
       },
+      "learning": {
+        "controller": "LearningController",
+        "itemKeys": [],
+        "method": "GET",
+        "path": "/codenavi/api/v1/learning/preferences",
+        "privateKeyHits": 0,
+        "responseKeys": [
+          "ok",
+          "settings",
+          "updatedAt",
+          "version"
+        ],
+        "responseShape": "object",
+        "secretOccurrences": 0,
+        "status": 200
+      },
       "submission": {
         "controller": "SubmissionController",
         "firstLifecycle": "queued",
@@ -1324,14 +1428,20 @@
           "createdAt",
           "generation",
           "lifecycle",
+          "memoryKiB",
+          "mode",
           "pid",
           "pillar",
+          "problemId",
           "purpose",
+          "reasonCode",
           "recordId",
           "revisionId",
           "runtimeId",
           "score",
+          "sequence",
           "stars",
+          "timeMs",
           "verdict"
         ],
         "method": "GET",
@@ -1342,10 +1452,24 @@
         "secretOccurrences": 0,
         "status": 200
       },
+      "support": {
+        "controller": "SupportController",
+        "itemKeys": [],
+        "method": "GET",
+        "path": "/codenavi/api/v1/support/tickets",
+        "privateKeyHits": 0,
+        "responseKeys": [
+          "items",
+          "limit"
+        ],
+        "responseShape": "object",
+        "secretOccurrences": 0,
+        "status": 200
+      },
       "system": {
         "backend": "spring-boot-kotlin-postgresql17",
         "controller": "SystemController",
-        "groupsCount": 11,
+        "groupsCount": 13,
         "itemKeys": [],
         "method": "GET",
         "mongodb": false,
@@ -1371,8 +1495,10 @@
         "requiresAuthentication": true,
         "responseKeys": [
           "contractVersion",
+          "llmDispatchAllowed",
           "maxLimit",
           "pillars",
+          "productionStaticHintsOnly",
           "requiresAuthentication",
           "retrieval"
         ],
@@ -1385,9 +1511,9 @@
     "springTestEvidence": {
       "auditRunsGradle": false,
       "gradleRunRecordedInDoc": "docs/spring-session-phase10.md",
-      "testFilesWithMethods": 49,
-      "testMethodsTotal": 139,
-      "testSourceFiles": 50
+      "testFilesWithMethods": 96,
+      "testMethodsTotal": 289,
+      "testSourceFiles": 97
     }
   },
   "sessionRotation": {
@@ -1409,7 +1535,7 @@
   },
   "spring": {
     "backend": "spring-boot-kotlin-postgresql17",
-    "flywayMigrationsApplied": 16,
+    "flywayMigrationsApplied": 30,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "mongodb": false,
@@ -1420,29 +1546,29 @@
   "springTestSourceInventory": {
     "suites": {
       "architecture": {
-        "files": 2,
-        "methods": 16,
-        "testFiles": 2
-      },
-      "contract": {
         "files": 3,
-        "methods": 8,
+        "methods": 19,
         "testFiles": 3
       },
+      "contract": {
+        "files": 5,
+        "methods": 14,
+        "testFiles": 5
+      },
       "integration": {
-        "files": 24,
-        "methods": 60,
-        "testFiles": 23
+        "files": 32,
+        "methods": 79,
+        "testFiles": 31
       },
       "unit": {
-        "files": 21,
-        "methods": 55,
-        "testFiles": 21
+        "files": 57,
+        "methods": 177,
+        "testFiles": 57
       }
     },
-    "testFilesWithMethods": 49,
-    "testMethodsTotal": 139,
-    "testSourceFiles": 50
+    "testFilesWithMethods": 96,
+    "testMethodsTotal": 289,
+    "testSourceFiles": 97
   },
   "webCookie": {
     "authMethodFieldAbsent": true,

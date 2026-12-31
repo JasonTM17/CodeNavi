@@ -138,12 +138,12 @@
     "invalidGenerationStatus": 409,
     "invalidTimingsCode": "INVALID_PHASE_TIMINGS",
     "invalidTimingsStatus": 400,
-    "recordRemainedQueued": true,
+    "recordRemainedNonTerminal": true,
     "seAcceptedStatus": 200,
     "seAttemptOutcome": "infra_error",
     "seInfraErrorCode": "SANDBOX_TIMEOUT",
     "seRecordGeneration": 2,
-    "seRecordLifecycle": "finished",
+    "seRecordLifecycle": "failed_infra",
     "seRecordVerdict": "SE",
     "seReplayIdempotent": true,
     "taskRemainedLeased": true
@@ -163,7 +163,7 @@
   "schemaVersion": "spring-worker-handoff-phase16-evidence-v1",
   "scope": "local-spring-pg17-worker-handoff-slice",
   "spring": {
-    "flywayMigrationsApplied": 16,
+    "flywayMigrationsApplied": 30,
     "healthzStatus": 200,
     "loopbackOnly": true,
     "portNotForbidden8888": true,

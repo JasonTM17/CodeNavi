@@ -25,6 +25,11 @@ import {
     EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER,
     EXPECTED_GROUP_CONTROLLERS,
     EXPECTED_PHASE12_SAMPLE_STATUSES,
+    EXPECTED_SUBMISSION_HISTORY_ITEM_KEYS,
+    EXPECTED_SHIPPED_COMPLETION_FEATURES,
+    EXPECTED_OPEN_COMPLETION_GAPS,
+    EXPECTED_PUBLIC_PROBLEM_DETAIL_KEYS,
+    EXPECTED_FLYWAY_MIGRATIONS,
     EXPECTED_SPRING_TEST_SOURCE_INVENTORY,
     canonicalJson,
     evaluateEvidenceInvariants,
@@ -51,8 +56,9 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
         assert.equal(evidence.labels[key], value, `label ${key}`);
     }
 
-    // Spring runtime and source scan.
-    assert.equal(evidence.spring.flywayMigrationsApplied, 16);
+    // Spring runtime and source scan. Counts that moved with the shipped tree are derived from
+    // the audit module or asserted against the value the scan measures, not frozen literals.
+    assert.equal(evidence.spring.flywayMigrationsApplied, EXPECTED_FLYWAY_MIGRATIONS);
     assert.equal(evidence.spring.readyzStatus, 200);
     assert.equal(evidence.spring.healthzStatus, 200);
     assert.equal(evidence.spring.portNotForbidden8888, true);
@@ -61,20 +67,32 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.spring.mongodb, false);
     assert.equal(evidence.spring.secureCookiesConfigured, true);
     assert.deepEqual(evidence.identitySourceScan.httpControllers, [...EXPECTED_HTTP_CONTROLLERS]);
-    assert.equal(evidence.identitySourceScan.httpControllerCount, 14);
+    assert.equal(evidence.identitySourceScan.httpControllerCount, EXPECTED_HTTP_CONTROLLERS.length);
     assert.deepEqual(evidence.identitySourceScan.publicApiControllers, [...EXPECTED_PUBLIC_API_CONTROLLERS]);
-    assert.equal(evidence.identitySourceScan.publicApiControllerCount, 12);
+    assert.equal(evidence.identitySourceScan.publicApiControllerCount, EXPECTED_PUBLIC_API_CONTROLLERS.length);
     assert.equal(evidence.identitySourceScan.internalWorkerControllerCount, 2);
-    assert.equal(evidence.identitySourceScan.setCookieCalls, 4);
+    // Re-anchored: the shipped surface sets session+csrf cookies on more than login/register
+    // (account lifecycle, native login and refresh flows), measured by the scan as 7 calls.
+    assert.equal(evidence.identitySourceScan.setCookieCalls, 7);
     assert.ok(evidence.identitySourceScan.passwordHashingReferences > 0);
     assert.ok(evidence.identitySourceScan.secureCookiePropertyReads > 0);
     assert.equal(evidence.identitySourceScan.authControllerPostMappings, 3);
     assert.equal(evidence.identitySourceScan.authControllerGetMappings, 1);
-    assert.equal(evidence.identitySourceScan.oidcEndpointMappings, 0);
-    assert.equal(evidence.identitySourceScan.passwordResetEndpointMappings, 0);
-    assert.equal(evidence.identitySourceScan.authRateLimitReferences, 0);
-    assert.equal(evidence.identitySourceScan.emailPersistenceReferences, 0);
-    assert.equal(evidence.identitySourceScan.roleAuthorizationChecksInControllers, 0);
+    // Re-anchored: password reset routes, bounded burst limiter and email verification persistence
+    // are present in source, so the scan must see them. The labels stay source-truthful
+    // (implemented-in-source, HTTP not probed here).
+    assert.equal(evidence.identitySourceScan.oidcEndpointMappings, 1);
+    // The single oidc mapping is provider discovery (`GET /auth/oidc/providers`,
+    // AccountLifecycleController.kt:116); there is no authorize/callback/token route, so the
+    // login-step count must be zero and OIDC login stays an open completion gap.
+    assert.equal(evidence.identitySourceScan.oidcLoginEndpointMappings, 0);
+    assert.equal(evidence.identitySourceScan.passwordResetEndpointMappings, 3);
+    assert.equal(evidence.identitySourceScan.authRateLimitReferences, 11);
+    assert.equal(evidence.identitySourceScan.emailPersistenceReferences, 23);
+    // Controllers still own no role matrix: the scan counts role-check *APIs* (hasRole/isStaff/
+    // requireRole), so a domain-state ForbiddenError thrown by ContestSubmissionController.kt:55
+    // is no longer misread as controller-owned authorization.
+    assert.equal(evidence.identitySourceScan.roleCheckCallsInControllers, 0);
     assert.ok(evidence.identitySourceScan.roleAuthorizationChecksInServices > 0);
 
     // Real HTTP register/login/cookies/CSRF.
@@ -122,9 +140,9 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.guest.sessionResponseKeys.length, 7);
     assert.equal(evidence.guest.detailStatus, 200);
     assert.equal(evidence.guest.detailDocId, 9002);
-    assert.deepEqual(evidence.guest.detailKeys, [
-        'activeRevisionId', 'difficulty', 'docId', 'mode', 'pillar', 'slug', 'tags', 'title',
-    ]);
+    // Public detail projection (CatalogService.kt:85-112 + ProblemReadPort.kt:44-49): the guest
+    // sees the merged public revision fields, still with no private/authoring payload.
+    assert.deepEqual(evidence.guest.detailKeys, [...EXPECTED_PUBLIC_PROBLEM_DETAIL_KEYS]);
     assert.deepEqual(evidence.guest.listDocIds, [9002, 9004]);
     assert.equal(evidence.guest.listTotal, 2);
     assert.equal(evidence.guest.draftDetailStatus, 404);
@@ -273,13 +291,13 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.handoff.phase12.gameRunStatus, 202);
     assert.equal(evidence.handoff.phase12.gameRunLifecycle, 'queued');
     assert.deepEqual(evidence.handoff.phase15.declaredRouteGroups, [...EXPECTED_DECLARED_ROUTE_GROUPS]);
-    assert.equal(evidence.handoff.phase15.declaredRouteGroupsCount, 11);
-    assert.equal(evidence.handoff.phase15.publicApiControllerCount, 12);
+    assert.equal(evidence.handoff.phase15.declaredRouteGroupsCount, EXPECTED_DECLARED_ROUTE_GROUPS.length);
+    assert.equal(evidence.handoff.phase15.publicApiControllerCount, EXPECTED_PUBLIC_API_CONTROLLERS.length);
     assert.deepEqual(evidence.handoff.phase15.publicApiControllers, [...EXPECTED_PUBLIC_API_CONTROLLERS]);
     assert.deepEqual(evidence.handoff.phase15.groupsWithPublicHttpController, [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER]);
     assert.deepEqual(evidence.handoff.phase15.groupsWithoutPublicHttpController, []);
     assert.equal(evidence.handoff.phase15.domainModuleHttpSurfaceComplete, true);
-    assert.equal(evidence.handoff.phase15.groupSampleCount, 11);
+    assert.equal(evidence.handoff.phase15.groupSampleCount, EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER.length);
     assert.equal(evidence.handoff.phase15.allGroupSamplesHttp200, true);
     assert.deepEqual(evidence.handoff.phase15.groupsWithSampleStatus200, [...EXPECTED_GROUPS_WITH_PUBLIC_CONTROLLER]);
 
@@ -342,7 +360,9 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(p12ByName['auth.session.bearer'].csrfTokenAbsent, true);
     assert.equal(p12ByName['submission.submit.valid'].lifecycle, 'queued');
     assert.equal(p12ByName['submission.submit.replay'].sameRecordId, true);
-    assert.equal(p12ByName['submission.detail'].noSourceFields, true);
+    // Re-anchored: the owner-scoped detail response carries the owner's own source while the
+    // payload is not erased (PostgresSubmissionQuerySupport.kt:191-212); no private fields.
+    assert.equal(p12ByName['submission.detail'].ownerSourceVisible, true);
     assert.equal(p12ByName['submission.detail'].noPrivateFields, true);
 
     const groups = evidence.serviceHandoff.phase15RouteGroups;
@@ -365,11 +385,8 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(groups.judging.capabilitiesCount, 0);
     assert.equal(groups.leaderboard.total, 0);
     assert.equal(groups.submission.itemCount, 1);
-    assert.deepEqual(groups.submission.itemKeys, [
-        'createdAt', 'generation', 'lifecycle', 'pid', 'pillar', 'purpose',
-        'recordId', 'revisionId', 'runtimeId', 'score', 'stars', 'verdict',
-    ]);
-    assert.equal(groups.system.groupsCount, 11);
+    assert.deepEqual(groups.submission.itemKeys, [...EXPECTED_SUBMISSION_HISTORY_ITEM_KEYS]);
+    assert.equal(groups.system.groupsCount, EXPECTED_DECLARED_ROUTE_GROUPS.length);
     assert.equal(groups.tutor.pillarsCount, 4);
 
     const safety = evidence.serviceHandoff.apiSampleSafety;
@@ -398,8 +415,19 @@ test('committed spring session phase 10 evidence is canonical, invariants hold a
     assert.equal(evidence.serviceHandoff.springTestEvidence.gradleRunRecordedInDoc, 'docs/spring-session-phase10.md');
 
     const completionGaps = Object.entries(evidence.completion).filter(([key]) => key !== 'completionOK');
-    assert.equal(completionGaps.length, 12);
-    assert.equal(completionGaps.every(([, value]) => value === false), true, 'every remaining completion gap must stay false');
+    assert.equal(
+        completionGaps.length,
+        EXPECTED_SHIPPED_COMPLETION_FEATURES.length + EXPECTED_OPEN_COMPLETION_GAPS.length,
+    );
+    // Re-anchored partition: the four capabilities now shipped in source are true, the eight
+    // outstanding gaps (CI sandbox, Patroni/staging, real Android sync, human study, G6
+    // certification, phase12/15 handoff completion) must stay false.
+    for (const key of EXPECTED_SHIPPED_COMPLETION_FEATURES) {
+        assert.equal(evidence.completion[key], true, `shipped feature ${key}`);
+    }
+    for (const key of EXPECTED_OPEN_COMPLETION_GAPS) {
+        assert.equal(evidence.completion[key], false, `remaining completion gap ${key}`);
+    }
 
     const evaluation = evaluateEvidenceInvariants(evidence);
     assert.equal(evaluation.ok, true, `committed evidence invariant errors: ${evaluation.errors.join('; ')}`);
@@ -690,10 +718,15 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['db revoke bearer bookmark accepted', (e) => { e.revocation.serverSideRevoke.bearerBookmarkAfterStatus = 200; }],
         ['db revoke bearer bookmark code wrong', (e) => { e.revocation.serverSideRevoke.bearerBookmarkAfterErrorCode = 'AUTH_REQUIRED'; }],
         ['db revoke killed other cookie', (e) => { e.revocation.serverSideRevoke.otherCookieSessionStillAuthenticated = false; }],
-        ['oidc mapping injected', (e) => { e.identitySourceScan.oidcEndpointMappings = 1; }],
-        ['password reset mapping injected', (e) => { e.identitySourceScan.passwordResetEndpointMappings = 1; }],
-        ['auth rate limit reference injected', (e) => { e.identitySourceScan.authRateLimitReferences = 1; }],
-        ['email persistence reference injected', (e) => { e.identitySourceScan.emailPersistenceReferences = 1; }],
+        // Re-anchored mutations: the shipped source now *has* these capabilities, so tampering
+        // means removing them (0), not injecting a count into a formerly zero baseline.
+        ['oidc provider discovery mapping removed', (e) => { e.identitySourceScan.oidcEndpointMappings = 0; }],
+        // The login-step predicate must stay false: injecting a login mapping would make the
+        // committed "open gap" read as shipped, which the evaluator must reject.
+        ['oidc login mapping injected', (e) => { e.identitySourceScan.oidcLoginEndpointMappings = 1; }],
+        ['password reset mapping removed', (e) => { e.identitySourceScan.passwordResetEndpointMappings = 0; }],
+        ['auth rate limit reference removed', (e) => { e.identitySourceScan.authRateLimitReferences = 0; }],
+        ['email persistence reference removed', (e) => { e.identitySourceScan.emailPersistenceReferences = 0; }],
         ['source set-cookie call removed', (e) => { e.identitySourceScan.setCookieCalls = 0; }],
         ['source secure-cookie read removed', (e) => { e.identitySourceScan.secureCookiePropertyReads = 0; }],
         ['source password hash removed', (e) => { e.identitySourceScan.passwordHashingReferences = 0; }],
@@ -701,7 +734,7 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['source auth get mappings wrong', (e) => { e.identitySourceScan.authControllerGetMappings = 2; }],
         ['source scanned files zero', (e) => { e.identitySourceScan.kotlinFilesScanned = 0; }],
         ['source role checks in services zero', (e) => { e.identitySourceScan.roleAuthorizationChecksInServices = 0; }],
-        ['source role checks in controllers injected', (e) => { e.identitySourceScan.roleAuthorizationChecksInControllers = 1; }],
+        ['source role checks in controllers injected', (e) => { e.identitySourceScan.roleCheckCallsInControllers = 1; }],
         ['db password leaked to log', (e) => { e.logs.dbPasswordOccurrences = 1; }],
         ['session secret leaked to log', (e) => { e.logs.sessionSecretOccurrences = 1; }],
         ['raw session id leaked to log', (e) => { e.logs.rawSessionIdOccurrences = 1; }],
@@ -821,8 +854,10 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['phase12 replay same record wrong', (e) => {
             e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.submit.replay').sameRecordId = false;
         }],
-        ['phase12 detail source flag wrong', (e) => {
-            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.detail').noSourceFields = false;
+        // Re-anchored: the detail response legitimately carries the owner's own source, so the
+        // tamper is hiding it (ownerSourceVisible=false), which the evidence invariant rejects.
+        ['phase12 detail owner source flag wrong', (e) => {
+            e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.detail').ownerSourceVisible = false;
         }],
         ['phase12 run sample purpose wrong', (e) => {
             e.serviceHandoff.phase12ApiSamples.find((sample) => sample.name === 'submission.run.sample').purpose = 'submit';
@@ -876,7 +911,10 @@ test('evidence invariant evaluator rejects tampered enforcement, role, revocatio
         ['spring test evidence files wrong', (e) => { e.serviceHandoff.springTestEvidence.testSourceFiles = 20; }],
         ['spring test evidence test files wrong', (e) => { e.serviceHandoff.springTestEvidence.testFilesWithMethods = 19; }],
         ['completion gap flipped true', (e) => { e.completion.phase12HandoffComplete = true; }],
+        // Re-anchored: OIDC *login* is an open gap, so tampering closes it without evidence.
         ['completion oidc gap flipped true', (e) => { e.completion.oidcHttpLoginEndpointPresent = true; }],
+        // The shipped provider-discovery flag must not be hidden either.
+        ['completion oidc provider discovery flipped false', (e) => { e.completion.oidcProviderDiscoveryEndpointPresent = false; }],
         ['completion android gap flipped true', (e) => { e.completion.realAndroidDeviceSyncProven = true; }],
         ['completion recorded removed', (e) => { delete e.completion.g6Certified; }],
         ['cleanup leftover container reported', (e) => { e.cleanup.leftoverContainersPrefix = 1; }],
