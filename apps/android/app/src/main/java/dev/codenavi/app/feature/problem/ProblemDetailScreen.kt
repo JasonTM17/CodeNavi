@@ -1,5 +1,6 @@
 package dev.codenavi.app.feature.problem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,13 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -32,7 +37,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.codenavi.app.R
+import dev.codenavi.app.core.designsystem.CodeNaviCard
+import dev.codenavi.app.core.designsystem.CodeNaviThemeTokens
+import dev.codenavi.app.core.designsystem.CodeNaviTopBar
 import dev.codenavi.app.core.designsystem.DesignTokens
+import dev.codenavi.app.core.designsystem.DifficultyBadge
+import dev.codenavi.app.core.designsystem.EmeraldSubmitButton
+import dev.codenavi.app.core.designsystem.StatusPill
 import dev.codenavi.app.core.model.ErrorMapper
 
 @Composable
@@ -81,6 +92,7 @@ fun ProblemDetailScreen(
     onOpenWorkspace: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val ext = CodeNaviThemeTokens.colors
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -89,26 +101,13 @@ fun ProblemDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .heightIn(min = DesignTokens.MinTouchTarget)
-                        .testTag("problem_detail_back"),
-                ) {
-                    Text(stringResource(R.string.nav_back))
-                }
-                Text(
-                    text = stringResource(R.string.problem_detail_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-            }
+            CodeNaviTopBar(
+                title = stringResource(R.string.problem_detail_title),
+                onBack = onBack,
+                backTestTag = "problem_detail_back",
+            )
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             when (state) {
                 is ProblemDetailUiState.Loading -> {
@@ -119,35 +118,35 @@ fun ProblemDetailScreen(
                             .heightIn(min = 56.dp)
                             .testTag("problem_detail_loading"),
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.problem_detail_loading))
+                        Text(
+                            text = stringResource(R.string.problem_detail_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
 
                 is ProblemDetailUiState.Error -> {
-                    Card(
+                    CodeNaviCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("problem_detail_error"),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = ErrorMapper.vietnameseCopy(state.messageKey),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            if (state.canRetry) {
-                                Button(
-                                    onClick = onRetry,
-                                    modifier = Modifier
-                                        .heightIn(min = DesignTokens.MinTouchTarget)
-                                        .testTag("problem_detail_retry"),
-                                ) {
-                                    Text(stringResource(R.string.catalog_retry))
-                                }
+                        Text(
+                            text = ErrorMapper.vietnameseCopy(state.messageKey),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        if (state.canRetry) {
+                            Button(
+                                onClick = onRetry,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier
+                                    .heightIn(min = DesignTokens.MinTouchTarget)
+                                    .testTag("problem_detail_retry"),
+                            ) {
+                                Text(stringResource(R.string.catalog_retry))
                             }
                         }
                     }
@@ -156,28 +155,81 @@ fun ProblemDetailScreen(
                 is ProblemDetailUiState.Content -> {
                     val summary = state.detail.summary
                     if (state.isStale) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = ext.warnSoft,
+                            border = BorderStroke(1.dp, ext.warn.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("problem_detail_stale_banner"),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warning,
+                                    contentDescription = null,
+                                    tint = ext.warn,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.catalog_stale_banner),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.warn,
+                                )
+                            }
+                        }
+                    }
+
+                    // Title & metadata header card
+                    CodeNaviCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = stringResource(R.string.catalog_stale_banner),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.testTag("problem_detail_stale_banner"),
+                            text = summary.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag("problem_detail_name"),
+                        )
+                        val progressLabel = summary.bestStars?.let { "$it/3" } ?: "-"
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StatusPill(
+                                text = "#${summary.problemId}",
+                                containerColor = ext.surfaceElevated,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                mono = true,
+                            )
+                            DifficultyBadge(difficulty = summary.difficulty)
+                            StatusPill(
+                                text = summary.mode.wire,
+                                containerColor = ext.surfaceElevated,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                mono = true,
+                            )
+                            summary.bestStars?.let { stars ->
+                                StatusPill(
+                                    text = "★ $stars/3",
+                                    containerColor = ext.warnSoft,
+                                    contentColor = ext.brandGold,
+                                    mono = true,
+                                )
+                            }
+                        }
+                        Text(
+                            text = "#${summary.problemId} · ${summary.difficulty} · ${summary.mode.wire} · $progressLabel",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("problem_detail_meta"),
                         )
                     }
-                    Text(
-                        text = summary.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.testTag("problem_detail_name"),
-                    )
-                    val progressLabel = summary.bestStars?.let { "$it/3" } ?: "-"
-                    Text(
-                        text = "#${summary.problemId} · ${summary.difficulty} · ${summary.mode.wire} · $progressLabel",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("problem_detail_meta"),
-                    )
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         val bookmarkLabel = stringResource(
@@ -186,34 +238,38 @@ fun ProblemDetailScreen(
                         OutlinedButton(
                             onClick = onToggleBookmark,
                             enabled = !state.bookmarkBusy,
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .heightIn(min = DesignTokens.MinTouchTarget)
                                 .semantics { contentDescription = bookmarkLabel }
                                 .testTag("problem_detail_bookmark"),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = if (summary.bookmarked) ext.brandGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(bookmarkLabel)
                         }
-                        Button(
+                        EmeraldSubmitButton(
+                            text = stringResource(R.string.problem_detail_open_workspace),
                             onClick = onOpenWorkspace,
                             modifier = Modifier
-                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .weight(1f)
                                 .testTag("problem_detail_open_workspace"),
-                        ) {
-                            Text(stringResource(R.string.problem_detail_open_workspace))
-                        }
+                        )
                     }
 
-                    HorizontalDivider()
-
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    CodeNaviCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = state.detail.statement.ifBlank {
                                 stringResource(R.string.problem_detail_statement_empty)
                             },
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .padding(16.dp)
-                                .testTag("problem_detail_statement"),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag("problem_detail_statement"),
                         )
                     }
                 }

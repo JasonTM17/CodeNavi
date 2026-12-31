@@ -1,30 +1,34 @@
 package dev.codenavi.app.core.designsystem
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
- * Semantic light/dark tokens mapped from apps/web/src/styles/design-system/tokens/themes.css.
- * Hex sources (read 2026-12-27):
- *  - Light (.cn-app): --bg #f4f6f7, --panel #ffffff, --text #141b18, --muted #535f59,
- *    --accent #047857, --on-accent #ffffff, --accent-2 #0f766e, --soft #e6f5ee,
- *    --line #e2e7e5, --line-strong #737f79, --danger #c81e3f, --on-danger #ffffff.
- *  - Dark (html[data-theme='dark'] .cn-app): --bg #0c0f12, --panel #13171c, --text #e8edf2,
- *    --muted #a3adba, --accent #6ee7b7, --on-accent #04170f, --accent-2 #5eead4,
- *    --soft #122a21, --line #252b33, --line-strong #6d7889, --danger #ffb4ab, --on-danger #3a0910.
+ * Semantic light/dark tokens synced with apps/web/src/styles/design-system/tokens/themes.css
+ * (Pro Zinc-Obsidian dark system + Crisp Light paper system).
  *
- * Skin scope (ADR 0017 conservative default, pending owner sign-off):
- * Soft/Sketch skin axis stays Web-only in v1. Android Compose exposes ONLY light/dark themes
- * (no data-skin switcher, no palette drift from Web dark/light semantic tokens).
+ * Skin scope (ADR 0017): Soft/Sketch skin axis stays Web-only in v1. Android Compose exposes
+ * ONLY light/dark themes aligned with the Web dark/light semantic tokens.
  */
 object DesignTokens {
     const val LIGHT_HEX_BG = 0xFFF4F6F7L
     const val LIGHT_HEX_PANEL = 0xFFFFFFFFL
+    const val LIGHT_HEX_SURFACE_ELEV = 0xFFF1F5F9L
+    const val LIGHT_HEX_CODE_BG = 0xFFF8FAFCL
     const val LIGHT_HEX_TEXT = 0xFF141B18L
     const val LIGHT_HEX_MUTED = 0xFF535F59L
     const val LIGHT_HEX_ACCENT = 0xFF047857L
@@ -35,32 +39,98 @@ object DesignTokens {
     const val LIGHT_HEX_LINE = 0xFFE2E7E5L
     const val LIGHT_HEX_DANGER = 0xFFC81E3FL
     const val LIGHT_HEX_ON_DANGER = 0xFFFFFFFFL
+    const val LIGHT_HEX_BRAND_GOLD = 0xFFB45309L
+    const val LIGHT_HEX_SUBMIT = 0xFF16794BL
+    const val LIGHT_HEX_ON_SUBMIT = 0xFFFFFFFFL
+    const val LIGHT_HEX_OK = 0xFF047857L
+    const val LIGHT_HEX_WARN = 0xFFB45309L
     // Standalone focus ring colors matching Web :focus-visible outline var(--accent)
-    // (owner sign-off #2=A, 2026-12-29). android-compose-tokens-v1.json captures
-    // #00000000 for --focus-ring because primitives.css defines it as a box-shadow shorthand
-    // using color-mix(..., transparent); do NOT use #00000000 as a Compose focus indicator.
+    // (owner sign-off #2=A, 2026-12-29). Do NOT use #00000000 as a Compose focus indicator.
     const val LIGHT_HEX_FOCUS_RING = 0xFF047857L
 
-    const val DARK_HEX_BG = 0xFF0C0F12L
-    const val DARK_HEX_PANEL = 0xFF13171CL
-    const val DARK_HEX_TEXT = 0xFFE8EDF2L
-    const val DARK_HEX_TEXT_MUTED = 0xFFA3ADBAL
-    const val DARK_HEX_ACCENT = 0xFF6EE7B7L
-    const val DARK_HEX_ON_ACCENT = 0xFF04170FL
-    const val DARK_HEX_ACCENT_2 = 0xFF5EEAD4L
-    const val DARK_HEX_SOFT = 0xFF122A21L
-    const val DARK_HEX_LINE_STRONG = 0xFF6D7889L
-    const val DARK_HEX_LINE = 0xFF252B33L
-    const val DARK_HEX_DANGER = 0xFFFFB4ABL
-    const val DARK_HEX_ON_DANGER = 0xFF3A0910L
-    const val DARK_HEX_FOCUS_RING = 0xFF6EE7B7L
+    // Pro Zinc-Obsidian dark tokens matching Web html[data-theme='dark'] .cn-app
+    const val DARK_HEX_BG = 0xFF09090BL
+    const val DARK_HEX_PANEL = 0xFF111114L
+    const val DARK_HEX_SURFACE_ELEV = 0xFF16161AL
+    const val DARK_HEX_CODE_BG = 0xFF0D0D10L
+    const val DARK_HEX_TEXT = 0xFFF4F4F5L
+    const val DARK_HEX_TEXT_MUTED = 0xFFA1A1AAL
+    const val DARK_HEX_ACCENT = 0xFFF4F4F5L
+    const val DARK_HEX_ON_ACCENT = 0xFF09090BL
+    const val DARK_HEX_ACCENT_2 = 0xFF34D399L
+    const val DARK_HEX_SOFT = 0xFF1B1B20L
+    const val DARK_HEX_LINE_STRONG = 0xFF6C6C78L
+    const val DARK_HEX_LINE = 0xFF232329L
+    const val DARK_HEX_DANGER = 0xFFFCA5A5L
+    const val DARK_HEX_ON_DANGER = 0xFF1C0709L
+    const val DARK_HEX_BRAND_GOLD = 0xFFFFA116L
+    const val DARK_HEX_SUBMIT = 0xFF1B873FL
+    const val DARK_HEX_ON_SUBMIT = 0xFFFFFFFFL
+    const val DARK_HEX_OK = 0xFF34D399L
+    const val DARK_HEX_WARN = 0xFFF5B942L
+    const val DARK_HEX_FOCUS_RING = 0xFFF4F4F5L
 
     val MinTouchTarget = 48.dp
 }
 
+@Immutable
+data class CodeNaviExtendedColors(
+    val isDark: Boolean,
+    val surfaceElevated: Color,
+    val codeBackground: Color,
+    val brandGold: Color,
+    val submit: Color,
+    val onSubmit: Color,
+    val ok: Color,
+    val warn: Color,
+    val dangerSoft: Color,
+    val okSoft: Color,
+    val warnSoft: Color,
+    val info: Color,
+    val violet: Color,
+)
+
+private val LightExtendedColors = CodeNaviExtendedColors(
+    isDark = false,
+    surfaceElevated = Color(DesignTokens.LIGHT_HEX_SURFACE_ELEV),
+    codeBackground = Color(DesignTokens.LIGHT_HEX_CODE_BG),
+    brandGold = Color(DesignTokens.LIGHT_HEX_BRAND_GOLD),
+    submit = Color(DesignTokens.LIGHT_HEX_SUBMIT),
+    onSubmit = Color(DesignTokens.LIGHT_HEX_ON_SUBMIT),
+    ok = Color(DesignTokens.LIGHT_HEX_OK),
+    warn = Color(DesignTokens.LIGHT_HEX_WARN),
+    dangerSoft = Color(0xFFFDECEF),
+    okSoft = Color(0xFFE6F5EE),
+    warnSoft = Color(0xFFFEF3C7),
+    info = Color(0xFF1D4ED8),
+    violet = Color(0xFF6D28D9),
+)
+
+private val DarkExtendedColors = CodeNaviExtendedColors(
+    isDark = true,
+    surfaceElevated = Color(DesignTokens.DARK_HEX_SURFACE_ELEV),
+    codeBackground = Color(DesignTokens.DARK_HEX_CODE_BG),
+    brandGold = Color(DesignTokens.DARK_HEX_BRAND_GOLD),
+    submit = Color(DesignTokens.DARK_HEX_SUBMIT),
+    onSubmit = Color(DesignTokens.DARK_HEX_ON_SUBMIT),
+    ok = Color(DesignTokens.DARK_HEX_OK),
+    warn = Color(DesignTokens.DARK_HEX_WARN),
+    dangerSoft = Color(0xFF281215),
+    okSoft = Color(0xFF10241C),
+    warnSoft = Color(0xFF241C0E),
+    info = Color(0xFF60A5FA),
+    violet = Color(0xFFC4B5FD),
+)
+
+val LocalCodeNaviColors = staticCompositionLocalOf { LightExtendedColors }
+
 private val LightColors = lightColorScheme(
     background = Color(DesignTokens.LIGHT_HEX_BG),
     surface = Color(DesignTokens.LIGHT_HEX_PANEL),
+    surfaceContainerLowest = Color(DesignTokens.LIGHT_HEX_PANEL),
+    surfaceContainerLow = Color(DesignTokens.LIGHT_HEX_PANEL),
+    surfaceContainer = Color(DesignTokens.LIGHT_HEX_SURFACE_ELEV),
+    surfaceContainerHigh = Color(DesignTokens.LIGHT_HEX_SURFACE_ELEV),
     onBackground = Color(DesignTokens.LIGHT_HEX_TEXT),
     onSurface = Color(DesignTokens.LIGHT_HEX_TEXT),
     onSurfaceVariant = Color(DesignTokens.LIGHT_HEX_MUTED),
@@ -77,6 +147,10 @@ private val LightColors = lightColorScheme(
 private val DarkColors = darkColorScheme(
     background = Color(DesignTokens.DARK_HEX_BG),
     surface = Color(DesignTokens.DARK_HEX_PANEL),
+    surfaceContainerLowest = Color(DesignTokens.DARK_HEX_BG),
+    surfaceContainerLow = Color(DesignTokens.DARK_HEX_PANEL),
+    surfaceContainer = Color(DesignTokens.DARK_HEX_SURFACE_ELEV),
+    surfaceContainerHigh = Color(DesignTokens.DARK_HEX_SOFT),
     onBackground = Color(DesignTokens.DARK_HEX_TEXT),
     onSurface = Color(DesignTokens.DARK_HEX_TEXT),
     onSurfaceVariant = Color(DesignTokens.DARK_HEX_TEXT_MUTED),
@@ -90,15 +164,96 @@ private val DarkColors = darkColorScheme(
     onError = Color(DesignTokens.DARK_HEX_ON_DANGER),
 )
 
-val CodeNaviTypography = Typography()
+val CodeNaviShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
+
+val CodeNaviTypography = Typography(
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.4).sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.25).sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.1).sp,
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp,
+    ),
+    bodySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp,
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+    ),
+)
+
+object CodeNaviThemeTokens {
+    val colors: CodeNaviExtendedColors
+        @Composable get() = LocalCodeNaviColors.current
+}
 
 @Composable
 fun CodeNaviTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = CodeNaviTypography,
-        content = content,
-    )
+    val extended = if (darkTheme) DarkExtendedColors else LightExtendedColors
+    CompositionLocalProvider(LocalCodeNaviColors provides extended) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            shapes = CodeNaviShapes,
+            typography = CodeNaviTypography,
+            content = content,
+        )
+    }
 }
 
 object WcagContrast {

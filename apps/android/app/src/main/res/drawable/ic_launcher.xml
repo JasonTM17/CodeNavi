@@ -4,10 +4,36 @@
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
+    <!-- Obsidian architectural base tile -->
     <path
-        android:fillColor="#047857"
-        android:pathData="M8,8h32a4,4 0 0 1 4,4v24a4,4 0 0 1 -4,4H8a4,4 0 0 1 -4,-4V12a4,4 0 0 1 4,-4z" />
+        android:fillColor="#111114"
+        android:pathData="M10,3h28a7,7 0 0 1 7,7v28a7,7 0 0 1 -7,7H10a7,7 0 0 1 -7,-7V10a7,7 0 0 1 7,-7z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M14,18h20v4H14zM14,26h12v4H14z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#27272F"
+        android:strokeWidth="1.5"
+        android:pathData="M10,3.75h28a6.25,6.25 0 0 1 6.25,6.25v28a6.25,6.25 0 0 1 -6.25,6.25H10a6.25,6.25 0 0 1 -6.25,-6.25V10a6.25,6.25 0 0 1 6.25,-6.25z" />
+    <!-- Subtle inner prism code chevron framing -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3F3F46"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M17,15L9,24L17,33M31,15L39,24L31,33" />
+    <!-- Prism Compass North-East amber gold blade -->
+    <path
+        android:fillColor="#FFA116"
+        android:pathData="M34.5,13.5L26.8,26.8L21.2,21.2Z" />
+    <!-- Prism Compass South-West architectural slate blade -->
+    <path
+        android:fillColor="#A1A1AA"
+        android:pathData="M13.5,34.5L21.2,21.2L26.8,26.8Z" />
+    <!-- Center obsidian ring + emerald compass jewel -->
+    <path
+        android:fillColor="#111114"
+        android:pathData="M24,20a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M24,21.6a2.4,2.4 0 1 0 0,4.8a2.4,2.4 0 1 0 0,-4.8z" />
 </vector>

@@ -15,6 +15,7 @@ class ComposeTokenContrastTest {
             "muted_on_panel" to WcagContrast.contrastRatio(DesignTokens.LIGHT_HEX_MUTED, DesignTokens.LIGHT_HEX_PANEL),
             "onAccent_on_accent" to WcagContrast.contrastRatio(DesignTokens.LIGHT_HEX_ON_ACCENT, DesignTokens.LIGHT_HEX_ACCENT),
             "accent_on_panel" to WcagContrast.contrastRatio(DesignTokens.LIGHT_HEX_ACCENT, DesignTokens.LIGHT_HEX_PANEL),
+            "onSubmit_on_submit" to WcagContrast.contrastRatio(DesignTokens.LIGHT_HEX_ON_SUBMIT, DesignTokens.LIGHT_HEX_SUBMIT),
         )
         println("LIGHT_WCAG_RATIOS=" + ratios.entries.joinToString(", ") { "${it.key}=${"%.2f".format(it.value)}" })
         for ((name, ratio) in ratios) {
@@ -33,6 +34,7 @@ class ComposeTokenContrastTest {
             "muted_on_panel" to WcagContrast.contrastRatio(DesignTokens.DARK_HEX_TEXT_MUTED, DesignTokens.DARK_HEX_PANEL),
             "onAccent_on_accent" to WcagContrast.contrastRatio(DesignTokens.DARK_HEX_ON_ACCENT, DesignTokens.DARK_HEX_ACCENT),
             "accent_on_panel" to WcagContrast.contrastRatio(DesignTokens.DARK_HEX_ACCENT, DesignTokens.DARK_HEX_PANEL),
+            "onSubmit_on_submit" to WcagContrast.contrastRatio(DesignTokens.DARK_HEX_ON_SUBMIT, DesignTokens.DARK_HEX_SUBMIT),
         )
         println("DARK_WCAG_RATIOS=" + ratios.entries.joinToString(", ") { "${it.key}=${"%.2f".format(it.value)}" })
         for ((name, ratio) in ratios) {
@@ -47,10 +49,10 @@ class ComposeTokenContrastTest {
         assertEquals("#FFFFFF", hex(DesignTokens.LIGHT_HEX_PANEL))
         assertEquals("#141B18", hex(DesignTokens.LIGHT_HEX_TEXT))
         assertEquals("#047857", hex(DesignTokens.LIGHT_HEX_ACCENT))
-        assertEquals("#0C0F12", hex(DesignTokens.DARK_HEX_BG))
-        assertEquals("#13171C", hex(DesignTokens.DARK_HEX_PANEL))
-        assertEquals("#E8EDF2", hex(DesignTokens.DARK_HEX_TEXT))
-        assertEquals("#6EE7B7", hex(DesignTokens.DARK_HEX_ACCENT))
+        assertEquals("#09090B", hex(DesignTokens.DARK_HEX_BG))
+        assertEquals("#111114", hex(DesignTokens.DARK_HEX_PANEL))
+        assertEquals("#F4F4F5", hex(DesignTokens.DARK_HEX_TEXT))
+        assertEquals("#F4F4F5", hex(DesignTokens.DARK_HEX_ACCENT))
         assertEquals(DesignTokens.LIGHT_HEX_ACCENT, DesignTokens.LIGHT_HEX_FOCUS_RING)
         assertEquals(DesignTokens.DARK_HEX_ACCENT, DesignTokens.DARK_HEX_FOCUS_RING)
     }

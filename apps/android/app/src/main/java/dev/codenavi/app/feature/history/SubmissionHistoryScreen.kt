@@ -2,28 +2,35 @@ package dev.codenavi.app.feature.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.codenavi.app.R
+import dev.codenavi.app.core.designsystem.CodeNaviCard
+import dev.codenavi.app.core.designsystem.CodeNaviTopBar
 import dev.codenavi.app.core.designsystem.DesignTokens
+import dev.codenavi.app.core.designsystem.VerdictBadge
 import dev.codenavi.app.core.model.ErrorMapper
 
 @Composable
@@ -61,53 +68,67 @@ fun SubmissionHistoryScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = if (problemId != null) {
+            CodeNaviTopBar(
+                title = if (problemId != null) {
                     stringResource(R.string.history_title, problemId)
                 } else {
                     stringResource(R.string.history_all_title)
                 },
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.testTag("history_title"),
+                onBack = onBack,
+                titleTestTag = "history_title",
             )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             when (state) {
                 SubmissionHistoryUiState.Loading -> CircularProgressIndicator(
-                    modifier = Modifier.testTag("history_loading"),
+                    modifier = Modifier
+                        .size(24.dp)
+                        .testTag("history_loading"),
+                    strokeWidth = 2.5.dp,
                 )
-                SubmissionHistoryUiState.Empty -> Text(
-                    text = stringResource(R.string.history_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.testTag("history_empty"),
-                )
-                is SubmissionHistoryUiState.AuthRequired -> {
+                SubmissionHistoryUiState.Empty -> CodeNaviCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = ErrorMapper.vietnameseCopy(state.messageKey),
+                        text = stringResource(R.string.history_empty),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("history_auth_required"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("history_empty"),
                     )
-                    OutlinedButton(
-                        onClick = onBack,
-                        modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
-                    ) {
-                        Text(stringResource(R.string.nav_back))
+                }
+                is SubmissionHistoryUiState.AuthRequired -> {
+                    CodeNaviCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = ErrorMapper.vietnameseCopy(state.messageKey),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("history_auth_required"),
+                        )
+                        OutlinedButton(
+                            onClick = onBack,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
+                        ) {
+                            Text(stringResource(R.string.nav_back))
+                        }
                     }
                 }
                 is SubmissionHistoryUiState.Error -> {
-                    Text(
-                        text = ErrorMapper.vietnameseCopy(state.messageKey),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("history_error"),
-                    )
-                    OutlinedButton(
-                        onClick = onReload,
-                        modifier = Modifier
-                            .heightIn(min = DesignTokens.MinTouchTarget)
-                            .testTag("history_retry"),
-                    ) {
-                        Text(stringResource(R.string.history_retry))
+                    CodeNaviCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = ErrorMapper.vietnameseCopy(state.messageKey),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("history_error"),
+                        )
+                        OutlinedButton(
+                            onClick = onReload,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .heightIn(min = DesignTokens.MinTouchTarget)
+                                .testTag("history_retry"),
+                        ) {
+                            Text(stringResource(R.string.history_retry))
+                        }
                     }
                 }
                 is SubmissionHistoryUiState.Content -> {
@@ -117,6 +138,7 @@ fun SubmissionHistoryScreen(
                     if (state.hasMore) {
                         OutlinedButton(
                             onClick = onLoadMore,
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = DesignTokens.MinTouchTarget)
@@ -127,40 +149,40 @@ fun SubmissionHistoryScreen(
                     }
                 }
             }
-
-            if (state !is SubmissionHistoryUiState.AuthRequired) {
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget),
-                ) {
-                    Text(stringResource(R.string.nav_back))
-                }
-            }
         }
     }
 }
 
 @Composable
 private fun SubmissionHistoryRowCard(row: SubmissionHistoryRow) {
-    Card(modifier = Modifier.fillMaxWidth().testTag("history_row_${row.recordId}")) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    CodeNaviCard(
+        contentPadding = PaddingValues(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("history_row_${row.recordId}"),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = stringResource(R.string.history_row_title, row.problemId, row.verdictLabel),
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                text = stringResource(
-                    R.string.history_row_meta,
-                    row.createdAt.take(10),
-                    row.timeMs.toString(),
-                    row.stars?.toString().orEmpty(),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            VerdictBadge(verdict = row.verdictLabel)
         }
+        Text(
+            text = stringResource(
+                R.string.history_row_meta,
+                row.createdAt.take(10),
+                row.timeMs.toString(),
+                row.stars?.toString().orEmpty(),
+            ),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

@@ -1,9 +1,17 @@
 package dev.codenavi.app.core.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -101,28 +109,45 @@ fun CodeNaviAppScaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(modifier = Modifier.testTag("main_bottom_bar")) {
-                    NavigationBarItem(
-                        selected = currentRoute == CodeNaviRoutes.HOME,
-                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.HOME) },
-                        icon = { Text("H") },
-                        label = { Text(stringResource(R.string.nav_home)) },
-                        modifier = Modifier.testTag("nav_tab_home"),
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == CodeNaviRoutes.CATALOG,
-                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
-                        icon = { Text("C") },
-                        label = { Text(stringResource(R.string.nav_catalog)) },
-                        modifier = Modifier.testTag("nav_tab_catalog"),
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute == CodeNaviRoutes.SETTINGS,
-                        onClick = { navController.navigateTopLevel(CodeNaviRoutes.SETTINGS) },
-                        icon = { Text("S") },
-                        label = { Text(stringResource(R.string.nav_settings)) },
-                        modifier = Modifier.testTag("nav_tab_settings"),
-                    )
+                val navColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                        modifier = Modifier.testTag("main_bottom_bar"),
+                    ) {
+                        NavigationBarItem(
+                            selected = currentRoute == CodeNaviRoutes.HOME,
+                            onClick = { navController.navigateTopLevel(CodeNaviRoutes.HOME) },
+                            icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
+                            label = { Text(stringResource(R.string.nav_home)) },
+                            colors = navColors,
+                            modifier = Modifier.testTag("nav_tab_home"),
+                        )
+                        NavigationBarItem(
+                            selected = currentRoute == CodeNaviRoutes.CATALOG,
+                            onClick = { navController.navigateTopLevel(CodeNaviRoutes.CATALOG) },
+                            icon = { Icon(Icons.AutoMirrored.Rounded.List, contentDescription = null) },
+                            label = { Text(stringResource(R.string.nav_catalog)) },
+                            colors = navColors,
+                            modifier = Modifier.testTag("nav_tab_catalog"),
+                        )
+                        NavigationBarItem(
+                            selected = currentRoute == CodeNaviRoutes.SETTINGS,
+                            onClick = { navController.navigateTopLevel(CodeNaviRoutes.SETTINGS) },
+                            icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                            label = { Text(stringResource(R.string.nav_settings)) },
+                            colors = navColors,
+                            modifier = Modifier.testTag("nav_tab_settings"),
+                        )
+                    }
                 }
             }
         },
