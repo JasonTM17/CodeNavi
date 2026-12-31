@@ -57,6 +57,30 @@ test('spring-server runs non-root read-only with cap_drop ALL and connects to po
     assert.match(pg, /networks:\s*\[database\]/);
     assert.match(compose, /database:\s*\{internal:\s*true\}/);
     assert.match(compose, /control:\s*\{internal:\s*true\}/);
+
+    // C10: production resource math + graceful shutdown + CSP switch wiring.
+    assert.match(spring, /pids_limit:\s*512/);
+    assert.match(spring, /mem_limit:\s*1\.5g/);
+    assert.match(spring, /stop_grace_period:\s*35s/);
+    assert.match(spring, /CODENAVI_CSP_REPORT_ONLY:\s*\$\{CODENAVI_CSP_REPORT_ONLY:-false\}/);
+    const dockerfile = readFileSync('apps/server/Dockerfile', 'utf8');
+    assert.match(dockerfile, /-XX:MaxRAMPercentage=55\.0/);
+    assert.match(dockerfile, /-Xss256k/);
+    const appYml = readFileSync('apps/server/app/src/main/resources/application.yml', 'utf8');
+    assert.match(appYml, /connection-timeout:\s*4000/);
+    assert.match(appYml, /timeout-per-shutdown-phase:\s*20s/);
+    assert.match(appYml, /max:\s*64/);
+    const pgbouncer = serviceBlock('pgbouncer');
+    assert.match(pgbouncer, /DB_USER:\s*\$\{CODENAVI_PG_USER:-codenavi_app\}/);
+    assert.match(pgbouncer, /AUTH_TYPE:\s*scram-sha-256/);
+    assert.match(pgbouncer, /AUTH_FILE:\s*\/etc\/pgbouncer\/userlist\.txt/);
+    assert.match(pgbouncer, /apps\/server\/docker\/pgbouncer\.ini:\/etc\/pgbouncer\/pgbouncer\.ini:ro/);
+    const pgbouncerIni = readFileSync('apps/server/docker/pgbouncer.ini', 'utf8');
+    assert.match(pgbouncerIni, /auth_type\s*=\s*scram-sha-256/);
+    assert.match(pgbouncerIni, /auth_file\s*=\s*\/etc\/pgbouncer\/userlist\.txt/);
+    assert.match(pgbouncerIni, /reserve_pool_timeout\s*=\s*1\b/);
+    const postgresPrimary = serviceBlock('postgres-primary');
+    assert.doesNotMatch(postgresPrimary, /statement_timeout=5s/, 'statement_timeout must be per-role, not cluster-wide');
 });
 
 test('polyglot profile isolates redis-cache and mongo-projection behind --profile polyglot', () => {
@@ -238,7 +262,11 @@ test('go-runner judge profile keeps containment posture, bridge wiring and the L
     assert.match(runner, /cgroup:\s*private/);
     assert.match(runner, /networks:\s*\[control\]/);
     assert.match(runner, /CODENAVI_SPRING_URL:\s*\$\{CODENAVI_SPRING_URL:-http:\/\/spring-server:8080\}/);
-    assert.match(runner, /CODENAVI_WORKER_TOKEN:/);
+    assert.match(runner, /CODENAVI_WORKER_TOKEN_FILE:\s*\/run\/secrets\/worker_token/);
+    assert.doesNotMatch(runner, /CODENAVI_WORKER_TOKEN:/, 'go-runner must not receive the raw token env variable');
+    assert.match(runner, /secrets:\s*\n\s*- source:\s*worker_token[\s\S]*?uid:\s*"10001"[\s\S]*?gid:\s*"10001"[\s\S]*?mode:\s*0?400/);
+    assert.match(compose, /^secrets:\s*$/m, 'top-level secrets block is required');
+    assert.match(compose, /worker_token:\s*\n\s*file:\s*\$\{CODENAVI_STATE_ROOT:-\.\.\/\.\.\/\.codenavi\}\/secrets\/worker-token/);
     assert.match(runner, /CODENAVI_WORKSPACE_ROOT:\s*\/tmp\/ws/);
     assert.match(runner, /dockerfile:\s*workers\/go-runner\/Dockerfile/);
     assert.doesNotMatch(runner, /DEEPSEEK_API_KEY/, 'judge runner never receives tutor credentials');

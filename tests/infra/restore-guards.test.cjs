@@ -95,11 +95,16 @@ case "$verb" in
   compose)
     sub=""
     for a in "$@"; do
-      case "$a" in up|exec) sub="$a"; break ;; esac
+      case "$a" in up|exec|ps) sub="$a"; break ;; esac
     done
     if [ "$sub" = up ] && [ "$GUARD_CASE" = postgres-unhealthy ]; then
       printf 'postgres did not become healthy\n' >&2
       exit 1
+    fi
+    if [ "$sub" = ps ]; then
+      if [ "$GUARD_CASE" = missing-restore-container ]; then exit 0; fi
+      printf '%s-postgres-1\n' "$GUARD_PROJECT"
+      exit 0
     fi
     if [ "$sub" = exec ]; then
       cat "$GUARD_COUNTS"
@@ -179,19 +184,21 @@ function writeManifest(backup) {
     assert.equal(result.status, 0, `cannot generate SHA256SUMS: ${result.stdout || ''}${result.stderr || ''}`);
 }
 
-function runRestore(fixture, { scenario = 'ok', backupArg, port = '18081' } = {}) {
+function runRestore(fixture, { scenario = 'ok', backupArg, port = '18081', envFile } = {}) {
     const env = {
         ...process.env,
         PATH: fixture.bin + delimiter + process.env.PATH,
         GUARD_LOG: toBashPath(fixture.log),
         GUARD_COUNTS: toBashPath(join(fixture.backup, 'counts.json')),
         GUARD_SOURCE_COMMIT: checkoutHead,
+        GUARD_PROJECT: PROJECT,
         GUARD_CASE: scenario,
         GUARD_PGRESTORE_EXIT: String(fixture.pgRestoreExit),
     };
     // The script reads PG_SERVICE/PG_USER/PG_DATABASE unless they are overridden;
     // drop any inherited value so the defaults the argv assertions pin stay visible.
-    for (const name of ['PG_SERVICE', 'PG_USER', 'PG_DATABASE']) delete env[name];
+    for (const name of ['PG_SERVICE', 'PG_USER', 'PG_DATABASE', 'RESTORE_ENV_FILE']) delete env[name];
+    if (envFile !== undefined) env.RESTORE_ENV_FILE = envFile;
     return spawnSync(
         bashBin,
         [
@@ -224,16 +231,20 @@ function normalized(calls) {
     );
 }
 
-function composePrefix(fixture) {
+function composePrefix(fixture, envFile = '.env') {
     return [
         'compose',
         '--env-file',
-        '.env',
+        envFile,
         '-f',
         toBashPath(join(fixture.dir, 'infra/docker/compose.yaml')),
         '--project-name',
         PROJECT,
     ];
+}
+
+function psContainerCall(fixture, envFile = '.env') {
+    return ['docker', ...composePrefix(fixture, envFile), 'ps', '-q', 'postgres'];
 }
 
 const PS_CALL = ['docker', 'ps', '-aq', '--filter', PROJECT_FILTER];
@@ -396,7 +407,7 @@ test('restore aborts when the restore container is missing after compose up', ()
             PS_CALL,
             VOLUME_CALL,
             ['docker', ...composePrefix(fixture), 'up', '-d', '--wait', 'postgres'],
-            ['docker', 'container', 'inspect', `${PROJECT}-postgres-1`],
+            psContainerCall(fixture),
         ]);
     } finally {
         fixture.cleanup();
@@ -414,12 +425,13 @@ test('restore aborts when pg-restore.sh fails and never reads operational counts
             PS_CALL,
             VOLUME_CALL,
             ['docker', ...composePrefix(fixture), 'up', '-d', '--wait', 'postgres'],
+            psContainerCall(fixture),
             ['docker', 'container', 'inspect', `${PROJECT}-postgres-1`],
             [
                 'pg-restore',
                 `${PROJECT}-postgres-1`,
                 'codenavi',
-                'codenavi_app',
+                'codenavi_migrator',
                 toBashPath(join(fixture.backup, 'postgres.dump')),
             ],
         ]);
@@ -439,12 +451,13 @@ test('restore runs the recorded PostgreSQL 17 sequence and stops before HTTP acc
             PS_CALL,
             VOLUME_CALL,
             ['docker', ...composePrefix(fixture), 'up', '-d', '--wait', 'postgres'],
+            psContainerCall(fixture),
             ['docker', 'container', 'inspect', `${PROJECT}-postgres-1`],
             [
                 'pg-restore',
                 `${PROJECT}-postgres-1`,
                 'codenavi',
-                'codenavi_app',
+                'codenavi_migrator',
                 toBashPath(join(fixture.backup, 'postgres.dump')),
             ],
             [
@@ -455,7 +468,7 @@ test('restore runs the recorded PostgreSQL 17 sequence and stops before HTTP acc
                 'postgres',
                 'psql',
                 '-U',
-                'codenavi_app',
+                'codenavi_migrator',
                 '-d',
                 'codenavi',
                 '-v',
@@ -470,7 +483,7 @@ test('restore runs the recorded PostgreSQL 17 sequence and stops before HTTP acc
         // The delegated restore must have been the shared pg-restore.sh, with the dump.
         assert.equal(calls.length, expected.length);
         assert.ok(
-            calls[5][calls[5].indexOf('-Atc') + 1].includes('pg_database_size(current_database())'),
+            calls[6][calls[6].indexOf('-Atc') + 1].includes('pg_database_size(current_database())'),
             'the counts query must be the one backup.sh uses',
         );
         const restoredCounts = readFileSync(
@@ -479,6 +492,30 @@ test('restore runs the recorded PostgreSQL 17 sequence and stops before HTTP acc
         );
         assert.deepEqual(JSON.parse(restoredCounts), COUNTS);
         assert.match(result.stdout, /HTTP acceptance is NOT_RUN/i);
+    } finally {
+        fixture.cleanup();
+    }
+});
+
+test('restore honors an isolated RESTORE_ENV_FILE without touching the default .env', () => {
+    const fixture = stageFixture();
+    try {
+        writeManifest(fixture.backup);
+        const isolated = 'restore-isolated.env';
+        writeFileSync(join(fixture.dir, isolated), 'COMPOSE_PROJECT_NAME=codenavi-restore-fixture\n');
+        const result = runRestore(fixture, { envFile: isolated });
+        assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+        const calls = recordedCalls(fixture.log);
+        const composeCalls = calls.filter((call) => call[0] === 'compose' || (call[0] === 'docker' && call[1] === 'compose'));
+        assert.ok(composeCalls.length >= 4);
+        for (const call of composeCalls) {
+            const args = call[0] === 'docker' ? call.slice(1) : call;
+            const envIndex = args.indexOf('--env-file');
+            assert.notEqual(envIndex, -1, 'every compose call must pass --env-file');
+            assert.equal(args[envIndex + 1], isolated, 'RESTORE_ENV_FILE must be used');
+            assert.ok(!args.includes('.env'), 'default .env must not be used when RESTORE_ENV_FILE is set');
+        }
+        assert.match(readFileSync(join(fixture.dir, '.env'), 'utf8'), /CODENAVI_HTTP_PORT=18080/);
     } finally {
         fixture.cleanup();
     }

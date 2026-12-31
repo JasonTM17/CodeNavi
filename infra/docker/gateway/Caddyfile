@@ -23,7 +23,7 @@
     respond @scanner_and_traps 403
 
     request_body {
-        max_size 10MB
+        max_size 12MB
     }
     redir / /codenavi 302
     # LBUG-06: `.mjs` is part of the static matcher so a deploy can never serve a
@@ -36,11 +36,29 @@
         path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.woff *.ico *.wasm *.mjs
     }
     header @static_assets Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
-    reverse_proxy /codenavi/api/* spring-server:8080
-    reverse_proxy /system/* spring-server:8080
-    reverse_proxy /healthz spring-server:8080
-    reverse_proxy /readyz spring-server:8080
-    reverse_proxy spring-server:8080
+    # C23/C27: origins emit the same baseline CSP gated by CODENAVI_CSP_REPORT_ONLY;
+    # strip upstream copies here so the edge emits exactly one policy (and rollback works
+    # end-to-end when the switch toggles both Spring and Caddy).
+    reverse_proxy /codenavi/api/* spring-server:8080 {
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+    }
+    reverse_proxy /system/* spring-server:8080 {
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+    }
+    reverse_proxy /healthz spring-server:8080 {
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+    }
+    reverse_proxy /readyz spring-server:8080 {
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+    }
+    reverse_proxy spring-server:8080 {
+        header_down -Content-Security-Policy
+        header_down -Content-Security-Policy-Report-Only
+    }
     header {
         ?X-Robots-Tag "noai, noimageai"
         ?Content-Signal "search=yes, ai-train=no, ai-input=no"
@@ -56,10 +74,17 @@
     header @csp_enforce Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     @csp_report expression {env.CODENAVI_CSP_REPORT_ONLY} == "true"
     header @csp_report Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
-    # HSTS only for a real HTTPS request: plain http://127.0.0.1 LAN traffic must
-    # never receive a policy that would pin the browser to https.
-    @https_request expression {http.request.scheme} == "https"
-    header @https_request Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # C27: HSTS only when Caddy itself terminates TLS, or behind an explicitly opted-in
+    # TLS load balancer. CODENAVI_TRUSTED_PROXY_CIDRS defaults to empty (no implicit
+    # private-network trust); BOTH remote_ip AND X-Forwarded-Proto: https are required,
+    # so an untrusted client spoofing X-Forwarded-Proto never receives HSTS.
+    @https_direct expression {http.request.scheme} == "https"
+    header @https_direct Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    @https_forwarded {
+        remote_ip {$CODENAVI_TRUSTED_PROXY_CIDRS:}
+        header X-Forwarded-Proto https
+    }
+    header @https_forwarded Strict-Transport-Security "max-age=31536000; includeSubDomains"
     @api_noindex path /codenavi/api/* /system/*
     header @api_noindex ?X-Robots-Tag "noindex, nofollow, noai, noimageai"
 }

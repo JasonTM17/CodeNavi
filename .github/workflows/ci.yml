@@ -176,8 +176,17 @@ jobs:
           node-version: '24'
       - name: Install Node dependencies
         run: npm ci
+      - name: Resolve base sha
+        id: base_sha
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ]; then base="${{ github.event.before }}"; fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base="$(git rev-parse "${{ github.sha }}^" 2>/dev/null || git rev-parse "${{ github.sha }}")"
+          fi
+          echo "value=$base" >> "$GITHUB_OUTPUT"
       - name: Run role-split G5 suite with evidence
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-role-split --manifest-out artifacts/ci-evidence/role-split/manifest.json --evidence-dir artifacts/ci-evidence/role-split/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-role-split --manifest-out artifacts/ci-evidence/role-split/manifest.json --evidence-dir artifacts/ci-evidence/role-split/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
         if: always()
         run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/role-split/manifest.json --evidence-dir artifacts/ci-evidence/role-split/evidence --expected-sha "${{ github.sha }}"
@@ -219,22 +228,31 @@ jobs:
           fi
           echo "CODENAVI_CHROMIUM=$CHROME_BIN" >> "$GITHUB_ENV"
           echo "CODENAVI_CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+      - name: Resolve base sha
+        id: base_sha
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ]; then base="${{ github.event.before }}"; fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base="$(git rev-parse "${{ github.sha }}^" 2>/dev/null || git rev-parse "${{ github.sha }}")"
+          fi
+          echo "value=$base" >> "$GITHUB_OUTPUT"
       - name: Run catalog browser check
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-catalog-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-catalog-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run game browser check
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run game appearance check
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-appearance --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-game-appearance --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run pattern studio browser script
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-studio-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-studio-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run contest browser script
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-contest-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-contest-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run pages contrast browser script
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-pages-contrast --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-pages-contrast --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run editor layout browser script
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-editor-layout --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-editor-layout --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Run design system page browser script
-        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-design-system-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ github.event.pull_request.base.sha || github.event.before }}" --head-sha "${{ github.sha }}"
+        run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite web-design-system-browser --manifest-out artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --sha "${{ github.sha }}" --base-sha "${{ steps.base_sha.outputs.value }}" --head-sha "${{ github.sha }}"
       - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
         if: always()
         run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/browser-g3/manifest.json --evidence-dir artifacts/ci-evidence/browser-g3/evidence --expected-sha "${{ github.sha }}"
@@ -304,6 +322,8 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0"
       - name: Run android-debug-checks with evidence
         run: node infra/scripts/gates/ci-suite-runner.mjs --run-suite android-debug-checks --manifest-out artifacts/ci-evidence/android-jvm/manifest.json --evidence-dir artifacts/ci-evidence/android-jvm/evidence --sha "${{ github.sha }}" --no-diff-guard
+      - name: Android release assemble
+        run: cd apps/android && ./gradlew --no-daemon --max-workers=2 :app:assembleRelease
       - name: Verify CI evidence gate (blocks missing/stale/zero-test evidence)
         if: always()
         run: node infra/scripts/gates/ci-evidence-gate.mjs --manifest artifacts/ci-evidence/android-jvm/manifest.json --evidence-dir artifacts/ci-evidence/android-jvm/evidence --expected-sha "${{ github.sha }}"

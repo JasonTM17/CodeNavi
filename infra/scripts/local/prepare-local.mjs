@@ -70,11 +70,14 @@ const requiredKeys = [
 ];
 const env = `${Object.entries(values).map(([key, value]) => `${key}=${value}`).join('\n')}\n`;
 const envPath = resolve(root, '.env');
+let workerToken = secrets.CODENAVI_WORKER_TOKEN;
 try {
     await writeFile(envPath, env, { flag: 'wx', mode: 0o600 });
 } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     const existing = await readFile(envPath, 'utf8');
+    const existingToken = /^CODENAVI_WORKER_TOKEN=(.*)$/m.exec(existing)?.[1]?.trim();
+    if (existingToken) workerToken = existingToken;
     const missing = requiredKeys.filter((key) => !new RegExp(`^${key}=`, 'm').test(existing));
     if (missing.length) {
         const suffix = missing.map((key) => `${key}=${values[key]}`).join('\n');
@@ -83,6 +86,17 @@ try {
     } else {
         console.log('Existing .env preserved. Update CODENAVI_SOURCE_COMMIT explicitly when changing release.');
     }
+}
+
+// A/Phase 1 C03: go-runner reads the worker token from a 0400 compose secret file
+// instead of an environment variable. The file mirrors .env's CODENAVI_WORKER_TOKEN
+// (used by Spring/SQL services) and stays owner-only on the host.
+const workerTokenPath = resolve(state, 'secrets', 'worker-token');
+try {
+    await stat(workerTokenPath);
+} catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    await writeFile(workerTokenPath, `${workerToken}\n`, { flag: 'wx', mode: 0o600 });
 }
 console.log('Private local configuration prepared. No containers started and no runtime certified.');
 console.log('Local admin username: admin; password is only in .codenavi/secrets/bootstrap-admin-password');

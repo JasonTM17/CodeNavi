@@ -276,7 +276,7 @@ const SQL_WORKER_LAYOUT = {
     '': ['__init__.py', 'cli.py'],
     contracts: ['__init__.py', 'codec.py', 'errors.py', 'payload.py', 'protocol.py'],
     grading: ['__init__.py', 'comparator.py'],
-    execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'readonly_dialect_provisioner.py', 'slots.py'],
+    execution: ['__init__.py', 'executor.py', 'fault_probe.py', 'policy.py', 'readonly_guard.py', 'readonly_dialect_provisioner.py', 'reaper.py', 'slots.py'],
     'execution/drivers': ['__init__.py', 'common.py', 'mysql.py', 'postgresql.py'],
     transport: ['__init__.py', 'attempt_guard.py', 'pull_worker.py', 'server.py', 'spring_bridge.py'],
     certification: ['__init__.py', 'integration.py'],
@@ -295,6 +295,7 @@ const DOCKER_LAYOUT = {
     app: ['Dockerfile.web', 'dispatcher-health.mjs', 'web-static-nginx.conf'],
     gateway: ['Caddyfile'],
     mongo: ['mongo-entrypoint.sh', 'mongo-init.js'],
+    postgres: ['initdb.d/10-codenavi-app-role.sh'],
     sandbox: ['Dockerfile.sandbox', 'healthcheck.mjs', 'sandbox-mount.yaml', 'seccomp-go-runner.json'],
     sql: ['sql-entrypoint.py'],
 };
@@ -335,6 +336,7 @@ const INFRA_SCRIPT_GROUPS = {
         'ops-data.cjs',
         'pg-backup.sh',
         'pg-restore.sh',
+        'post-restore-grants.sql',
         'reconcile-checks.mjs',
         'reconcile-data.mjs',
         'restore-acceptance.mjs',
@@ -684,7 +686,7 @@ test('docker service assets are grouped per service and compose/Dockerfile refer
     const entries = directoryEntries(dockerRoot);
     assert.deepEqual(
         entries.map((entry) => entry.name).sort(),
-        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'sandbox', 'sql'],
+        ['app', 'compose.yaml', 'gateway', 'images.lock.json', 'mongo', 'postgres', 'sandbox', 'sql'],
         'infra/docker/ root may hold only compose.yaml, images.lock.json and service folders',
     );
     for (const [group, files] of Object.entries(DOCKER_LAYOUT)) {

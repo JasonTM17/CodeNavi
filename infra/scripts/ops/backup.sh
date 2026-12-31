@@ -22,7 +22,7 @@ root="$PWD"
 
 backup_dir="${1:?Usage: backup.sh /absolute/new/backup-directory}"
 pg_service="${PG_SERVICE:-postgres}"
-pg_user="${PG_USER:-codenavi_app}"
+pg_user="${PG_USER:-${PG_ADMIN_USER:-codenavi_migrator}}"
 pg_database="${PG_DATABASE:-codenavi}"
 
 die() { echo "$*" >&2; exit 2; }

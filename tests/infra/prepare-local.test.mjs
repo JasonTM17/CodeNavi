@@ -21,7 +21,14 @@ const composeText = readFileSync(resolve(projectRoot, 'infra/docker/compose.yaml
 
 // A05: every compose variable whose only default is "empty" is a value the stack
 // cannot boot without. Documented opt-ins stay allowed to be empty.
-const OPTIONAL_EMPTY_COMPOSE_KEYS = new Set(['DEEPSEEK_API_KEY', 'CODENAVI_REDIS_URL', 'SPRING_PROFILES_ACTIVE']);
+const OPTIONAL_EMPTY_COMPOSE_KEYS = new Set([
+    'DEEPSEEK_API_KEY',
+    'CODENAVI_REDIS_URL',
+    'SPRING_PROFILES_ACTIVE',
+    'CODENAVI_TRUSTED_PROXY_CIDRS',
+    // Optional alias: compose falls back to CODENAVI_PG_PASSWORD, which prepare-local always generates.
+    'CODENAVI_PG_APP_PASSWORD',
+]);
 const requiredComposeSecrets = [...new Set([...composeText.matchAll(/\$\{([A-Z0-9_]+):-\}/g)].map((match) => match[1]))]
     .filter((key) => !OPTIONAL_EMPTY_COMPOSE_KEYS.has(key))
     .sort();
@@ -96,11 +103,16 @@ test('fresh preparation creates the PostgreSQL 17 secret set and current local d
     });
     assert.equal(new Set(secretValues).size, secretValues.length, 'secrets must be independently generated');
 
-    // Only the private admin password remains a file secret.
+    // Only the private admin password and go-runner token file remain file secrets.
     const bootstrap = join(root, '.codenavi/secrets/bootstrap-admin-password');
     assert.equal(existsSync(bootstrap), true, 'admin password was not created');
     assert.match(readFileSync(bootstrap, 'utf8'), /^[A-Za-z0-9_-]{64}\n$/);
     assert.equal(result.stdout.includes(readFileSync(bootstrap, 'utf8').trim()), false, 'admin password leaked into logs');
+    const workerTokenFile = join(root, '.codenavi/secrets/worker-token');
+    assert.equal(existsSync(workerTokenFile), true, 'go-runner token secret file was not created');
+    const workerTokenValue = envValue(env, 'CODENAVI_WORKER_TOKEN');
+    assert.equal(readFileSync(workerTokenFile, 'utf8'), `${workerTokenValue}\n`);
+    assert.equal(result.stdout.includes(workerTokenValue), false, 'worker token leaked into logs');
     for (const retired of RETIRED_SECRET_FILES) {
         assert.equal(existsSync(join(root, '.codenavi/secrets', retired)), false, `${retired} is a retired secret file`);
     }
@@ -110,6 +122,7 @@ test('fresh preparation creates the PostgreSQL 17 secret set and current local d
     if (process.platform !== 'win32') {
         assert.equal(statSync(envPath).mode & 0o077, 0, '.env is not private');
         assert.equal(statSync(bootstrap).mode & 0o077, 0, 'admin password is not private');
+        assert.equal(statSync(workerTokenFile).mode & 0o077, 0, 'worker token secret is not private');
         assert.equal(statSync(join(root, '.codenavi/secrets')).mode & 0o077, 0, 'secret directory is not private');
     }
 });

@@ -19,8 +19,10 @@ backup_dir="${1:?Usage: restore.sh /absolute/backup-directory codenavi-restore-N
 restore_project="${2:?A new codenavi-restore-NAME project is required}"
 restore_port="${3:-18080}"
 pg_service="${PG_SERVICE:-postgres}"
-pg_user="${PG_USER:-codenavi_app}"
+pg_user="${PG_USER:-${PG_ADMIN_USER:-codenavi_migrator}}"
 pg_database="${PG_DATABASE:-codenavi}"
+# C27: default stays .env; an isolated env file may be supplied for restore drills/tests.
+RESTORE_ENV_FILE="${RESTORE_ENV_FILE:-.env}"
 
 die() { echo "$*" >&2; exit 2; }
 
@@ -86,11 +88,13 @@ mkdir -m 700 "$restore_state"
 compose() {
   COMPOSE_PROJECT_NAME="$restore_project" \
   CODENAVI_HTTP_PORT="$restore_port" \
-  docker compose --env-file .env -f "$root/infra/docker/compose.yaml" --project-name "$restore_project" "$@"
+  docker compose --env-file "$RESTORE_ENV_FILE" -f "$root/infra/docker/compose.yaml" --project-name "$restore_project" "$@"
 }
 
 compose up -d --wait "$pg_service" || die 'The isolated PostgreSQL 17 service did not become healthy; restore aborted.'
-container="${restore_project}-${pg_service}-1"
+container="$(compose ps -q "$pg_service" | head -n 1)" \
+  || die 'Cannot resolve the isolated restore container; refusing to continue.'
+[[ -n "$container" ]] || die "Restore container for ${pg_service} not found; refusing to restore into an unknown target."
 docker container inspect "$container" >/dev/null 2>&1 \
   || die "Restore container ${container} not found; refusing to restore into an unknown target."
 

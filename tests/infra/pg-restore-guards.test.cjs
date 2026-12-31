@@ -176,3 +176,25 @@ test('a missing checksum manifest is refused before any docker call', (t) => {
     assert.match(result.stderr, /Checksum manifest not found/);
     assert.deepEqual(calls(staged.log), []);
 });
+
+test('post-restore grants replay every V0026/V0029 statement so a --no-acl restore cannot drift', () => {
+    const migrations = [
+        'apps/server/app/src/main/resources/db/migration/V0026__least_privilege_app_role_grants.sql',
+        'apps/server/app/src/main/resources/db/migration/V0029__submission_flow_enqueue_grants.sql',
+    ];
+    const replay = readFileSync(join(repoRoot, 'infra/scripts/ops/post-restore-grants.sql'), 'utf8');
+    const statements = (text) => text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0 && !line.startsWith('--'));
+    const replaySet = new Set(statements(replay));
+    const missing = migrations.flatMap((rel) => {
+        const lines = statements(readFileSync(join(repoRoot, rel), 'utf8'));
+        return lines.filter((line) => !replaySet.has(line)).map((line) => `${rel}: ${line}`);
+    });
+    // V0028's role-scoped timeout must also survive a restore (pg_dump does not carry role settings).
+    if (!replaySet.has("ALTER ROLE codenavi_app SET statement_timeout = '5s';")) {
+        missing.push('V0028__outbox_dispatch_lease_columns.sql: ALTER ROLE codenavi_app SET statement_timeout');
+    }
+    assert.deepEqual(missing, [], `migration statements missing from post-restore-grants.sql:\n${missing.join('\n')}`);
+});

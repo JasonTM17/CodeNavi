@@ -8,6 +8,8 @@ services:
     # identical policy when this is "true"; it can never select a weaker policy.
     environment:
       CODENAVI_CSP_REPORT_ONLY: ${CODENAVI_CSP_REPORT_ONLY:-false}
+      # C27: empty by default; HSTS behind a TLS LB is opt-in only for these explicit CIDRs.
+      CODENAVI_TRUSTED_PROXY_CIDRS: ${CODENAVI_TRUSTED_PROXY_CIDRS:-}
     volumes: ["./gateway/Caddyfile:/etc/caddy/Caddyfile:ro"]
     depends_on:
       spring-server: {condition: service_healthy}
@@ -56,13 +58,19 @@ services:
       DEEPSEEK_MAX_TOKENS: ${DEEPSEEK_MAX_TOKENS:-512}
       CODENAVI_PG_URL: ${CODENAVI_PG_URL:-jdbc:postgresql://postgres:5432/${CODENAVI_PG_DB:-codenavi}?prepareThreshold=0}
       CODENAVI_PG_USER: ${CODENAVI_PG_USER:-codenavi_app}
-      CODENAVI_PG_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      CODENAVI_PG_PASSWORD: ${CODENAVI_PG_PASSWORD:-${CODENAVI_PG_APP_PASSWORD:-}}
+      # C09: Flyway runs directly on :5432 as codenavi_migrator, never as codenavi_app/PgBouncer.
+      CODENAVI_PG_DIRECT_URL: ${CODENAVI_PG_DIRECT_URL:-jdbc:postgresql://postgres:5432/${CODENAVI_PG_DB:-codenavi}?prepareThreshold=0}
+      CODENAVI_PG_DIRECT_USER: ${CODENAVI_PG_DIRECT_USER:-codenavi_migrator}
+      CODENAVI_PG_DIRECT_PASSWORD: ${CODENAVI_PG_DIRECT_PASSWORD:-${CODENAVI_PG_ADMIN_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}}
       CODENAVI_SESSION_SECRET: ${CODENAVI_SESSION_SECRET:-}
       CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
       CODENAVI_FLYWAY_ENABLED: ${CODENAVI_FLYWAY_ENABLED:-true}
       CODENAVI_SECURE_COOKIES: ${CODENAVI_SECURE_COOKIES:-false}
       CODENAVI_REDIS_URL: ${CODENAVI_REDIS_URL:-}
       CODENAVI_CACHE_NOTIFY_ENABLED: ${CODENAVI_CACHE_NOTIFY_ENABLED:-false}
+      # C23/C27: origin baseline CSP matches the edge policy; true downgrades to Report-Only.
+      CODENAVI_CSP_REPORT_ONLY: ${CODENAVI_CSP_REPORT_ONLY:-false}
     depends_on:
       postgres: {condition: service_healthy}
       redis-cache: {condition: service_healthy, required: false}
@@ -73,9 +81,11 @@ services:
       - /var/tmp:size=32m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    pids_limit: 256
-    mem_limit: 1g
-    stop_grace_period: 30s
+    # C10 resource math: pids_limit(512) >> tomcat threads(64) + JVM/GC/JIT/Hikari (~60);
+    # mem_limit(1.5g) * MaxRAMPercentage(55%) ~= 825MB heap; shutdown phase(20s)+teardown < 35s.
+    pids_limit: 512
+    mem_limit: 1.5g
+    stop_grace_period: 35s
     healthcheck:
       test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8080/healthz || exit 1"]
       interval: 15s
@@ -88,8 +98,9 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
     environment:
       POSTGRES_DB: ${CODENAVI_PG_DB:-codenavi}
-      POSTGRES_USER: ${CODENAVI_PG_USER:-codenavi_app}
-      POSTGRES_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      POSTGRES_USER: ${CODENAVI_PG_ADMIN_USER:-codenavi_migrator}
+      POSTGRES_PASSWORD: ${CODENAVI_PG_ADMIN_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
+      CODENAVI_APP_PASSWORD: ${CODENAVI_PG_APP_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
       POSTGRES_INITDB_ARGS: "--data-checksums --encoding=UTF8 --locale=C"
     command:
       - postgres
@@ -101,9 +112,10 @@ services:
       - synchronous_commit=on
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres/initdb.d:/docker-entrypoint-initdb.d:ro
     networks: [database]
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_USER:-codenavi_app} -d ${CODENAVI_PG_DB:-codenavi}"]
+      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_ADMIN_USER:-codenavi_migrator} -d ${CODENAVI_PG_DB:-codenavi}"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -114,8 +126,9 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7}
     environment:
       POSTGRES_DB: ${CODENAVI_PG_DB:-codenavi}
-      POSTGRES_USER: ${CODENAVI_PG_USER:-codenavi_migrator}
-      POSTGRES_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      POSTGRES_USER: ${CODENAVI_PG_ADMIN_USER:-codenavi_migrator}
+      POSTGRES_PASSWORD: ${CODENAVI_PG_ADMIN_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
+      CODENAVI_APP_PASSWORD: ${CODENAVI_PG_APP_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
       POSTGRES_INITDB_ARGS: "--data-checksums --encoding=UTF8 --locale=C"
     command:
       - postgres
@@ -134,8 +147,6 @@ services:
       - -c
       - idle_in_transaction_session_timeout=10s
       - -c
-      - statement_timeout=5s
-      - -c
       - lock_timeout=1500ms
       - -c
       - shared_preload_libraries=pg_stat_statements
@@ -144,9 +155,10 @@ services:
     ports: ["127.0.0.1:${CODENAVI_PG_HA_PORT:-5439}:5432"]
     volumes:
       - postgres-ha-data:/var/lib/postgresql/data
+      - ./postgres/initdb.d:/docker-entrypoint-initdb.d:ro
     networks: [database]
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_USER:-codenavi_migrator} -d ${CODENAVI_PG_DB:-codenavi}"]
+      test: [CMD-SHELL, "pg_isready -U ${CODENAVI_PG_ADMIN_USER:-codenavi_migrator} -d ${CODENAVI_PG_DB:-codenavi}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -160,13 +172,23 @@ services:
     environment:
       DB_HOST: postgres-primary
       DB_PORT: 5432
-      DB_USER: ${CODENAVI_PG_USER:-codenavi_migrator}
-      DB_PASSWORD: ${CODENAVI_PG_PASSWORD:-}
+      # C10: PgBouncer logs in as the least-privilege runtime role, never as codenavi_migrator.
+      DB_USER: ${CODENAVI_PG_USER:-codenavi_app}
+      DB_PASSWORD: ${CODENAVI_PG_APP_PASSWORD:-${CODENAVI_PG_PASSWORD:-}}
       DB_NAME: ${CODENAVI_PG_DB:-codenavi}
+      AUTH_TYPE: scram-sha-256
+      # edoburu/pgbouncer writes DB_USER/DB_PASSWORD into this file (plain password is
+      # accepted for auth_type=scram-sha-256 and hashed during SCRAM exchange).
+      AUTH_FILE: /etc/pgbouncer/userlist.txt
       POOL_MODE: transaction
       DEFAULT_POOL_SIZE: 25
       MAX_CLIENT_CONN: 500
       QUERY_WAIT_TIMEOUT: 5
+      RESERVE_POOL_SIZE: 5
+      # Must stay well below Hikari connection-timeout (4000ms).
+      RESERVE_POOL_TIMEOUT: 1
+    volumes:
+      - ../../apps/server/docker/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
     ports: ["127.0.0.1:${CODENAVI_PGBOUNCER_PORT:-6432}:5432"]
     networks: [database]
     restart: unless-stopped
@@ -367,7 +389,8 @@ services:
         RUNTIME_IMAGE: ${RUNTIME_IMAGE:-debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c}
     environment:
       CODENAVI_SPRING_URL: ${CODENAVI_SPRING_URL:-http://spring-server:8080}
-      CODENAVI_WORKER_TOKEN: ${CODENAVI_WORKER_TOKEN:-}
+      # A/Phase 1 C03: token arrives as a 0400 secret file for uid/gid 10001, not in env.
+      CODENAVI_WORKER_TOKEN_FILE: /run/secrets/worker_token
       CODENAVI_WORKER_ID: ${CODENAVI_WORKER_ID:-go-runner-1}
       CODENAVI_CAPABILITY: ${CODENAVI_CAPABILITY:-stdin_stdout:javascript}
       CODENAVI_CONTENT_ROOT: /app/content/problems
@@ -375,6 +398,12 @@ services:
       CODENAVI_HOST_MEMORY_BYTES: ${CODENAVI_HOST_MEMORY_BYTES:-1717986918}
       CODENAVI_TASK_MEMORY_BYTES: ${CODENAVI_TASK_MEMORY_BYTES:-268435456}
       CODENAVI_TASK_DEADLINE: ${CODENAVI_TASK_DEADLINE:-20s}
+    secrets:
+      - source: worker_token
+        target: worker_token
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
     volumes:
       - ../../content/problems:/app/content/problems:ro
     depends_on:
@@ -441,6 +470,10 @@ networks:
   control: {internal: true}
   sqlsandbox: {internal: true}
   projection:
+
+secrets:
+  worker_token:
+    file: ${CODENAVI_STATE_ROOT:-../../.codenavi}/secrets/worker-token
 
 volumes:
   postgres-data:
