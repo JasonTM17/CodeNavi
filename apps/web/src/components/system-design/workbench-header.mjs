@@ -142,16 +142,20 @@ export function createSysDesignHeaderControls({
 
     function renderSlaStrip(preview = getLastPreview()) {
         const s = preview?.summary;
-        const setPill = (node, label, ok = null) => {
-            node.textContent = ok === true ? `✓ ${label}` : ok === false ? `✗ ${label}` : label;
+        const setPill = (node, metric, value, ok = null) => {
+            const prefix = ok === true ? '✓ ' : ok === false ? '✗ ' : '';
+            node.replaceChildren(
+                el('span', { text: `${prefix}${metric}` }),
+                el('span', { text: value }),
+            );
             node.className = `cn-sd-sla-pill${ok === true ? ' is-pass' : ok === false ? ' is-fail' : ''}`;
         };
         if (!s || !preview) {
-            setPill(slaP95Pill, `p95 ≤ ${sla.maxP95Ms ?? '-'}ms`);
-            setPill(slaP99Pill, `p99 ≤ ${maxP99}ms`);
-            setPill(slaErrorPill, `${t('Lỗi ≤', 'Err ≤')} ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`);
-            setPill(slaAvailPill, `${t('Khả dụng ≥', 'Avail ≥')} ${(minAvail * 100).toFixed(1)}%`);
-            setPill(slaCapPill, `${t('Trần ≤', 'Cap ≤')} $${hardBudget}/${t('tháng', 'mo')}`);
+            setPill(slaP95Pill, 'p95', `≤ ${sla.maxP95Ms ?? '-'}ms`);
+            setPill(slaP99Pill, 'p99', `≤ ${maxP99}ms`);
+            setPill(slaErrorPill, t('Lỗi', 'Err'), `≤ ${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`);
+            setPill(slaAvailPill, t('Khả dụng', 'Avail'), `≥ ${(minAvail * 100).toFixed(1)}%`);
+            setPill(slaCapPill, t('Ngân sách', 'Budget'), `≤ $${hardBudget}/${t('tháng', 'mo')}`);
             return;
         }
         const p95 = Math.round(Number(s.p95LatencyMs ?? 0));
@@ -159,19 +163,21 @@ export function createSysDesignHeaderControls({
         const errPct = (Number(s.errorRate ?? 0) * 100).toFixed(1);
         const availPct = (Number(s.availability ?? 1) * 100).toFixed(2);
         const cost = Number(preview.monthlyCostUsd ?? computeTopologyCost(getTopology()));
-        setPill(slaP95Pill, `p95 ${p95}/${sla.maxP95Ms ?? '-'}ms`, !Number.isFinite(sla.maxP95Ms) || p95 <= sla.maxP95Ms);
-        setPill(slaP99Pill, `p99 ${p99}/${maxP99}ms`, !Number.isFinite(maxP99) || p99 <= maxP99);
+        setPill(slaP95Pill, 'p95', `${p95}/${sla.maxP95Ms ?? '-'}ms`, !Number.isFinite(sla.maxP95Ms) || p95 <= sla.maxP95Ms);
+        setPill(slaP99Pill, 'p99', `${p99}/${maxP99}ms`, !Number.isFinite(maxP99) || p99 <= maxP99);
         setPill(
             slaErrorPill,
-            `${t('Lỗi', 'Err')} ${errPct}/${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`,
+            t('Lỗi', 'Err'),
+            `${errPct}/${((sla.maxErrorRate ?? 0.01) * 100).toFixed(1)}%`,
             Number(s.errorRate ?? 0) <= (sla.maxErrorRate ?? 0.01),
         );
         setPill(
             slaAvailPill,
-            `${t('Khả dụng', 'Avail')} ${availPct}/${(minAvail * 100).toFixed(1)}%`,
+            t('Khả dụng', 'Avail'),
+            `${availPct}/${(minAvail * 100).toFixed(1)}%`,
             Number(s.availability ?? 1) >= minAvail,
         );
-        setPill(slaCapPill, `$${cost}/$${hardBudget}`, cost <= hardBudget);
+        setPill(slaCapPill, t('Chi phí', 'Cost'), `$${cost}/$${hardBudget}`, cost <= hardBudget);
     }
 
     function updateBriefSummaryStatus() {

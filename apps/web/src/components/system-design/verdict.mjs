@@ -200,10 +200,15 @@ export function createSysDesignResults(ctx) {
                 ]),
             );
         }
+        const fmtMs = (raw) => {
+            const n = Number(raw ?? 0);
+            if (!Number.isFinite(n)) return '0 ms';
+            return n >= 100 ? `${Math.round(n).toLocaleString('en-US')} ms` : `${Number(n.toFixed(1))} ms`;
+        };
         nodes.push(
             el('div', { class: 'cn-sd-kpis', role: 'group', 'aria-label': t('Chỉ số mô phỏng', 'Simulation metrics') }, [
-                kpiItem('p95', `${summary.p95LatencyMs ?? 0} ms`, comparedPrev ? formatDelta(currMetrics.p95, comparedPrev.p95, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
-                kpiItem('p99', `${summary.p99LatencyMs ?? 0} ms`, comparedPrev ? formatDelta(currMetrics.p99, comparedPrev.p99, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
+                kpiItem('p95', fmtMs(summary.p95LatencyMs), comparedPrev ? formatDelta(currMetrics.p95, comparedPrev.p95, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
+                kpiItem('p99', fmtMs(summary.p99LatencyMs), comparedPrev ? formatDelta(currMetrics.p99, comparedPrev.p99, { unit: ' ms', lowerIsBetter: true, decimals: 0 }) : null),
                 kpiItem(t('Khả dụng', 'Avail'), `${currMetrics.avail.toFixed(2)}%`, comparedPrev ? formatDelta(currMetrics.avail, comparedPrev.avail, { unit: '%', lowerIsBetter: false, decimals: 2 }) : null),
                 kpiItem(t('Thông lượng', 'Throughput'), `${Math.round(currMetrics.throughput)} RPS`, comparedPrev ? formatDelta(currMetrics.throughput, comparedPrev.throughput, { unit: ' RPS', lowerIsBetter: false, decimals: 0 }) : null),
                 kpiItem(t('Trúng cache', 'Cache Hit'), `${Math.round(currMetrics.cacheHit)}%`, comparedPrev ? formatDelta(currMetrics.cacheHit, comparedPrev.cacheHit, { unit: '%', lowerIsBetter: false, decimals: 0 }) : null),
@@ -302,7 +307,7 @@ export function createSysDesignResults(ctx) {
                     cfg.svg.setAttribute('aria-label', `${cfg.title}: ${valString}`);
                 });
                 const wTitle = waveTitles.get(String(tk.waveId || '')) || tk.waveId || t('đợt', 'wave');
-                const readoutText = `${t('Tick', 'Tick')} ${tk.tick} (${wTitle}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${tk.p95LatencyMs ?? 0}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
+                const readoutText = `${t('Tick', 'Tick')} ${tk.tick} (${wTitle}) · RPS ${Math.round(tk.deliveredRps ?? 0)}/${Math.round(tk.rps ?? 0)} · p95 ${Math.round(Number(tk.p95LatencyMs ?? 0))}ms · ${t('Lỗi', 'Err')} ${((tk.errorRate ?? 0) * 100).toFixed(1)}%${tk.circuitOpen ? ` · ${t('MẠCH NGẮT', 'CIRCUIT OPEN')}` : ''}`;
                 tickReadout.textContent = readoutText;
                 slider.setAttribute('aria-valuetext', readoutText);
                 onTickChange(tk, { index: curIdx, total: ticks.length, playing, waveTitle: wTitle, onTogglePlay: togglePlay });
@@ -345,7 +350,7 @@ export function createSysDesignResults(ctx) {
                         waves.map((w) => el('tr', {}, [
                             el('td', { text: w.title || w.waveId }),
                             el('td', {}, [el('span', { class: `cn-verdict ${w.passed ? 'AC' : 'WA'}`, text: w.passed ? 'PASS' : 'FAIL' })]),
-                            el('td', { text: w.p95LatencyMs !== undefined ? `${w.p95LatencyMs} ms` : '—' }),
+                            el('td', { text: w.p95LatencyMs !== undefined ? fmtMs(w.p95LatencyMs) : '—' }),
                             el('td', { text: w.availability !== undefined ? `${(w.availability * 100).toFixed(2)}%` : '—' }),
                             w.reasonCode ? el('td', { text: reasonLabel(w.reasonCode, locale()), title: w.reasonCode }) : el('td', { text: '—' }),
                         ])),
