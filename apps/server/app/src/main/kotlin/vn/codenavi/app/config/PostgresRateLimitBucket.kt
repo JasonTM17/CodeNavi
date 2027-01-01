@@ -1,6 +1,7 @@
 package vn.codenavi.app.config
 
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -79,7 +80,17 @@ class PostgresRateLimitBucket(
 
 @Configuration
 class RateLimitBucketConfiguration {
-    /** `codenavi.rate-limit.shared-bucket-enabled=false` keeps the limiter per-instance. */
+    /**
+     * `codenavi.rate-limit.shared-bucket-enabled=false` keeps the limiter per-instance.
+     *
+     * `codenavi.redis.url` selects the shape of the shared budget:
+     *
+     * - set: [RedisRateLimitBucket] is the primary decision and this PostgreSQL bucket stays the
+     *   durable cross-replica fallback ([CompositeRateLimitBucket]),
+     * - empty (the default): the bean is exactly the PostgreSQL bucket it was before, so a
+     *   deployment with no Redis (and every existing test that autowires this bean) is unchanged,
+     *   and nothing about Redis is constructed until a URI exists.
+     */
     @Bean
     @ConditionalOnProperty(
         prefix = "codenavi.rate-limit",
@@ -87,5 +98,27 @@ class RateLimitBucketConfiguration {
         havingValue = "true",
         matchIfMissing = true,
     )
-    fun sharedRateLimitBucket(jdbc: JdbcClient): SharedRateLimitBucket = PostgresRateLimitBucket(jdbc)
+    fun sharedRateLimitBucket(
+        jdbc: JdbcClient,
+        @Value("\${codenavi.redis.url:}") redisUrl: String,
+        @Value("\${codenavi.redis.connect-timeout-ms:500}") connectTimeoutMs: Int,
+        @Value("\${codenavi.redis.read-timeout-ms:500}") readTimeoutMs: Int,
+    ): SharedRateLimitBucket {
+        val postgres = PostgresRateLimitBucket(jdbc)
+        val trimmed = redisUrl.trim()
+        if (trimmed.isEmpty()) return postgres
+        return CompositeRateLimitBucket(
+            primary = RedisRateLimitBucket(
+                endpoint = RedisEndpoint.parse(trimmed),
+                connectTimeoutMs = connectTimeoutMs.coerceAtLeast(MIN_TIMEOUT_MS),
+                readTimeoutMs = readTimeoutMs.coerceAtLeast(MIN_TIMEOUT_MS),
+            ),
+            fallback = postgres,
+        )
+    }
+
+    private companion object {
+        /** A sub-50ms budget cannot cover a loopback round trip and would fail open constantly. */
+        const val MIN_TIMEOUT_MS = 50
+    }
 }
