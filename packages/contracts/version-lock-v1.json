@@ -192,7 +192,7 @@
       "latestUpstreamSdistSha256": "1d3fdb75db3ee5cb86e685933bfde3eaa1582c5bd3a2b5680774f74e2a731aba",
       "latestUpstreamReleaseDate": "2026-12-16",
       "whyNotLatestMajor": "Patroni 5.0.0 (released 2026-12-16, 11 days before lock) removes '*' fallback in strict synchronous mode and changes /sync voter semantics; requires staged HA lab re-certification.",
-      "containerImagePolicy": "No official production prebuilt Patroni image verified (upstream Dockerfile states it is for local dev/debug). Build internal image FROM digest-pinned postgres:17.12 with hash-pinned pip install of Patroni 4.1.6.",
+      "containerImagePolicy": "No official production prebuilt Patroni image verified (upstream Dockerfile states it is for local dev/debug). Build internal image FROM the shipped digest-pinned postgres:17-bookworm (infra/docker/images.lock.json, CODENAVI_POSTGRES_IMAGE) with hash-pinned pip install of Patroni 4.1.6.",
       "companionEtcdVersion": "3.5.37",
       "companionEtcdStatus": "VERIFIED_METADATA",
       "status": "VERIFIED_METADATA",

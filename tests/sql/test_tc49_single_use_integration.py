@@ -26,6 +26,10 @@ SQL_SRC = ROOT / "workers" / "sql" / "src"
 if str(SQL_SRC) not in sys.path:
     sys.path.insert(0, str(SQL_SRC))
 
+_SUPPORT = ROOT / "tests" / "support"
+if str(_SUPPORT) not in sys.path:
+    sys.path.insert(0, str(_SUPPORT))
+
 from codenavi_sql.certification.integration import job as make_job
 from codenavi_sql.contracts.codec import parse_table
 from codenavi_sql.contracts.errors import JudgeError
@@ -41,6 +45,8 @@ from codenavi_sql.execution.slots import (
     reap_expired,
 )
 from codenavi_sql.grading.comparator import compare
+
+from docker_image_lock import locked_image_digest
 
 DOCKER_OPT_IN = os.environ.get("CODENAVI_SQL_TC49_DOCKER") == "1"
 REPORT_JSON = ROOT / "artifacts" / "reports" / "phase-49-tc49-results.json"
@@ -437,7 +443,7 @@ class Tc49DockerIntegrationTests(unittest.TestCase):
         env_image = os.environ.get("CODENAVI_MYSQL_IMAGE", "")
         if validate_pinned_image(env_image):
             return env_image
-        known = "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
+        known = locked_image_digest("CODENAVI_MYSQL_IMAGE")
         # Prefer live manifest index digest from buildx when reachable.
         digest = known
         inspect = run_docker(["buildx", "imagetools", "inspect", "mysql:8.4"], timeout=60)

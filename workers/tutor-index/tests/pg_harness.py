@@ -21,7 +21,14 @@ if str(SRC) not in sys.path:
 
 from codenavi_tutor_index.indexing import connect_psycopg, psql_exec_docker
 
-PG17_IMAGE = "postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+_SUPPORT = ROOT / "tests" / "support"
+if str(_SUPPORT) not in sys.path:
+    sys.path.insert(0, str(_SUPPORT))
+
+from docker_image_lock import locked_image_ref
+
+# The suite boots the engine the stack ships, resolved from infra/docker/images.lock.json.
+PG17_IMAGE = locked_image_ref("POSTGRES_IMAGE")
 REPORTS_DIR = ROOT / "artifacts" / "reports"
 RAG_REPORTS_DIR = REPORTS_DIR / "rag"
 

@@ -20,6 +20,11 @@ for _p in (str(_TESTS), str(_SRC)):
     if _p not in sys.path:
         sys.path.insert(0, str(_p))
 
+_ROOT = _TESTS.parents[2]
+_SUPPORT = _ROOT / "tests" / "support"
+if str(_SUPPORT) not in sys.path:
+    sys.path.insert(0, str(_SUPPORT))
+
 from codenavi_tutor_index.tutor_cost_ledger import (
     SQL_INSERT_USAGE_ON_CONFLICT,
     SQL_UPDATE_RESERVE,
@@ -34,8 +39,11 @@ from codenavi_tutor_index.tutor_cost_ledger import (
     postgresStatements,
 )
 
+from docker_image_lock import locked_image_ref
+
 DAY = "2026-12-28"
-PG17_IMAGE = "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+# The suite boots the engine the stack ships, resolved from infra/docker/images.lock.json.
+PG17_IMAGE = locked_image_ref("POSTGRES_IMAGE")
 
 
 def _norm_sql(sql: str) -> str:

@@ -32,9 +32,16 @@ from codenavi_sql.execution.policy import validate_sql
 from codenavi_sql.execution.slots import Slot, SlotConfig
 import codenavi_sql.execution.slots as slots_module
 
+_SUPPORT = ROOT / "tests" / "support"
+if str(_SUPPORT) not in sys.path:
+    sys.path.insert(0, str(_SUPPORT))
+
+from docker_image_lock import locked_image_ref
+
+# Derived from infra/docker/images.lock.json (never re-typed here).
 PINNED_IMAGES = {
-    "postgresql": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
-    "mysql": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "postgresql": locked_image_ref("CODENAVI_SQL_SANDBOX_PG_IMAGE"),
+    "mysql": locked_image_ref("CODENAVI_SQL_SANDBOX_MYSQL_IMAGE"),
 }
 
 COLUMNS = [{"name": "label", "type": "text", "nullable": True}]

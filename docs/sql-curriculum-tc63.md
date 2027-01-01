@@ -29,7 +29,7 @@ Các phần **đã chạy thật** so với **NOT_RUN**:
 
 | Thuộc tính | PostgreSQL | MySQL |
 |---|---|---|
-| Image pin digest | `postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57` | `mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea` |
+| Image pin digest | Suy ra từ `infra/docker/images.lock.json` (`CODENAVI_SQL_SANDBOX_PG_IMAGE` = `postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7`) | Suy ra từ lock (`CODENAVI_SQL_SANDBOX_MYSQL_IMAGE` = `mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00`) |
 | `serverVersion` từ `driver.provision` | `17.12 (Debian 17.12-1.pgdg13+1)` (phiên bản ngắn `17.12`) | `8.4.13` |
 | Driver version (`provision` trả về) | `psycopg 3.3.9` | `PyMySQL 1.2.4` |
 | Collation DB (`datcollate` / `@@collation_database`) | `en_US.utf8` (ctype `en_US.utf8`) | `utf8mb4_0900_bin` (server `utf8mb4_0900_bin`, charset `utf8mb4`, kết nối candidate `utf8mb4_0900_bin`) |
@@ -39,6 +39,8 @@ Các phần **đã chạy thật** so với **NOT_RUN**:
 | Số cặp certified / tổng | 30/32 | 28/32 |
 | Số cặp oracle AC toàn bộ bộ dữ liệu / tổng | 32/32 (140/140 bộ AC) | 30/32 (130/140 bộ AC) |
 | Phân bố verdict mutant | WA 30, AC 1, RE 1 trên 32 chạy (32 có sẵn) | WA 30, AC 2 trên 32 chạy (32 có sẵn) |
+
+Ghi chú pin: các suite SQL và tutor-index suy ra ảnh thật từ `infra/docker/images.lock.json` qua `tests/support/docker_image_lock.py` (hàng "Image pin digest" ở trên là pin hiện hành). Lần chạy ghi trong tài liệu này (2026-12-27/28) còn dùng ảnh pre-lock `postgres:17@sha256:00bac32e…` và `mysql:8.4@sha256:40cbe63f…` — đó là quan sát lịch sử của lần đo, không phải pin hiện tại; chạy lại TC-63 trên pin hiện hành (2027-01-01, 64/64 cặp certified) báo `serverVersion` PG `17.12 (Debian 17.12-1.pgdg12+1)` và MySQL `8.4.13`.
 
 Cột biến thể tự luyện/mutant được chạy: mỗi bài có đúng 1 chuỗi trong `mutantSolutions[dialect]` (32 chuỗi mutant mỗi dialect), nên toàn bộ **1/1 mutant mỗi cặp** được chạy (64/64 tổng cộng). Cột "Biến thể sai (mutant) đã chạy" trong bảng 32 × 2 mô tả phần SQL bị biến thể thay đổi (bỏ/thêm token so với `referenceSolutions` cùng dialect) cùng số mutant `WA`/chạy và số lọt `AC` từng dialect.
 

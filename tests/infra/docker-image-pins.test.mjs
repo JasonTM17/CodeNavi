@@ -9,7 +9,7 @@
 // Offline by design: no network, no Docker daemon, no extra dependencies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
 import { lockedImageDigest, lockedImageKeys, lockedImageName } from '../../infra/release/lib/image-pins.mjs';
@@ -255,4 +255,108 @@ test('every lock key an infra/release module asks for exists in images.lock.json
         assert.match(lockedImageDigest(key), new RegExp(`^${DIGEST}$`), `${key} must resolve to a pinned digest`);
     }
     assert.ok(keys.length >= 10, `images.lock.json must stay the full-stack SSOT (found ${keys.length} keys)`);
+});
+
+// --- Python test-code pin gate --------------------------------------------------------------
+// The SQL worker suites and the tutor-index suites boot real engines, so their refs are shipping
+// pins too. They must resolve them through tests/support/docker_image_lock.py - the Python twin of
+// infra/release/lib/image-pins.mjs - because they used to carry their own `postgres:17@sha256:00bac32e...`,
+// `mysql:8.4@sha256:40cbe63f...` and tag-less `postgres@sha256:00bac32e...` literals while the lock
+// ships `postgres:17-bookworm` and `mysql:8.4`. Synthetic refs the unit tests build on purpose
+// (`"postgres:17@sha256:" + "a" * 64`) never close the literal with the hex digits, so they are
+// not pins and stay allowed. The reader module itself is the only exemption.
+const PY_READER = resolve(ROOT, 'tests/support/docker_image_lock.py');
+const PY_PIN_LITERAL = /["'](?:postgres|mysql)[^"'\s@]*@sha256:[0-9a-f]{64}["']/;
+const PY_READER_IMPORT = /from docker_image_lock import locked_image_(?:ref|digest)/;
+const PY_LOCK_ASK = /locked_image_(?:ref|digest|name)\(\s*"([A-Z0-9_]+)"/g;
+
+// Every suite that boots an engine, the lock key it must ask for and the symbol it keeps, so the
+// rest of each file (and any future reader) sees the same `PINNED_IMAGES` / `PG17_IMAGE` shape.
+const PY_DERIVED_PINS = [
+    {
+        file: 'tests/sql/test_tc63_sql_curriculum_dual_dialect.py',
+        symbol: 'PINNED_IMAGES',
+        keys: ['CODENAVI_SQL_SANDBOX_PG_IMAGE', 'CODENAVI_SQL_SANDBOX_MYSQL_IMAGE'],
+    },
+    {
+        file: 'tests/sql/test_sql_defect_regressions.py',
+        symbol: 'PINNED_IMAGES',
+        keys: ['CODENAVI_SQL_SANDBOX_PG_IMAGE', 'CODENAVI_SQL_SANDBOX_MYSQL_IMAGE'],
+    },
+    { file: 'workers/tutor-index/tests/pg_harness.py', symbol: 'PG17_IMAGE', keys: ['POSTGRES_IMAGE'] },
+    { file: 'workers/tutor-index/tests/test_tc93.py', symbol: 'PG17_IMAGE', keys: ['POSTGRES_IMAGE'] },
+];
+
+function pythonTestFiles() {
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = resolve(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && entry.name.endsWith('.py')) files.push(full);
+        }
+    };
+    walk(resolve(ROOT, 'tests'));
+    for (const entry of readdirSync(resolve(ROOT, 'workers'), { withFileTypes: true })) {
+        const testsDir = resolve(ROOT, 'workers', entry.name, 'tests');
+        if (entry.isDirectory() && existsSync(testsDir) && statSync(testsDir).isDirectory()) walk(testsDir);
+    }
+    return files;
+}
+
+test('Python test code derives engine pins from images.lock.json', () => {
+    const readerText = readFileSync(PY_READER, 'utf8');
+    assert.match(
+        readerText,
+        /images\.lock\.json/,
+        'tests/support/docker_image_lock.py must be the reader of infra/docker/images.lock.json',
+    );
+    for (const helper of ['locked_image_ref', 'locked_image_digest', 'locked_image_keys']) {
+        assert.match(readerText, new RegExp(`def ${helper}\\(`), `the lock reader must expose ${helper}`);
+    }
+    assert.match(
+        readerText,
+        /sha256:\[0-9a-f\]\{64\}/,
+        'the lock reader must reject a reference without a sha256:<64 hex> digest instead of falling back to a tag',
+    );
+
+    const offenders = [];
+    for (const file of pythonTestFiles()) {
+        if (file === PY_READER) continue;
+        for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
+            if (PY_PIN_LITERAL.test(line)) offenders.push(`${relative(ROOT, file)}:${index + 1}`);
+        }
+    }
+    assert.deepEqual(
+        offenders,
+        [],
+        `resolve engine pins through tests/support/docker_image_lock.py (locked_image_ref/locked_image_digest); literal engine pins found: ${offenders.join(', ')}`,
+    );
+
+    const lockKeys = lockedImageKeys();
+    for (const entry of PY_DERIVED_PINS) {
+        const text = readFileSync(resolve(ROOT, entry.file), 'utf8');
+        assert.match(text, PY_READER_IMPORT, `${entry.file} must import the images.lock.json reader`);
+        assert.match(text, new RegExp(`\\b${entry.symbol} = `), `${entry.file} must keep the ${entry.symbol} symbol`);
+        for (const key of entry.keys) {
+            assert.match(
+                text,
+                new RegExp(`locked_image_ref\\(\\s*"${key}"\\s*\\)`),
+                `${entry.file} must derive a pin from ${key} through the lock reader`,
+            );
+            assert.ok(lockKeys.includes(key), `${entry.file} asks for ${key}, which images.lock.json must declare`);
+            assert.match(lockedImageDigest(key), new RegExp(`^${DIGEST}$`), `${key} must resolve to a pinned digest`);
+        }
+    }
+
+    const asked = new Set();
+    for (const file of pythonTestFiles()) {
+        for (const [, key] of readFileSync(file, 'utf8').matchAll(PY_LOCK_ASK)) asked.add(key);
+    }
+    assert.ok(asked.size >= 3, `Python test code must ask the lock for the shipped engine pins (found ${asked.size} keys)`);
+    const missing = [...asked].filter((key) => !lockKeys.includes(key)).sort();
+    assert.deepEqual(missing, [], `keys asked for by Python test code but absent from images.lock.json: ${missing.join(', ')}`);
+    for (const key of ['CODENAVI_SQL_SANDBOX_PG_IMAGE', 'CODENAVI_SQL_SANDBOX_MYSQL_IMAGE', 'POSTGRES_IMAGE']) {
+        assert.ok(asked.has(key), `Python test code must ask the lock for ${key}`);
+    }
 });
