@@ -40,8 +40,10 @@ export const ITEM_3_TEXT = 'Tạo dữ liệu thử độc lập, áp thời h�
 // stack ships (`postgres:17-bookworm`, `mysql:8.4`) instead of a drifting literal.
 export const PINNED_POSTGRES_IMAGE_KEY = 'CODENAVI_POSTGRES_IMAGE';
 export const PINNED_MYSQL_IMAGE_KEY = 'CODENAVI_MYSQL_IMAGE';
-export const PINNED_POSTGRES_DIGEST = lockedImageDigest(PINNED_POSTGRES_IMAGE_KEY);
-export const PINNED_MYSQL_DIGEST = lockedImageDigest(PINNED_MYSQL_IMAGE_KEY);
+// Keys are passed inline (not through the constants above) so the supply-chain gate can audit
+// every lock ask against images.lock.json (`tests/infra/docker-image-pins.test.mjs`).
+export const PINNED_POSTGRES_DIGEST = lockedImageDigest('CODENAVI_POSTGRES_IMAGE');
+export const PINNED_MYSQL_DIGEST = lockedImageDigest('CODENAVI_MYSQL_IMAGE');
 export const CONTAINER_NAME_PREFIX = 'codenavi-tc49ro-';
 export const SCOPE = 'LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS';
 export const NOT_RUN_SPRING_LIVE = 'NOT_RUN_SPRING_LIVE';
@@ -151,11 +153,22 @@ function repositoryOf(name) {
     return colon > bare.lastIndexOf('/') ? bare.slice(0, colon) : bare;
 }
 
+// Every lock ask is written with an inline key literal so the supply-chain gate can audit what
+// this audit depends on (`tests/infra/docker-image-pins.test.mjs` rejects a computed key).
+const LOCKED_PINS = Object.freeze({
+    postgresql: Object.freeze({
+        name: lockedImageName('CODENAVI_POSTGRES_IMAGE'),
+        digest: lockedImageDigest('CODENAVI_POSTGRES_IMAGE'),
+    }),
+    mysql: Object.freeze({
+        name: lockedImageName('CODENAVI_MYSQL_IMAGE'),
+        digest: lockedImageDigest('CODENAVI_MYSQL_IMAGE'),
+    }),
+});
+
 /** Locked reference, digest and offline `docker image inspect` candidates for one dialect. */
 function imagePin(dialect) {
-    const key = dialect === 'postgresql' ? PINNED_POSTGRES_IMAGE_KEY : PINNED_MYSQL_IMAGE_KEY;
-    const name = lockedImageName(key);
-    const digest = lockedImageDigest(key);
+    const { name, digest } = LOCKED_PINS[dialect];
     return { name, digest, candidates: [`${name}@${digest}`, `${repositoryOf(name)}@${digest}`] };
 }
 
