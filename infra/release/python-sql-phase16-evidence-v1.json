@@ -55,7 +55,7 @@
       },
       "hostBindingLoopbackOnly": true,
       "hostPortRandomEphemeral": true,
-      "image": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "image": "mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
       "nullNotTextLiteral": {
         "equalWithNullLiteral": true,
         "equalWithTextNULL": false
@@ -119,7 +119,7 @@
       },
       "hostBindingLoopbackOnly": true,
       "hostPortRandomEphemeral": true,
-      "image": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "image": "postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
       "nullNotTextLiteral": {
         "equalWithNullLiteral": true,
         "equalWithTextNULL": false
@@ -133,7 +133,7 @@
         "reasonCode": "ACCEPTED",
         "rowCount": 6
       },
-      "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)",
+      "serverVersion": "17.12 (Debian 17.12-1.pgdg12+1)",
       "syntaxErrorPath": {
         "code": "SQL_SYNTAX_ERROR",
         "verdict": "RE"
@@ -209,8 +209,8 @@
       "exitCode": 0,
       "failed": 0,
       "ok": true,
-      "passed": 218,
-      "ran": 226,
+      "passed": 223,
+      "ran": 231,
       "skipped": 8,
       "skippedScope": "Docker opt-in integration classes gated by CODENAVI_SQL_*_DOCKER flags (unset by audit)",
       "suites": [
@@ -275,6 +275,13 @@
           "module": "test_integration",
           "passed": 1,
           "ran": 1,
+          "skipped": 0
+        },
+        {
+          "failed": 0,
+          "module": "test_phase16_wait_ready_error_classes",
+          "passed": 5,
+          "ran": 5,
           "skipped": 0
         },
         {

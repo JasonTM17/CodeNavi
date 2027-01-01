@@ -20,6 +20,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lockedImageDigest, lockedImageRef } from './lib/image-pins.mjs';
+
 const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'isolation-limits-phase45-evidence-v1.json';
@@ -27,8 +29,8 @@ export const EVIDENCE_REL = `infra/release/${EVIDENCE_FILENAME}`;
 export const SCHEMA_VERSION = 'isolation-limits-phase45-evidence-v1';
 export const SCOPE_LABEL = 'LOCAL_DOCKER_DESKTOP_LINUX_CONTAINER_CGROUP_LIMITS';
 export const CONTAINER_PREFIX = 'codenavi-tc45lim-';
-export const IMAGE_REF = 'python:3.12-slim';
-export const IMAGE_DIGEST = 'sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76';
+export const IMAGE_REF = lockedImageRef('PYTHON_IMAGE');
+export const IMAGE_DIGEST = lockedImageDigest('PYTHON_IMAGE');
 
 export const LIMITS = Object.freeze({
     cpu: Object.freeze({
@@ -222,6 +224,16 @@ async function dockerOk(args) {
     return res;
 }
 
+const IMAGE_PROBE = ['image', 'inspect', IMAGE_REF, '--format', '{{.Id}}|{{.Os}}|{{.Architecture}}'];
+
+/** Fail closed on the lock-pinned ref: pull the digest only when it is not already local, then re-inspect. */
+async function inspectPinnedImage() {
+    const probe = await spawnDocker(IMAGE_PROBE);
+    if (probe.code === 0) return probe;
+    await dockerOk(['pull', IMAGE_REF]);
+    return dockerOk(IMAGE_PROBE);
+}
+
 function parseKeyValueLines(text) {
     const map = new Map();
     for (const raw of text.split(/\r?\n/)) {
@@ -351,7 +363,7 @@ export async function runAudit(options = {}) {
         if (osType !== 'linux' || cgroupVersion !== 2) {
             throw new Error(`docker must run linux containers on cgroup v2 (got ${osType}, cgroup v${cgroupVersionRaw})`);
         }
-        const image = await dockerOk(['image', 'inspect', IMAGE_REF, '--format', '{{.Id}}|{{.Os}}|{{.Architecture}}']);
+        const image = await inspectPinnedImage();
         const [imageId, imageOs, imageArch] = image.stdout.trim().split('|');
         if (imageId !== IMAGE_DIGEST) {
             throw new Error(`image digest mismatch for ${IMAGE_REF}: ${imageId}`);

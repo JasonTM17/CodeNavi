@@ -108,7 +108,8 @@ test('Item 1: both dialects prove NULL duplicate collation Decimal fixtures and 
     const expected = {
         postgresql: {
             image: PINNED_POSTGRES_IMAGE,
-            serverVersion: '17.12 (Debian 17.12-1.pgdg13+1)',
+            // Exactly what the lock-pinned postgres:17-bookworm image reports in this live run.
+            serverVersion: '17.12 (Debian 17.12-1.pgdg12+1)',
             driver: 'psycopg',
             driverVersion: '3.3.9',
             collation: ['alpha', 'Alpha', 'Alpha', 'ALPHA'],

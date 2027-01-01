@@ -135,7 +135,7 @@
         "preProvisionUserTables": 0,
         "serverVersion": "8.4.13"
       },
-      "image": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+      "image": "mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
       "portConstraints": {
         "loopbackOnly": true,
         "loopbackPublishRequests": 6,
@@ -319,9 +319,9 @@
         },
         "policyValidatedFixtures": true,
         "preProvisionUserTables": 0,
-        "serverVersion": "17.12 (Debian 17.12-1.pgdg13+1)"
+        "serverVersion": "17.12 (Debian 17.12-1.pgdg12+1)"
       },
-      "image": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57",
+      "image": "postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
       "portConstraints": {
         "loopbackOnly": true,
         "loopbackPublishRequests": 6,
@@ -393,8 +393,8 @@
     }
   },
   "imagePins": {
-    "mysql": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
-    "postgresql": "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+    "mysql": "mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
+    "postgresql": "postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7"
   },
   "phase": 49,
   "schemaVersion": "sql-faults-phase49-evidence-v1",

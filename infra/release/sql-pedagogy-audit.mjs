@@ -14,13 +14,14 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { runComparisonCase } from '../../apps/web/src/domain/sql-learning/comparison-model.mjs';
+import { lockedImageRef } from './lib/image-pins.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 
 export const PINNED_SQL_IMAGES = Object.freeze({
-    postgresql: 'postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57',
-    mysql: 'mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea',
+    postgresql: lockedImageRef('CODENAVI_POSTGRES_IMAGE'),
+    mysql: lockedImageRef('CODENAVI_MYSQL_IMAGE'),
 });
 
 export function resolvePythonCommand({ root = DEFAULT_ROOT, pythonPath } = {}) {

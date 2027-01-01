@@ -1,12 +1,16 @@
 /**
  * Pure SQL DDL and embedded Python (psycopg 3) client/worker scripts for Phase 17 / TC-17.
  *
- * Pure module: exporting strings and constants only; no I/O on import.
+ * Pure module: exporting strings and constants only. Importing it reads the local
+ * `infra/docker/images.lock.json` (the pinned image SSOT) and nothing else: no process,
+ * no network, no repository metadata.
  * Python scripts are piped via `python -B -` over stdin (never written to disk on the repo),
  * and each script starts with `sys.dont_write_bytecode = True` so no `.pyc` is produced.
  */
 
-export const PINNED_PG17_IMAGE = 'postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
+import { lockedImageRef } from '../lib/image-pins.mjs';
+
+export const PINNED_PG17_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
 export const CUTOVER_DOCKER_LABEL = 'io.codenavi.audit=tc17-cutover';
 export const CUTOVER_CONTAINER_PREFIX = 'cn-cutover-pg-';
 export const DEFAULT_SQL_VENV_PYTHON = 'workers/sql/.venv/Scripts/python.exe';

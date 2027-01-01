@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { detectBrowserExecutable } from '../../tests/e2e/browser-setup.mjs';
+import { lockedImageRef } from './lib/image-pins.mjs';
 
 import {
     buildSqlComparisonExplanation,
@@ -37,7 +38,7 @@ import {
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'sql-comparison-62-63-evidence-v1.json';
-export const PINNED_POSTGRES_IMAGE = 'postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
+export const PINNED_POSTGRES_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
 export const VIRTUAL_ORIGIN = 'http://sql6263.test';
 
 export const MYSQL_SERVER_EXECUTION = 'NOT_RUN';

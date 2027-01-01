@@ -1,15 +1,22 @@
 // Supply-chain guard: every compose image reference must carry a registry digest and
 // must match infra/docker/images.lock.json byte-for-byte, so neither the mutable tag
 // nor the lock entry can be repointed upstream without failing here.
+// It also guards the live audits under infra/release: their pins must be derived from the
+// lock through infra/release/lib/image-pins.mjs, never re-typed as `sha256:<64 hex>` literals,
+// and every lock key they ask for must exist in the lock.
 // Offline by design: no network, no Docker daemon, no extra dependencies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+
+import { lockedImageDigest, lockedImageKeys } from '../../infra/release/lib/image-pins.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const COMPOSE_PATH = resolve(ROOT, 'infra/docker/compose.yaml');
 const LOCK_PATH = resolve(ROOT, 'infra/docker/images.lock.json');
+const RELEASE_DIR = resolve(ROOT, 'infra/release');
+const IMAGE_PINS_MODULE = resolve(RELEASE_DIR, 'lib/image-pins.mjs');
 
 const DIGEST = 'sha256:[0-9a-f]{64}';
 // `repo:tag@sha256:<64 hex>` (registry hosts and namespaces allowed, no whitespace).
@@ -85,4 +92,64 @@ test('infra/docker/images.lock.json keeps registry provenance and digest form', 
         assert.match(key, /^[A-Z0-9_]+$/, `images.lock.json image key ${key} must be an env-var name`);
         assert.match(value, new RegExp(`^[^@]+@${DIGEST}$`), `images.lock.json ${key} must be digest-pinned, got: ${value}`);
     }
+});
+
+// --- infra/release pin gate -------------------------------------------------------------
+// `repo:tag@sha256:<64 hex>` typed into an audit is exactly the drift this lane removed:
+// those literals described images the product does not ship. Resolve pins through the shared
+// reader instead (code only - evidence JSON, docs and the reader module itself are exempt).
+const LITERAL_DIGEST = /sha256:[0-9a-f]{64}/;
+
+function releaseCodeFiles(dir = RELEASE_DIR) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = resolve(dir, entry.name);
+        if (entry.isDirectory()) return releaseCodeFiles(full);
+        return entry.isFile() && entry.name.endsWith('.mjs') ? [full] : [];
+    });
+}
+
+test('no infra/release module re-hard-codes a sha256 image digest', () => {
+    const offenders = [];
+    for (const file of releaseCodeFiles()) {
+        if (file === IMAGE_PINS_MODULE) continue;
+        for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
+            if (LITERAL_DIGEST.test(line)) offenders.push(`${relative(ROOT, file)}:${index + 1}`);
+        }
+    }
+    assert.deepEqual(
+        offenders,
+        [],
+        `pin images through infra/release/lib/image-pins.mjs (lockedImageRef/lockedImageDigest); literal digests found: ${offenders.join(', ')}`,
+    );
+});
+
+// A `lockedImage*(<key>)` call is how an audit asks the lock for a pin; the key must be a
+// literal so the ask is auditable, and it must exist in the lock.
+const LOCKED_KEY_CALL = /lockedImage(?:Ref|Digest|Name)\(/g;
+const LOCKED_KEY_LITERAL = /lockedImage(?:Ref|Digest|Name)\(\s*'([A-Z0-9_]+)'/g;
+
+test('every lock key an infra/release module asks for exists in images.lock.json', () => {
+    const keys = lockedImageKeys();
+    const referenced = new Set();
+    const dynamic = [];
+    // The reader module declares these helpers; every other module that calls them is an audit ask.
+    for (const file of releaseCodeFiles().filter((candidate) => candidate !== IMAGE_PINS_MODULE)) {
+        const text = readFileSync(file, 'utf8');
+        const where = relative(ROOT, file);
+        const calls = [...text.matchAll(LOCKED_KEY_CALL)].length;
+        const literals = [...text.matchAll(LOCKED_KEY_LITERAL)];
+        for (const [, key] of literals) referenced.add(key);
+        if (calls !== literals.length) dynamic.push(where);
+    }
+    assert.deepEqual(dynamic, [], `derive every pin from a literal lock key so the ask is auditable: ${dynamic.join(', ')}`);
+    assert.ok(referenced.size >= 3, `infra/release must derive the shipped engine pins from the lock (found ${referenced.size} keys)`);
+    for (const key of ['CODENAVI_POSTGRES_IMAGE', 'CODENAVI_MYSQL_IMAGE', 'PYTHON_IMAGE']) {
+        assert.ok(referenced.has(key), `infra/release must ask the lock for ${key}`);
+    }
+    const missing = [...referenced].filter((key) => !keys.includes(key)).sort();
+    assert.deepEqual(missing, [], `keys asked for by infra/release but absent from images.lock.json: ${missing.join(', ')}`);
+    for (const key of referenced) {
+        assert.match(lockedImageDigest(key), new RegExp(`^${DIGEST}$`), `${key} must resolve to a pinned digest`);
+    }
+    assert.ok(keys.length >= 10, `images.lock.json must stay the full-stack SSOT (found ${keys.length} keys)`);
 });

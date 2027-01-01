@@ -33,6 +33,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
+import { lockedImageDigest } from './lib/image-pins.mjs';
+
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'sql-sysdesign-live-phase52-evidence-v1.json';
@@ -42,22 +44,15 @@ export const RUN_LABEL = 'codenavi.tc52live.run';
 export const ROLE_LABEL = 'codenavi.tc52live.role';
 export const SCOPE = 'LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_SYSDESIGN_GO_CONTAINER_AND_NODE';
 /**
- * Read pinned PostgreSQL and MySQL manifest digests from infra/docker/images.lock.json (SSOT).
+ * Pinned PostgreSQL and MySQL manifest digests, read from the shared image-lock reader
+ * (`lib/image-pins.mjs`), which resolves infra/docker/images.lock.json (SSOT).
  * Note: infra/release/sql-sysdesign-live-phase52-evidence-v1.json is an immutable historical
  * capture recorded against earlier local digests; regenerate it only via a live Docker run.
  */
 export function readLockedDatabaseDigests(root = DEFAULT_ROOT) {
-    const lockPath = path.join(root, 'infra', 'docker', 'images.lock.json');
-    const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-    const extract = (key) => {
-        const ref = lock?.images?.[key];
-        const match = typeof ref === 'string' ? /@(sha256:[a-f0-9]{64})$/.exec(ref) : null;
-        if (!match) throw new Error(`Missing valid @sha256 digest for ${key} in infra/docker/images.lock.json`);
-        return match[1];
-    };
     return {
-        postgresql: extract('CODENAVI_POSTGRES_IMAGE'),
-        mysql: extract('CODENAVI_MYSQL_IMAGE'),
+        postgresql: lockedImageDigest('CODENAVI_POSTGRES_IMAGE', root),
+        mysql: lockedImageDigest('CODENAVI_MYSQL_IMAGE', root),
     };
 }
 

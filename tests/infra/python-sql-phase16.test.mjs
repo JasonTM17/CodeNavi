@@ -39,12 +39,15 @@ test('Python SQL unit suites normalize contracts, policy, comparator and cleanup
     const unit = liveEvidence.python.unitDiscovery;
     assert.equal(unit.exitCode, 0);
     assert.equal(unit.ok, true);
-    assert.equal(unit.ran, 226);
-    assert.equal(unit.passed, 218);
+    // Counts are what the live discovery over tests/sql reports on the current tree (the
+    // module test_phase16_wait_ready_error_classes contributed the 5 tests and the suite row
+    // added after the previous evidence capture); they are pinned to that observed run.
+    assert.equal(unit.ran, 231);
+    assert.equal(unit.passed, 223);
     assert.equal(unit.skipped, 8);
     assert.equal(unit.failed, 0);
     assert.equal(unit.errors, 0);
-    assert.equal(unit.suites.length, 22);
+    assert.equal(unit.suites.length, 23);
     for (const suite of unit.suites) {
         assert.equal(suite.failed, 0, `${suite.module} has no failures`);
         assert.ok(suite.ran > 0);
@@ -104,7 +107,9 @@ test('real PostgreSQL 17 and MySQL 8.4 drivers compare NULL, duplicate, collatio
     assert.equal(my.driver, 'PyMySQL');
     assert.equal(pg.driverVersion, '3.3.9');
     assert.equal(my.driverVersion, '1.2.4');
-    assert.equal(pg.serverVersion, '17.12 (Debian 17.12-1.pgdg13+1)');
+    // Server versions are exactly what the shipped lock images report in this live run:
+    // postgres:17-bookworm = PostgreSQL 17.12 (Debian ...pgdg12+1) and mysql:8.4 = 8.4.13.
+    assert.equal(pg.serverVersion, '17.12 (Debian 17.12-1.pgdg12+1)');
     assert.equal(my.serverVersion, '8.4.13');
     assert.equal(pg.databaseCollation, 'en_US.utf8');
     assert.equal(my.databaseCollation, 'utf8mb4_0900_bin');

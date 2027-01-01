@@ -1,9 +1,11 @@
 /**
- * TC-98 / Phase 98 pure recovery-gate helpers — deterministic, zero side effects on import.
+ * TC-98 / Phase 98 pure recovery-gate helpers — deterministic, zero side effects on import
+ * beyond reading the local image lock (`infra/docker/images.lock.json`).
  *
- * Evidence class for real drill runs: `measured-pg17-pitr-container` (PostgreSQL 17.12 in a Docker
+ * Evidence class for real drill runs: `measured-pg17-pitr-container` (PostgreSQL 17 in a Docker
  * container, physical `pg_basebackup` + WAL archive + `pg_checksums --check` + `amcheck` + external
  * tombstone journal replay). Pure helpers in this module never open sockets or spawn processes.
+ * The PostgreSQL image pin is derived from the image lock (SSOT), never a literal.
  *
  * Sources cross-checked:
  * - `docs/adr/0015-spring-pure-postgresql-modular-monolith.md` (ADR 0015 §4, §5, §7, §Rollback item 3):
@@ -17,9 +19,12 @@
  *   second-person sign-off in production.
  */
 
+import { lockedImageDigest, lockedImageRef } from './lib/image-pins.mjs';
+
 export const TC98_EVIDENCE_LABEL = 'measured-pg17-pitr-container';
-export const PG17_IMAGE_INDEX_DIGEST = 'sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
-export const PG17_IMAGE = `postgres:17@${PG17_IMAGE_INDEX_DIGEST}`;
+// Pinned PostgreSQL image from infra/docker/images.lock.json (SSOT for what this project ships).
+export const PG17_IMAGE_INDEX_DIGEST = lockedImageDigest('CODENAVI_POSTGRES_IMAGE');
+export const PG17_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
 export const PG17_EXPECTED_SERVER_VERSION_NUM = '170012';
 
 export const RECOVERY_GATE_CONDITIONS = Object.freeze([

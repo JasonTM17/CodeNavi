@@ -21,13 +21,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lockedImageRef } from './lib/image-pins.mjs';
+
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const EVIDENCE_REL = 'infra/release/tutor-ingest-queue-phase83-evidence-v1.json';
 export const MODULE_REL = 'workers/tutor-index/src/codenavi_tutor_index/ingest_queue.py';
 export const FIXTURE_REL = 'workers/tutor-index/fixtures/synthetic-sources.json';
 export const CONTAINER_PREFIX = 'cn-tutor83q-';
-export const PG17_IMAGE = 'postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
+export const PG17_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
 
 function probePython(candidate) {
     if (!candidate) return false;

@@ -23,12 +23,14 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { lockedImageRef } from './lib/image-pins.mjs';
+
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'sql-faults-phase49-evidence-v1.json';
 export const SCHEMA_VERSION = 'sql-faults-phase49-evidence-v1';
-export const PINNED_POSTGRES_IMAGE = 'postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
-export const PINNED_MYSQL_IMAGE = 'mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea';
+export const PINNED_POSTGRES_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
+export const PINNED_MYSQL_IMAGE = lockedImageRef('CODENAVI_MYSQL_IMAGE');
 export const CONTAINER_NAME_PREFIX = 'codenavi-tc49flt-';
 export const SCOPE_LABEL = 'LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS';
 export const QUARANTINE_FAULT_METHOD = 'PROCESS_LOCAL_CLEANUP_SHIM_FAULT_INJECTION_NOT_DAEMON_STOP';
