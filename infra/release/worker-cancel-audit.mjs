@@ -1108,6 +1108,12 @@ function runGoCodecFixtureParity(repoRoot, goDir, baseEnv, workTmp) {
     };
 }
 
+// `go test ./...` for workers/go-runner measured 148-249 s over 25 runs on 2026-01-01
+// (Windows, CGO_ENABLED=0 as this audit's own env sets it, so NOT race-enabled). The
+// old 240 s sat inside that range and killed a healthy run, so the budget now clears
+// the observed max and a slow host reports a failure instead of a kill.
+const GO_SUITE_TEST_TIMEOUT_MS = 480_000;
+
 export function runGoSuiteVerification(repoRoot, { goCacheDir } = {}) {
     const goDir = path.join(repoRoot, 'workers', 'go-runner');
     const workTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codenavi-tc16-go-'));
@@ -1122,8 +1128,25 @@ export function runGoSuiteVerification(repoRoot, { goCacheDir } = {}) {
             CN_TC51_STATS_JSON: statsPath,
         };
         const vet = runChild('go', ['vet', './...'], { cwd: goDir, env: baseEnv, timeoutMs: 180_000 });
-        const testRun = runChild('go', ['test', '-count=1', '-json', './...'], { cwd: goDir, env: baseEnv, timeoutMs: 240_000 });
+        const testRun = runChild('go', ['test', '-count=1', '-json', './...'], { cwd: goDir, env: baseEnv, timeoutMs: GO_SUITE_TEST_TIMEOUT_MS });
         const parsed = parseGoTestEvents(testRun.stdout);
+        // A timeout must read as a timeout. spawnSync surfaces ETIMEDOUT only via
+        // runChild().timedOut, and the -json stream is truncated at the kill, so the
+        // parsed counts alone can only say `exit=-1 fail=0 failedTests=none`.
+        if (testRun.timedOut) {
+            const error = new Error(
+                `go test -count=1 -json ./... timed out after ${testRun.ms}ms with budget ${GO_SUITE_TEST_TIMEOUT_MS}ms`
+                + ` (timedOut=true exitCode=${testRun.exitCode} signal=${testRun.signal}`
+                + ` parsedPass=${parsed.testCounts.pass} parsedFail=${parsed.testCounts.fail}`
+                + ` parsedFailedTests=${parsed.failedTests.join(',') || 'none'})`
+                + ': the suite was killed before it finished, so this is a FAIL, not a skip',
+            );
+            error.timeoutEvidence = {
+                timedOut: true, budgetMs: GO_SUITE_TEST_TIMEOUT_MS, observedMs: testRun.ms,
+                exitCode: testRun.exitCode, signal: testRun.signal, parsed,
+            };
+            throw error;
+        }
         const tc51Summary = fs.existsSync(statsPath) ? JSON.parse(fs.readFileSync(statsPath, 'utf8')) : null;
 
         // External probe compiled via Go -overlay so no file is written under workers/.
@@ -1149,6 +1172,7 @@ export function runGoSuiteVerification(repoRoot, { goCacheDir } = {}) {
             vet: { exitCode: vet.exitCode, ms: vet.ms, stderrTail: vet.stderr.slice(-500) },
             goTest: {
                 exitCode: testRun.exitCode, ms: testRun.ms, ...parsed,
+                timedOut: testRun.timedOut, timeoutMs: GO_SUITE_TEST_TIMEOUT_MS,
                 packageElapsed: testRun.stdout.split(/\r?\n/).filter((l) => l.includes('"Action":"pass"') && !l.includes('"Test":')),
             },
             tc51Summary,
