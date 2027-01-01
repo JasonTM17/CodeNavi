@@ -32,6 +32,8 @@ import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { lockedImageRef } from './lib/image-pins.mjs';
+
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'linux-judge-parity-phase16-evidence-v1.json';
@@ -40,6 +42,12 @@ export const ITEM_TEXT = 'Đối chiếu bốn bộ chấm trên Linux cô lập
 export const CONTAINER_PREFIX = 'codenavi-tc16lin-';
 export const RUN_LABEL = 'codenavi.tc16lin.run';
 export const ROLE_LABEL = 'codenavi.tc16lin.role';
+// Engine pins come from infra/docker/images.lock.json (SSOT for the images this stack ships)
+// through infra/release/lib/image-pins.mjs; a mutable `postgres:17` candidate resolved to
+// whatever the local daemon held, and this evidence then named an image the product does not
+// ship (`tests/infra/docker-image-pins.test.mjs`).
+export const PINNED_POSTGRES_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
+export const PINNED_MYSQL_IMAGE = lockedImageRef('CODENAVI_MYSQL_IMAGE');
 
 export const SANDBOX_FLAGS = Object.freeze([
     '--cpus 1',
@@ -244,6 +252,17 @@ function resolveImage({ repo, candidateRefs, label }) {
         const info = tryInspect(ref);
         if (!info) continue;
         const digests = Array.isArray(info.RepoDigests) ? info.RepoDigests : [];
+        if (DIGEST_REF_RE.test(ref)) {
+            // Digest-pinned candidate: the lock names the engine, so inspect already proved this
+            // exact repo:tag@digest is present locally. Record that pinned digest itself and fail
+            // closed if the daemon reports a different registry digest for the same name.
+            const digest = ref.slice(ref.lastIndexOf('@') + 1);
+            const reported = digests.find((d) => typeof d === 'string' && d.startsWith(`${repo}@sha256:`));
+            if (reported && reported !== `${repo}@${digest}`) {
+                throw new Error(`Local image for ${label || repo} does not match its infra/docker/images.lock.json pin`);
+            }
+            return { imageId: info.Id, repoDigest: `${repo}@${digest}`, ref: `${repo}@${digest}` };
+        }
         const digestRef = digests.find((d) => typeof d === 'string' && d.startsWith(`${repo}@sha256:`))
             || digests.find((d) => typeof d === 'string' && DIGEST_REF_RE.test(d));
         if (!digestRef) continue;
@@ -265,8 +284,8 @@ function resolveImages() {
     return {
         sandbox: resolveImage({ repo: 'codenavi-sandbox', candidateRefs: ['codenavi-sandbox:latest'], label: 'sandbox' }),
         sqlWorker: resolveImage({ repo: 'codenavi-sql-worker', candidateRefs: ['codenavi-sql-worker:latest'], label: 'sql-worker' }),
-        postgres: resolveImage({ repo: 'postgres', candidateRefs: ['postgres:17'], label: 'postgres' }),
-        mysql: resolveImage({ repo: 'mysql', candidateRefs: ['mysql:8.4'], label: 'mysql' }),
+        postgres: resolveImage({ repo: 'postgres', candidateRefs: [PINNED_POSTGRES_IMAGE], label: 'postgres' }),
+        mysql: resolveImage({ repo: 'mysql', candidateRefs: [PINNED_MYSQL_IMAGE], label: 'mysql' }),
     };
 }
 
@@ -848,6 +867,9 @@ function pickSysdesignCases(summary) {
 
 function canonicalSqlResult(result) {
     const runtime = result.runtime || {};
+    // runtime.serverVersion / runtime.imageDigest below are whatever the live run printed from
+    // the lock-pinned engine container (`postgres:17-bookworm` / `mysql:8.4` in
+    // infra/docker/images.lock.json): they are observed values, never numbers frozen here.
     return {
         contractVersion: result.contractVersion,
         lifecycle: result.lifecycle,

@@ -31,6 +31,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+import { lockedImageRef } from './lib/image-pins.mjs';
 import {
     createAlgorithmExecutor,
     GoJudgeClient,
@@ -57,6 +58,12 @@ export const RUN_LABEL = 'codenavi.tc04live.run';
 export const ROLE_LABEL = 'codenavi.tc04live.role';
 export const ALGORITHM_FULL_MATRIX = false;
 export const PATTERN_MATRIX_WORKERS = 4;
+// Engine pins come from infra/docker/images.lock.json (SSOT for the images this stack ships)
+// through infra/release/lib/image-pins.mjs. A mutable `postgres:17` / `mysql:latest` candidate
+// here resolved to whatever the local daemon happened to hold, so the recorded digest could
+// name an image the product does not ship (`tests/infra/docker-image-pins.test.mjs`).
+export const PINNED_POSTGRES_IMAGE = lockedImageRef('CODENAVI_POSTGRES_IMAGE');
+export const PINNED_MYSQL_IMAGE = lockedImageRef('CODENAVI_MYSQL_IMAGE');
 
 export const NOT_RUN_BOUNDARIES = Object.freeze({
     productionLinuxGoJudgeService: 'NOT_RUN',
@@ -212,6 +219,17 @@ function resolveImage({ repo, candidateRefs, label }) {
         const info = tryInspect(ref);
         if (!info) continue;
         const digests = Array.isArray(info.RepoDigests) ? info.RepoDigests : [];
+        if (DIGEST_REF_RE.test(ref)) {
+            // Digest-pinned candidate: the lock names the engine, so inspect already proved this
+            // exact repo:tag@digest is present locally. Record that pinned digest itself and fail
+            // closed if the daemon reports a different registry digest for the same name.
+            const digest = ref.slice(ref.lastIndexOf('@') + 1);
+            const reported = digests.find((d) => typeof d === 'string' && d.startsWith(`${repo}@sha256:`));
+            if (reported && reported !== `${repo}@${digest}`) {
+                throw new Error(`Local image for ${label || repo} does not match its infra/docker/images.lock.json pin`);
+            }
+            return { imageId: info.Id, repoDigest: `${repo}@${digest}`, ref: `${repo}@${digest}` };
+        }
         const digestRef = digests.find((d) => typeof d === 'string' && d.startsWith(`${repo}@sha256:`))
             || digests.find((d) => typeof d === 'string' && DIGEST_REF_RE.test(d));
         if (!digestRef) continue;
@@ -233,8 +251,8 @@ function resolveImages() {
     return {
         sandbox: resolveImage({ repo: 'codenavi-sandbox', candidateRefs: ['codenavi-sandbox:latest'], label: 'sandbox' }),
         sqlWorker: resolveImage({ repo: 'codenavi-sql-worker', candidateRefs: ['codenavi-sql-worker:latest'], label: 'sql-worker' }),
-        postgres: resolveImage({ repo: 'postgres', candidateRefs: ['postgres:17'], label: 'postgres' }),
-        mysql: resolveImage({ repo: 'mysql', candidateRefs: ['mysql:8.4', 'mysql:latest'], label: 'mysql' }),
+        postgres: resolveImage({ repo: 'postgres', candidateRefs: [PINNED_POSTGRES_IMAGE], label: 'postgres' }),
+        mysql: resolveImage({ repo: 'mysql', candidateRefs: [PINNED_MYSQL_IMAGE], label: 'mysql' }),
     };
 }
 
