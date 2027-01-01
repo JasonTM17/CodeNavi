@@ -67,6 +67,10 @@ interface TutorApi {
 
     fun setRuntimeFlag(flagKey: String, enabled: Boolean, reason: String, updatedBy: String, now: Instant) {}
 
+    /**
+     * Consent write path. Not supported for every variant: the persistence-backed repository owns it,
+     * so the default fails loudly instead of reporting a consent state that was never stored.
+     */
     fun upsertLearnerContext(
         domainId: String,
         uid: Long,
@@ -76,7 +80,10 @@ interface TutorApi {
         codeSelectionOptIn: String?,
         expiresAt: Instant?,
         now: Instant,
-    ): TutorConsentRecord = throw UnsupportedOperationException("upsertLearnerContext not implemented")
+    ): TutorConsentRecord = throw UnsupportedOperationException(
+        "TutorApi.upsertLearnerContext is not supported by this TutorApi variant; " +
+            "wire the persistence-backed Postgres implementation",
+    )
 
     fun findConsentState(domainId: String, uid: Long, problemId: Int): String? = null
 

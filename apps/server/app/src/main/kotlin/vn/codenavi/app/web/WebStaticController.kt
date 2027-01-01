@@ -243,7 +243,9 @@ class WebStaticController(
     companion object {
         private const val NO_STORE_HEADER = "no-store"
         private const val STATIC_ASSET_CACHE = "public, max-age=300"
-        private val PUBLIC_POLICY_CACHE: String = CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic().headerValue!!
+        private val PUBLIC_POLICY_CACHE: String = requireNotNull(
+            CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic().headerValue,
+        ) { "Cache-Control header value must be present for a public max-age directive" }
         private val HTML_MEDIA_TYPE: MediaType = MediaType.parseMediaType("text/html; charset=utf-8")
         private val TEXT_PLAIN_UTF8: MediaType = MediaType.parseMediaType("text/plain; charset=utf-8")
         private val MARKDOWN_UTF8: MediaType = MediaType.parseMediaType("text/markdown; charset=utf-8")

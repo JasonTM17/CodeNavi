@@ -94,13 +94,17 @@ class WriteRateLimitFilter(
         } else {
             "write:u:${principal.domainId}:${principal.uid}"
         }
-        val bucket = buckets.compute(key) { _, existing ->
-            if (existing == null || existing.windowStartEpochSec != windowStart) {
-                Bucket(windowStart)
-            } else {
-                existing
-            }
-        }!!
+        // `ConcurrentHashMap.compute` returns null only when the remapping function returns null;
+        // this one always yields a bucket, so the invariant is asserted instead of dereferenced.
+        val bucket = requireNotNull(
+            buckets.compute(key) { _, existing ->
+                if (existing == null || existing.windowStartEpochSec != windowStart) {
+                    Bucket(windowStart)
+                } else {
+                    existing
+                }
+            },
+        ) { "rate-limit bucket for a protected write path must exist after compute" }
         if (bucket.count.incrementAndGet() > limit) {
             writeRateLimited(request, response, windowStart, nowSec)
             return

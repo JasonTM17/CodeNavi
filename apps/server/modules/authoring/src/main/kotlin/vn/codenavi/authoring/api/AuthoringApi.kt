@@ -89,7 +89,7 @@ interface AuthoringApi {
         manifest: Map<String, Any?>,
         requestId: String?,
         now: Instant,
-    ): CreatedRevision = throw UnsupportedOperationException("createProblemDraft not implemented")
+    ): CreatedRevision
 
     fun createDraftRevision(
         domainId: String,
@@ -100,7 +100,7 @@ interface AuthoringApi {
         manifest: Map<String, Any?>,
         requestId: String?,
         now: Instant,
-    ): CreatedRevision = throw UnsupportedOperationException("createDraftRevision not implemented")
+    ): CreatedRevision
 
     fun findRevision(domainId: String, problemId: Int, revisionId: UUID): RevisionRecord? = null
 
@@ -127,7 +127,7 @@ interface AuthoringApi {
         requestId: String?,
         reason: String?,
         now: Instant,
-    ): RevisionActionResult = throw UnsupportedOperationException("validateRevision not implemented")
+    ): RevisionActionResult
 
     fun reviewRevision(
         domainId: String,
@@ -139,7 +139,7 @@ interface AuthoringApi {
         requestId: String?,
         reason: String?,
         now: Instant,
-    ): RevisionActionResult = throw UnsupportedOperationException("reviewRevision not implemented")
+    ): RevisionActionResult
 
     fun archiveRevision(
         domainId: String,
@@ -151,7 +151,7 @@ interface AuthoringApi {
         requestId: String?,
         reason: String?,
         now: Instant,
-    ): RevisionActionResult = throw UnsupportedOperationException("archiveRevision not implemented")
+    ): RevisionActionResult
 
     fun restoreRevision(
         domainId: String,
@@ -163,5 +163,5 @@ interface AuthoringApi {
         requestId: String?,
         reason: String?,
         now: Instant,
-    ): RevisionActionResult = throw UnsupportedOperationException("restoreRevision not implemented")
+    ): RevisionActionResult
 }

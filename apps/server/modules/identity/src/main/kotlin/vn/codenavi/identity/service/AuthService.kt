@@ -328,13 +328,14 @@ class AuthService(
     }
 
     fun resetPassword(domainId: String, request: PasswordResetRequest) {
-        validatePassword(request.password)
+        // validatePassword enforces the policy and returns the text value, so the body is read once
+        // instead of re-dereferencing the password node afterwards.
+        val newPassword = validatePassword(request.password)
         val tokenNode = request.token
         val rawToken = if (tokenNode != null && tokenNode.isTextual) tokenNode.textValue() else ""
         if (!HEX_TOKEN_PATTERN.matches(rawToken)) {
             throw ValidationError("INVALID_RESET_TOKEN")
         }
-        val newPassword = request.password!!.textValue()
         val now = clock.instant()
         val userId = identityApi.consumePasswordResetAndUpdatePassword(
             domainId = domainId,

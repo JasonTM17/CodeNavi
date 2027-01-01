@@ -147,14 +147,22 @@ interface LeaderboardApi {
      */
     fun contestStandingCount(domainId: String, contestId: UUID, viewScope: String): Long = 0L
 
-    /** Atomically replaces all standings rows for one (domain, contest, view_scope) and returns the new epoch. */
+    /**
+     * Atomically replaces all standings rows for one (domain, contest, view_scope) and returns the new epoch.
+     *
+     * Not supported for every variant: the persistence-backed repository owns this write path, and the
+     * default fails loudly rather than leaving a scoreboard projection silently unwritten.
+     */
     fun replaceStandingsScope(
         domainId: String,
         contestId: UUID,
         viewScope: String,
         rows: List<StandingWriteRow>,
         now: Instant,
-    ): Long = throw UnsupportedOperationException("replaceStandingsScope not implemented")
+    ): Long = throw UnsupportedOperationException(
+        "LeaderboardApi.replaceStandingsScope is not supported by this LeaderboardApi variant; " +
+            "wire the persistence-backed Postgres implementation",
+    )
 
     /** Finished submit records whose problem is published in this domain, oldest first. */
     fun listPracticeRecords(domainId: String): List<PracticeRecordRow>

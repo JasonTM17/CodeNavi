@@ -101,7 +101,7 @@ class LearningController(
         checkPayloadSize(request, rawBody)
         val normalizedTrack = validateTrack(track)
         if (problemId < 1) throw ValidationError("INVALID_PROBLEM_ID")
-        val node = parseJsonObject(rawBody, required = true)!!
+        val node = requireJsonObject(rawBody)
         val contentNode = node.get("content") ?: node.get("code")
         if (contentNode == null || !contentNode.isTextual) {
             throw ValidationError("INVALID_DRAFT_CONTENT")
@@ -234,7 +234,7 @@ class LearningController(
         noStore(response)
         val principal = requirePrincipal(request)
         checkPayloadSize(request, rawBody)
-        val node = parseJsonObject(rawBody, required = true)!!
+        val node = requireJsonObject(rawBody)
         val settingsNode = when {
             node.has("settings") -> node.get("settings")
             node.has("settingsJson") -> {
@@ -311,6 +311,13 @@ class LearningController(
             throw ValidationError("INVALID_REVISION_ID")
         }
     }
+
+    /**
+     * Required-body variant of [parseJsonObject]: the caller gets an object body or 400
+     * `INVALID_JSON`, so no call site dereferences a nullable result.
+     */
+    private fun requireJsonObject(rawBody: ByteArray?): JsonNode =
+        parseJsonObject(rawBody, required = true) ?: throw ValidationError("INVALID_JSON")
 
     private fun parseJsonObject(rawBody: ByteArray?, required: Boolean): JsonNode? {
         if (rawBody == null || rawBody.isEmpty()) {

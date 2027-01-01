@@ -106,13 +106,13 @@ object TutorContextPolicy {
         }
         if (missing.isNotEmpty()) return deny("missing-context-dimension", missing)
 
-        val role = input.role!!
-        val mode = input.mode!!
-        val contestActive = input.contestActive!!
-        val levelUnlocked = input.levelUnlocked!!
-        val hintCapTier = input.hintCapTier!!
-        val consentState = input.consentState!!
-        val publishState = input.publishState!!
+        val role = input.role.requireDimension("role")
+        val mode = input.mode.requireDimension("mode")
+        val contestActive = input.contestActive.requireDimension("contestActive")
+        val levelUnlocked = input.levelUnlocked.requireDimension("levelUnlocked")
+        val hintCapTier = input.hintCapTier.requireDimension("hintCapTier")
+        val consentState = input.consentState.requireDimension("consentState")
+        val publishState = input.publishState.requireDimension("publishState")
 
         val invalid = buildList {
             if (role !in ROLES) add("role")
@@ -178,6 +178,16 @@ object TutorContextPolicy {
             evaluate(fetchContext())
         } catch (_: RuntimeException) {
             deny("permission-service-error")
+        }
+
+    /**
+     * Invariant guard for a dimension the missing-context gate above already proved present. A
+     * violation means the gate list and [ContextInput] drifted apart, so it fails loudly and names
+     * the dimension instead of surfacing a bare `NullPointerException`.
+     */
+    private fun <T : Any> T?.requireDimension(dimension: String): T =
+        requireNotNull(this) {
+            "tutor context dimension '$dimension' must be present after the missing-context gate"
         }
 
     fun deny(reason: String, missing: List<String> = emptyList()): Decision = Decision(

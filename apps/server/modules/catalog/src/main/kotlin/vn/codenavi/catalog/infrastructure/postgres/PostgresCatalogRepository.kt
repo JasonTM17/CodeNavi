@@ -401,11 +401,8 @@ class PostgresCatalogRepository(
         return columns
     }
 
-    private fun resolvePillar(rawPillar: String?, mode: String): String {
-        val normalized = rawPillar?.trim()?.lowercase()
-        if (normalized in ALLOWED_PILLARS) return normalized!!
-        return derivePillar(mode)
-    }
+    private fun resolvePillar(rawPillar: String?, mode: String): String =
+        rawPillar?.trim()?.lowercase()?.takeIf { it in ALLOWED_PILLARS } ?: derivePillar(mode)
 
     private fun derivePillar(mode: String): String = when (mode) {
         "sql_query" -> "sql"

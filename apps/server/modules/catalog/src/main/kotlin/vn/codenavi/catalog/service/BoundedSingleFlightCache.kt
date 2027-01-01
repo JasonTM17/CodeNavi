@@ -59,15 +59,19 @@ class BoundedSingleFlightCache<K : Any, V : Any>(
             }
         }
 
-        if (followerFuture != null) {
+        val follower = followerFuture
+        if (follower != null) {
             return try {
-                followerFuture!!.join()
+                follower.join()
             } catch (ex: CompletionException) {
                 throw ex.cause ?: ex
             }
         }
 
-        val future = leaderFuture!!
+        // Leaving the lock always produces exactly one role: the follower handled above, or the leader.
+        val future = checkNotNull(leaderFuture) {
+            "single-flight cache must have either a follower or a leader future for the requested key"
+        }
         return try {
             val loaded = loader()
             lock.withLock {

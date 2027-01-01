@@ -72,8 +72,17 @@ interface ContestApi {
     fun createContest(domainId: String, slug: String, title: String, startAt: Instant, freezeAt: Instant?, endAt: Instant, now: Instant): UUID
     fun register(domainId: String, contestId: UUID, uid: Long, now: Instant): Boolean
 
+    /**
+     * Rule-carrying contest creation. Only the persistence-backed implementation owns this write
+     * path: the default is an explicit "not supported for this variant" contract, so in-module test
+     * doubles keep compiling and a mis-wired variant fails loudly on first use instead of silently
+     * creating a contest with its rules dropped.
+     */
     fun createContestWithRules(command: CreateContestCommand): UUID =
-        throw UnsupportedOperationException("createContestWithRules not implemented")
+        throw UnsupportedOperationException(
+            "ContestApi.createContestWithRules is not supported by this ContestApi variant; " +
+                "wire the persistence-backed Postgres implementation",
+        )
 
     fun listContests(domainId: String): List<ContestRecord> = emptyList()
 
@@ -130,6 +139,10 @@ interface ContestApi {
 
     fun findClarification(domainId: String, contestId: UUID, clarificationId: UUID): ContestClarification? = null
 
+    /**
+     * A19 clarification write path. The persistence-backed implementation owns it; the default fails
+     * loudly so a mis-wired variant surfaces on the first request instead of silently no-op'ing.
+     */
     fun createClarification(
         domainId: String,
         contestId: UUID,
@@ -137,7 +150,10 @@ interface ContestApi {
         visibility: String,
         question: String,
         now: Instant,
-    ): ContestClarification = throw UnsupportedOperationException("createClarification not implemented")
+    ): ContestClarification = throw UnsupportedOperationException(
+        "ContestApi.createClarification is not supported by this ContestApi variant; " +
+            "wire the persistence-backed Postgres implementation",
+    )
 
     fun answerClarification(
         domainId: String,
