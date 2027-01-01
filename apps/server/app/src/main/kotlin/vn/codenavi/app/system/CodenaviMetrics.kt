@@ -88,6 +88,12 @@ class CodenaviMetrics(
     }
 
     private fun registerAllBoundedSeries() {
+        // Both timers publish a Prometheus `_bucket` family, but only on the explicit SLO bounds
+        // declared in `observability-slo-v1.json`, never `publishPercentileHistogram`:
+        // this costs 5 x (8 le + +Inf) = 45 and 7 x (7 le + +Inf) = 56 bucket series, while the
+        // default percentile histogram measures 69 bucket lines per label set (68 le + +Inf),
+        // i.e. 69 x (5 + 7) = 828 bucket series and a breach of the contract's <= 400 ceiling.
+        // `_count`/`_sum`/`_max` and the family names are untouched, so dashboards keep working.
         for (stage in STAGES) {
             stageTimers[stage] = Timer.builder(STAGE_DURATION)
                 .description("Local monotonic duration per pipeline stage (5 stages).")
