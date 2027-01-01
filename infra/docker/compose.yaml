@@ -275,7 +275,13 @@ services:
     pids_limit: 256
     mem_limit: 1g
     healthcheck:
-      test: [CMD, pg_isready, -d, postgres]
+      # pg_isready answers "is the server accepting connections", which stays 0 even when the
+      # role does not exist (measured: `pg_isready -U g2_no_such_role` -> exit 0 while the
+      # server logs `FATAL: role ... does not exist`). Naming a role is therefore NOT enough
+      # for a probe that sql-worker gates on with depends_on: service_healthy, so this check
+      # performs a real login and query: a missing or renamed sandbox role, or a database that
+      # never came up, fails the healthcheck instead of reporting healthy.
+      test: [CMD-SHELL, "psql -U ${CODENAVI_SANDBOX_PG_USER:-codenavi_sandbox_admin} -d postgres -tAc 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 12

@@ -224,7 +224,32 @@ test('SQL judging runs as a pull worker against internal-only ephemeral schema c
     assert.match(pg, /networks:\s*\[sqlsandbox\]/);
     assert.match(pg, /read_only:\s*true/);
     assert.match(pg, /cap_drop:\s*\[ALL\]/);
-    assert.match(pg, /healthcheck:[\s\S]*pg_isready/);
+    assert.match(pg, /healthcheck:[\s\S]*psql/);
+    // A readiness probe that does not name a role checks only "the server answers", and
+    // pg_isready then defaults to the OS user `postgres` - which POSTGRES_USER replaced in
+    // this image. That combination reports healthy while logging `FATAL: role "postgres"
+    // does not exist`, and sql-worker gates on service_healthy. Naming a role is not enough
+    // either: `pg_isready -U <missing role>` still exits 0 (measured), so the sandbox probe
+    // must run a real login + query.
+    for (const [index, line] of compose.split(/\r?\n/).entries()) {
+        if (!line.includes('pg_isready')) continue;
+        if (line.trimStart().startsWith('#')) continue;
+        assert.match(
+            line,
+            /pg_isready -U \S+/,
+            `compose.yaml:${index + 1} runs pg_isready without -U, so the probe cannot even name its role`,
+        );
+    }
+    assert.match(
+        pg,
+        /\n\s*test: \[CMD-SHELL, "psql -U \S+ -d postgres -tAc 'SELECT 1'"\]/,
+        'the sandbox probe command itself must be a real login + query',
+    );
+    assert.doesNotMatch(
+        pg,
+        /\n\s*test: \[[^\]]*pg_isready/,
+        'pg_isready cannot fail on a bad role, so it cannot gate sql-worker',
+    );
     assert.doesNotMatch(pg, /ports:/);
 
     const mysql = serviceBlock('sql-sandbox-mysql');
