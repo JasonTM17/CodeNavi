@@ -396,6 +396,196 @@ class SubmissionHttpIntegrationTest : Postgres17IntegrationSupport() {
         assertThat(history.response.contentAsString).doesNotContain("privateResult")
     }
 
+    /**
+     * Phase 04 A15: `GET /submissions/{rid}` reports the record's own `mode` and the pillar previews
+     * the judge already sanitized into `public_result`, and it hands the learner's `source` to the
+     * role that owns the record only. Three records in three different modes prove those fields are
+     * read per record instead of being echoed from one default; a fellow learner and an `admin`
+     * role both receive the product's own `RECORD_NOT_FOUND` instead of the source.
+     */
+    @Test
+    fun `record detail reports its own mode and pillar previews to the owning role only`() {
+        val now = Instant.now()
+        val suffix = UUID.randomUUID().toString()
+        val domain = "http-a15-$suffix"
+        val owner = createUser(domain, "a15-owner-$suffix", setOf("learner"), now)
+        val other = createUser(domain, "a15-other-$suffix", setOf("learner"), now)
+        val admin = createUser(domain, "a15-admin-$suffix", setOf("admin"), now)
+        val ownerSid = newSession(domain, owner, "cookie", now)
+        val otherSid = newSession(domain, other, "cookie", now)
+        val adminSid = newSession(domain, admin, "cookie", now)
+        val csrf = "csrf-$suffix"
+        val privateCanary = "a15-hidden-canary-$suffix"
+
+        fun admitAndFinalize(
+            docId: Int,
+            pillar: String,
+            mode: String,
+            runtimeId: String,
+            source: String,
+            publicResult: Map<String, Any?>,
+        ): UUID {
+            val revId = authoringApi.createRevision(
+                domain,
+                docId,
+                0,
+                docId.toString().padStart(64, '0'),
+                emptyMap(),
+                now = now,
+            )
+            problemReadPort.upsertFromSeed(
+                SeedProblemCommand(
+                    domainId = domain,
+                    docId = docId,
+                    slug = "http-a15-$docId",
+                    pillar = pillar,
+                    mode = mode,
+                    difficulty = "medium",
+                    title = "A15 $mode",
+                    tags = listOf("a15"),
+                    activeRevisionId = revId,
+                    visibility = "published",
+                    sortKey = docId,
+                    metadata = mapOf("privateField" to "not-exposed"),
+                ),
+                now,
+            )
+            val accepted = postWithCookie(
+                "/codenavi/api/v1/submissions",
+                ownerSid,
+                csrf,
+                submitJson(docId, revId, runtimeId, source, "http-a15-$docId", mapOf("mode" to mode)),
+            )
+                .andExpect(status().isAccepted)
+                .andExpect(jsonPath("$.mode").value(mode))
+                .andReturn()
+            val recordId = UUID.fromString(json(accepted.response.contentAsString).path("recordId").asText())
+            assertThat(
+                submissionApi.finalizeRecord(
+                    FinalizeRecordCommand(
+                        domainId = domain,
+                        recordId = recordId,
+                        expectedGeneration = 1,
+                        revisionId = revId,
+                        verdict = "AC",
+                        score = BigDecimal("100.00"),
+                        stars = 3,
+                        publicResult = publicResult + mapOf("verdict" to "AC"),
+                        privateResult = mapOf("hidden" to privateCanary),
+                        now = now.plusSeconds(1),
+                    ),
+                ),
+            ).isTrue()
+            return recordId
+        }
+
+        val sqlSource = "SELECT 1 AS id;"
+        val sqlRecord = admitAndFinalize(
+            docId = 512,
+            pillar = "sql",
+            mode = "sql_query",
+            runtimeId = "postgresql",
+            source = sqlSource,
+            publicResult = mapOf(
+                "reasonCode" to "SQL_QUERY_EXECUTED",
+                "preview" to mapOf(
+                    "columns" to listOf(mapOf("name" to "id")),
+                    "rows" to listOf(listOf(mapOf("value" to "1"))),
+                    "truncated" to false,
+                ),
+            ),
+        )
+        val sysDesignSource = """{"components":["api","db"],"edges":[["api","db"]]}"""
+        val sysDesignRecord = admitAndFinalize(
+            docId = 513,
+            pillar = "sysdesign",
+            mode = "system_design",
+            runtimeId = "sysdesign_sim",
+            source = sysDesignSource,
+            publicResult = mapOf(
+                "reasonCode" to "ALL_WAVES_PASSED",
+                "systemDesignPreview" to mapOf(
+                    "sloMet" to true,
+                    "bottleneckNodeId" to "api",
+                    "waves" to listOf("public-wave-1"),
+                ),
+            ),
+        )
+        val patternSource = "class Order { fun strategy() {} }"
+        val patternRecord = admitAndFinalize(
+            docId = 514,
+            pillar = "patterns",
+            mode = "design_pattern",
+            runtimeId = "cpp",
+            source = patternSource,
+            publicResult = mapOf(
+                "reasonCode" to "ALL_PATTERN_CHECKS_PASSED",
+                "designPatternPreview" to mapOf("pattern" to "strategy", "verdict" to "AC", "checks" to 4),
+            ),
+        )
+
+        // The owner sees each record's own mode, its own pillar preview and its own source.
+        val sqlDetail = mockMvc.perform(
+            get("/codenavi/api/v1/submissions/$sqlRecord").cookie(Cookie("codenavi_sid", ownerSid)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.mode").value("sql_query"))
+            .andExpect(jsonPath("$.pillar").value("sql"))
+            .andExpect(jsonPath("$.source").value(sqlSource))
+            .andExpect(jsonPath("$.preview.columns[0].name").value("id"))
+            .andExpect(jsonPath("$.preview.rows[0][0].value").value("1"))
+            .andExpect(jsonPath("$.preview.truncated").value(false))
+            .andExpect(jsonPath("$.systemDesignPreview").doesNotExist())
+            .andExpect(jsonPath("$.designPatternPreview").doesNotExist())
+            .andReturn()
+        assertThat(sqlDetail.response.contentAsString).doesNotContain(privateCanary)
+
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions/$sysDesignRecord").cookie(Cookie("codenavi_sid", ownerSid)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.mode").value("system_design"))
+            .andExpect(jsonPath("$.pillar").value("sysdesign"))
+            .andExpect(jsonPath("$.source").value(sysDesignSource))
+            .andExpect(jsonPath("$.systemDesignPreview.sloMet").value(true))
+            .andExpect(jsonPath("$.systemDesignPreview.bottleneckNodeId").value("api"))
+            .andExpect(jsonPath("$.systemDesignPreview.waves[0]").value("public-wave-1"))
+            .andExpect(jsonPath("$.preview").doesNotExist())
+
+        mockMvc.perform(
+            get("/codenavi/api/v1/submissions/$patternRecord").cookie(Cookie("codenavi_sid", ownerSid)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.mode").value("design_pattern"))
+            .andExpect(jsonPath("$.pillar").value("patterns"))
+            .andExpect(jsonPath("$.source").value(patternSource))
+            .andExpect(jsonPath("$.designPatternPreview.pattern").value("strategy"))
+            .andExpect(jsonPath("$.designPatternPreview.verdict").value("AC"))
+
+        // A fellow learner and a staff role get the product's own not-found error, never the source.
+        for (sid in listOf(otherSid, adminSid)) {
+            val denied = mockMvc.perform(
+                get("/codenavi/api/v1/submissions/$sqlRecord").cookie(Cookie("codenavi_sid", sid)),
+            )
+                .andExpect(status().isNotFound)
+                .andExpect(jsonPath("$.error.code").value("RECORD_NOT_FOUND"))
+                .andExpect(jsonPath("$.source").doesNotExist())
+                .andReturn()
+            assertThat(denied.response.contentAsString).doesNotContain(sqlSource)
+        }
+
+        // Only the owner-scoped detail read carries `source` and the previews; history never does.
+        val history = mockMvc.perform(
+            get("/codenavi/api/v1/submissions").cookie(Cookie("codenavi_sid", ownerSid)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].source").doesNotExist())
+            .andExpect(jsonPath("$[0].preview").doesNotExist())
+            .andExpect(jsonPath("$[0].systemDesignPreview").doesNotExist())
+            .andReturn()
+        assertThat(history.response.contentAsString).doesNotContain(privateCanary)
+    }
+
     @Test
     fun `B01 B03 B04 history filters problemId before limit paginates deterministically and bounds custom run detail`() {
         val now = Instant.now()
