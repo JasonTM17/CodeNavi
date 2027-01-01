@@ -7,6 +7,7 @@ Trạng thái: **PASS trong phạm vi local** — container Docker Desktop trên
 - Nhãn phạm vi: `LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS`.
 - Bằng chứng canonical: `infra/release/sql-readonly-phase49-evidence-v1.json` (sinh bởi `infra/release/sql-readonly-phase49-audit.mjs`).
 - Test tái lập: `tests/infra/sql-readonly-phase49.test.mjs`.
+- Image container: digest đọc từ `infra/docker/images.lock.json` qua `infra/release/lib/image-pins.mjs` (`CODENAVI_POSTGRES_IMAGE` = `postgres:17-bookworm`, `CODENAVI_MYSQL_IMAGE` = `mysql:8.4`); audit không hard-code digest.
 - Module mới: `workers/sql/src/codenavi_sql/execution/readonly_guard.py` (chỉ thêm file mới; không sửa file `workers/sql` hiện hữu).
 
 ## 1. Tách trách nhiệm parser, policy, driver, comparator (mục 0)
@@ -20,10 +21,10 @@ Kiểm tra bằng AST import và runtime import trên đúng cây nguồn `worke
 | Driver MySQL | `workers/sql/src/codenavi_sql/execution/drivers/mysql.py` | `provision`, `execute` bằng `PyMySQL`; không dùng `sqlglot`/comparator | `driverMysqlExportsProvisionExecute=true`, `driverMysqlUsesPymysql=true` |
 | Comparator | `workers/sql/src/codenavi_sql/grading/comparator.py` | So khớp bag/ordered, chuẩn hóa `Decimal`; không nối DB/parser | `comparatorExportsCompare=true`, `comparatorAvoidsDatabaseDriversAndSqlglot=true` |
 | Điều phối | `workers/sql/src/codenavi_sql/execution/executor.py` | Gọi policy, chọn driver động theo dialect, gọi comparator, quản lý slot | `executorImportsPolicyAndComparator=true`, `executorResolvesDriverByDialectDynamically=true` |
-| Slot | `workers/sql/src/codenavi_sql/execution/slots.py` | Vòng đời container dùng một lần, `Slot`, `reap_expired` | `slotsExportsSlotAndReapExpired=true`, `slotsAvoidsDatabaseDrivers=true` |
+| Slot | `workers/sql/src/codenavi_sql/execution/slots.py` | Vòng đời container dùng một lần, `Slot`, `reap_expired`, kết nối admin/bootstrap | `slotsExportsSlotAndReapExpired=true`, `slotsModuleLevelAvoidsDatabaseDrivers=true`, `slotsDriverImportsConfinedToPrivateHelpers=true`, `slotsAdminBootstrapUsesDriversLazily=true` |
 | Guard đọc theo job (mới) | `workers/sql/src/codenavi_sql/execution/readonly_guard.py` | Cấp schema/role read-only theo job, hạn mức đọc, dọn tài nguyên | `readonlyGuardExports=true`, `responsibilitiesSeparated=true` |
 
-Toàn bộ 18 cờ kiến trúc trong evidence đều `true`, gồm `driversAvoidSqlglotAndComparator=true`. Bộ test Python hiện hữu của `workers/sql` được chạy lại trên cây sạch trong bước kiểm chứng (xem mục 6).
+Toàn bộ 20 cờ kiến trúc trong evidence đều `true`, gồm `driversAvoidSqlglotAndComparator=true` và ba cờ slot tách riêng phạm vi driver (`slotsModuleLevelAvoidsDatabaseDrivers`, `slotsDriverImportsConfinedToPrivateHelpers`, `slotsAdminBootstrapUsesDriversLazily`). Bộ test Python hiện hữu của `workers/sql` được chạy lại trên cây sạch trong bước kiểm chứng (xem mục 6).
 
 ## 2. Schema thử, role đọc theo job và bằng chứng quyền
 
@@ -43,17 +44,17 @@ Bảng đối chiếu quyền thực đo (engine tự từ chối; không mock):
 | Thao tác thử bằng role job A | PostgreSQL 17.12 | MySQL 8.4.13 |
 |---|---|---|
 | `SELECT id, label FROM items WHERE id <= 2 ORDER BY id` | Thành công 2 dòng, 16 byte | Thành công 2 dòng, 16 byte |
-| `INSERT INTO items ...` | `42501` `InsufficientPrivilege` → `SQL_PERMISSION_DENIED` `RE` | `1142` `OperationalError` → `SQL_PERMISSION_DENIED` `RE` |
-| `UPDATE items ...` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
-| `DELETE FROM items ...` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
-| `CREATE TABLE denied_table ...` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
-| `CREATE TEMP/TEMPORARY TABLE denied_temp ...` | `42501` `InsufficientPrivilege` → `RE` | `1044` `OperationalError` → `RE` |
-| `DROP TABLE items` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
-| `ALTER TABLE items ...` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
-| `TRUNCATE TABLE items` | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
+| `INSERT INTO items ...` | `25006` `ReadOnlySqlTransaction` → `SQL_PERMISSION_DENIED` `RE` | `1142` `OperationalError` → `SQL_PERMISSION_DENIED` `RE` |
+| `UPDATE items ...` | `25006` `ReadOnlySqlTransaction` → `RE` | `1142` `OperationalError` → `RE` |
+| `DELETE FROM items ...` | `25006` `ReadOnlySqlTransaction` → `RE` | `1142` `OperationalError` → `RE` |
+| `CREATE TABLE denied_table ...` | `25006` `ReadOnlySqlTransaction` → `RE` | `1792` `OperationalError` → `RE` |
+| `CREATE TEMP/TEMPORARY TABLE denied_temp ...` | `25006` `ReadOnlySqlTransaction` → `RE` | `1792` `OperationalError` → `RE` |
+| `DROP TABLE items` | `25006` `ReadOnlySqlTransaction` → `RE` | `1792` `OperationalError` → `RE` |
+| `ALTER TABLE items ...` | `25006` `ReadOnlySqlTransaction` → `RE` | `1792` `OperationalError` → `RE` |
+| `TRUNCATE TABLE items` | `25006` `ReadOnlySqlTransaction` → `RE` | `1792` `OperationalError` → `RE` |
 | `SELECT id FROM <schema job B>.items LIMIT 1` (cả hai chiều A→B, B→A) | `42501` `InsufficientPrivilege` → `RE` | `1142` `OperationalError` → `RE` |
 
-Ghi chú: `readonly_guard.py` không đặt `default_transaction_read_only` ở mức role PostgreSQL để các thao tác ghi/DDL bị từ chối trực tiếp bởi kiểm tra đặc quyền (`42501`); transaction đọc vẫn được khóa `SET TRANSACTION READ ONLY` trong `execute_read`.
+Ghi chú: `readonly_guard.py` không đặt `default_transaction_read_only` ở mức role PostgreSQL; `execute_read` khóa transaction đọc bằng `SET TRANSACTION READ ONLY` (`readonly_guard.py:195`) và `attempt` mở mọi phép thử bằng transaction read-only ở mức session (`SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`, `readonly_guard.py:304`; MySQL `SET SESSION TRANSACTION READ ONLY`, `:324`). Do đó PostgreSQL từ chối ghi/DDL ngay tại kiểm tra read-only transaction (`25006`, ánh xạ ở `readonly_dialect_provisioner.py:219`) trước khi kiểm tra đặc quyền, còn MySQL từ chối DDL ở `1792` (ánh xạ ở `:239`) nhưng DML vẫn hỏng ở kiểm tra đặc quyền (`1142`); SELECT chéo schema vẫn là `42501`/`1142` vì là lệnh đọc. Mọi mã engine trên đều ánh xạ về `SQL_PERMISSION_DENIED` / `RE`.
 
 ## 3. Thời hạn câu lệnh, đọc có giới hạn, chuẩn hóa Decimal và mất client (mục 3)
 

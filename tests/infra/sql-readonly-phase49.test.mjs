@@ -46,6 +46,20 @@ function assertAllTrue(object, keys, label) {
     }
 }
 
+// Engine codes are anchored to the live run and to the product source that produces them:
+// `readonly_guard.attempt` opens every probe as a read-only transaction
+// (`readonly_guard.py:304` PostgreSQL, `:324` MySQL), so on PostgreSQL writes and DDL die
+// before the privilege check (`25006`, mapped at `readonly_dialect_provisioner.py:219`) and
+// on MySQL only DDL does (`1792`, mapped at `:239`) while DML still hits the privilege
+// check (`1142`). Cross-schema SELECTs stay privilege denials (`42501` / `1142`).
+const DENIED_ORDER = ['insert', 'update', 'delete', 'createTable', 'createTempTable', 'dropTable', 'alterTable', 'truncate'];
+const DENIED_WRITES = ['insert', 'update', 'delete'];
+const DENIED_DDL = ['createTable', 'createTempTable', 'dropTable', 'alterTable', 'truncate'];
+
+function deniedExpectation(code, errorClass, names = DENIED_ORDER) {
+    return Object.fromEntries(names.map((name) => [name, { code, errorClass }]));
+}
+
 const EXPECTED_DIALECTS = {
     postgresql: {
         imageDigest: PINNED_POSTGRES_DIGEST,
@@ -53,10 +67,9 @@ const EXPECTED_DIALECTS = {
         driver: 'psycopg',
         timeoutEngineCode: '57014',
         timeoutEngineClass: 'QueryCanceled',
-        deniedClass: 'InsufficientPrivilege',
-        defaultDeniedCode: '42501',
-        tempDeniedCode: '42501',
-        crossCode: '42501',
+        denied: deniedExpectation('25006', 'ReadOnlySqlTransaction'),
+        crossEngineCode: '42501',
+        crossEngineClass: 'InsufficientPrivilege',
         loginErrorCode: 'connection_failed',
         timeoutEnforcement: 'role_default_plus_session_local',
     },
@@ -66,10 +79,12 @@ const EXPECTED_DIALECTS = {
         driver: 'PyMySQL',
         timeoutEngineCode: 3024,
         timeoutEngineClass: 'OperationalError',
-        deniedClass: 'OperationalError',
-        defaultDeniedCode: 1142,
-        tempDeniedCode: 1044,
-        crossCode: 1142,
+        denied: {
+            ...deniedExpectation(1142, 'OperationalError', DENIED_WRITES),
+            ...deniedExpectation(1792, 'OperationalError', DENIED_DDL),
+        },
+        crossEngineCode: 1142,
+        crossEngineClass: 'OperationalError',
         loginErrorCode: 1045,
         timeoutEnforcement: 'session_variable',
     },
@@ -93,7 +108,9 @@ test('architecture separates parser, policy, driver, comparator and per-job guar
         'executorImportsPolicyAndComparator',
         'executorResolvesDriverByDialectDynamically',
         'slotsExportsSlotAndReapExpired',
-        'slotsAvoidsDatabaseDrivers',
+        'slotsModuleLevelAvoidsDatabaseDrivers',
+        'slotsDriverImportsConfinedToPrivateHelpers',
+        'slotsAdminBootstrapUsesDriversLazily',
         'readonlyGuardExports',
         'responsibilitiesSeparated',
     ], 'architecture');
@@ -198,23 +215,23 @@ for (const [dialect, expected] of Object.entries(EXPECTED_DIALECTS)) {
         const privileges = report.privileges;
         assert.equal(privileges.allowedSelectSucceeded, true);
         assert.equal(privileges.allowedSelectRowCount, 2);
-        const deniedNames = ['insert', 'update', 'delete', 'createTable', 'createTempTable', 'dropTable', 'alterTable', 'truncate'];
-        assert.deepEqual(Object.keys(privileges.denied).sort(), [...deniedNames].sort());
-        for (const name of deniedNames) {
+        assert.deepEqual(Object.keys(privileges.denied).sort(), [...DENIED_ORDER].sort());
+        assert.deepEqual(Object.keys(expected.denied).sort(), [...DENIED_ORDER].sort(), `${dialect} expectation table covers every denied probe`);
+        for (const name of DENIED_ORDER) {
             const outcome = privileges.denied[name];
+            const want = expected.denied[name];
             assert.equal(outcome.rejected, true, `${dialect} ${name} must be rejected`);
             assert.equal(outcome.mappedCode, 'SQL_PERMISSION_DENIED', `${dialect} ${name} mapped code`);
             assert.equal(outcome.mappedVerdict, 'RE', `${dialect} ${name} mapped verdict`);
-            assert.equal(outcome.errorClass, expected.deniedClass, `${dialect} ${name} engine class`);
-            const expectedCode = name === 'createTempTable' ? expected.tempDeniedCode : expected.defaultDeniedCode;
-            assert.equal(outcome.errorCode, expectedCode, `${dialect} ${name} engine code`);
+            assert.equal(outcome.errorClass, want.errorClass, `${dialect} ${name} engine class`);
+            assert.equal(outcome.errorCode, want.code, `${dialect} ${name} engine code`);
         }
         const cross = privileges.crossJobSchema;
         assert.equal(cross.bothDirectionsRejected, true);
         for (const direction of ['jobAToJobB', 'jobBToJobA']) {
             assert.equal(cross[direction].rejected, true);
-            assert.equal(cross[direction].errorCode, expected.crossCode);
-            assert.equal(cross[direction].errorClass, expected.deniedClass);
+            assert.equal(cross[direction].errorCode, expected.crossEngineCode);
+            assert.equal(cross[direction].errorClass, expected.crossEngineClass);
             assert.equal(cross[direction].mappedCode, 'SQL_PERMISSION_DENIED');
             assert.equal(cross[direction].mappedVerdict, 'RE');
         }

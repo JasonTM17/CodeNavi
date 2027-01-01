@@ -12,6 +12,13 @@
  * exact container ID in `finally`. Canonical evidence contains no wall time,
  * host paths, secrets, random ports, container IDs, role/schema names or
  * timestamps.
+ *
+ * Architecture clause for `slots.py`: slots owns the disposable container, the
+ * ephemeral database and the admin/bootstrap connection by design
+ * (`slots.py:1-11`), so the clause forbids module-scope driver imports and
+ * requires the lazy ones to stay inside private slot helpers, with
+ * `_admin_connection` keeping both dialects' drivers. Evidence images come from
+ * `infra/docker/images.lock.json` through `lib/image-pins.mjs`.
  */
 
 import crypto from 'node:crypto';
@@ -21,14 +28,20 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { lockedImageDigest, lockedImageName } from './lib/image-pins.mjs';
+
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(MODULE_DIR, '..', '..');
 export const EVIDENCE_FILENAME = 'sql-readonly-phase49-evidence-v1.json';
 export const SCHEMA_VERSION = 'sql-readonly-phase49-evidence-v1';
 export const ITEM_0_TEXT = 'Giữ parser, policy, driver và comparator thành trách nhiệm riêng. Cấp schema thử đúng dialect, quyền đọc và hạn mức theo job.';
 export const ITEM_3_TEXT = 'Tạo dữ liệu thử độc lập, áp thời hạn câu lệnh, đọc có giới hạn, chuẩn hóa kiểu trước so sánh, hủy tài nguyên kể cả khi mất client.';
-export const PINNED_POSTGRES_DIGEST = 'sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57';
-export const PINNED_MYSQL_DIGEST = 'sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea';
+// Digests come from infra/docker/images.lock.json so this audit boots the image the
+// stack ships (`postgres:17-bookworm`, `mysql:8.4`) instead of a drifting literal.
+export const PINNED_POSTGRES_IMAGE_KEY = 'CODENAVI_POSTGRES_IMAGE';
+export const PINNED_MYSQL_IMAGE_KEY = 'CODENAVI_MYSQL_IMAGE';
+export const PINNED_POSTGRES_DIGEST = lockedImageDigest(PINNED_POSTGRES_IMAGE_KEY);
+export const PINNED_MYSQL_DIGEST = lockedImageDigest(PINNED_MYSQL_IMAGE_KEY);
 export const CONTAINER_NAME_PREFIX = 'codenavi-tc49ro-';
 export const SCOPE = 'LOCAL_DOCKER_DESKTOP_WINDOWS_LOOPBACK_PG17_MYSQL84_OWN_CONTAINERS';
 export const NOT_RUN_SPRING_LIVE = 'NOT_RUN_SPRING_LIVE';
@@ -131,11 +144,23 @@ export function listContainers(filterExpression = '') {
     return String(proc.stdout || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 }
 
+/** Repository (digest and tag stripped) of a locked reference, for the untagged fallback. */
+function repositoryOf(name) {
+    const bare = name.slice(0, name.lastIndexOf('@') === -1 ? name.length : name.lastIndexOf('@'));
+    const colon = bare.lastIndexOf(':');
+    return colon > bare.lastIndexOf('/') ? bare.slice(0, colon) : bare;
+}
+
+/** Locked reference, digest and offline `docker image inspect` candidates for one dialect. */
+function imagePin(dialect) {
+    const key = dialect === 'postgresql' ? PINNED_POSTGRES_IMAGE_KEY : PINNED_MYSQL_IMAGE_KEY;
+    const name = lockedImageName(key);
+    const digest = lockedImageDigest(key);
+    return { name, digest, candidates: [`${name}@${digest}`, `${repositoryOf(name)}@${digest}`] };
+}
+
 function resolveImage(dialect) {
-    const digest = dialect === 'postgresql' ? PINNED_POSTGRES_DIGEST : PINNED_MYSQL_DIGEST;
-    const candidates = dialect === 'postgresql'
-        ? [`postgres:17@${digest}`, `postgres@${digest}`]
-        : [`mysql:8.4@${digest}`, `mysql@${digest}`];
+    const { candidates, digest } = imagePin(dialect);
     for (const ref of candidates) {
         const inspect = docker(['image', 'inspect', ref, '--format', '{{.Id}}'], { timeout: 15_000 });
         if (inspect.status !== 0) continue;
@@ -338,6 +363,47 @@ def sqlglot_imports(imports):
     return any(name == "sqlglot" or name.startswith("sqlglot.") for name in imports)
 
 
+def slots_driver_import_sites():
+    """Locate every database-driver import in slots.py and the scope enclosing it.
+
+    Slots owns the disposable container, the ephemeral database and the admin/bootstrap
+    connection by design (slots.py:1-11), so drivers stay reachable lazily from inside a
+    private slot helper and must never be imported at module scope (which would make
+    importing slots require psycopg/pymysql). Returns 'module_scope' - driver module names
+    imported outside any function body - and 'sites', one '(enclosing_names, driver_names)'
+    entry per driver import nested in a function body.
+    """
+    tree = ast.parse((PKG_ROOT / "execution" / "slots.py").read_text(encoding="utf-8"))
+    module_scope = set()
+    sites = []
+
+    def driver_names(node):
+        found = set()
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            found.add(node.module)
+        return {name for name in found if db_driver_imports([name])}
+
+    def walk(node, names, in_function):
+        found = driver_names(node)
+        if found:
+            if in_function:
+                sites.append((names, found))
+            else:
+                module_scope.update(found)
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                walk(child, names + (child.name,), True)
+            elif isinstance(child, ast.ClassDef):
+                walk(child, names + (child.name,), in_function)
+            else:
+                walk(child, names, in_function)
+
+    walk(tree, (), False)
+    return module_scope, sites
+
+
 def check_architecture():
     modules = [
         "codenavi_sql.execution.policy",
@@ -354,7 +420,6 @@ def check_architecture():
     pg_imports = relative_imports("execution/drivers/postgresql.py")
     my_imports = relative_imports("execution/drivers/mysql.py")
     executor_imports = relative_imports("execution/executor.py")
-    slots_imports = relative_imports("execution/slots.py")
     executor_source = (PKG_ROOT / "execution" / "executor.py").read_text(encoding="utf-8")
     pg_module = loaded["codenavi_sql.execution.drivers.postgresql"]
     my_module = loaded["codenavi_sql.execution.drivers.mysql"]
@@ -372,7 +437,22 @@ def check_architecture():
     )
     pg_uses_psycopg = any(name == "psycopg" or name.startswith("psycopg.") for name in pg_imports)
     my_uses_pymysql = any(name == "pymysql" or name.startswith("pymysql.") for name in my_imports)
-    slots_no_db = not db_driver_imports(slots_imports)
+    slots_module_scope_drivers, slots_driver_sites = slots_driver_import_sites()
+    slots_module_level_no_db = not slots_module_scope_drivers
+    # Driver use stays lazy and confined to private slot helpers: never module scope, never
+    # a public entry point, and _admin_connection itself must keep both dialects' drivers so
+    # the lazy admin/bootstrap escape hatch cannot silently disappear.
+    slots_confined = bool(slots_driver_sites) and all(
+        enclosing[-1].startswith("_") for enclosing, _names in slots_driver_sites
+    )
+    slots_admin_connection_drivers = set()
+    for enclosing, names in slots_driver_sites:
+        if enclosing[-1] == "_admin_connection":
+            slots_admin_connection_drivers |= names
+    slots_admin_lazy = (
+        any(name == "psycopg" or name.startswith("psycopg.") for name in slots_admin_connection_drivers)
+        and any(name == "pymysql" or name.startswith("pymysql.") for name in slots_admin_connection_drivers)
+    )
     executor_imports_policy_comparator = "execution.policy" in executor_imports and "grading.comparator" in executor_imports
     executor_dynamic = 'importlib.import_module("codenavi_sql.execution.drivers."+spec.dialect)' in executor_source
     exports = {
@@ -400,7 +480,9 @@ def check_architecture():
         "executorImportsPolicyAndComparator": executor_imports_policy_comparator,
         "executorResolvesDriverByDialectDynamically": executor_dynamic,
         "slotsExportsSlotAndReapExpired": exports["slots"],
-        "slotsAvoidsDatabaseDrivers": slots_no_db,
+        "slotsModuleLevelAvoidsDatabaseDrivers": slots_module_level_no_db,
+        "slotsDriverImportsConfinedToPrivateHelpers": slots_confined,
+        "slotsAdminBootstrapUsesDriversLazily": slots_admin_lazy,
         "readonlyGuardExports": exports["guard"],
     }
     result["responsibilitiesSeparated"] = bool(
@@ -419,7 +501,9 @@ def check_architecture():
         and result["executorImportsPolicyAndComparator"]
         and result["executorResolvesDriverByDialectDynamically"]
         and result["slotsExportsSlotAndReapExpired"]
-        and result["slotsAvoidsDatabaseDrivers"]
+        and result["slotsModuleLevelAvoidsDatabaseDrivers"]
+        and result["slotsDriverImportsConfinedToPrivateHelpers"]
+        and result["slotsAdminBootstrapUsesDriversLazily"]
         and result["readonlyGuardExports"]
     )
     return result
