@@ -9,7 +9,7 @@ Thành phần cơ chế cổng (bàn giao độc lập, không sửa file hiện
 
 ## 1. Kiểm kê trực tiếp `.github/workflows/ci.yml` (tại thời điểm kiểm tra)
 
-Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence`, 3 job stack `go-worker`, `android-jvm`, `spring-jvm` nối runner TC-95 và job trực tiếp `spring-pg17` (tổng 10 job, đối chiếu chính xác trong khối JSON chuẩn mục 8). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). Hiện workflow có đủ **10 job** đối chiếu chính xác trong `catalog.workflow.jobs` mục 8.
+Đã đọc trực tiếp `.github/workflows/ci.yml`: file khởi đầu có 3 job gốc `checks`, `browser`, `mongo` (khớp mô tả lịch sử dòng 4719 của kế hoạch), sau đó bổ sung 3 job bằng chứng `contracts-evidence`, `role-split-g5`, `browser-g3-evidence`, 3 job stack `go-worker`, `android-jvm`, `spring-jvm` nối runner TC-95 và job trực tiếp `spring-pg17` (tổng 11 job, đối chiếu chính xác trong khối JSON chuẩn mục 8). Tất cả tham chiếu `uses:` **đã pin bằng commit SHA 40 ký tự hex** (không có `@v4` hay tag trần); mọi dòng `uses:` kết thúc ngay sau SHA theo đúng regex của `tests/infra/folder-layout.test.mjs` (chú thích tag ghi riêng phần văn bản, không nối sau SHA trên cùng dòng). Hiện workflow có đủ **11 job** đối chiếu chính xác trong `catalog.workflow.jobs` mục 8.
 
 ### 1.1 Ba job gốc và các job bổ sung
 
@@ -34,7 +34,7 @@ Trigger hiện tại: `push` lên `main`, `pull_request` và `workflow_dispatch`
 
 ### 1.2 Tham chiếu `uses:` thực tế và quy tắc SHA-pinning
 
-Tất cả 32 lời gọi action trong workflow đều dùng các pin commit SHA 40 ký tự sau (đối chiếu chính xác với `catalog.workflow.usesRefs` ở mục 8):
+Tất cả 34 lời gọi action trong workflow đều dùng các pin commit SHA 40 ký tự sau (đối chiếu chính xác với `catalog.workflow.usesRefs` ở mục 8):
 
 - `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (10 lần)
 - `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (9 lần)
@@ -229,7 +229,8 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "go-worker",
       "android-jvm",
       "spring-jvm",
-      "spring-pg17"
+      "spring-pg17",
+      "tutor-index-worker"
     ],
     "allActionsShaPinned": true,
     "usesRefs": [
@@ -264,7 +265,9 @@ Khối JSON dưới đây là nguồn chuẩn duy nhất mà `tests/infra/ci-evi
       "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
       "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
       "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
-      "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961"
+      "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"
     ]
   },
   "missingChecks": [
