@@ -13,7 +13,10 @@ roadmap (Phase 82–86 baseline plus offline Phase 87–91 modules described bel
   counters (`ModelAdapterSpy`, `FakeEmbeddingAndIndexPipeline`).
 - Real PostgreSQL 17 is used only for TC-85 and TC-86 SQL integration tests, in
   throwaway Docker containers named `cn-tutor85-<random8>` pinned by digest
-  (`postgres@sha256:00bac32e...a57`, image tag `postgres:17`). Containers publish
+  resolved from `infra/docker/images.lock.json` at import time
+  (`tests/support/docker_image_lock.py`, key `CODENAVI_POSTGRES_IMAGE`; the tag
+  is carried for readability, the digest is what Docker pulls, so a moved
+  upstream tag cannot silently change the engine). Containers publish
   `-p 127.0.0.1:0:5432` (Docker assigns a free loopback host port; port `8888` is
   never used), receive a per-run random `POSTGRES_PASSWORD` (`secrets.token_hex(16)`),
   and are removed with `docker rm -f -v <exact-container-id>` in module teardown and
