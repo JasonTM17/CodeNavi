@@ -41,7 +41,13 @@ server:
     remoteip:
       remote-ip-header: ${CODENAVI_REMOTE_IP_HEADER:x-forwarded-for}
       protocol-header: ${CODENAVI_PROTOCOL_HEADER:x-forwarded-proto}
-      internal-proxies: ${CODENAVI_INTERNAL_PROXIES:10\\.\\d+\\.\\d+\\.\\d+|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|127\\.0\\.0\\.1|::1}
+      # A19: YAML keeps backslashes literal, so the `.properties` double escaping (`\\.`)
+      # reached Tomcat as a literal backslash and matched NO address. Every peer was then
+      # untrusted, X-Forwarded-For was never read, and `remoteAddr` stayed the Caddy container
+      # IP - one auth bucket and one write bucket shared by the whole internet. The pattern
+      # below is single-escaped, which is correct for YAML, and is what makes the allowlist
+      # meaningful; `RateLimitForwardedClientIpIntegrationTest` fails if it regresses.
+      internal-proxies: ${CODENAVI_INTERNAL_PROXIES:10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+|127\.0\.0\.1|::1}
   compression:
     enabled: true
     mime-types: application/json,text/html,text/xml,text/plain,text/css,application/javascript
