@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .citations import resolve_citation_link, verify_response_citations
 from .indexing import (
     InMemoryTombstoneStore,
+    TombstoneStoreUnavailable,
     is_chunk_revoked_by_rows,
     validate_gate1,
 )
