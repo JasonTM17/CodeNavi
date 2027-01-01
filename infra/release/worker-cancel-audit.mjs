@@ -1516,10 +1516,27 @@ try:
         p3_gen2["identity"] = {**p3["identity"], "generation": 2}
         es4, eb4 = http_post("/v1/execute", p3_gen2)
 
-        c1 = server.capacity.acquire(blocking=False)
-        c2 = server.capacity.acquire(blocking=False)
-        server.capacity.release(); server.capacity.release()
-        capacity_ok = bool(c1 and c2)
+        # Capacity is the real slot primitive (server.py:42, acquired at :159, released
+        # at :191). Note :185 writes the 200 BEFORE :191 returns the permit, and the
+        # active map (:189) clears before the release too, so a client that has just
+        # read a finished job can still observe a permit held. A single non-blocking
+        # sample therefore loses a race it cannot see; wait on the semaphore itself
+        # with a deadline so a genuine leak still expires loudly instead of hiding
+        # behind timing. Release only what was actually acquired.
+        capacity_deadline_s = 10
+        capacity_permits_acquired = 0
+        t_capacity_wait = time.monotonic()
+        while capacity_permits_acquired < 2 and time.monotonic() - t_capacity_wait < capacity_deadline_s:
+            if server.capacity.acquire(blocking=False):
+                capacity_permits_acquired += 1
+                continue
+            time.sleep(0.001)
+        capacity_wait_ms = round((time.monotonic() - t_capacity_wait) * 1000, 3)
+        for _ in range(capacity_permits_acquired):
+            server.capacity.release()
+        capacity_ok = capacity_permits_acquired == 2
+        capacity_evidence = {"deadlineMs": capacity_deadline_s * 1000, "permitsAcquired": capacity_permits_acquired,
+                             "waitMs": capacity_wait_ms, "watchedSignal": "WorkerServer.capacity semaphore (transport/server.py:42)"}
         out["httpCancel"] = {
             "backendScope": "real WorkerServer HTTP + real execute_job + real _timed_slot + real comparator; Slot and driver DB I/O replaced by test doubles",
             "serverPort": port,
@@ -1535,6 +1552,7 @@ try:
             "preExecuteCancelTombstone": {"cancelStatus": cs3, "executeStatus": es3, "lifecycle": eb3.get("lifecycle"), "reasonCode": eb3.get("reasonCode"), "slotCreatedBefore": created_before_j3, "slotCreatedAfter": created_after_pre_j3},
             "sameAttemptNewGenerationUnblocked": {"status": es4, "verdict": eb4.get("verdict"), "reasonCode": eb4.get("reasonCode")},
             "capacityFullyReleased": capacity_ok,
+            "capacityEvidence": capacity_evidence,
             "activeMapEmpty": not server.active,
         }
 finally:
@@ -1555,6 +1573,15 @@ print("TC16_RESULT_JSON=" + json.dumps(out, ensure_ascii=False))
 export function runPythonWorkerVerification(repoRoot, { pythonBin } = {}) {
     const run = runPythonScript(repoRoot, 'tc16_py_default.py', PYTHON_DEFAULT_SCRIPT, [], pythonBin);
     const r = run.report;
+    // Loud on expiry: the deadline in the probe already failed the invariant, but the
+    // boolean alone reads as a bare "false !== true". Name the shortfall and the signal.
+    if (r.httpCancel?.capacityFullyReleased !== true) {
+        const e = r.httpCancel?.capacityEvidence || {};
+        throw new Error(
+            `capacity not fully released: permitsAcquired=${e.permitsAcquired} of 2 within ${e.deadlineMs}ms`
+            + ` (watched ${e.watchedSignal}) — a slot was never returned, not that the probe was slow`,
+        );
+    }
     return {
         pythonBin: run.pythonBin, exitCode: run.exitCode, ms: run.ms,
         ...r,
