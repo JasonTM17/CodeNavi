@@ -1127,7 +1127,7 @@ test('version-lock-v1.json locks exact verified versions, digests, PK ruling, C1
     assert.equal(lock.workers.go.goModDirective, '1.26');
     assert.equal(lock.workers.python.version, '3.12.16');
     assert.equal(lock.workers.python.requiresPython, '>=3.12,<3.13');
-    assert.equal(lock.workers.python.dockerBaseImage, 'python:3.12.16-slim-bookworm');
+    assert.equal(lock.workers.python.dockerBaseImage, 'python:3.12-slim-bookworm');
 
     // PK ruling, C17 defer, SDK cross-consistent with YAML info.x-* blocks:
     const pk = lock.contractLockDecisions.pkRuling;

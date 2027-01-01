@@ -4,17 +4,20 @@
 // It also guards the live audits under infra/release: their pins must be derived from the
 // lock through infra/release/lib/image-pins.mjs, never re-typed as `sha256:<64 hex>` literals,
 // and every lock key they ask for must exist in the lock.
+// Finally it keeps packages/contracts/version-lock-v1.json on the shipped pins: the catalogue
+// must name the lock's repository:tag and carry the lock's index digest, never its own copy.
 // Offline by design: no network, no Docker daemon, no extra dependencies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
-import { lockedImageDigest, lockedImageKeys } from '../../infra/release/lib/image-pins.mjs';
+import { lockedImageDigest, lockedImageKeys, lockedImageName } from '../../infra/release/lib/image-pins.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const COMPOSE_PATH = resolve(ROOT, 'infra/docker/compose.yaml');
 const LOCK_PATH = resolve(ROOT, 'infra/docker/images.lock.json');
+const VERSION_LOCK_PATH = resolve(ROOT, 'packages/contracts/version-lock-v1.json');
 const RELEASE_DIR = resolve(ROOT, 'infra/release');
 const IMAGE_PINS_MODULE = resolve(RELEASE_DIR, 'lib/image-pins.mjs');
 
@@ -94,7 +97,107 @@ test('infra/docker/images.lock.json keeps registry provenance and digest form', 
     }
 });
 
-// --- infra/release pin gate -------------------------------------------------------------
+// --- version-lock-v1 catalogue gate -------------------------------------------------------
+// packages/contracts/version-lock-v1.json is the catalogue that contract tests, the Android app
+// and the design/token audits read. It used to describe images the stack never shipped
+// (`postgres:17.12@sha256:00bac32e...`, `python:3.12.16-slim-bookworm@sha256:632b142d...`) while
+// compose.yaml and images.lock.json shipped `postgres:17-bookworm` and `python:3.12-slim-bookworm`.
+// The owner ruling of 2027-01-01 is to mirror the shipping pins and keep them equal, so derive
+// every expectation from the lock and name the exact field that drifted.
+const VERSION_LOCK_ENTRIES = [
+    {
+        label: 'postgresAndHa.postgresql',
+        key: 'CODENAVI_POSTGRES_IMAGE',
+        nameField: 'dockerImage',
+        digestField: 'imageIndexSha256',
+        manifestField: 'linuxAmd64ManifestSha256',
+    },
+    {
+        label: 'workers.python',
+        key: 'PYTHON_IMAGE',
+        nameField: 'dockerBaseImage',
+        digestField: 'imageIndexSha256',
+        manifestField: 'linuxAmd64ManifestSha256',
+    },
+];
+
+function versionLock() {
+    let text;
+    try {
+        text = readFileSync(VERSION_LOCK_PATH, 'utf8');
+    } catch (error) {
+        return assert.fail(`packages/contracts/version-lock-v1.json must stay readable: ${error.message}`);
+    }
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        return assert.fail(`packages/contracts/version-lock-v1.json must parse as JSON: ${error.message}`);
+    }
+}
+
+function versionLockSection(entry) {
+    const lock = versionLock();
+    const section = entry.label === 'workers.python' ? lock.workers?.python : lock.postgresAndHa?.postgresql;
+    assert.equal(
+        typeof section,
+        'object',
+        `version-lock-v1.json must keep ${entry.label} (${entry.nameField}/${entry.digestField})`,
+    );
+    assert.ok(section !== null, `version-lock-v1.json must keep ${entry.label}`);
+    return section;
+}
+
+test('version-lock-v1.json names the repository:tag images.lock.json pins', () => {
+    for (const entry of VERSION_LOCK_ENTRIES) {
+        const section = versionLockSection(entry);
+        const expected = lockedImageName(entry.key);
+        assert.equal(
+            section[entry.nameField],
+            expected,
+            `version-lock-v1.json ${entry.label}.${entry.nameField} must name the image ${entry.key} pins: version-lock=${section[entry.nameField]} images.lock=${expected}`,
+        );
+        assert.doesNotMatch(
+            String(section[entry.nameField]),
+            /@sha256:/,
+            `version-lock-v1.json ${entry.label}.${entry.nameField} must stay a repo:tag (${entry.digestField} carries the digest)`,
+        );
+        assert.match(
+            String(section[entry.nameField]),
+            /^[^@\s]+$/,
+            `version-lock-v1.json ${entry.label}.${entry.nameField} must be a repository:tag, got: ${section[entry.nameField]}`,
+        );
+    }
+});
+
+test('version-lock-v1.json carries the exact digest images.lock.json pins', () => {
+    for (const entry of VERSION_LOCK_ENTRIES) {
+        const section = versionLockSection(entry);
+        const expected = lockedImageDigest(entry.key);
+        assert.equal(
+            section[entry.digestField],
+            expected,
+            `version-lock-v1.json ${entry.label}.${entry.digestField} must equal images.lock.json images.${entry.key} digest: version-lock=${section[entry.digestField]} images.lock=${expected}`,
+        );
+        assert.match(
+            String(section[entry.digestField]),
+            new RegExp(`^${DIGEST}$`),
+            `version-lock-v1.json ${entry.label}.${entry.digestField} must stay a ${DIGEST} digest`,
+        );
+        // The per-platform manifest is resolved from the registry, not from the lock, so only its
+        // form is checkable offline: it must be a digest and must not be the multi-arch index.
+        assert.match(
+            String(section[entry.manifestField]),
+            new RegExp(`^${DIGEST}$`),
+            `version-lock-v1.json ${entry.label}.${entry.manifestField} must stay a ${DIGEST} digest`,
+        );
+        assert.notEqual(
+            section[entry.manifestField],
+            section[entry.digestField],
+            `version-lock-v1.json ${entry.label}.${entry.manifestField} must be the linux/amd64 manifest digest, not the ${entry.key} index digest`,
+        );
+    }
+});
+
 // `repo:tag@sha256:<64 hex>` typed into an audit is exactly the drift this lane removed:
 // those literals described images the product does not ship. Resolve pins through the shared
 // reader instead (code only - evidence JSON, docs and the reader module itself are exempt).
